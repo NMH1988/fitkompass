@@ -402,6 +402,20 @@ def test_consent_d_s_text_names_openrouter_and_the_provider_in_both_languages():
     assert "Sprache, in der die Seite angezeigt wird" in dishes.consent_text("de")
 
 
+@pytest.mark.parametrize(
+    ("lang", "when", "kept"),
+    [
+        ("en", "fewer than {count} of your coach's recipes", "keep them for a time"),
+        ("de", "weniger als {count} Rezepte Ihres Coachs", "eine Zeit lang aufzubewahren"),
+    ],
+)
+def test_consent_d_says_when_it_sends_and_that_the_recipients_may_keep_it(lang, when, kept):
+    """The text gives the number of recipes below which it sends, and says it may be kept."""
+    text = dishes.consent_text(lang)
+    assert when.format(count=config.DISH_MAX_SUGGESTIONS) in text
+    assert kept in text
+
+
 # --- The owner's instruction and the code that uses it --------------------------------------------
 
 

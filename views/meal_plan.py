@@ -297,13 +297,16 @@ def page() -> None:
             return  # the account was deleted in another tab: the next run shows the welcome page
         if found is None:
             st.info(t("meal_plan.profile_first"), icon=":material/person:")
+            dishes.standing_consent(user["id"])
             return
         plan, coach_name, has_coach = found
         if not has_coach:
             st.caption(t("meal_plan.no_coach"))
+            dishes.standing_consent(user["id"])
             return
         if plan is None or not plan["items"]:
             st.caption(t("meal_plan.none"))
+            dishes.standing_consent(user["id"])
             return
         # A display name is checked when it is chosen; escaped all the same (the other side's).
         st.markdown(t("meal_plan.gymer_intro", coach=chat.escape_markdown(coach_name)))

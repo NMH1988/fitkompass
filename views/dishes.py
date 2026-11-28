@@ -1,13 +1,15 @@
 """Dish suggestions for a meal of the coach's plan, on the gymer's Meal plan page (T11.9).
 
 Consent (d) is given or withdrawn here in one click, with its text (`src/dishes.py`); a consent to
-an older text counts as none and asks again. The gymer picks a meal slot of the plan and presses
-the button: `src/agent/dishes.py` offers the coach's recipes scaled in code and, only with consent
-(d) and within the day's limit, dishes an AI model names, each checked in code. The page pauses
-twice: the gymer picks a dish, then approves logging it on a day. A dish the AI named is labelled
-as such (a coach's recipe is not), lists its basics as not counted, and shows a YouTube search
-button whose link is built in code from the dish's name only. The run's tokens and cost show as in
-the chat. The run lives in this session only (`Suggester`), keyed by the acting user.
+an older text counts as none and asks again. Where no dish can be asked for (no profile, coach or
+plan), an open consent still gets its withdraw button (`standing_consent()`). The gymer picks a
+meal slot of the plan and presses the button: `src/agent/dishes.py` offers the coach's recipes
+scaled in code and, only with consent (d) and within the day's limit, dishes an AI model names,
+each checked in code. The page pauses twice: the gymer picks a dish, then approves logging it on
+a day. A dish the AI named is labelled as such (a coach's recipe is not), lists its basics as not
+counted, and shows a YouTube search button whose link is built in code from the dish's name only.
+The run's tokens and cost show as in the chat. The run lives in this session only (`Suggester`),
+keyed by the acting user.
 """
 
 from datetime import date, timedelta
@@ -91,6 +93,25 @@ def _consent(user_id: str) -> None:
         # A consent to an older text still open is withdrawn here too, not only renewed.
         if current is not None and st.button(t("dishes.consent_withdraw"), key="dishes_withdraw"):
             _set_consent(user_id, give=False)
+
+
+def standing_consent(user_id: str) -> None:
+    """Offer consent (d)'s withdrawal where no dish can be asked for, while (d) is open."""
+    # The consent is the gymer's: it can be withdrawn in one click wherever Meal plan shows (GDPR
+    # Art. 7(3)), also when the profile, the coach or the plan it needs is gone since; an open
+    # consent would count again once a coach saves a plan.
+    _show_flash()
+    try:
+        with accounts.open_store(account.store_path()) as conn:
+            current = ai_consents.current(conn, user_id, dishes.PURPOSE)
+    except accounts.StoreUnavailable, NotFound:
+        return
+    if current is None:
+        return
+    st.divider()
+    st.markdown(f"**{t('dishes.title')}**")
+    if st.button(t("dishes.consent_withdraw"), key="dishes_withdraw_standing"):
+        _set_consent(user_id, give=False)
 
 
 def _limit_line(user_id: str) -> None:

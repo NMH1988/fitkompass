@@ -107,8 +107,10 @@ def model_provider() -> str:
 
 
 def consent_text(lang: i18n.Language) -> str:
-    """Return consent (d)'s text in a language, naming OpenRouter and the model's provider."""
-    return i18n.t(CONSENT_TEXT_KEY, lang, provider=model_provider())
+    """Return consent (d)'s text in a language, naming OpenRouter, the provider and the count."""
+    return i18n.t(
+        CONSENT_TEXT_KEY, lang, provider=model_provider(), count=config.DISH_MAX_SUGGESTIONS
+    )
 
 
 def consent_version() -> str:

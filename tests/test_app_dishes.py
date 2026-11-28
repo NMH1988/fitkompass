@@ -12,9 +12,9 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src import config, dishes, guard, i18n, metrics
+from src import config, dishes, guard, i18n, meal_plans, metrics
 from src import recipes as recipe_service
-from src.store import ai_consents, db, dish_counts
+from src.store import ai_consents, db, dish_counts, records, users
 from src.store.access import NotFound
 from src.tools.food import FoodTableError
 from tests.fakes import ScriptedTranslator
@@ -130,6 +130,44 @@ def test_consent_d_is_withdrawn_in_one_click(monkeypatch):
     with db.connect() as conn:
         assert ai_consents.current(conn, USER_ID, dishes.PURPOSE) is None
     assert "Consent withdrawn" in "\n".join(str(item.value) for item in at.info)
+
+
+def _lose_precondition(case: str) -> None:
+    """Take away what dish suggestions need: the plan, the coach or the saved profile."""
+    with db.connect() as conn:
+        if case == "no_plan":
+            meal_plans.remove_meal_plan(conn, COACH, USER_ID)
+        elif case == "no_coach":
+            (relationship,) = conn.execute(
+                "SELECT id FROM coach_clients WHERE client_id = ? AND ended_at IS NULL", (USER_ID,)
+            ).fetchone()
+            users.end_relationship(conn, USER_ID, relationship)
+        else:
+            for entry in records.list_profile_entries(conn, USER_ID, USER_ID):
+                records.delete_record(conn, USER_ID, "profile_entries", entry["id"])
+
+
+@pytest.mark.parametrize("case", ["no_plan", "no_coach", "no_profile"])
+def test_consent_d_can_still_be_withdrawn_in_one_click_where_no_dish_can_be_asked_for(
+    monkeypatch, case
+):
+    """Without a plan, a coach or a profile, an open consent (d) keeps its withdraw button."""
+    _consent()
+    _lose_precondition(case)
+    at = _meal_plan_page(monkeypatch)
+    assert not [item for item in at.button_group if item.key == "dishes_meal"]
+    button(at, "Withdraw this consent").click().run(timeout=30)
+    with db.connect() as conn:
+        assert ai_consents.current(conn, USER_ID, dishes.PURPOSE) is None
+    assert "Consent withdrawn" in "\n".join(str(item.value) for item in at.info)
+    assert "Withdraw this consent" not in {str(item.label) for item in at.button}
+
+
+def test_no_withdraw_button_shows_where_no_dish_can_be_asked_for_without_consent(monkeypatch):
+    """Without a plan and with no consent (d) open, the page offers no consent button at all."""
+    _lose_precondition("no_plan")
+    at = _meal_plan_page(monkeypatch)
+    assert "Withdraw this consent" not in {str(item.label) for item in at.button}
 
 
 # --- Without consent: the coach's recipes only, no model ----------------------------------------

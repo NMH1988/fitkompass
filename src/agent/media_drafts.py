@@ -7,8 +7,9 @@ reuses.
 
 - **read** checks consent (c) to the text the gymer reads now and a saved profile, then makes the
   first model call: the owner's fixed instruction and the cleaned file only (`src/media.py`), no
-  profile, message or name. It is the one model call no guard checks first, as the guard reads
-  text. The file is in the run's context, never in its state, so no checkpoint holds it.
+  profile, message or name. It is the one model call that sends free content a person made before
+  a guard checks it, as the guard reads text. The file is in the run's context, never in its
+  state, so no checkpoint holds it.
 - **check** runs the input guard and the domain guardrails on the text the model returned
   (`guard.check_text()`, no model call); a refused text ends the run: no draft, no further call.
 - **extract** checks consent (c) again right before the second call and sends that text, as

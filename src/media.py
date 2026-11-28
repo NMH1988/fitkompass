@@ -12,9 +12,10 @@ samples alone with the standard library's `wave`, so no tag chunk leaves the app
 `keep_uploads_in_memory()` keeps Streamlit's server from writing an upload to a temporary file.
 
 The first model call sees only the owner's fixed instruction (O19) and the cleaned file, never a
-profile, a message or a name. It is the one model call no guard checks first, as the guard reads
-text: the whole file reaches OpenRouter and OpenAI, people or documents in it included, which
-consent (c)'s text says (`.claude/rules/security-privacy.md`, "Guards"; `docs/SECURITY.md`).
+profile, a message or a name. It is the one model call that sends free content a person made
+before a guard checks it, as the guard reads text: the whole file reaches OpenRouter and OpenAI,
+people or documents in it included, which consent (c)'s text says
+(`.claude/rules/security-privacy.md`, "Guards"; `docs/SECURITY.md`).
 
 The consent this flow needs is (c), `PURPOSE` (`docs/PRD.md`, "Consents"); its text's version is
 worked out from the English and German texts, so a changed text asks again.
