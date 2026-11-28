@@ -1007,35 +1007,6 @@ def test_a_migration_11_that_fails_halfway_leaves_the_version_10_file_as_it_was(
         raw.close()
 
 
-# --- The daily dish suggestion count (T11.9, migration 13) ----------------------------------------
-
-
-def test_upgrading_a_version_12_file_adds_the_empty_dish_count_table_and_keeps_the_rows(tmp_path):
-    """A version 12 file gets migration 13: an empty dish count table, the audit rows kept."""
-    path = tmp_path / "old.sqlite3"
-    audit_rows = _old_file(path, 12)
-    with db.connect(path) as conn:
-        assert db.schema_version(conn) == 13
-        assert conn.execute("SELECT count(*) FROM dish_suggestion_counts").fetchone()[0] == 0
-        assert [tuple(row) for row in conn.execute("SELECT * FROM audit_log ORDER BY id")] == (
-            audit_rows
-        )
-
-
-@pytest.mark.parametrize("day", ["2026-13-01", "2026-11-25T10:00", "25.11.2026", "", None])
-def test_a_dish_count_holds_a_calendar_day_only(store_conn, day):
-    """The day is a real date as YYYY-MM-DD, never a time: anything else is refused."""
-    _seed(store_conn)
-    with pytest.raises(sqlite3.IntegrityError):
-        _insert(store_conn, "dish_suggestion_counts", {"user_id": "g1", "day": day})
-
-
-def test_a_dish_count_refers_to_a_user(store_conn):
-    """A row for a user who does not exist is refused by the foreign key."""
-    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
-        _insert(store_conn, "dish_suggestion_counts", {"user_id": "nobody", "day": "2026-11-25"})
-
-
 # --- Consent (b)'s switch per use (T11.6a, migration 12) ----------------------------------------
 
 
@@ -1093,6 +1064,35 @@ def test_a_migration_12_that_fails_halfway_leaves_the_version_11_file_as_it_was(
         assert raw.execute("SELECT count(*) FROM ai_consents").fetchone()[0] == 1
     finally:
         raw.close()
+
+
+# --- The daily dish suggestion count (T11.9, migration 13) ----------------------------------------
+
+
+def test_upgrading_a_version_12_file_adds_the_empty_dish_count_table_and_keeps_the_rows(tmp_path):
+    """A version 12 file gets migration 13: an empty dish count table, the audit rows kept."""
+    path = tmp_path / "old.sqlite3"
+    audit_rows = _old_file(path, 12)
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == 13
+        assert conn.execute("SELECT count(*) FROM dish_suggestion_counts").fetchone()[0] == 0
+        assert [tuple(row) for row in conn.execute("SELECT * FROM audit_log ORDER BY id")] == (
+            audit_rows
+        )
+
+
+@pytest.mark.parametrize("day", ["2026-13-01", "2026-11-25T10:00", "25.11.2026", "", None])
+def test_a_dish_count_holds_a_calendar_day_only(store_conn, day):
+    """The day is a real date as YYYY-MM-DD, never a time: anything else is refused."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError):
+        _insert(store_conn, "dish_suggestion_counts", {"user_id": "g1", "day": day})
+
+
+def test_a_dish_count_refers_to_a_user(store_conn):
+    """A row for a user who does not exist is refused by the foreign key."""
+    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+        _insert(store_conn, "dish_suggestion_counts", {"user_id": "nobody", "day": "2026-11-25"})
 
 
 # --- A second process: write-ahead log mode and the busy timeout (T11.3, D24) ---------------------

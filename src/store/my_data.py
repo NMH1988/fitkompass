@@ -204,8 +204,8 @@ SELECT drafted.* FROM message_drafts AS drafted
 JOIN messages AS message ON message.id = drafted.message_id
 WHERE message.sender_id = ? ORDER BY drafted.message_id
 """
-# The gymer's model-backed dish suggestions of the current Berlin day, one row each (T11.9): the
-# earlier days' rows are deleted when a new one is counted.
+# The gymer's model-backed dish suggestions of the Berlin day of the latest one, one row each
+# (T11.9): the earlier days' rows are deleted when a new one is counted.
 _DISH_COUNTS = "SELECT * FROM dish_suggestion_counts WHERE user_id = ? ORDER BY id"
 
 # The delete, children before parents. The threads under the reviews about or by the user go with

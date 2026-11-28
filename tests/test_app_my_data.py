@@ -244,7 +244,7 @@ def test_the_intro_names_the_recipes_and_ratings(monkeypatch, role, language, st
     ("language", "stored"),
     [
         ("en", "which of your messages the AI drafting has already handled"),
-        ("de", "Ihre Einwilligungen, Ihre Nachrichten oder eine Mahlzeit aus dem Plan Ihres"),
+        ("de", "Ihre Einwilligungen, Ihre Nachrichten, Fotos und Sprachnachrichten oder eine"),
     ],
 )
 def test_the_gymer_intro_names_the_ai_consents_and_drafted_messages(monkeypatch, language, stored):
@@ -259,7 +259,8 @@ def test_the_gymer_intro_names_the_ai_consents_and_drafted_messages(monkeypatch,
     [
         (
             "en",
-            "your consents to send your messages or a meal of your coach's plan to an AI model",
+            "your consents to send your messages, photos and voice notes or a meal of your "
+            "coach's plan to an AI model",
             "how many AI dish suggestions you asked for on the latest day you used them",
         ),
         (
