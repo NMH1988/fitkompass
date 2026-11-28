@@ -5,7 +5,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from src import account, chat, config, demo, dishes, drafting, llm
+from src import account, chat, coach_thread, config, demo, dishes, drafting, llm, media
 from src.rag import hybrid, store
 
 
@@ -30,6 +30,12 @@ def chat_model():
 
 
 @st.cache_resource(show_spinner=False)
+def coach_chat_model():
+    """Build a coach's answer model's client once per process, pinned as consent (b) says."""
+    return coach_thread.build_chat_model()
+
+
+@st.cache_resource(show_spinner=False)
 def translation_model():
     """Build the query translation model's client once per app process."""
     return llm.build_chat_model(config.QUERY_TRANSLATION_MODEL, config.QUERY_TRANSLATION_MAX_TOKENS)
@@ -45,6 +51,12 @@ def review_model():
 def draft_model():
     """Build the model that drafts log entries from a gymer's messages once per process (T11.5)."""
     return drafting.build_model()
+
+
+@st.cache_resource(show_spinner=False)
+def media_model(kind: str):
+    """Build the first call's client for a photo or a voice note once per process (T11.10)."""
+    return media.build_model("voice" if kind == "voice" else "photo")
 
 
 @st.cache_resource(show_spinner=False)

@@ -13,10 +13,12 @@ AC-5).
 from src.i18n import (
     account,
     chat,
+    coach_thread,
     dashboards,
     dishes,
     drafts,
     food,
+    media,
     messages,
     profile,
     recipes,
@@ -50,6 +52,8 @@ PAGES = (
     account,
     thread,
     drafts,
+    coach_thread,
+    media,
     dishes,
 )
 for _page in PAGES:

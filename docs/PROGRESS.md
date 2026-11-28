@@ -22,6 +22,13 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-11-25 · T11.9 Dish suggestions for a meal of the plan, with code checks, two pauses and a YouTube search button · PR not opened yet (closes NMH1988/fitkompass#16)](progress/2026-11-25-T11.9.md)
+- [2026-11-27 · T11.24 Plan: a client's name the coach types is read as the chat's reference · NMH1988/fitkompass#61 (closes NMH1988/fitkompass#60)](progress/2026-11-27-T11.24.md)
+- [2026-11-27 · T11.22 The food matcher: no match on a word that is not the food · NMH1988/fitkompass#57 (closes NMH1988/fitkompass#53)](progress/2026-11-27-T11.22.md)
+- [2026-11-27 · T11.6a Records: status done after the merge · NMH1988/fitkompass#59 (closes NMH1988/fitkompass#58)](progress/2026-11-27-T11.6a.md)
+- [2026-11-25 · T11.6a The client's thread in the coach's AI chat, part 1: the tool, consent (b)'s switches and the open chat · NMH1988/fitkompass#47 (closes NMH1988/fitkompass#13)](progress/2026-11-25-T11.6a.md)
+- [2026-11-27 · T11.10 Records: status done after the merge · NMH1988/fitkompass#56 (closes NMH1988/fitkompass#55)](progress/2026-11-27-T11.10.md)
+- [2026-11-26 · T11.19 Plan: T11.19-T11.23, draft cards, a larger USDA table, foods the table lacks, the food matcher's bug, speech before the guard · NMH1988/fitkompass#52 (closes NMH1988/fitkompass#51)](progress/2026-11-26-T11.19.md)
+- [2026-11-25 · T11.10 A photo or a voice note to a draft log entry · NMH1988/fitkompass#46 (closes NMH1988/fitkompass#17)](progress/2026-11-25-T11.10.md)
 - [2026-11-25 · T11.18 Plan: entries of the same food grouped by meal on Today · NMH1988/fitkompass#45 (closes NMH1988/fitkompass#44)](progress/2026-11-25-T11.18.md)
 - [2026-11-24 · T11.5 Draft log entries from a gymer's messages, approved by the gymer, with Art. 9 consent · NMH1988/fitkompass#43 (closes NMH1988/fitkompass#12)](progress/2026-11-24-T11.5.md)
 - [2026-11-24 · T11.8 Records: status done after the merge · NMH1988/fitkompass#41 (closes NMH1988/fitkompass#40)](progress/2026-11-24-T11.8-2.md)

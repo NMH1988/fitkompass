@@ -28,6 +28,8 @@ LOG_FAILED_EVENT = "log_failed"
 EVENTS = frozenset(
     {
         "turn",
+        # T11.6a: a thread check that could not read the store (it fails closed).
+        "thread_check_failed",
         "turn_error",
         "llm_error",
         "guard_rejected",
@@ -67,6 +69,11 @@ EVENTS = frozenset(
         # counts (messages read, refused by the guard, cards, dropped entries, entries logged);
         # never a message, a food, a value or a user.
         "draft_entries",
+        # A run or a decision of the drafts from a photo or a voice note (T11.10): the kind
+        # (photo or voice), its outcome code and counts (refused by the guard, cards, dropped
+        # entries, entries logged); never the file, its description or transcript, a food, a
+        # value or a user.
+        "media_draft",
         # A run or a step of the dish suggestions for a meal of the coach's plan (T11.9): its
         # outcome code, the note's code (why no model was asked) and counts (recipes offered,
         # model calls, dishes kept and dropped, entries logged); never a dish, a food or a value.
@@ -109,6 +116,7 @@ ALLOWED_FIELDS = frozenset(
         "prompt_query",
         "prompt_review",
         "prompt_drafts",
+        "prompt_media",
         "prompt_dishes",
         # The weekly review (T9.16): how many drafts were asked for, and the failed checks' codes.
         "attempts",
