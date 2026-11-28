@@ -206,7 +206,9 @@ IMAGE_ATTRIBUTES = frozenset(
 REPORTLAB_IMAGE_NAMES = frozenset({"Image", "ImageReader", "ImageAndFlowables"})
 
 
-# st.logo with a Material Symbols icon draws the icon font and opens no image (T9.23).
+# st.logo with a Material Symbols icon draws the icon font and opens no image (T9.23). Known limit:
+# the scan sees calls in the attribute form (st.logo, st.set_page_config, a container's .image);
+# a name imported on its own (from streamlit import set_page_config) is not checked.
 MATERIAL_ICON = re.compile(r":material/[a-z0-9_]+:")
 
 

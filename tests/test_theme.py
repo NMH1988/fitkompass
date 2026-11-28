@@ -87,6 +87,36 @@ def test_the_themes_match_the_ui_design_doc():
     assert _config()["theme"] == _documented_theme()["theme"]
 
 
+# The font families a theme may name (T11.26): the visitor's own system font, then the generic
+# family. Streamlit 1.66 also takes "<name>:<url>" and [[theme.fontFaces]] with a url, which would
+# make every visitor's browser fetch a font from another host; neither is allowed.
+SYSTEM_FONT_FAMILIES = frozenset({"ui-sans-serif", "system-ui", "sans-serif"})
+FONT_KEYS = ("font", "headingFont", "codeFont")
+
+
+def _theme_sections() -> list[dict]:
+    """Return the [theme] section and every section nested in it (modes and their sidebars)."""
+    sections, todo = [], [_config()["theme"]]
+    while todo:
+        section = todo.pop()
+        sections.append(section)
+        todo += [value for value in section.values() if isinstance(value, dict)]
+    return sections
+
+
+def test_the_theme_fetches_no_font_from_another_host():
+    """Every font the theme names is a system family; no URL form and no fontFaces table."""
+    sections = _theme_sections()
+    assert len(sections) == 5  # [theme], both modes and both sidebars
+    for section in sections:
+        assert "fontFaces" not in section
+        for key in FONT_KEYS:
+            if key in section:
+                families = {part.strip() for part in section[key].split(",")}
+                assert families <= SYSTEM_FONT_FAMILIES, (key, section[key])
+    assert _config()["theme"]["font"] == "ui-sans-serif, system-ui, sans-serif"
+
+
 @pytest.mark.parametrize("mode", MODES)
 def test_each_mode_sets_the_core_colours_as_hex(mode):
     """Each mode sets the accent, both backgrounds and the text colour as #RRGGBB."""
