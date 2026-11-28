@@ -57,10 +57,9 @@ MACRO_COLORS: dict[str, str] = {
     "Fat": "#B87318",
 }
 # The sidebar donut's macro colours (T9.23): the palette above keeps 3:1 on the dark brown sidebar
-# only just (protein 3.1:1 on its light-mode secondary background, T11.26; under 3:1 on T9.23's
-# green), so the donut uses the dark theme's green, violet and orange, which keep about 6:1 on
-# both sidebar backgrounds in both modes (tests/test_theme.py). The same hue per macro as
-# MACRO_COLORS.
+# only just (protein 3.1:1 on its light-mode secondary background), so the donut uses the dark
+# theme's green, violet and orange, which keep about 6:1 on both sidebar backgrounds in both
+# modes (tests/test_theme.py). The same hue per macro as MACRO_COLORS.
 SIDEBAR_MACRO_COLORS: dict[str, str] = {
     "Protein": "#5DCAA5",
     "Carbohydrate": "#AFA9EC",

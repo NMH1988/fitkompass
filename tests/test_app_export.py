@@ -251,9 +251,35 @@ def _svg_logo(node: ast.Call) -> bool:
     )
 
 
+def _safe_icon(node: ast.expr) -> bool:
+    """Return True for an icon Streamlit draws without Pillow: a Material icon or the SVG logo."""
+    return _material_icon(node) or _logo_svg(node)
+
+
 def _image_page_icon(node: ast.keyword) -> bool:
-    """Return True for a page_icon that may be opened as an image: not an icon or the SVG logo."""
-    return node.arg == "page_icon" and not (_material_icon(node.value) or _logo_svg(node.value))
+    """Return True for a page_icon keyword that may be opened as an image."""
+    return node.arg == "page_icon" and not _safe_icon(node.value)
+
+
+def _page_config_icon_hits(node: ast.Call) -> list[str]:
+    """Return set_page_config's other ways to pass an icon: a positional one, or **keywords."""
+    if not (isinstance(node.func, ast.Attribute) and node.func.attr == "set_page_config"):
+        return []
+    hits = [f"line {arg.lineno}: page_icon" for arg in node.args[1:2] if not _safe_icon(arg)]
+    hits += [f"line {node.lineno}: page_icon" for arg in node.args if isinstance(arg, ast.Starred)]
+    hits += [f"line {node.lineno}: page_icon" for k in node.keywords if k.arg is None]
+    return hits
+
+
+def _rebinds_logo_path(node: ast.AST) -> bool:
+    """Return True for an assignment to config.LOGO_PATH, which the scan trusts by its name."""
+    if isinstance(node, ast.Assign):
+        targets = node.targets
+    elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+        targets = [node.target]
+    else:
+        return False
+    return any(_logo_svg(target) for target in targets)
 
 
 def _image_inputs(source: str) -> list[str]:
@@ -268,6 +294,10 @@ def _image_inputs(source: str) -> list[str]:
     for node in ast.walk(tree):
         if id(node) in icon_logos:
             continue
+        if isinstance(node, ast.Call):
+            found += _page_config_icon_hits(node)
+        if _rebinds_logo_path(node):
+            found.append(f"line {node.lineno}: LOGO_PATH rebound")
         if isinstance(node, ast.keyword) and _image_page_icon(node):
             found.append(f"line {node.value.lineno}: page_icon")
         elif isinstance(node, ast.Attribute) and node.attr in IMAGE_ATTRIBUTES:
@@ -313,6 +343,12 @@ def _pillow(module: str) -> bool:
         "st.logo(config.OTHER_PATH)",
         "st.set_page_config(page_icon='assets/logo.png')",
         "st.set_page_config(page_icon=path)",
+        "st.set_page_config('FitKompass', 'assets/logo.png')",
+        "st.set_page_config(title, path)",
+        "st.set_page_config(*args)",
+        "st.set_page_config(**opts)",
+        "config.LOGO_PATH = Path('x.png')",
+        "config.LOGO_PATH: Path = other",
         "st.pyplot(fig)",
         "st.file_uploader('a')",
         "st.camera_input('a')",
@@ -342,6 +378,9 @@ def test_the_image_scan_finds_every_way_to_open_an_image(code):
         "st.logo(config.LOGO_PATH, size='large')",
         "st.set_page_config(page_icon=config.LOGO_PATH)",
         "st.set_page_config(page_icon=':material/nutrition:')",
+        "st.set_page_config('FitKompass', config.LOGO_PATH)",
+        "st.set_page_config(page_title=title, layout='wide')",
+        "LOGO_PATH = PROJECT_ROOT / 'assets' / 'logo.svg'",
     ],
 )
 def test_the_image_scan_ignores_other_code(code):

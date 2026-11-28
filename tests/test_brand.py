@@ -109,7 +109,7 @@ def test_the_page_icon_is_the_same_svg_without_pillow(pillow_refuses):
 
 
 def test_the_app_draws_the_svg_logo_large(monkeypatch, pillow_refuses):
-    """app.py calls st.logo with the SVG and size large on every run, with no image opened."""
+    """A run of app.py calls st.logo once, with the SVG and size large, and opens no image."""
     calls = []
     original = st.logo
 

@@ -52,7 +52,7 @@ violetColor = "#534AB7"
 
 [theme.dark]
 # White button text on this orange is 3.7:1, under AA; a darker orange would make the accent text
-# on the dark background fall under AA instead (as the green before it, T7.3, T11.26).
+# on the dark background fall under AA instead (T7.3).
 primaryColor = "#D95F2B"
 backgroundColor = "#16120F"
 secondaryBackgroundColor = "#211A16"
@@ -62,7 +62,7 @@ greenColor = "#5DCAA5"
 orangeColor = "#EF9F27"
 violetColor = "#AFA9EC"
 
-# The brand sidebar (T9.23; deep brown since T11.26): light text in both modes. Text, captions
+# The brand sidebar (T9.23): deep brown with light text in both modes. Text, captions
 # (60% opacity) and the primary colour as text (a selected option) meet WCAG AA on both sidebar
 # backgrounds (tests/test_theme.py). White text on this primary is 2.5:1, so no primary button
 # goes in the sidebar without a new colour check. The blue badges (the last answer's filters) get
