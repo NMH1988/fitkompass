@@ -117,6 +117,9 @@ OWN_ONLY = {
     "drafts.undrafted_messages",
     "drafts.is_open_thread",
     "drafts.is_still_undrafted",
+    # T11.9: the gymer's own count of AI dish suggestions on a day (a coach or an unknown ID gets
+    # NotFound; tests/test_store_dish_counts.py).
+    "dish_counts.used_on",
 }
 WRITES = {
     # Each takes the user it writes for; the ones that change shared data check that it is the
@@ -161,6 +164,10 @@ WRITES = {
     # T11.5: the drafted mark of the gymer's own message, and with it the step's own entries.
     "drafts.mark_finished",
     "drafts.save_step",
+    # T11.9: the gymer's own foods of a dish the AI named, and their own count of AI suggestions
+    # (a coach or an unknown ID gets NotFound, nothing written).
+    "records.add_meal_items",
+    "dish_counts.try_count",
 }
 INTERNALS = {
     # No user data in or out: opening the file, checks, and the access layer itself.

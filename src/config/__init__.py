@@ -6,8 +6,8 @@ Each module holds one concern: `paths` (files), `models` (models, budgets, price
 secrets.toml or the environment), `knowledge` (the knowledge base and its search), `nutrition`
 (the energy tools, the USDA table and API), `training` (the workout log), `evaluation`, `review`
 (the weekly review), `realtime` (the chat socket), `drafting` (drafts from a gymer's messages,
-T11.5) and `ui`. A name is defined in one module only
-(tests/test_config_package.py).
+T11.5), `dishes` (dish suggestions for a meal of the coach's plan, T11.9) and `ui`. A name is
+defined in one module only (tests/test_config_package.py).
 
 Code reads a setting through the package (`config.CHUNK_SIZE`), so a test patches it there. The
 functions in `environment` call each other directly (e.g. `tracing_demo_unmasked()` calls
@@ -15,6 +15,7 @@ functions in `environment` call each other directly (e.g. `tracing_demo_unmasked
 `tests.fakes.patch_config()`.
 """
 
+from src.config.dishes import *  # noqa: F403
 from src.config.drafting import *  # noqa: F403
 from src.config.environment import *  # noqa: F403
 from src.config.evaluation import *  # noqa: F403

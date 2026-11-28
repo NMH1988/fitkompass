@@ -27,6 +27,7 @@ from src.preferences import PreferenceCheck
 from src.tools import coach_clients, registry
 from tests import store_world as world
 from tests import test_agent_clients as clients_tests
+from tests import test_agent_dishes as dishes_tests
 from tests import test_agent_drafts as drafts_tests
 from tests import test_agent_review as review_tests
 from tests import test_observability as obs
@@ -824,6 +825,51 @@ def test_a_draft_run_and_its_decision_are_masked_and_carry_their_turn_id(store_c
     searched = _searched(start_runs + decide_runs)
     for canary in DRAFT_CANARIES:
         assert canary not in searched, canary
+
+
+DISH_CANARIES = (
+    "CANARY",
+    world.SHARED,
+    world.COACH_A,
+    "Coach A",
+    dishes_tests.OATS,
+    dishes_tests.CHICKEN,
+    dishes_tests.PROMPT,
+    "Cook it.",
+)
+
+
+def test_a_dish_run_its_pick_and_its_approval_are_masked_and_carry_their_turn_id(
+    store_conn, traced
+):
+    """The plan's foods, the dishes, the recipe, the prompt and the IDs stay out (T11.9)."""
+    dishes_tests.build_plan_world(store_conn)
+    dishes_tests._recipe(store_conn, name="CANARY-RECIPE bowl")
+    stream = io.StringIO()
+    observability.configure_logging(stream=stream)
+    reply = dishes_tests._reply(dishes_tests._idea(name="CANARY-DISH porridge"))
+    model = dishes_tests._model(reply)
+    suggester, started = dishes_tests._start(model)
+    assert [dish["source"] for dish in started.dishes] == ["recipe", "model"]
+    start_runs = traced.runs()
+    traced.sent.clear()
+    suggester.choose(dishes_tests._context(model), 1)
+    done = suggester.decide(
+        dishes_tests._context(model), approve=True, day=dishes_tests.metrics.berlin_day()
+    )
+    assert done.outcome == "logged"
+    step_runs = traced.runs()
+    lines = [json.loads(line) for line in stream.getvalue().splitlines()]
+    ids = [line["turn_id"] for line in lines if line["event"] == "dish_suggestions"]
+    assert len(ids) == 3 and len(set(ids)) == 3
+    assert start_runs and {meta.get("turn_id") for meta in _metadata(start_runs)} == {ids[0]}
+    version = dishes_tests.chat.Prompt(dishes_tests.PROMPT).version
+    assert {meta.get("prompt_dishes") for meta in _metadata(start_runs)} == {version}
+    searched = _searched(start_runs + step_runs)
+    logged = stream.getvalue()
+    for canary in DISH_CANARIES:
+        assert canary not in searched, canary
+        assert canary not in logged, canary
 
 
 def _values_under(key: str, value):

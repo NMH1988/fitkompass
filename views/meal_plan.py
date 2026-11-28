@@ -8,8 +8,9 @@ floor is refused, in the draft and by the store. Each save is a new plan that re
 "Remove the plan" saves an empty one. The gymer reads the active plan (the newest one their current
 coach saved) on their own Meal plan page, read-only: nothing is logged from it, and it shows only
 once the gymer has saved a profile (whose first Save carries the 18+ check). Every read and
-write goes through the store with the session's own user ID (`views/account.py`), and nothing here
-reaches a model.
+write goes through the store with the session's own user ID (`views/account.py`). The plan itself
+reaches no model; below it, the gymer asks for dishes for a meal of it (`views/dishes.py`, T11.9),
+where the meal's foods reach a model only with the gymer's consent (d).
 """
 
 from dataclasses import asdict
@@ -24,7 +25,7 @@ from src.store import users
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import food_names
-from views import account, header, suggestions, tables
+from views import account, dishes, header, suggestions, tables
 from views.text import label_of, plain, t
 
 URL_PATH = "meal-plan"
@@ -311,3 +312,4 @@ def page() -> None:
         with st.container(border=True):
             _show_plan(plan["items"])
         st.caption(f"{t('meal_plan.usda_note')} {t('usda.source_line')}")
+        dishes.section(user["id"], plan["items"])

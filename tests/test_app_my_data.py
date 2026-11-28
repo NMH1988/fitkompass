@@ -244,7 +244,7 @@ def test_the_intro_names_the_recipes_and_ratings(monkeypatch, role, language, st
     ("language", "stored"),
     [
         ("en", "which of your messages the AI drafting has already handled"),
-        ("de", "Ihre Einwilligungen, Ihre Nachrichten an ein KI-Modell zu senden"),
+        ("de", "Ihre Einwilligungen, Ihre Nachrichten oder eine Mahlzeit aus dem Plan Ihres"),
     ],
 )
 def test_the_gymer_intro_names_the_ai_consents_and_drafted_messages(monkeypatch, language, stored):
@@ -252,6 +252,32 @@ def test_the_gymer_intro_names_the_ai_consents_and_drafted_messages(monkeypatch,
     store_account("gymer", name="Alex", profile=PROFILE)
     at = open_my_data(start(monkeypatch, user=signed_in(), language=language))
     assert stored in texts(at)
+
+
+@pytest.mark.parametrize(
+    ("language", "consent", "counts"),
+    [
+        (
+            "en",
+            "your consents to send your messages or a meal of your coach's plan to an AI model",
+            "how many AI dish suggestions you asked for on the latest day you used them",
+        ),
+        (
+            "de",
+            "eine Mahlzeit aus dem Plan Ihres Coachs an ein KI-Modell zu senden",
+            "wie viele KI-Gerichtsvorschläge Sie am letzten Tag angefragt haben",
+        ),
+    ],
+)
+def test_the_gymer_intro_names_the_dish_consent_and_the_dish_counts(
+    monkeypatch, language, consent, counts
+):
+    """A gymer is told consent (d) and their AI dish suggestion counts are stored (T11.9)."""
+    store_account("gymer", name="Alex", profile=PROFILE)
+    text = " ".join(
+        texts(open_my_data(start(monkeypatch, user=signed_in(), language=language))).split()
+    )
+    assert consent in text and counts in text
 
 
 @pytest.mark.parametrize(

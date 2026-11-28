@@ -120,6 +120,14 @@ def save_recipe(
         raise diary.DiaryError("recipes.too_many") from None
 
 
+def portion_factors() -> list[float]:
+    """Return the portion factors a recipe is logged at, from the range in config by its step."""
+    # The recipe page offers these, and a dish suggestion (T11.9) scales a recipe to one of them.
+    low, high = config.RECIPE_PORTION_RANGE
+    count = round((high - low) / config.RECIPE_PORTION_STEP)
+    return [low + index * config.RECIPE_PORTION_STEP for index in range(count + 1)]
+
+
 def check_factor(factor: object) -> float:
     """Return the portion factor if it is a number in config.RECIPE_PORTION_RANGE."""
     low, high = config.RECIPE_PORTION_RANGE
