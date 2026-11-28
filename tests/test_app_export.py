@@ -219,6 +219,16 @@ def _material_icon(node: ast.expr) -> bool:
     )
 
 
+def _logo_svg(node: ast.expr) -> bool:
+    """Return True for config.LOGO_PATH, the repo's own SVG logo that Streamlit reads as text."""
+    return (
+        isinstance(node, ast.Attribute)
+        and node.attr == "LOGO_PATH"
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "config"
+    )
+
+
 def _icon_logo(node: ast.Call) -> bool:
     """Return True for logo(":material/x:") with, at most, icon_image=":material/y:"."""
     return (
@@ -230,17 +240,37 @@ def _icon_logo(node: ast.Call) -> bool:
     )
 
 
+def _svg_logo(node: ast.Call) -> bool:
+    """Return True for logo(config.LOGO_PATH) with, at most, a size given as a literal (T11.26)."""
+    return (
+        isinstance(node.func, ast.Attribute)
+        and node.func.attr == "logo"
+        and len(node.args) == 1
+        and _logo_svg(node.args[0])
+        and all(k.arg == "size" and isinstance(k.value, ast.Constant) for k in node.keywords)
+    )
+
+
+def _image_page_icon(node: ast.keyword) -> bool:
+    """Return True for a page_icon that may be opened as an image: not an icon or the SVG logo."""
+    return node.arg == "page_icon" and not (_material_icon(node.value) or _logo_svg(node.value))
+
+
 def _image_inputs(source: str) -> list[str]:
     """Return the image inputs in Python source: widgets, Pillow, reportlab images, <img> tags."""
     found = []
     tree = ast.parse(source)
     icon_logos = {
-        id(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call) and _icon_logo(node)
+        id(node.func)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and (_icon_logo(node) or _svg_logo(node))
     }
     for node in ast.walk(tree):
         if id(node) in icon_logos:
             continue
-        if isinstance(node, ast.Attribute) and node.attr in IMAGE_ATTRIBUTES:
+        if isinstance(node, ast.keyword) and _image_page_icon(node):
+            found.append(f"line {node.value.lineno}: page_icon")
+        elif isinstance(node, ast.Attribute) and node.attr in IMAGE_ATTRIBUTES:
             found.append(f"line {node.lineno}: .{node.attr}")
         elif isinstance(node, ast.Import):
             found += [f"line {node.lineno}: import {a.name}" for a in node.names if _pillow(a.name)]
@@ -276,6 +306,13 @@ def _pillow(module: str) -> bool:
         "st.logo(f':material/{name}:')",
         "st.logo(image=':material/nutrition:')",
         "logo = st.logo",
+        "st.logo(config.LOGO_PATH, link='https://example.com')",
+        "st.logo(config.LOGO_PATH, icon_image=path)",
+        "st.logo(config.LOGO_PATH, size=size)",
+        "st.logo(other.LOGO_PATH)",
+        "st.logo(config.OTHER_PATH)",
+        "st.set_page_config(page_icon='assets/logo.png')",
+        "st.set_page_config(page_icon=path)",
         "st.pyplot(fig)",
         "st.file_uploader('a')",
         "st.camera_input('a')",
@@ -301,10 +338,14 @@ def test_the_image_scan_finds_every_way_to_open_an_image(code):
         "remove_images(text)",
         "st.logo(':material/nutrition:')",
         "st.logo(':material/nutrition:', icon_image=':material/fitness_center:')",
+        "st.logo(config.LOGO_PATH)",
+        "st.logo(config.LOGO_PATH, size='large')",
+        "st.set_page_config(page_icon=config.LOGO_PATH)",
+        "st.set_page_config(page_icon=':material/nutrition:')",
     ],
 )
 def test_the_image_scan_ignores_other_code(code):
-    """Text, tables, the answer's image remover and an icon logo (T9.23) are not image inputs."""
+    """Text, tables, the image remover, an icon logo (T9.23) and the SVG logo (T11.26) pass."""
     assert _image_inputs(code) == []
 
 
