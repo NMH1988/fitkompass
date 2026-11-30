@@ -67,11 +67,15 @@ QUERY_TRANSLATION_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "query_transl
 # "Press Enter to apply" (T4.6), which until then was its own fixed string.
 APP_CSS_PATH = PROJECT_ROOT / "assets" / "app.css"
 
-# USDA FoodData Central, Foundation Foods (docs/SOURCES.md #21; docs/ARCHITECTURE.md section 6).
-# The CSV zip from the USDA download page goes here by hand; gitignored.
+# USDA FoodData Central: Foundation Foods, SR Legacy and Survey (FNDDS) (docs/SOURCES.md #21;
+# docs/ARCHITECTURE.md section 6).
+# The three CSV zips from the USDA download page go here by hand; gitignored.
 USDA_RAW_DIR = PROJECT_ROOT / "data" / "usda"
 # The trimmed per-100 g table the food tool reads; committed (CC0).
 USDA_FOODS_PATH = PROJECT_ROOT / "data" / "usda_foods.csv"
+# USDA's portion weights of the table's foods ("1 large egg = 50 g"), for foods named by count in
+# a draft (T11.20); made by the same script, committed (CC0).
+USDA_PORTIONS_PATH = PROJECT_ROOT / "data" / "usda_portions.csv"
 # The weekly review's system prompt (T9.16), written by the owner (O15).
 REVIEW_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "weekly_review_system.md"
 

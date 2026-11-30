@@ -92,7 +92,9 @@ _CLIENT_NAME = (
 _FAILED = (
     " The USDA FoodData Central API could not be searched just now, so only the table was searched."
 )
-_NO_MATCH = "No close match in the USDA Foundation Foods table or the USDA FoodData Central API."
+# The API's names of USDA's data types (config.FOOD_API_DATA_TYPES) as the table's keys.
+API_DATA_TYPES = dict(zip(config.FOOD_API_DATA_TYPES, config.USDA_DATA_TYPES, strict=True))
+_NO_MATCH = "No close match in the USDA FoodData Central table or the USDA FoodData Central API."
 
 
 class Opener(Protocol):
@@ -147,7 +149,7 @@ def api_query(name: str) -> str | None:
     # phone or card number, spaced or not, has more). A heuristic: plain-word text such as a name
     # or a street still passes (docs/SECURITY.md, known limits).
     text = " ".join(name.split())
-    if not config.FOOD_MIN_NAME_CHARS <= len(text) <= config.FOOD_MAX_NAME_CHARS:
+    if not config.FOOD_MIN_NAME_CHARS <= len(text) <= config.FOOD_API_MAX_QUERY_CHARS:
         return None
     if not _NAME.fullmatch(text) or _LOOSE_DOT.search(text) or not _LETTERS.search(text):
         return None
@@ -256,6 +258,7 @@ def _food(item: object) -> ApiFood | None:
             carbohydrate_g=carbohydrate,
             fat_g=fat,
             fiber_g=fiber,
+            data_type=API_DATA_TYPES[data_type],
         )
     except ValidationError:
         return None

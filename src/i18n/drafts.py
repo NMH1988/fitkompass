@@ -65,6 +65,10 @@ EN: dict[str, str] = {
     "drafts.grams_line": "{grams} g",
     "drafts.grams_missing": "Grams: not named",
     "drafts.read_as": "Read by the AI as: {food}",
+    # A food named by count (T11.20): the grams from USDA's portion weight of the matched food.
+    "drafts.from_portion": (
+        "Grams worked out from {count} × {portion} ({grams} g, USDA's portion weight)"
+    ),
     "drafts.already_logged": (
         "Already logged on {day}: {food}, {grams} g ({meal}). Reject this card if it is the same "
         "food eaten once."
@@ -178,6 +182,9 @@ DE: dict[str, str] = {
     "drafts.grams_line": "{grams} g",
     "drafts.grams_missing": "Gramm: nicht genannt",
     "drafts.read_as": "Von der KI gelesen als: {food}",
+    "drafts.from_portion": (
+        "Gramm berechnet aus {count} × {portion} ({grams} g, Portionsgewicht der USDA)"
+    ),
     "drafts.already_logged": (
         "Bereits am {day} eingetragen: {food}, {grams} g ({meal}). Lehnen Sie diese Karte ab, "
         "wenn es dasselbe, nur einmal gegessene Lebensmittel ist."

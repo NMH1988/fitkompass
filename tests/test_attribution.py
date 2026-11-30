@@ -12,16 +12,20 @@ from src.rag.sources import (
     render_attribution,
 )
 from src.tools.energy import FORMULA_SOURCES
-from src.tools.food import read_usda_release
+from src.tools.food import read_usda_releases, usda_citation
 
 USDA_LINE = "- **USDA FoodData Central.** "
+# Three made-up releases, one per data type, in the order of config.USDA_DATA_TYPES.
+RELEASES = dict(
+    zip(config.USDA_DATA_TYPES.values(), ("2025-12-18", "2018-04", "2024-10-31"), strict=True)
+)
 API_LINE = "- **USDA FoodData Central API.** "
 
 
-def made_up_foods_table(tmp_path, release="2025-12-18"):
-    """Write a foods table whose credit line names the given USDA release; return its path."""
+def made_up_foods_table(tmp_path, releases=RELEASES):
+    """Write a foods table whose credit line names the given USDA releases; return its path."""
     path = tmp_path / "usda_foods.csv"
-    credit = config.USDA_CITATION.format(release=release)
+    credit = usda_citation(releases)
     path.write_text(f"# Source: {credit}\nfdc_id,description\n", encoding="utf-8")
     return path
 
@@ -104,7 +108,7 @@ def test_write_attribution_writes_the_rendered_file(tmp_path):
     foods = made_up_foods_table(tmp_path)
     assert generate_attribution.write_attribution(manifest, target, foods) == 1
     expected = render_attribution(
-        [made_up_source()], usda_release="2025-12-18", formula_sources=FORMULA_SOURCES
+        [made_up_source()], usda_citation=usda_citation(RELEASES), formula_sources=FORMULA_SOURCES
     )
     assert target.read_bytes() == expected.encode("utf-8")
 
@@ -114,7 +118,9 @@ def test_committed_attribution_credits_every_source():
     sources = load_manifest()
     committed = config.ATTRIBUTION_PATH.read_text(encoding="utf-8")
     expected = render_attribution(
-        sources, usda_release=read_usda_release(), formula_sources=FORMULA_SOURCES
+        sources,
+        usda_citation=usda_citation(read_usda_releases()),
+        formula_sources=FORMULA_SOURCES,
     )
     assert committed == expected, "run python scripts/generate_attribution.py"
     for source in sources:
@@ -123,27 +129,37 @@ def test_committed_attribution_credits_every_source():
 
 
 def test_committed_attribution_credits_usda_fooddata_central():
-    """ATTRIBUTION.md credits the USDA release that data/usda_foods.csv was made from."""
+    """ATTRIBUTION.md credits each data type and release that data/usda_foods.csv was made from."""
     committed = config.ATTRIBUTION_PATH.read_text(encoding="utf-8")
     [line] = [line for line in committed.splitlines() if line.startswith(USDA_LINE)]
-    assert f"FoodData Central: Foundation Foods, release {read_usda_release()}." in line
+    releases = read_usda_releases()
+    assert list(releases) == list(config.USDA_DATA_TYPES.values())
+    for label, release in releases.items():
+        assert f"{label}, release {release}" in line
 
 
 def test_usda_entry_has_every_credit_element():
-    """The USDA entry carries the citation, release, CC0 link, changes and no endorsement."""
-    text = render_attribution([made_up_source()], usda_release="2026-04-30")
+    """The USDA entry carries the citation, releases, CC0 link, changes and no endorsement."""
+    text = render_attribution([made_up_source()], usda_citation=usda_citation(RELEASES))
     [line] = [line for line in text.splitlines() if line.startswith(USDA_LINE)]
     assert "## Food data" in text
-    assert config.USDA_CITATION.format(release="2026-04-30") in line
+    # Markdown escapes the citation's square brackets ("[Internet]", "[cited ...]").
+    assert usda_citation(RELEASES).replace("[", "\\[").replace("]", "\\]") in line
+    assert "Foundation Foods, release 2025-12-18; SR Legacy, release 2018-04; " in line
+    assert "Survey (FNDDS), release 2024-10-31" in line
     assert f"Licence: {config.USDA_LICENSE}, {config.USDA_LICENSE_URL}." in line
     assert f"Changes: {config.USDA_CHANGES}" in line
+    # The portions file (T11.20) and its changes (Markdown escapes their file name's underscore).
+    assert "weights of the same data types (`data/usda_portions.csv`" in text
+    assert "The app's food features (the food log, the drafts, meal plans, recipes" in text
+    assert "and portions named with a brand, are left out." in text
     assert line.endswith("No endorsement by USDA is implied.")
     assert text.index("## Sources") < text.index("## Food data")
 
 
 def test_the_food_data_credits_the_fooddata_central_api_as_usda_asks():
     """T9.9: the API's data gets USDA's suggested citation, CC0, the changes and no endorsement."""
-    text = render_attribution([made_up_source()], usda_release="2026-04-30")
+    text = render_attribution([made_up_source()], usda_citation=usda_citation(RELEASES))
     [line] = [line for line in text.splitlines() if line.startswith(API_LINE)]
     assert config.FOOD_API_CITATION in line
     assert "FoodData Central" in config.FOOD_API_CITATION  # USDA asks to list it as the source
@@ -156,7 +172,7 @@ def test_the_food_data_credits_the_fooddata_central_api_as_usda_asks():
 
 
 def test_no_usda_entry_without_a_release():
-    """Without a USDA release the file credits only the articles."""
+    """Without a USDA citation the file credits only the articles."""
     text = render_attribution([made_up_source()])
     assert "## Food data" not in text and USDA_LINE not in text
 
@@ -167,7 +183,9 @@ def test_main_writes_the_file_and_returns_0(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(config, "ATTRIBUTION_PATH", target)
     assert generate_attribution.main() == 0
     expected = render_attribution(
-        load_manifest(), usda_release=read_usda_release(), formula_sources=FORMULA_SOURCES
+        load_manifest(),
+        usda_citation=usda_citation(read_usda_releases()),
+        formula_sources=FORMULA_SOURCES,
     )
     assert target.read_text(encoding="utf-8") == expected
     assert f"with {len(load_manifest())} sources" in capsys.readouterr().out

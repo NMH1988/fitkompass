@@ -213,6 +213,7 @@ def _food_card(card: dict, key: str, names: tuple[str, ...], logged: list[dict])
                 fat=round(nutrients["fat_g"], 1),
             )
         )
+        st.caption(t("usda.source_line", source=drafting.food_source(card)))
     for item in drafting.already_logged(card, logged):
         st.warning(
             t(
@@ -227,6 +228,17 @@ def _food_card(card: dict, key: str, names: tuple[str, ...], logged: list[dict])
     # What Approve saves unless changed below: the grams and the day (the meal slot is picked
     # under it).
     st.caption(_summary(card))
+    counted = card.get("from_portion")
+    if counted:
+        # A USDA portion name is plain text, never Markdown (docs/SECURITY.md).
+        st.caption(
+            t(
+                "drafts.from_portion",
+                count=i18n.plain(counted["count"], lang()),
+                portion=chat.escape_markdown(counted["portion"]),
+                grams=i18n.plain(counted["grams_each"], lang()),
+            )
+        )
     for missing, note in (
         (name is None, "drafts.no_match"),
         (card["grams"] is None, "drafts.no_grams"),

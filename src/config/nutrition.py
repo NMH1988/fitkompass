@@ -54,30 +54,221 @@ KCAL_PER_G_FAT = 9
 # above (about 467 to 8270 kcal/day; tests/test_energy.py checks it), with room either side.
 MACRO_TDEE_KCAL_RANGE = (400, 9000)
 
-# USDA FoodData Central, Foundation Foods (docs/SOURCES.md #21; docs/ARCHITECTURE.md section 6),
-# read from USDA_FOODS_PATH. The largest CSV in the 2026-04-30 zip is about 10 MB unpacked; anything
-# far bigger is refused.
-USDA_MAX_MEMBER_BYTES = 100_000_000
-# The credit for the table, used in its "#" lines and in ATTRIBUTION.md. The citation follows the
-# format USDA suggests on https://fdc.nal.usda.gov/; {release} is the release date (YYYY-MM-DD).
+# USDA FoodData Central (docs/SOURCES.md #21; docs/ARCHITECTURE.md section 6), read from
+# USDA_FOODS_PATH: USDA's own data types, keyed by their `data_type` in USDA's food.csv, most
+# preferred first. A name in two of them is kept from the first (Foundation's values are the newest
+# analyses; FNDDS is built from the other two), and of two names that match a query equally well,
+# the first one's comes first (T11.20). Branded and Experimental foods are never read (copyright
+# policy rule 10).
+USDA_DATA_TYPES: dict[str, str] = {
+    "foundation_food": "Foundation Foods",
+    "sr_legacy_food": "SR Legacy",
+    "survey_fndds_food": "Survey (FNDDS)",
+}
+# The largest CSV member scripts/prepare_usda.py reads from each data type's zip, unpacked; anything
+# bigger is refused (a guard against a zip bomb). The largest member read, measured on 2026-11-28:
+# Foundation 2026-04-30 food_nutrient.csv 10.1 MB, SR Legacy 2018-04 food_nutrient.csv 36.4 MB,
+# FNDDS 2024-10-31 food_nutrient.csv 19.0 MB (USDA's download page gives FNDDS as 1.6 GB
+# unpacked, but the zip held 25 MB in all); each limit leaves room for a few times that.
+USDA_MAX_MEMBER_BYTES: dict[str, int] = {
+    "foundation_food": 100_000_000,
+    "sr_legacy_food": 200_000_000,
+    "survey_fndds_food": 100_000_000,
+}
+# Foods for babies, toddlers and people with diabetes are left out of the table, as the app serves
+# adults who train (an age limit, PROFILE_AGE_RANGE) and gives no advice for a condition: a name
+# that starts with one of these, in any case.
+USDA_OUT_OF_SCOPE_STARTS = (
+    "Babyfood",
+    "Baby food",
+    "Baby Toddler",
+    "Infant formula",
+    "Toddler formula",
+    "Toddler meal",
+    "Nutritional supplement for people with diabetes",
+)
+# Foods named with a brand are left out of SR Legacy and FNDDS, like the Branded data type, so the
+# app shows no brand names and suggests no tie with a company (T11.20). Foundation Foods names no
+# brands. A name is left out when it is in one of SR Legacy's restaurant categories, when it has an
+# all-capitals word of two or more letters (SR Legacy writes brands so: "Candies, NESTLE, ...")
+# other than the generic ones below, when FNDDS puts a capitalised name in brackets ("Cheeseburger
+# (McDonalds)"), or when it names one of the brands below, which both data types also write in
+# mixed case. The list was made by reading every capitalised word of both releases on 2026-11-28.
+USDA_BRAND_FILTERED_TYPES = ("sr_legacy_food", "survey_fndds_food")
+USDA_BRAND_CATEGORIES = frozenset({"Fast Foods", "Restaurant Foods"})
+# Capitals that are not a brand: USDA's programmes and grades, barbecue, and "not (further)
+# specified".
+USDA_GENERIC_CAPITALS = frozenset({"USDA", "US", "USA", "BBQ", "NFS", "NS"})
+# USDA's portion names are lower case but for these words; a portion whose name has any other
+# capitalised word ("cookie, Little Debbie", "jar Gerber Second Food", "large McDonald's shake") is
+# left out, as a brand's product, like a food named with a brand. Words that are not brands but
+# are written with a capital: units, FNDDS's notes ("Quantity not specified", "Guideline amount"),
+# places and dishes, each found in a kept portion's name on 2026-11-30 (a word only a product's
+# name uses, as "Toaster" in "Toaster Strudel", is not here). A portion named by a word missing
+# here is only left out, never shown.
+USDA_PORTION_GENERIC_CAPITALS = frozenset(
+    {
+        "Arrowroot",
+        "Bag",
+        "Banana",
+        "Belgian",
+        "Edible",
+        "English",
+        "FO",
+        "French",
+        "From",
+        "Gherkin",
+        "Guideline",
+        "Hawaiian",
+        "Italian",
+        "Jigger",
+        "Kaiser",
+        "NFS",
+        "NLEA",
+        "NS",
+        "Naan",
+        "Napoleon",
+        "Norwegian",
+        "Onion",
+        "Peeled",
+        "Potato",
+        "Quantity",
+        "Roll",
+        "S'mores",
+        "Serving",
+        "Skin",
+        "Spanish",
+        "TBSP",
+        "Tbsp",
+        "Texas",
+        "Toast",
+        "Topping",
+        "Vienna",
+        "Yield",
+    }
+)
+USDA_BRAND_NAMES = (
+    "Alimentum",
+    "Andrea's",
+    "Archway",
+    "Azumaya",
+    "Bagel Bite",
+    "Bagel Thin",
+    "Bimbo",
+    "Brownberry",
+    "Clif",
+    "Creamsicle",
+    "Crispy Crowns",
+    "Crunchmaster",
+    "Cytosport",
+    "Easy Mac",
+    "Enfagrow",
+    "Enfamil",
+    "Fig Newton",
+    "Frescavena",
+    "Gamesa",
+    "Gentlease",
+    "George Weston",
+    "Gerber",
+    "Glutino",
+    "Goldfish",
+    "Goya",
+    "Hamburger Helper",
+    "Heinz",
+    "Hormel",
+    "Incaparina",
+    "Interstate Brands",
+    "Isomil",
+    "Kraft",
+    "Krusteaz",
+    "La Moderna",
+    "La Ricura",
+    "Lean Pockets",
+    "Little Debbie",
+    "Martha White",
+    "Mary's Gone Crackers",
+    "Mckee",
+    "Mission Foods",
+    "Monster",
+    "Muscle Milk",
+    "Nabisco",
+    "Nasoya",
+    "Natreon",
+    "Nesquik",
+    "Nido",
+    "Nutella",
+    "Nutramigen",
+    "Oreo",
+    "Oscar Mayer",
+    "PediaSure",
+    "Pepperidge Farm",
+    "Pillsbury",
+    "Pocky",
+    "Post",
+    "Powerade",
+    "Pregestimil",
+    "Propel",
+    "Ready Crust",
+    "Reddi Wip",
+    "Ritz",
+    "Rudi's",
+    "Sage Valley",
+    "Schar",
+    "Shake N Bake",
+    "Similac",
+    "Snackwell's",
+    "Spam",
+    "Stove Top",
+    "Thomas",
+    "Toaster Strudel",
+    "Udi's",
+    "Van's",
+    "Vienna finger",
+    "Vitasoy",
+    "Weight Watcher",
+    "Wonder",
+)
+# The credit for the table, used in its "#" lines, in ATTRIBUTION.md and in the summary PDF: the
+# citation USDA suggests on its home page (https://fdc.nal.usda.gov/, read 2026-11-28), cited on
+# the day the zips were downloaded, then each data type with its release ({releases}, written by
+# USDA_RELEASE_CREDIT and joined with "; ").
 USDA_CITATION = (
     "U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition "
-    "Research Center. FoodData Central: Foundation Foods, release {release}. "
-    "https://fdc.nal.usda.gov/"
+    "Research Center. FoodData Central. [Internet]. [cited 2026-11-28]. Available from "
+    "https://fdc.nal.usda.gov/. Data types: {releases}"
 )
+# One data type and its release (a date, or a year and month for SR Legacy's April 2018).
+USDA_RELEASE_CREDIT = "{label}, release {release}"
 USDA_LICENSE = "CC0 1.0 Universal (public domain)"
 USDA_LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
 USDA_CHANGES = (
-    "Foundation foods only; values per 100 g: energy (kcal; Atwater specific factors where "
-    "reported, else general factors), protein, carbohydrate (by difference), total fat and total "
-    "dietary fiber. Foods without energy or a macronutrient are left out; a repeated name is kept "
-    "once (latest publication); negative values are set to 0; an empty fiber value means not "
+    "Foundation Foods, SR Legacy and Survey (FNDDS) foods; values per 100 g: energy (kcal; "
+    "Atwater specific factors where reported, else general factors, else the reported energy), "
+    "protein, carbohydrate (by difference), total fat and total dietary fiber. Foods named with "
+    "a brand or from SR Legacy's fast food and restaurant categories, foods for babies, toddlers "
+    "or people with diabetes, and foods without energy or a macronutrient, are left out; a name "
+    "repeated within a data type is kept once "
+    "(latest publication), and a name in two data types from the first of Foundation Foods, "
+    "SR Legacy and Survey (FNDDS); negative values are set to 0; an empty fiber value means not "
     "reported."
 )
-# The line under a food lookup's values, in the app and the summary PDF.
-USDA_SOURCE_LINE = (
-    "Source: USDA FoodData Central, Foundation Foods (CC0). Values per 100 g, scaled."
+# The changes made to USDA's portion weights (data/usda_portions.csv, T11.20), in its "#" lines and
+# in ATTRIBUTION.md.
+USDA_PORTIONS_CHANGES = (
+    "The food portions of the three data types for the foods in data/usda_foods.csv: a portion's "
+    "name (Foundation Foods' unit and modifier, SR Legacy's modifier, FNDDS's portion description "
+    "without its leading number) and its grams for one portion (USDA's gram weight divided by "
+    "its amount). Portions of 0 g or more than 2000 g, and portions named with a brand, are left "
+    "out."
 )
+# The line under a food lookup's values, in the app and the summary PDF. {source} names FoodData
+# Central and the data types of the values shown (USDA_SOURCE, USDA_SOURCE_TYPES), so each value
+# is credited to the data type it came from (T11.20).
+USDA_SOURCE_LINE = "Source: {source} (CC0). Values per 100 g, scaled."
+# The source of values from the table: FoodData Central, then its data types; FoodData Central
+# alone where a stored food is no longer in the table, so its data type is not known.
+USDA_SOURCE = "USDA FoodData Central"
+USDA_SOURCE_TYPES = "USDA FoodData Central: {data_types}"
 # The line under a meal plan check (T4.5), in the app and the summary PDF.
 MEAL_PLAN_SOURCE_LINE = USDA_SOURCE_LINE + " Targets: the daily targets from your details."
 
@@ -85,7 +276,9 @@ MEAL_PLAN_SOURCE_LINE = USDA_SOURCE_LINE + " Targets: the daily targets from you
 # A one-letter name matches by chance ("a" scores 100 on "Eggs, Grade A, ..."), so the name, and
 # its longest word once punctuation is dropped, must have at least this many characters.
 FOOD_MIN_NAME_CHARS = 2
-FOOD_MAX_NAME_CHARS = 100
+# Long enough for every name in the table (the longest is 184 characters since T11.20), so the model
+# can look up an alternative by its exact name, as the tool's description asks.
+FOOD_MAX_NAME_CHARS = 200
 # Grams per lookup; below 0.1 g every value rounds to zero.
 FOOD_MIN_GRAMS = 0.1
 FOOD_MAX_GRAMS = 2000
@@ -114,9 +307,38 @@ FOOD_PREPARATION_WORDS = frozenset(
         "skin",
     }
 )
-# USDA names give the food before these words and an ingredient or a note after them ("Anchovies,
-# canned in olive oil, with salt"), so only the words before the first of them name the food.
-FOOD_QUALIFIER_WORDS = frozenset({"with", "in", "without", "and"})
+# USDA names give the food before these words and an ingredient, a note or a use after them
+# ("Anchovies, canned in olive oil, with salt"; "Salad dressing, NFS, for sandwiches", which
+# "sandwiches" matched on the larger table), so only the words before the first of them name the
+# food.
+FOOD_QUALIFIER_WORDS = frozenset({"with", "in", "without", "and", "for"})
+# A food named by count with no portion word ("two boiled eggs", T11.20): the portion taken is, in
+# turn, one piece of the food (a portion named by a word of the food's name, "1 banana", or by one
+# of these words), a medium one (PORTION_MEDIUM_WORDS), the food's only size (PORTION_SIZE_WORDS)
+# and FNDDS's usual amount eaten (PORTION_USUAL_AMOUNT); none of them, no grams. A count means
+# pieces, so a piece comes first: FNDDS gives an avocado's usual amount as 30 g and the fruit as
+# 150 g. FNDDS's usual amount then comes before its sizes (PORTION_USUAL_FIRST_TYPES).
+# A portion word the message names ("slice") prefers its medium one too: FNDDS's bread has
+# "medium or regular slice" (28 g) beside "slice, crust not eaten" (13 g). Normalised, as names are.
+PORTION_PIECE_WORDS = frozenset({"piece", "fruit", "unit", "whole"})
+PORTION_MEDIUM_WORDS = frozenset({"medium", "regular"})
+PORTION_SIZE_WORDS = ("extra small", "small", "large", "extra large", "jumbo")
+PORTION_USUAL_AMOUNT = "quantity not specified"
+# The data types whose usual amount comes right after a piece, before the sizes: FNDDS's "medium"
+# is often a container (a smoothie's 864 g, an ice cream cup's 320 g, a can's 425 g) where its
+# usual amount is 324 g, 175 g and 165 g. SR Legacy's sizes are pieces
+# ("medium" banana, 118 g) and keep the order above.
+PORTION_USUAL_FIRST_TYPES = frozenset({"survey_fndds_food"})
+# One spelling for each measure USDA writes two ways (SR Legacy "tbsp", FNDDS "tablespoon"), applied
+# to both the message's word and the portions' names. Normalised, as names are ("ounces" is
+# "ounce").
+PORTION_SPELLINGS: dict[str, str] = {
+    "tablespoon": "tbsp",
+    "tbs": "tbsp",
+    "teaspoon": "tsp",
+    "ounce": "oz",
+    "fluid": "fl",
+}
 # Foods scoring at least this are offered as alternatives or "did you mean" suggestions.
 FOOD_SUGGESTION_MIN_SCORE = 60
 FOOD_MAX_ALTERNATIVES = 3
@@ -124,7 +346,7 @@ FOOD_MAX_ALTERNATIVES = 3
 FOOD_DECIMALS = 1
 
 # The USDA FoodData Central API (T9.9; docs/SOURCES.md #21; copyright policy rule 10): the chat's
-# food tool asks it only when the Foundation Foods table has no close match, and only when the
+# food tool asks it only when the USDA table has no close match, and only when the
 # owner's api.data.gov key is set. One search per lookup, with only the food name and the fixed
 # fields below in the request body; the key goes in a header, never in the URL; redirects are
 # refused, so the key never reaches another host.
@@ -149,7 +371,10 @@ FOOD_API_MAX_CALLS_PER_TURN = 6
 # and "1.5% milk" pass; a phone or card number, spaced or not, does not).
 FOOD_API_MAX_WORDS = 10
 FOOD_API_MAX_DIGITS = 4
-# Longer USDA names from the API are left out (the longest Foundation Foods name is 129 characters).
+# The longest name sent to the API, shorter than the lookup's own limit: a name sent to USDA stays
+# short.
+FOOD_API_MAX_QUERY_CHARS = 100
+# Longer USDA names from the API are left out (the longest name in the table is 184 characters).
 FOOD_API_MAX_DESCRIPTION_CHARS = 200
 # Per-100 g values above these are not a food's and are left out.
 FOOD_API_MAX_KCAL = 1000
@@ -158,8 +383,7 @@ FOOD_API_MAX_GRAMS_PER_100G = 100.5
 FOOD_API_SOURCE = "USDA FoodData Central API, {data_type} (CC0 1.0), https://fdc.nal.usda.gov/"
 # What a "not found" names as its source once both the table and the API were searched.
 FOOD_API_NO_MATCH_SOURCE = (
-    "USDA FoodData Central, Foundation Foods and the FoodData Central API (CC0 1.0), "
-    "https://fdc.nal.usda.gov/"
+    "USDA FoodData Central table and the FoodData Central API (CC0 1.0), https://fdc.nal.usda.gov/"
 )
 # The line under a food lookup's values when they came from the API, in the app and the summary PDF.
 FOOD_API_SOURCE_LINE = (

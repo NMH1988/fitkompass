@@ -101,7 +101,7 @@ Six parts, two of them AI (the chat agent and the weekly review, both built with
 5. **The weekly review** (`src/agent/review.py`, `src/weekly_review.py`): a fixed workflow (authorise, compute, retrieve, draft, validate, then the coach's decision), with the review's run kept in a local file while it waits.
 6. **The store** (`src/store/`): SQLite with parameterised queries; every read of another user's data checks the role, an active relationship and the shared scope, and the coach's reads are audited.
 
-The knowledge base is 20 open-access sports nutrition articles (ISSN position stands and peer-reviewed reviews, all CC BY) and one correction notice, plus 10 open-access resistance training reviews (CC BY; T9.19), split into chunks with their licence and citation data. Food values come from USDA FoodData Central Foundation Foods (CC0), and, with an optional key, from the FoodData Central API for foods the table lacks (CC0; T9.9). Models run through OpenRouter: `openai/gpt-5-mini` for answers and the review, `openai/gpt-5-nano` for query translation, `qwen/qwen3-embedding-8b` for embeddings. Logs are JSON lines with no personal data; tracing to LangSmith is optional and masked (T8.2, T9.8), and the evaluation can run as LangSmith experiments to compare versions side by side (T9.33).
+The knowledge base is 20 open-access sports nutrition articles (ISSN position stands and peer-reviewed reviews, all CC BY) and one correction notice, plus 10 open-access resistance training reviews (CC BY; T9.19), split into chunks with their licence and citation data. Food values come from USDA FoodData Central's Foundation Foods, SR Legacy and Survey (FNDDS) data (CC0; T11.20), and, with an optional key, from the FoodData Central API for foods the table lacks (CC0; T9.9). Models run through OpenRouter: `openai/gpt-5-mini` for answers and the review, `openai/gpt-5-nano` for query translation, `qwen/qwen3-embedding-8b` for embeddings. Logs are JSON lines with no personal data; tracing to LangSmith is optional and masked (T8.2, T9.8), and the evaluation can run as LangSmith experiments to compare versions side by side (T9.33).
 
 ## Course brief coverage
 
@@ -194,14 +194,14 @@ Off by default. To see each turn's run tree (the graph's nodes, the tools called
 
 ### Food lookup through the USDA API (optional)
 
-The chat's food lookup reads the committed USDA Foundation Foods table. With a free FoodData Central API key (https://fdc.nal.usda.gov/api-key-signup/), it also searches the USDA FoodData Central API for a food the table does not have (olive oil, butter, tofu): set `USDA_FDC_API_KEY` in `.streamlit/secrets.toml` (commented out in the example) or in the environment. Only the food's name is sent; the result names the API as its source. Without the key the app works as before.
+The food log, the drafts, the plans and the chat's food lookup read the committed USDA FoodData Central table: about 11,600 foods and dishes from USDA's Foundation Foods, SR Legacy and Survey (FNDDS) data, without foods named with a brand or made for babies, toddlers or people with diabetes (T11.20; a few dish names USDA takes from a trademark, such as "Popsicle", are kept, `docs/SOURCES.md` row 21). With a free FoodData Central API key (https://fdc.nal.usda.gov/api-key-signup/), the chat also searches the USDA FoodData Central API for a food the table does not have: set `USDA_FDC_API_KEY` in `.streamlit/secrets.toml` (commented out in the example) or in the environment. Only the food's name is sent; the result names the API as its source. Without the key the app works as before.
 
 ### Data and evaluation scripts
 
 These are not needed to run the app:
 
 - **Attribution:** after changing `data/sources.json` or `data/usda_foods.csv`, run `python scripts/generate_attribution.py` to regenerate [`ATTRIBUTION.md`](ATTRIBUTION.md).
-- **USDA foods table:** `data/usda_foods.csv` is committed. To rebuild it, download the Foundation Foods CSV zip from https://fdc.nal.usda.gov/download-datasets/ into `data/usda/` (gitignored), then run `python scripts/prepare_usda.py` and `python scripts/generate_attribution.py`.
+- **USDA foods table:** `data/usda_foods.csv` is committed. To rebuild it, download three CSV zips from https://fdc.nal.usda.gov/download-datasets/ into `data/usda/` (gitignored): Foundation Foods release 2026-04-30 (under "Historical Downloads"), SR Legacy (April 2018) and Survey (FNDDS 2021-2023); then run `python scripts/prepare_usda.py` and `python scripts/generate_attribution.py`.
 - **Live checks and evaluation** (need the key, and all but `scripts/live_check_llm.py` the index): `scripts/live_check_llm.py`, `scripts/live_check_retrieval.py`, `scripts/compare_retrieval.py` and `scripts/run_evaluation.py` (with `--score`, the DeepEval scores). How to run each one and their results are in [`docs/TESTING.md`](docs/TESTING.md). `scripts/check_eval_baseline.py` (no key needed) compares an evaluation run's results file with the committed baseline.
 
 ## Documentation

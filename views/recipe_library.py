@@ -21,7 +21,7 @@ from src.store import ratings
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.store.values import StoreValueError
-from src.tools.food import food_names
+from src.tools.food import food_names, source_for
 from views import account, header, recipes
 from views.text import n, plain, t
 
@@ -310,4 +310,5 @@ def page() -> None:
             st.caption(t("recipes.rating_note_coach"))
         for recipe in found:
             _recipe(user, recipe, summaries.get(recipe["id"]))
-        st.caption(f"{t('recipes.usda_note')} {t('usda.source_line')}")
+        source = source_for(item["fdc_id"] for recipe in found for item in recipe["ingredients"])
+        st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")

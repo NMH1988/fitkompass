@@ -13,7 +13,7 @@ import streamlit as st
 from src import account as accounts
 from src import config, diary, metrics, units
 from src.store import records
-from src.tools.food import food_names
+from src.tools.food import food_names, table_wide_source
 from views import account, header, media_drafts, my_data, suggestions, tables
 from views.text import label_of, lang, t
 
@@ -96,7 +96,7 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
             t("today.add"), icon=":material/add:", type="primary", disabled=not names
         )
         st.caption(t("today.food_caption"))
-        st.caption(t("usda.source_line"))
+        st.caption(t("usda.source_line", source=table_wide_source()))
     if added:
         _write(
             user,

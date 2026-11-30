@@ -1,6 +1,6 @@
 """evaluate_meal_plan: one day's foods and amounts, totalled and compared with the daily targets.
 
-Each food is looked up like lookup_food_nutrition (USDA Foundation Foods, CC0; docs/SOURCES.md
+Each food is looked up like lookup_food_nutrition (USDA FoodData Central, CC0; docs/SOURCES.md
 #21). The targets are calculate_macro_targets' result for the user's profile, which the app
 supplies: the model sends only the foods (T4.5). Each gap is the daily target minus the plan's
 total; kcal and protein are also placed against the ranges from the sources that the targets come
@@ -25,6 +25,8 @@ from src.tools.food import (
     Nutrients,
     lookup_food_nutrition,
     lookup_problems,
+    table_source,
+    usda_source,
 )
 
 RangePosition = Literal["below", "within", "above"]
@@ -61,6 +63,8 @@ class MealItem(BaseModel):
     nutrients: Nutrients | None = None
     # Other close USDA names when found; "did you mean" suggestions when not found.
     alternatives: list[str] = Field(default_factory=list)
+    # The found food's USDA data type (a label of config.USDA_DATA_TYPES), for its credit (T11.20).
+    data_type: str | None = None
 
 
 class NutrientCheck(BaseModel):
@@ -132,6 +136,7 @@ def _item(args: FoodLookupArgs, table: Sequence[Food] | None) -> MealItem:
         matched_name=found.matched_name,
         nutrients=found.nutrients,
         alternatives=found.alternatives,
+        data_type=found.data_type,
     )
 
 
@@ -201,13 +206,13 @@ def evaluate_meal_plan(
     found = [item.nutrients for item in meal if item.nutrients is not None]
     missing = len(meal) - len(found)
     if not found:
-        message = "None of the foods was found in the USDA Foundation Foods table, so no totals."
+        message = "None of the foods was found in the USDA FoodData Central table, so no totals."
         if any(item.alternatives for item in meal):
             message += " The alternatives of a food are the closest names in it."
         else:
             message += (
-                " No similar name: the table holds single, unprocessed foods under plainer names "
-                "(e.g. 'rolled oats')."
+                " No similar name: the table holds foods and dishes under USDA's plain English "
+                "names (e.g. 'rolled oats')."
             )
         return MealPlanResult(
             status="not_found",
@@ -258,7 +263,14 @@ def evaluate_meal_plan(
         comparison=comparison,
         partial=bool(missing),
         notes=notes,
+        source=table_source(item.data_type for item in meal if item.status == "found"),
     )
+
+
+def source_line(result: MealPlanResult, lang: Language) -> str:
+    """Return the line under a meal plan check, crediting the data types of the foods found."""
+    labels = [item.data_type for item in result.items if item.status == "found"]
+    return i18n.t("meal.source_line", lang, source=usda_source(labels))
 
 
 # --- Text for the tables in the app and the summary PDF ------------------------------------------

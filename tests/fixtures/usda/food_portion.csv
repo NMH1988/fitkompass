@@ -1,0 +1,5 @@
+"id","fdc_id","seq_num","amount","measure_unit_id","portion_description","modifier","gram_weight","data_points","footnote","min_year_acquired"
+"1","1007","1","1.0","1100","","Peeled","110.0","","",""
+"2","1007","2","2.0","1000","","sliced","300.0","","",""
+"3","1001","1","1.0","1000","","","81.0","","",""
+"4","1003","1","1.0","1000","","","0.0","","",""

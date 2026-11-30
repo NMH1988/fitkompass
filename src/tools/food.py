@@ -1,8 +1,9 @@
-"""lookup_food_nutrition: nutrients of a food and amount, from the USDA Foundation Foods table.
+"""lookup_food_nutrition: nutrients of a food and amount, from the USDA FoodData Central table.
 
-The table (`data/usda_foods.csv`) is made by `scripts/prepare_usda.py` from USDA FoodData Central
-(CC0 1.0; docs/SOURCES.md #21). The chat's tool (`lookup_food_nutrition`) scores food names with
-rapidfuzz after folding case, punctuation and simple plurals, and takes a name as the match only
+The table (`data/usda_foods.csv`) is made by `scripts/prepare_usda.py` from USDA FoodData Central's
+Foundation Foods, SR Legacy and Survey (FNDDS) data (CC0 1.0; docs/SOURCES.md #21). The chat's
+tool (`lookup_food_nutrition`) scores food names with rapidfuzz after folding case, punctuation
+and simple plurals, and takes a name as the match only
 when it also shares a word with the query that names the food (`_names_the_food()`); a misspelt
 name is usually "not found", with the closest names as suggestions. The matched USDA name and close
 alternatives are always returned, so the model and the user can see what was looked up. The Food
@@ -12,7 +13,7 @@ and looks them up exactly, with no alternatives.
 
 import csv
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, NamedTuple, cast
@@ -23,22 +24,52 @@ from rapidfuzz import fuzz, process, utils
 from src import config, i18n
 from src.i18n import Language
 
-# The columns of data/usda_foods.csv; values are per 100 g of the food as described.
+# The nutrient columns of data/usda_foods.csv, per 100 g of the food as described.
+NUTRIENT_COLUMNS: tuple[str, ...] = ("kcal", "protein_g", "carbohydrate_g", "fat_g", "fiber_g")
+# All its columns: the food, its nutrients, then the USDA data type and release it came from.
 TABLE_COLUMNS: tuple[str, ...] = (
     "fdc_id",
     "description",
-    "kcal",
-    "protein_g",
-    "carbohydrate_g",
-    "fat_g",
-    "fiber_g",
+    *NUTRIENT_COLUMNS,
+    "data_type",
+    "release",
 )
-SOURCE = "USDA FoodData Central, Foundation Foods (CC0 1.0), https://fdc.nal.usda.gov/"
-# The release date in the table's credit line (config.USDA_CITATION).
-RELEASE_IN_CREDIT = re.compile(r"Foundation Foods, release (\d{4}-\d{2}-\d{2})\.")
+# What a result names as its source when no food was found (the table holds all three data types);
+# a found food's result names its own data type (table_source()).
+SOURCE = "USDA FoodData Central (CC0 1.0), https://fdc.nal.usda.gov/"
+# A release: a date (YYYY-MM-DD), or a year and month (SR Legacy's final release, 2018-04).
+RELEASE_PATTERN = r"\d{4}-\d{2}(?:-\d{2})?"
+# Each data type and its release in the table's credit line (config.USDA_RELEASE_CREDIT).
+RELEASE_IN_CREDIT = re.compile(
+    "("
+    + "|".join(re.escape(label) for label in config.USDA_DATA_TYPES.values())
+    + f"), release ({RELEASE_PATTERN})"
+)
+# Each data type's place in the order of preference (config.USDA_DATA_TYPES), for ranking ties.
+DATA_TYPE_RANK: dict[str, int] = {key: rank for rank, key in enumerate(config.USDA_DATA_TYPES)}
 # Words that mark a processed form of a food ("Flour, almond", "Oat milk", "Egg, yolk, dried").
 # A name with one the query does not ask for ranks below the plain food.
 FORM_WORDS = frozenset({"flour", "oil", "juice", "dried", "powder", "milk", "butter"})
+# Words that mark a variant of a food rather than the food itself, ranked like FORM_WORDS: on the
+# larger table a bare "eggs" found "Egg, yolk", "bacon" a meatless bacon, "zucchini" a pickled one
+# and "walnuts" honey roasted ones (T11.20). Normalised, as the names are.
+VARIANT_WORDS = frozenset(
+    {
+        "yolk",
+        "white",
+        "meatless",
+        "pickled",
+        "canned",
+        "smoked",
+        "sheep",
+        "goat",
+        "honey",
+        "imitation",
+        "turkey",
+    }
+)
+# The part of an FNDDS name, normalised, that marks its generic food ("Milk, NFS").
+GENERIC_PART = "nfs"
 
 
 class FoodTableError(RuntimeError):
@@ -58,6 +89,19 @@ class Food(BaseModel):
     fat_g: float = Field(ge=0)
     # None when USDA reports no fiber value for the food ("not reported", not zero).
     fiber_g: float | None = Field(default=None, ge=0)
+    # USDA's data type (a key of config.USDA_DATA_TYPES) and the release the row came from; the
+    # committed table names both on every row (tests/test_prepare_usda.py). A food from the API
+    # has no release; the data type's default serves the made-up tables of tests.
+    data_type: str = "foundation_food"
+    release: str | None = Field(default=None, pattern=f"^{RELEASE_PATTERN}$")
+
+    @field_validator("data_type")
+    @classmethod
+    def _known_data_type(cls, value: str) -> str:
+        """Refuse a data type the table is not made from (Branded and Experimental included)."""
+        if value not in config.USDA_DATA_TYPES:
+            raise ValueError("not one of USDA's own data types")
+        return value
 
 
 class FoodLookupArgs(BaseModel):
@@ -140,12 +184,55 @@ class FoodLookupResult(BaseModel):
     # Other close USDA names when found; "did you mean" suggestions when not found.
     alternatives: list[str] = Field(default_factory=list)
     source: str = SOURCE
-    # Where the values came from (T9.9): the committed Foundation Foods table, or the FoodData
-    # Central API, with the USDA data type of the food it found (one of FOOD_API_DATA_TYPES).
+    # Where the values came from (T9.9): the committed table, with the found food's data type (a
+    # label of config.USDA_DATA_TYPES, T11.20), or the FoodData Central API, with the USDA data
+    # type of the food it found (one of FOOD_API_DATA_TYPES).
     origin: Literal["table", "api"] = "table"
     data_type: str | None = None
     # None when the API was not asked (a match in the table, no key, or not the chat's tool).
     api_code: ApiCode | None = None
+
+
+def usda_source(labels: Iterable[str | None]) -> str:
+    """Return FoodData Central with the data types of these labels; alone if any is unknown."""
+    # A label is a value of config.USDA_DATA_TYPES; None for a stored food no longer in the table.
+    given = list(labels)
+    if not given or None in given:
+        return config.USDA_SOURCE
+    known = [label for label in config.USDA_DATA_TYPES.values() if label in given]
+    return config.USDA_SOURCE_TYPES.format(data_types=", ".join(known))
+
+
+def table_source(labels: Iterable[str | None]) -> str:
+    """Return the source a tool result names for values from the table (the model reads it)."""
+    return f"{usda_source(labels)} (CC0 1.0), https://fdc.nal.usda.gov/"
+
+
+def data_types_of(fdc_ids: Iterable[int], table: Sequence[Food] | None = None) -> list[str | None]:
+    """Return the data type's label of each FDC ID in the table, None for one not in it."""
+    try:
+        foods = load_food_table() if table is None else table
+    except FoodTableError, OSError, UnicodeDecodeError:
+        foods = ()
+    by_id = {food.fdc_id: food.data_type for food in foods}
+    return [
+        config.USDA_DATA_TYPES[by_id[fdc_id]] if fdc_id in by_id else None for fdc_id in fdc_ids
+    ]
+
+
+def source_for(fdc_ids: Iterable[int], table: Sequence[Food] | None = None) -> str:
+    """Return the source of stored foods' values: FoodData Central and their data types."""
+    return usda_source(data_types_of(fdc_ids, table))
+
+
+def table_wide_source() -> str:
+    """Return the source of the whole table (a picker that offers every food)."""
+    return usda_source(config.USDA_DATA_TYPES.values())
+
+
+def usda_source_line(labels: Iterable[str | None], lang: Language) -> str:
+    """Return the line under values from the table, crediting each data type among them."""
+    return i18n.t("usda.source_line", lang, source=usda_source(labels))
 
 
 def food_source_line(result: FoodLookupResult, lang: Language) -> str:
@@ -153,11 +240,11 @@ def food_source_line(result: FoodLookupResult, lang: Language) -> str:
     # Shared by the tool results in the app and the summary PDF, so both credit the same data.
     if result.origin == "api":
         return i18n.t("usda.api_source_line", lang, data_type=result.data_type or "")
-    return i18n.t("usda.source_line", lang)
+    return usda_source_line([result.data_type], lang)
 
 
-def read_usda_release(path: Path | None = None) -> str:
-    """Return the USDA release date (YYYY-MM-DD) named in the foods table's credit line."""
+def read_usda_releases(path: Path | None = None) -> dict[str, str]:
+    """Return each USDA data type's label and release named in the foods table's credit line."""
     path = path or config.USDA_FOODS_PATH
     try:
         text = path.read_text(encoding="utf-8")
@@ -166,10 +253,21 @@ def read_usda_release(path: Path | None = None) -> str:
             f"{path.name} is missing; run python scripts/prepare_usda.py to make it."
         ) from None
     credit = " ".join(line for line in text.splitlines() if line.startswith("#"))
-    match = RELEASE_IN_CREDIT.search(credit)
-    if match is None:
+    found = dict(RELEASE_IN_CREDIT.findall(credit))
+    if not found:
         raise FoodTableError(f"{path.name} does not name its USDA release.")
-    return match.group(1)
+    # In the order of config.USDA_DATA_TYPES, whatever the order in the line.
+    return {label: found[label] for label in config.USDA_DATA_TYPES.values() if label in found}
+
+
+def usda_citation(releases: dict[str, str]) -> str:
+    """Return the table's citation (config.USDA_CITATION) with each data type and its release."""
+    return config.USDA_CITATION.format(
+        releases="; ".join(
+            config.USDA_RELEASE_CREDIT.format(label=label, release=release)
+            for label, release in releases.items()
+        )
+    )
 
 
 def load_food_table(path: Path | None = None) -> tuple[Food, ...]:
@@ -200,14 +298,30 @@ def _load_food_table(path: Path) -> tuple[Food, ...]:
     return tuple(foods)
 
 
+def normalise_name(text: str) -> str:
+    """Return the text as names are compared: lower case, no punctuation, simple plurals reduced."""
+    # Shared with the portion words of a food named by count (src/portions.py, T11.20).
+    return _normalise(text)
+
+
 def _normalise(text: str) -> str:
     """Lower-case the text, drop punctuation and reduce simple plurals, for name matching."""
+    # The query and the names get the same stems, so the singular and the plural meet: "berries"
+    # and "berry" are "berry"; "cookies", "cookie" and "pies", "pie" (FNDDS writes the singular)
+    # are "cooky" and "py"; "sandwiches" is "sandwich"; "quiches", "quiche" are "quich" and
+    # "mousses", "mousse" are "mouss".
     words = []
     for word in utils.default_process(text).split():
         if len(word) > 3 and word.endswith("ies"):
             word = word[:-3] + "y"
+        elif len(word) > 2 and word.endswith("ie"):
+            word = word[:-2] + "y"
         elif len(word) > 3 and word.endswith("oes"):
             word = word[:-2]
+        elif len(word) > 4 and word.endswith(("ches", "shes", "xes", "sses")):
+            word = word[:-2]
+        elif len(word) > 3 and word.endswith(("che", "sse")):
+            word = word[:-1]
         elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
             word = word[:-1]
         words.append(word)
@@ -235,6 +349,26 @@ def _names_the_food(query_words: set[str], name: str) -> bool:
     return False
 
 
+# The normalised names of the last few tables ranked, keyed by the table's identity. The committed
+# table is loaded once per process (load_food_table's cache), so its ~11,600 names are normalised
+# once instead of on every lookup; the table is kept beside its names so its ID is not reused.
+_NAMES_CACHE: dict[int, tuple[Sequence[Food], list[str]]] = {}
+_NAMES_CACHE_SIZE = 4
+
+
+def _normalised_names(foods: Sequence[Food]) -> list[str]:
+    """Return the table's names normalised for matching, worked out once per table."""
+    cached = _NAMES_CACHE.get(id(foods))
+    if cached is not None and cached[0] is foods:
+        return cached[1]
+    names = [_normalise(food.description) for food in foods]
+    if len(_NAMES_CACHE) >= _NAMES_CACHE_SIZE:
+        # Two sessions' threads may evict at once: a key already gone is no error.
+        _NAMES_CACHE.pop(next(iter(_NAMES_CACHE), None), None)
+    _NAMES_CACHE[id(foods)] = (foods, names)
+    return names
+
+
 class _Ranked(NamedTuple):
     """One food of a ranking, and whether it counts as the match (score and word check passed)."""
 
@@ -251,13 +385,17 @@ def _rank(query: str, foods: Sequence[Food]) -> list[_Ranked]:
     # 2. a name that names the food before one that does not, so "boiled eggs", which matches
     #    nothing, suggests the egg names before the boiled kale;
     # 3. a name scoring at least the match threshold before one that does not;
-    # 4. the plain food before a processed form the query does not name (FORM_WORDS): "Nuts,
-    #    almonds" before "Flour, almond" and "Almond butter" for "almonds";
-    # 5. a name whose head (before the first comma) is made only of query words, since USDA names
+    # 4. FNDDS's generic food ("Milk, NFS", not further specified) when the query is exactly its
+    #    head, so a bare "milk" or "beef" gets the generic food, not one variant of it (T11.20);
+    # 5. the plain food before a processed form or a variant the query does not name (FORM_WORDS,
+    #    VARIANT_WORDS): "Nuts, almonds" before "Flour, almond" and "Almond butter" for
+    #    "almonds", "Egg, whole" before "Egg, yolk" for "eggs";
+    # 6. a name whose head (before the first comma) is made only of query words, since USDA names
     #    lead with the food itself: for "white rice", "Rice, white" is rice, "Flour, rice" flour;
-    # 6. the higher token_set_ratio (how fully the query words appear in the name);
-    # 7. the higher score, then the shorter, plainer name.
-    names = [_normalise(f.description) for f in foods]
+    # 7. the higher token_set_ratio (how fully the query words appear in the name);
+    # 8. the higher score, then the more preferred data type (Foundation Foods, SR Legacy, then
+    #    Survey (FNDDS); config.USDA_DATA_TYPES), then the shorter, plainer name.
+    names = _normalised_names(foods)
     hits = process.extract(
         query,
         names,
@@ -274,18 +412,21 @@ def _rank(query: str, foods: Sequence[Food]) -> list[_Ranked]:
 
     def order(
         item: tuple[tuple[str, float, int], bool],
-    ) -> tuple[bool, bool, bool, bool, bool, int, float, int]:
+    ) -> tuple[bool, bool, bool, bool, bool, bool, int, float, int, int]:
         """Sort key for one hit: the preferences listed above, in turn."""
         (name, score, index), names_food = item
-        head = set(_normalise(foods[index].description.split(",")[0]).split())
+        parts = [_normalise(part) for part in foods[index].description.split(",")]
+        head = set(parts[0].split())
         return (
             not is_match(score, names_food),
             not names_food,
             score < config.FOOD_MATCH_MIN_SCORE,
-            bool((set(name.split()) & FORM_WORDS) - query_words),
+            not (parts[0] == query and parts[1:] == [GENERIC_PART]),
+            bool((set(name.split()) & (FORM_WORDS | VARIANT_WORDS)) - query_words),
             not head <= query_words,
             -round(fuzz.token_set_ratio(query, name)),
             -score,
+            DATA_TYPE_RANK[foods[index].data_type],
             len(name),
         )
 
@@ -357,13 +498,13 @@ def lookup_food_nutrition(
 
     if not ranked or not ranked[0].is_match:
         suggestions = [r.food.description for r in ranked[:limit]]
-        message = "No close match in the USDA Foundation Foods table."
+        message = "No close match in the USDA FoodData Central table."
         if suggestions:
             message += " Did you mean one of the alternatives? They are the closest names in it."
         else:
             message += (
-                " No similar name: the table holds single, unprocessed foods under plainer names "
-                "(e.g. 'rolled oats')."
+                " No similar name: the table holds foods and dishes under USDA's plain English "
+                "names (e.g. 'rolled oats')."
             )
         return FoodLookupResult(
             status="not_found", message=message, grams=args.grams, alternatives=suggestions
@@ -380,12 +521,13 @@ def _found(
     message = f"{grams:g} g of {food.description}, from per-100 g USDA values."
     if data_type is not None:
         message = (
-            "Not in the USDA Foundation Foods table; found through the USDA FoodData Central API "
+            "Not in the USDA FoodData Central table; found through the USDA FoodData Central API "
             f"({data_type}): {message}"
         )
     if food.fiber_g is None:
         message += " USDA reports no fiber value for this food."
-    extra = {}
+    label = config.USDA_DATA_TYPES[food.data_type]
+    extra: dict[str, object] = {"source": table_source([label]), "data_type": label}
     if data_type is not None:
         extra = {
             "source": config.FOOD_API_SOURCE.format(data_type=data_type),
@@ -415,8 +557,8 @@ def lookup_chosen_food(
     name: object, grams: object, table: Sequence[Food] | None = None
 ) -> FoodLookupResult:
     """Return the nutrients of the food with exactly this name, chosen from the dropdown (T4.8)."""
-    # No fuzzy matching and no length limit on the name: it is one of the table's own names (two
-    # are longer than FOOD_MAX_NAME_CHARS, which limits free text). Anything else is invalid.
+    # No fuzzy matching and no length limit on the name: it is one of the table's own names.
+    # Anything else is invalid.
     foods = load_food_table() if table is None else table
     chosen = next((food for food in foods if food.description == name), None)
     # A number only (no strings or booleans); NaN fails both comparisons.

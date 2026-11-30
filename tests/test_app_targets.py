@@ -329,14 +329,15 @@ def test_the_dropdown_shows_the_exact_food_chosen_with_no_alternatives():
 
 
 def test_every_food_of_the_real_table_can_be_chosen_and_looked_up(monkeypatch):
-    """All foods of the committed table are in the dropdown, even the two with very long names."""
+    """All foods of the committed table are in the dropdown; the longest ones look up too."""
     monkeypatch.setattr(config, "USDA_FOODS_PATH", REAL_FOODS)
     at = _start()
     names = list(at.selectbox(key="food_query").options)
     assert len(names) == len(set(names)) > 300
     assert names == sorted(names, key=str.casefold)
-    long_names = [name for name in names if len(name) > config.FOOD_MAX_NAME_CHARS]
-    assert long_names
+    # The three longest names (up to 184 characters since T11.20) stand for the long ones.
+    long_names = sorted(names, key=len)[-3:]
+    assert len(long_names[-1]) > 150
     for name in [names[0], *long_names]:
         tab = _look_up(at, name, 100.0).tabs[FOOD_TAB]
         assert [t.value for t in tab.text] == [name]

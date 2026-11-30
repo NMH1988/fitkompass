@@ -23,7 +23,7 @@ from src.store import meal_plans as store_plans
 from src.store import users
 from src.store.access import NotFound
 from src.store.values import StoreValueError
-from src.tools.food import food_names
+from src.tools.food import food_names, source_for
 from views import account, header, suggestions, tables
 from views.text import label_of, plain, t
 
@@ -241,7 +241,7 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
         _targets_line(user, client_id)
         if meal_plans.below_floor(rows):
             st.warning(t("meal_plan.below_floor_draft"), icon=":material/warning:")
-        st.caption(t("usda.source_line"))
+        st.caption(t("usda.source_line", source=source_for(row["fdc_id"] for row in rows)))
     _add_form(rows)
     if rows:
         _remove_row(rows)
@@ -310,4 +310,5 @@ def page() -> None:
         st.info(t("meal_plan.not_checked"), icon=":material/info:")
         with st.container(border=True):
             _show_plan(plan["items"])
-        st.caption(f"{t('meal_plan.usda_note')} {t('usda.source_line')}")
+        source = source_for(item["fdc_id"] for item in plan["items"])
+        st.caption(f"{t('meal_plan.usda_note')} {t('usda.source_line', source=source)}")
