@@ -87,7 +87,8 @@ def test_the_gymer_reads_the_coach_s_recipe_with_its_notes(monkeypatch, coached)
     assert "These are your coach's recipes, not the app's." in text
     assert "does not check them for allergens or intolerances" in text
     assert "does not check a coach's qualifications" in text
-    assert "USDA" in text
+    # The credit names the recipe's foods' data type (T11.20): both are Foundation foods.
+    assert "Source: USDA FoodData Central: Foundation Foods (CC0)" in text
     assert "Log this recipe to rate it." in text
 
 

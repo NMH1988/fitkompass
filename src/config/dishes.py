@@ -24,8 +24,8 @@ DISH_PROMPT_MISSING_MESSAGE = (
     "The instruction for dish suggestions (`src/prompts/dish_suggestions_system.md`) is missing "
     "or empty, so no dish can be suggested by the AI. Restore the file and try again."
 )
-# Basics a model-named dish may add to the slot's foods. The USDA table the app ships holds none of
-# them, so they carry no grams and no nutrients: they are shown as "plus basics", never logged,
+# Basics a model-named dish may add to the slot's foods. They are used in small, unmeasured
+# amounts, so they carry no grams and no nutrients: they are shown as "plus basics", never logged,
 # and the page says they are not counted. English names; the page shows each in its language.
 DISH_BASICS: tuple[str, ...] = ("water", "salt", "black pepper", "dried herbs", "ground spices")
 # A dish name the model writes: on one line, at most this many characters, or the dish is dropped.
