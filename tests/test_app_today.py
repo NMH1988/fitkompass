@@ -10,7 +10,7 @@ from streamlit.util import calc_hash
 from src import config, diary, metrics, units
 from src.store import db, records
 from src.tools.food import load_food_table
-from tests.fakes import write_food_table
+from tests.fakes import filters_by_substring, write_food_table
 from tests.test_app_account import (
     PROFILE,
     USER_ID,
@@ -358,7 +358,5 @@ def test_an_entry_whose_food_left_the_table_still_shows(monkeypatch, tmp_path):
 
 def test_the_food_picker_filters_by_substring(gymer):
     """With ~11,600 names, the picker filters by substring: fuzzy made typing slow (T11.20)."""
-    picker = gymer.selectbox(key="today_food")
-    field = picker.proto.DESCRIPTOR.fields_by_name["filter_mode"]
-    assert field.enum_type.values_by_number[picker.proto.filter_mode].name == "FILTER_MODE_CONTAINS"
+    assert filters_by_substring(gymer.selectbox(key="today_food"))
     assert config.FOOD_PICKER_FILTER_MODE == "contains"

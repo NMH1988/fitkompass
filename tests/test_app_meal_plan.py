@@ -15,6 +15,7 @@ from src import config, meal_plans
 from src.store import db, users
 from src.store import meal_plans as store_plans
 from src.store.access import NotFound
+from tests.fakes import filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_dashboards import (  # noqa: F401 (fixtures used by name)
     ALEX,
@@ -181,6 +182,7 @@ def test_the_gymer_is_told_of_a_new_plan_on_the_notifications_page(monkeypatch, 
 
 def _add_row(at: AppTest, food: str, grams: float, meal: str) -> AppTest:
     """Fill the coach's meal plan form and press Add to the plan."""
+    assert filters_by_substring(at.selectbox(key="meal_plan_food"))
     at.selectbox(key="meal_plan_food").set_value(food)
     at.number_input(key="meal_plan_grams").set_value(grams)
     at.segmented_control(key="meal_plan_meal").set_value(meal)

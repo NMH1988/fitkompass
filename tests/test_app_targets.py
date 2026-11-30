@@ -11,7 +11,7 @@ from src import config, i18n, llm
 from src.profile import UserProfile
 from src.tools.energy import TDEE_METHOD, protein_lowered_note
 from src.tools.registry import ToolNotice
-from tests.fakes import HOSTILE_FOOD_NAME, PROFILE, write_food_table
+from tests.fakes import HOSTILE_FOOD_NAME, PROFILE, filters_by_substring, write_food_table
 
 APP = Path(__file__).resolve().parent.parent / "app.py"
 TARGETS_TAB, FOOD_TAB = 1, 2
@@ -305,6 +305,7 @@ def test_the_food_dropdown_lists_every_food_sorted_with_none_chosen():
     """The tab offers the table's foods in a dropdown, sorted, and starts with none chosen."""
     at = _start()
     dropdown = at.selectbox(key="food_query")
+    assert filters_by_substring(dropdown)
     assert dropdown.value is None
     assert list(dropdown.options) == [CHICKEN, HOSTILE_FOOD_NAME, OATS]
     assert dropdown.placeholder == i18n.t("food.placeholder", "en")
