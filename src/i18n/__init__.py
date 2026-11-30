@@ -15,6 +15,7 @@ from src.i18n import (
     chat,
     coach_thread,
     dashboards,
+    dishes,
     drafts,
     food,
     media,
@@ -53,6 +54,7 @@ PAGES = (
     drafts,
     coach_thread,
     media,
+    dishes,
 )
 for _page in PAGES:
     add_texts(_page.__name__, _page.EN, _page.DE)

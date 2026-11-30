@@ -10,6 +10,7 @@ import pytest
 from pydantic import BaseModel
 
 from src import config, llm
+from src.dishes import DishFood, DishIdea, DishIdeas
 from src.drafting import DraftEntries, FoodEntry, SetGroup, WeightEntry
 from src.rag.query_translation import QueryPlan
 from src.weekly_review import Recommendation, Statement, WeeklyReview
@@ -23,6 +24,9 @@ MODELS = (
     FoodEntry,
     WeightEntry,
     SetGroup,
+    DishIdeas,
+    DishIdea,
+    DishFood,
 )
 PROMPTS = sorted((config.PROJECT_ROOT / "src" / "prompts").glob("*.md"))
 FAKE_KEY = "sk-test-not-a-real-key"
@@ -138,7 +142,7 @@ def test_every_model_and_field_has_a_description(model):
 
 
 @pytest.mark.parametrize(
-    "model", [QueryPlan, WeeklyReview, DraftEntries], ids=lambda model: model.__name__
+    "model", [QueryPlan, WeeklyReview, DraftEntries, DishIdeas], ids=lambda model: model.__name__
 )
 def test_the_strict_schema_sent_keeps_every_description(model):
     """The strict schema the real client sends carries every description, all fields required."""
