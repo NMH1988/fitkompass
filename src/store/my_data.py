@@ -7,19 +7,20 @@ with the reviews' evidence and scopes), the questions to the coach and the answe
 approved ones among them (T9.25), the audit rows by or about them, the user's own notification
 read mark (T9.29; never the other side's), the foods coaches suggested to them (T9.34), every
 message of the threads they are a side of, both sides' messages, ended relationships' too (T11.3),
-the meal plans coaches wrote for them (T11.7), a coach's own recipes with every version and food,
-and a gymer's own ratings of recipes (T11.8; never the other side's), and the user's Art. 9
-consents with their history and which of their messages the drafting workflow has finished with
-(T11.5).
+the meal plans coaches wrote for them (T11.7), a coach's own recipes with every version and food
+(T11.8) and the click count of each one's video link (T11.11, a count per recipe: the rows hold
+no user and no time), a gymer's own ratings of recipes (T11.8; never the other side's), and the
+user's Art. 9 consents with their history and which of their messages the drafting workflow has
+finished with (T11.5).
 The delete removes the user's rows in every table, their relationships and scopes, the reviews about
 them and those they wrote as a coach (with their evidence, questions and answers), every question or
 answer the user wrote, the lists of suggested foods between the user and a coach or client (T9.34)
-and the meal plans between them (T11.7), a coach's recipes with their versions, foods and every
-client's rating of them, and the ratings the user gave (T11.8; the meal items gymers logged from a
-deleted recipe stay theirs), the messages of every thread the user is a side of (T11.3),
-so a thread goes when either side deletes their data, with its messages' drafted marks, the
-Art. 9 consents of the user and those given to one coach that name the user's relationships
-(T11.5), the invitations and code attempts, the read
+and the meal plans between them (T11.7), a coach's recipes with their versions, foods, video
+click counts (T11.11) and every client's rating of them, and the ratings the user gave (T11.8;
+the meal items gymers logged from a deleted recipe stay theirs), the messages of every thread
+the user is a side of (T11.3), so a thread goes when either side deletes their data, with its
+messages' drafted marks, the Art. 9 consents of the user and those given to one coach that name
+the user's relationships (T11.5), the invitations and code attempts, the read
 mark, and the audit rows by or about them: the app is local and keeps no audit duty (the owner may
 change this). It runs in one transaction with foreign keys on, and no reference cascades, so a table
 this list forgets makes the delete fail instead of leaving rows behind. The review workflow's
@@ -187,6 +188,13 @@ JOIN recipe_versions AS version ON version.id = ingredient.version_id
 JOIN recipes AS recipe ON recipe.id = version.recipe_id
 WHERE recipe.coach_id = ? ORDER BY ingredient.id
 """
+# The click counts of a coach's own recipes' video links (T11.11): one count per recipe, as the
+# rows hold nothing but the recipe (no user, no time).
+_VIDEO_CLICKS = """
+SELECT click.recipe_id, count(*) AS clicks FROM recipe_video_clicks AS click
+JOIN recipes AS recipe ON recipe.id = click.recipe_id
+WHERE recipe.coach_id = ? GROUP BY click.recipe_id ORDER BY click.recipe_id
+"""
 # The ratings the user gave as a client (T11.8).
 _RATINGS = "SELECT * FROM recipe_ratings WHERE client_id = ? ORDER BY id"
 # The messages of every thread the user is a side of, active or ended, both sides' (T11.3): both
@@ -242,6 +250,10 @@ _DELETE_MEAL_PLANS = "DELETE FROM meal_plans WHERE client_id = ? OR coach_id = ?
 _DELETE_RATINGS = """
 DELETE FROM recipe_ratings
 WHERE client_id = ? OR recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
+"""
+# The click counts of the user's recipes' video links (T11.11).
+_DELETE_VIDEO_CLICKS = """
+DELETE FROM recipe_video_clicks WHERE recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
 """
 _DELETE_RECIPE_INGREDIENTS = """
 DELETE FROM recipe_ingredients
@@ -366,6 +378,7 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             "recipes": [dict(r) for r in conn.execute(_RECIPES, one)],
             "recipe_versions": [dict(r) for r in conn.execute(_RECIPE_VERSIONS, one)],
             "recipe_ingredients": [dict(r) for r in conn.execute(_RECIPE_INGREDIENTS, one)],
+            "recipe_video_clicks": [dict(r) for r in conn.execute(_VIDEO_CLICKS, one)],
             "recipe_ratings": [dict(r) for r in conn.execute(_RATINGS, one)],
             "ai_consents": [dict(r) for r in conn.execute(_AI_CONSENTS, one)],
             "message_drafts": [dict(r) for r in conn.execute(_MESSAGE_DRAFTS, one)],
@@ -402,6 +415,7 @@ def delete_user_data(
         conn.execute(_DELETE_MEAL_PLAN_ITEMS, both)
         conn.execute(_DELETE_MEAL_PLANS, both)
         conn.execute(_DELETE_RATINGS, both)
+        conn.execute(_DELETE_VIDEO_CLICKS, one)
         conn.execute(_DELETE_RECIPE_INGREDIENTS, one)
         conn.execute(_DELETE_RECIPE_VERSIONS, one)
         conn.execute(_DELETE_RECIPES, one)

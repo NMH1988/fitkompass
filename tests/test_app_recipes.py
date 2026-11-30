@@ -7,12 +7,15 @@ choose, each food marked as from the recipe; and rates a recipe they logged, tol
 sees of it. The coach's steps show with images and links as plain text. English and German.
 """
 
+from urllib.parse import urlsplit
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from src import config, metrics
 from src import recipes as recipe_service
-from src.store import db, ratings, records, users
+from src.realtime import server as realtime_server
+from src.store import db, ratings, records, users, video_clicks
 from src.store import recipes as store_recipes
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_meal_plan import PECANS
@@ -392,3 +395,148 @@ def test_each_role_has_its_recipe_page_and_not_the_other_s():
     assert navigation.RECIPES not in navigation.PAGES_BY_ROLE["coach"]
     assert navigation.RECIPES in navigation.PAGES_BY_ROLE["gymer"]
     assert navigation.RECIPE_LIBRARY not in navigation.PAGES_BY_ROLE["gymer"]
+
+
+# --- The coach's own video link and its click count (T11.11, AC-52) -----------------------------
+
+VIDEO = "https://youtu.be/abcDEF12345"
+
+
+def _with_video(recipe_id: int, coach: str = COACH, link: str = VIDEO) -> None:
+    """Save a new version of the coach's recipe with a video link."""
+    with db.connect() as conn:
+        recipe_service.save_recipe(
+            conn,
+            coach,
+            recipe_id,
+            name=NAME,
+            steps=STEPS,
+            rows=[(PECANS, 50.0), (POLLOCK, 200.0)],
+            video_url=link,
+        )
+
+
+def _links(at: AppTest) -> list:
+    """Return the page's link buttons."""
+    return list(at.get("link_button"))
+
+
+@pytest.mark.parametrize(
+    ("language", "link", "label", "counted_note"),
+    [
+        ("en", VIDEO, "Watch on YouTube", "Your coach sees how many times"),
+        ("en", "https://vimeo.com/42", "Watch on Vimeo", "never by whom"),
+        ("de", VIDEO, "Auf YouTube ansehen", "Ihr Coach sieht, wie oft"),
+        ("de", "https://vimeo.com/42", "Auf Vimeo ansehen", "nie von wem"),
+    ],
+)
+def test_the_gymer_s_video_button_names_its_site_and_goes_through_the_counting_redirect(
+    monkeypatch, coached, language, link, label, counted_note
+):
+    """With serve.py's redirect mounted: a relative path on the page's origin, the count noted."""
+    _with_video(coached["recipe"], link=link)
+    monkeypatch.setattr(realtime_server, "mounted", lambda: True)
+    [video] = _links(_recipes_page(monkeypatch, language))
+    assert video.proto.label == label
+    parts = urlsplit(video.proto.url)
+    assert (parts.scheme, parts.netloc) == ("", "")
+    assert video.proto.url == (
+        f"{config.CHAT_MOUNT_PATH}{config.VIDEO_REDIRECT_PATH}/{coached['recipe']}"
+    )
+    assert counted_note in video.proto.help
+    # Shown on the page too: a touch screen opens the link without showing the help.
+    assert counted_note in _page_text(_recipes_page(monkeypatch, language))
+
+
+@pytest.mark.parametrize(
+    ("language", "counted_note"),
+    [("en", "how many times"), ("de", "wie oft")],
+)
+def test_without_the_redirect_the_gymer_s_button_opens_the_link_uncounted(
+    monkeypatch, coached, language, counted_note
+):
+    """streamlit run app.py alone: the stored link itself, and no sentence on a count."""
+    _with_video(coached["recipe"])
+    monkeypatch.setattr(realtime_server, "mounted", lambda: False)
+    [video] = _links(_recipes_page(monkeypatch, language))
+    assert video.proto.url == VIDEO
+    assert "YouTube" in video.proto.help and counted_note not in video.proto.help
+    assert counted_note not in _page_text(_recipes_page(monkeypatch, language))
+
+
+def test_a_recipe_without_a_video_has_no_button(monkeypatch, coached):
+    """No link stored: no video button."""
+    assert _links(_recipes_page(monkeypatch)) == []
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_coach_saves_a_video_link_and_a_bad_one_is_refused(monkeypatch):
+    """A YouTube video link is stored with the recipe; a channel page is refused, unsaved."""
+    at = _library(monkeypatch)
+    at.text_input(key="recipe_name").set_value(NAME)
+    at.text_area(key="recipe_steps").set_value("Bake.")
+    at.text_input(key="recipe_video").set_value("https://www.youtube.com/@somechannel")
+    at = _add_food(at, PECANS, 50.0)
+    at = button(at, "Save the recipe").click().run(timeout=30)
+    assert "The video link must start with https://" in _page_text(at)
+    assert _own_recipes() == []
+    at.text_input(key="recipe_video").set_value(" " + VIDEO + " ")
+    at = button(at, "Save the recipe").click().run(timeout=30)
+    assert "Recipe saved." in _page_text(at)
+    [saved] = _own_recipes()
+    assert saved["video_url"] == VIDEO
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize(
+    ("language", "clicks_line", "note", "off"),
+    [
+        (
+            "en",
+            "Video button clicks: 2.",
+            "or that link typed into a browser. The count holds no name and no time, but with "
+            "only one client it shows that client clicked",
+            "Video clicks are counted only while the app runs with real-time messages",
+        ),
+        (
+            "de",
+            "Klicks auf die Video-Schaltfläche: 2.",
+            "oder dieser Link, in einen Browser eingegeben. Die Zählung enthält keinen Namen und "
+            "keine Uhrzeit, aber bei nur einem Klienten zeigt sie, dass dieser geklickt hat",
+            "Video-Klicks werden nur gezählt, solange die App mit Echtzeit-Nachrichten läuft",
+        ),
+    ],
+)
+def test_the_coach_sees_each_recipe_s_click_count_and_what_it_shows(
+    monkeypatch, language, clicks_line, note, off
+):
+    """The count per recipe, the one-client note, and without the redirect that none is counted."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, coach=USER_ID)
+    _with_video(recipe_id, coach=USER_ID)
+    with db.connect() as conn:
+        for _ in range(2):
+            video_clicks.open_video(conn, recipe_id, counted=True)
+    monkeypatch.setattr(realtime_server, "mounted", lambda: False)
+    at = _library(monkeypatch, language)
+    text = _page_text(at)
+    assert clicks_line in text and note in text and off in text
+    [video] = _links(at)
+    # The coach's own button opens the video directly, so a preview never raises the count.
+    assert video.proto.url == VIDEO
+    monkeypatch.setattr(realtime_server, "mounted", lambda: True)
+    assert off not in _page_text(_library(monkeypatch, language))
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_an_edit_opens_with_the_stored_link_and_keeps_it(monkeypatch):
+    """Edit fills the link field from the newest version; saving again keeps the link."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, coach=USER_ID)
+    _with_video(recipe_id, coach=USER_ID)
+    at = _library(monkeypatch)
+    at = button(at, "Edit").click().run(timeout=30)
+    assert at.text_input(key="recipe_video").value == VIDEO
+    at = button(at, "Save the recipe").click().run(timeout=30)
+    [saved] = _own_recipes()
+    assert saved["video_url"] == VIDEO

@@ -6,8 +6,11 @@ saving; Save looks every food up again in the USDA table, so the stored nutrient
 the session. An edit saves a new version that keeps the recipe's ratings; Delete asks first, and
 removes the recipe with its ratings while the meals clients logged from it stay. Each recipe shows
 its average and count only once enough clients who share nutrition have rated it
-(`config.RATING_MIN_RATERS`), never who rated. Every read and write goes through the store with the
-session's own user ID (`views/account.py`), and nothing here reaches a model.
+(`config.RATING_MIN_RATERS`), never who rated. A recipe may hold a link to the coach's own video
+(YouTube or Vimeo, https, checked when it is saved; T11.11); the coach sees how many times clients'
+video buttons were clicked, and their own button opens the video directly, uncounted. Every read and
+write goes through the store with the session's own user ID (`views/account.py`), and nothing here
+reaches a model.
 """
 
 from typing import NoReturn
@@ -17,7 +20,8 @@ import streamlit as st
 from src import account as accounts
 from src import config, diary
 from src import recipes as recipe_service
-from src.store import ratings
+from src.realtime import server as realtime_server
+from src.store import ratings, video_clicks
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.store.values import StoreValueError
@@ -32,6 +36,7 @@ URL_PATH = "recipe-library"
 DRAFT_KEY = "recipe_draft"
 NAME_KEY = "recipe_name"
 STEPS_KEY = "recipe_steps"
+VIDEO_KEY = "recipe_video"
 # The recipe whose Edit the coach pressed, opened in the draft on the next run before its fields are
 # drawn (a widget's value cannot be set once it is drawn in a run).
 EDIT_KEY = "recipe_edit"
@@ -79,13 +84,14 @@ def _open_edit(recipe: dict) -> None:
     }
     st.session_state[NAME_KEY] = recipe["name"]
     st.session_state[STEPS_KEY] = recipe["steps"]
+    st.session_state[VIDEO_KEY] = recipe["video_url"] or ""
     # A pick of the last draft's foods could point past the end of this one's list.
     st.session_state.pop(REMOVE_PICK_KEY, None)
 
 
 def _clear_draft() -> None:
     """Close the draft and empty its fields."""
-    for key in (DRAFT_KEY, NAME_KEY, STEPS_KEY, REMOVE_PICK_KEY):
+    for key in (DRAFT_KEY, NAME_KEY, STEPS_KEY, VIDEO_KEY, REMOVE_PICK_KEY):
         st.session_state.pop(key, None)
 
 
@@ -103,7 +109,7 @@ def _add(rows: list[dict], name: object, grams: object) -> NoReturn:
     st.rerun()
 
 
-def _save(user: dict, draft: dict, name: object, steps: object) -> NoReturn:
+def _save(user: dict, draft: dict, name: object, steps: object, video: object) -> NoReturn:
     """Save the draft as a new recipe or a new version of the one being edited."""
     try:
         with accounts.open_store(account.store_path()) as conn:
@@ -114,6 +120,7 @@ def _save(user: dict, draft: dict, name: object, steps: object) -> NoReturn:
                 name=name,
                 steps=steps,
                 rows=[(row["food_name"], row["grams"]) for row in draft["rows"]],
+                video_url=video,
             )
     except accounts.StoreUnavailable:
         _flash("error", "account.store_unavailable")
@@ -219,6 +226,13 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
             help=t("recipes.steps_help"),
             key=STEPS_KEY,
         )
+        video = st.text_input(
+            t("recipes.video_link"),
+            max_chars=config.VIDEO_LINK_MAX_CHARS,
+            help=t("recipes.video_link_help"),
+            placeholder="https://",
+            key=VIDEO_KEY,
+        )
         st.markdown(f"**{t('recipes.foods')}**")
         rows = draft["rows"]
         if rows:
@@ -236,7 +250,7 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
             key="recipe_save",
             disabled=not rows,
         ):
-            _save(user, draft, name, steps)
+            _save(user, draft, name, steps, video)
         if (editing is not None or rows) and cancel_column.button(
             t("recipes.cancel"), icon=":material/close:", key="recipe_cancel"
         ):
@@ -252,12 +266,17 @@ def _rating_line(summary: tuple[float, int] | None) -> str:
     return t("recipes.rating_line", average=plain(round(average, 1)), count=n(count))
 
 
-def _recipe(user: dict, recipe: dict, summary: tuple[float, int] | None) -> None:
-    """Show one of the coach's recipes with its rating and its Edit and Delete buttons."""
+def _recipe(
+    user: dict, recipe: dict, summary: tuple[float, int] | None, clicks: int | None
+) -> None:
+    """Show one of the coach's recipes with its rating, video clicks, Edit and Delete buttons."""
     with st.expander(recipes.title(recipe), icon=":material/menu_book:"):
         st.caption(f":material/star: {_rating_line(summary)}")
+        if recipe["video_url"] is not None:
+            st.caption(f":material/ads_click: {t('recipes.video_clicks', count=n(clicks or 0))}")
         recipes.show_foods(recipe["ingredients"])
         recipes.show_steps(recipe["steps"])
+        recipes.video_button(recipe, coach=True)
         if st.session_state.get(DELETE_KEY) == recipe["id"]:
             st.warning(t("recipes.delete_confirm"), icon=":material/warning:")
             yes_column, no_column = st.columns(2)
@@ -298,6 +317,7 @@ def page() -> None:
             with accounts.open_store(account.store_path()) as conn:
                 found = store_recipes.list_recipes(conn, user["id"])
                 summaries = ratings.rating_summaries(conn, user["id"])
+                clicks = video_clicks.click_counts(conn, user["id"])
         except accounts.StoreUnavailable:
             st.error(t("account.store_unavailable"), icon=":material/error:")
             return
@@ -308,6 +328,10 @@ def page() -> None:
             st.caption(t("recipes.none_coach"))
         else:
             st.caption(t("recipes.rating_note_coach"))
+        if any(recipe["video_url"] is not None for recipe in found):
+            st.caption(t("recipes.video_clicks_note"))
+            if not realtime_server.mounted():
+                st.caption(t("recipes.video_clicks_off"))
         for recipe in found:
-            _recipe(user, recipe, summaries.get(recipe["id"]))
+            _recipe(user, recipe, summaries.get(recipe["id"]), clicks.get(recipe["id"]))
         st.caption(f"{t('recipes.usda_note')} {t('usda.source_line')}")

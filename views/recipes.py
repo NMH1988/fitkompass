@@ -1,13 +1,16 @@
 """The gymer's Recipes page (T11.8): their current coach's recipes, logged in a click and rated.
 
-The gymer reads the recipes of the coach they are connected with now, once they have saved a
-profile (whose first Save carries the 18+ check), as the Meal plan page does. Each recipe shows its
-foods at the portion the gymer chooses, its totals and the coach's steps (Markdown with images and
-links as plain text, `src/recipes.steps_markdown()`), and logs to the day and meal the gymer picks:
-one diary entry per food, marked as from the recipe, which the store checks. A gymer who logged a
-recipe rates it from 1 to 5 stars; the page says what the coach sees of it. Every read and write
-goes through the store with the session's own user ID (`views/account.py`), and nothing here
-reaches a model. The display helpers here are shared with the coach's Recipe library.
+The gymer reads the recipes of the coach they are connected with now, once they have saved a profile
+(whose first Save carries the 18+ check), as the Meal plan page does. Each recipe shows its foods at
+the portion the gymer chooses, its totals and the coach's steps (Markdown with images and links as
+plain text, `src/recipes.steps_markdown()`), and logs to the day and meal the gymer picks: one diary
+entry per food, marked as from the recipe, which the store checks. A gymer who logged a recipe rates
+it from 1 to 5 stars; the page says what the coach sees of it. A recipe with the coach's own video
+link has a button naming its site (T11.11): under `streamlit run serve.py` it goes through the
+counting redirect by a relative path, and its help says the coach sees the count; without the
+redirect it opens the link directly, uncounted. Every read and write goes through the store with the
+session's own user ID (`views/account.py`), and nothing here reaches a model. The display helpers
+here are shared with the coach's Recipe library.
 """
 
 import sqlite3
@@ -20,6 +23,7 @@ import streamlit as st
 from src import account as accounts
 from src import chat, config, diary, i18n, metrics
 from src import recipes as recipe_service
+from src.realtime import server as realtime_server
 from src.store import ratings, users
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
@@ -72,6 +76,30 @@ def show_foods(foods: list[dict]) -> None:
 def show_steps(steps: str) -> None:
     """Show the coach's steps as Markdown that loads no image and links nowhere."""
     st.markdown(recipe_service.steps_markdown(steps))
+
+
+def video_button(recipe: dict, *, coach: bool) -> None:
+    """Show a recipe's video button, naming its site; a gymer's counts only through the redirect."""
+    link = recipe.get("video_url")
+    site = None if link is None else recipe_service.video_site(link)
+    if site is None:
+        return
+    if coach:
+        # The coach's own button opens the video directly, so a preview never raises the count.
+        url, help_text = link, t("recipes.video_help_coach", site=site)
+    elif realtime_server.mounted():
+        # A path on the page's own origin (serve.py mounts the redirect there): `same-origin`.
+        url = recipe_service.video_redirect_path(recipe["id"])
+        help_text = t("recipes.video_help_counted", site=site)
+    else:
+        # streamlit run app.py serves no redirect: the stored link itself, not counted.
+        url, help_text = link, t("recipes.video_help", site=site)
+    st.link_button(
+        t("recipes.video", site=site), url, help=help_text, icon=":material/open_in_new:"
+    )
+    if not coach and realtime_server.mounted():
+        # Shown, not only in the help: a touch screen opens the link without showing the help.
+        st.caption(t("recipes.video_counted_note"))
 
 
 def title(recipe: dict) -> str:
@@ -228,5 +256,6 @@ def page() -> None:
             with st.expander(title(recipe), icon=":material/menu_book:"):
                 _log_form(user, recipe, day, meal)
                 show_steps(recipe["steps"])
+                video_button(recipe, coach=False)
                 _rating(user, recipe, *rated[recipe["id"]])
         st.caption(f"{t('recipes.usda_note')} {t('usda.source_line')}")

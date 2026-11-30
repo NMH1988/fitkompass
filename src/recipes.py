@@ -17,9 +17,10 @@ what was typed or stored.
 import re
 import sqlite3
 from collections.abc import Iterable, Sequence
+from urllib.parse import urlsplit
 
 from src import config, diary, metrics
-from src.store import ratings, recipes, records
+from src.store import ratings, recipes, records, values
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import Food
@@ -28,7 +29,8 @@ NUTRIENTS = (*recipes.NUTRIENTS, "fiber_g")
 
 # A Markdown image (![alt](url) or ![alt][ref]) and a link ([text](url), [text][ref] or [text][]):
 # only the alt text or the link's text stays, so the coach's steps load nothing from another server
-# and send no one anywhere (a video link is T11.11's, checked when it is saved).
+# and send no one anywhere (the coach's video link is a field of its own, checked when it is saved,
+# and opened through the counting redirect where it is served, T11.11).
 _MARKDOWN_IMAGE = re.compile(r"!\[([^\[\]]*)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\[\]]*\])")
 _MARKDOWN_LINK = re.compile(r"\[([^\[\]]*)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\[\]]*\])")
 # What would still make an image, a link or HTML: a backslash (which could undo an escape added
@@ -113,10 +115,12 @@ def save_recipe(
     steps: object,
     rows: Iterable[tuple[object, object]],
     table: Sequence[Food] | None = None,
+    video_url: object = None,
 ) -> int:
     """Save the coach's new recipe, or a new version of theirs (the store checks); return its ID."""
     checked_name = _checked_text(name, config.RECIPE_NAME_MAX_CHARS, "recipes.name_needed")
     checked_steps = _checked_text(steps, config.RECIPE_STEPS_MAX_CHARS, "recipes.steps_needed")
+    checked_link = check_video_link(video_url)
     items = build_ingredients(rows, table)
     if not items:
         raise diary.DiaryError("recipes.empty")
@@ -124,10 +128,43 @@ def save_recipe(
         raise diary.DiaryError("recipes.full")
     try:
         return recipes.save_recipe(
-            conn, coach_id, recipe_id, name=checked_name, steps=checked_steps, ingredients=items
+            conn,
+            coach_id,
+            recipe_id,
+            name=checked_name,
+            steps=checked_steps,
+            ingredients=items,
+            video_url=checked_link,
         )
     except recipes.TooManyRecipes:
         raise diary.DiaryError("recipes.too_many") from None
+
+
+def check_video_link(value: object) -> str | None:
+    """Return the coach's video link, None if left empty; a DiaryError if it is not allowed."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    try:
+        return values.video_link(value.strip() if isinstance(value, str) else value)
+    except values.StoreValueError:
+        raise diary.DiaryError("recipes.video_bad") from None
+
+
+def video_site(link: object) -> str | None:
+    """Return the name of the site a stored video link opens (YouTube or Vimeo), else None."""
+    # A link stored before config's hosts changed, which no longer passes, gets no button.
+    try:
+        checked = values.video_link(link)
+    except values.StoreValueError:
+        return None
+    return config.VIDEO_LINK_HOSTS[urlsplit(checked).netloc]
+
+
+def video_redirect_path(recipe_id: int) -> str:
+    """Return the counting redirect's path for a recipe, relative to the page's own origin."""
+    # A path, never a host: the redirect is mounted on Streamlit's own server (serve.py), so the
+    # button opens it on whatever origin the page was opened at, and its clicks are `same-origin`.
+    return "/".join((config.CHAT_MOUNT_PATH + config.VIDEO_REDIRECT_PATH, str(int(recipe_id))))
 
 
 def portion_factors() -> list[float]:
