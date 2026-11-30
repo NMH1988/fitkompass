@@ -204,6 +204,9 @@ SELECT drafted.* FROM message_drafts AS drafted
 JOIN messages AS message ON message.id = drafted.message_id
 WHERE message.sender_id = ? ORDER BY drafted.message_id
 """
+# The gymer's model-backed dish suggestions of the Berlin day of the latest one, one row each
+# (T11.9): the earlier days' rows are deleted when a new one is counted.
+_DISH_COUNTS = "SELECT * FROM dish_suggestion_counts WHERE user_id = ? ORDER BY id"
 
 # The delete, children before parents. The threads under the reviews about or by the user go with
 # them, and every question or answer the user wrote (T9.25).
@@ -298,6 +301,7 @@ _DELETE_TARGETS = "DELETE FROM nutrition_targets WHERE user_id = ?"
 _DELETE_WEIGHTS = "DELETE FROM body_measurements WHERE user_id = ?"
 _DELETE_PROFILES = "DELETE FROM profile_entries WHERE user_id = ?"
 _DELETE_PREFERENCES = "DELETE FROM preferences WHERE user_id = ?"
+_DELETE_DISH_COUNTS = "DELETE FROM dish_suggestion_counts WHERE user_id = ?"
 _DELETE_READ_MARKS = "DELETE FROM notification_reads WHERE user_id = ?"
 _DELETE_USER = "DELETE FROM users WHERE id = ?"
 _REVIEW_JSON = ("metrics", "data_quality", "draft", "final")
@@ -365,6 +369,7 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             "recipe_ratings": [dict(r) for r in conn.execute(_RATINGS, one)],
             "ai_consents": [dict(r) for r in conn.execute(_AI_CONSENTS, one)],
             "message_drafts": [dict(r) for r in conn.execute(_MESSAGE_DRAFTS, one)],
+            "dish_suggestion_counts": [dict(r) for r in conn.execute(_DISH_COUNTS, one)],
         }
     return json.dumps(document, ensure_ascii=False, indent=2)
 
@@ -415,6 +420,7 @@ def delete_user_data(
         conn.execute(_DELETE_WEIGHTS, one)
         conn.execute(_DELETE_PROFILES, one)
         conn.execute(_DELETE_PREFERENCES, one)
+        conn.execute(_DELETE_DISH_COUNTS, one)
         conn.execute(_DELETE_READ_MARKS, one)
         conn.execute(_DELETE_USER, one)
         delete_threads(threads)
