@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-11-30 · T11.23 A voice note's speech always reaches the guard, with NONE only for no speech · NMH1988/fitkompass#PR (closes NMH1988/fitkompass#54)](progress/2026-11-30-T11.23.md)
+- [2026-11-30 · T11.23 A voice note's speech always reaches the guard, with NONE only for no speech · NMH1988/fitkompass#70 (closes NMH1988/fitkompass#54)](progress/2026-11-30-T11.23.md)
 - [2026-11-28 · T11.27 Plan: the logo comes alive · NMH1988/fitkompass#69 (closes NMH1988/fitkompass#68)](progress/2026-11-28-T11.27.md)
 - [2026-11-28 · T11.26 A logo of our own and a brick-orange theme · NMH1988/fitkompass#66 (closes NMH1988/fitkompass#65)](progress/2026-11-28-T11.26.md)
 - [2026-11-25 · T11.9 Dish suggestions for a meal of the plan, with code checks, two pauses and a YouTube search button · NMH1988/fitkompass#64 (closes NMH1988/fitkompass#16)](progress/2026-11-25-T11.9.md)
