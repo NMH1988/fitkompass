@@ -198,6 +198,7 @@ NEW_NAMES = frozenset(
         # T11.22: the food matcher's word check.
         "FOOD_PREPARATION_WORDS",
         "FOOD_QUALIFIER_WORDS",
+        "LOGO_PATH",  # T11.26: the app's SVG logo
     }
 )
 

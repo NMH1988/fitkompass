@@ -128,7 +128,7 @@ def macro_donut(kcal: dict[str, int], total: int, lang: Language) -> Chart:
                         "sort": labels,
                         "scale": {
                             "domain": labels,
-                            # Drawn only in the deep green sidebar (T9.23).
+                            # Drawn only in the dark brand sidebar (T9.23, T11.26).
                             "range": [config.SIDEBAR_MACRO_COLORS[n] for n in names],
                         },
                         "legend": {"orient": "right", "title": None},

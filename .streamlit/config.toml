@@ -24,8 +24,10 @@ toolbarMode = "auto"
 showErrorDetails = "none"
 
 [theme]
-# System font: no Google Fonts request, so visitors' IPs are not sent to Google.
-font = "sans-serif"
+# The visitor's own system font (T11.26: Segoe UI on Windows, San Francisco on Apple systems),
+# with Streamlit's bundled sans-serif as the fallback: nothing is fetched from another host, so
+# visitors' IPs are not sent to Google.
+font = "ui-sans-serif, system-ui, sans-serif"
 # 17 px: the default 16 and the earlier 14 read too small in the chat (owner, 2026-10-20).
 baseFontSize = 17
 baseRadius = "0.5rem"
@@ -37,49 +39,49 @@ metricValueFontSize = "1.25rem"
 linkUnderline = false
 
 [theme.light]
-# Teal-green, dark enough for white button text (WCAG AA).
-primaryColor = "#0F6E56"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F5"
+# Brick orange (T11.26), dark enough for white button text (5.3:1, WCAG AA), on a warm cream.
+primaryColor = "#B9461B"
+backgroundColor = "#FBF7F2"
+secondaryBackgroundColor = "#F4EEE7"
 # Dark enough that captions (drawn at 60% opacity) meet WCAG AA on both backgrounds (T7.3).
-textColor = "#14171B"
-borderColor = "#D8DEDB"
+textColor = "#15100D"
+borderColor = "#E3DAD0"
 greenColor = "#0F6E56"
 orangeColor = "#BA7517"
 violetColor = "#534AB7"
 
 [theme.dark]
-# White button text on this green is 3.4:1, under AA; a darker green would make the accent text
-# on the dark background fall under AA instead (owner kept it, T7.3; docs/TESTING.md).
-primaryColor = "#1D9E75"
-backgroundColor = "#0F1412"
-secondaryBackgroundColor = "#18201D"
-textColor = "#E6EDEA"
-borderColor = "#2C3633"
+# White button text on this orange is 3.7:1, under AA; a darker orange would make the accent text
+# on the dark background fall under AA instead (T7.3).
+primaryColor = "#D95F2B"
+backgroundColor = "#16120F"
+secondaryBackgroundColor = "#211A16"
+textColor = "#EDE6DF"
+borderColor = "#3A2F28"
 greenColor = "#5DCAA5"
 orangeColor = "#EF9F27"
 violetColor = "#AFA9EC"
 
-# The brand sidebar (T9.23, owner's decision, 2026-10-30): deep green with light text in both modes,
-# values from the T9.15 mockups. Text, captions (60% opacity) and the primary colour as text (a
-# selected option) meet WCAG AA on both sidebar backgrounds (tests/test_theme.py). White text on
-# this primary is 2.0:1, so no primary button goes in the sidebar without a new colour check. The
-# blue badges (the last answer's filters) get a lighter text colour on their blue fill, as
-# Streamlit's own is 3.2:1 there; their fill is blueColor at 20% (measured in the browser).
+# The brand sidebar (T9.23): deep brown with light text in both modes. Text, captions
+# (60% opacity) and the primary colour as text (a selected option) meet WCAG AA on both sidebar
+# backgrounds (tests/test_theme.py). White text on this primary is 2.5:1, so no primary button
+# goes in the sidebar without a new colour check. The blue badges (the last answer's filters) get
+# a lighter text colour on their blue fill, as Streamlit's own is too dark there; their fill is
+# blueColor at 20% (measured in the browser, T9.23).
 [theme.light.sidebar]
-primaryColor = "#5DCAA5"
-backgroundColor = "#0D3B2F"
-secondaryBackgroundColor = "#124538"
-textColor = "#EEF6F3"
-borderColor = "#2F5E50"
+primaryColor = "#F08A55"
+backgroundColor = "#3A1A0E"
+secondaryBackgroundColor = "#4A2416"
+textColor = "#F7EFE9"
+borderColor = "#6A3A24"
 blueColor = "#3D9DF3"
 blueTextColor = "#9CCBF7"
 
 [theme.dark.sidebar]
-primaryColor = "#5DCAA5"
-backgroundColor = "#0A2219"
-secondaryBackgroundColor = "#11322A"
-textColor = "#EEF6F3"
-borderColor = "#2A4A40"
+primaryColor = "#F08A55"
+backgroundColor = "#2B1A12"
+secondaryBackgroundColor = "#3A2419"
+textColor = "#F7EFE9"
+borderColor = "#553321"
 blueColor = "#3D9DF3"
 blueTextColor = "#9CCBF7"
