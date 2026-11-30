@@ -19,8 +19,8 @@ HEX_COLOUR = re.compile(r"#[0-9A-Fa-f]{6}")
 MIN_TEXT_CONTRAST = 4.5
 # Streamlit 1.66 draws st.caption in the text colour at this opacity (checked in the browser, T7.3).
 CAPTION_OPACITY = 0.6
-# White text on the primary button: AA in light mode; in dark mode the owner kept #1D9E75 at 3.4:1
-# (WCAG's 3:1 for interface parts), as a darker green fails AA for the accent text instead (T7.3).
+# White text on the primary button: AA in light mode; in dark mode #D95F2B is 3.7:1 (WCAG's 3:1
+# for interface parts), as a darker orange fails AA for the accent text instead (T7.3, T11.26).
 MIN_BUTTON_TEXT_CONTRAST = {"light": MIN_TEXT_CONTRAST, "dark": 3.0}
 # WCAG 2.x 1.4.11 (non-text contrast) for the parts of a chart (T4.7).
 MIN_GRAPHIC_CONTRAST = 3.0
@@ -85,6 +85,36 @@ def test_the_config_defines_both_modes():
 def test_the_themes_match_the_ui_design_doc():
     """Every theme value in the config is the one docs/UI_DESIGN.md documents, and no more."""
     assert _config()["theme"] == _documented_theme()["theme"]
+
+
+# The font families a theme may name (T11.26): the visitor's own system font, then the generic
+# family. Streamlit 1.66 also takes "<name>:<url>" and [[theme.fontFaces]] with a url, which would
+# make every visitor's browser fetch a font from another host; neither is allowed.
+SYSTEM_FONT_FAMILIES = frozenset({"ui-sans-serif", "system-ui", "sans-serif"})
+FONT_KEYS = ("font", "headingFont", "codeFont")
+
+
+def _theme_sections() -> list[dict]:
+    """Return the [theme] section and every section nested in it (modes and their sidebars)."""
+    sections, todo = [], [_config()["theme"]]
+    while todo:
+        section = todo.pop()
+        sections.append(section)
+        todo += [value for value in section.values() if isinstance(value, dict)]
+    return sections
+
+
+def test_the_theme_fetches_no_font_from_another_host():
+    """Every font the theme names is a system family; no URL form and no fontFaces table."""
+    sections = _theme_sections()
+    assert len(sections) == 5  # [theme], both modes and both sidebars
+    for section in sections:
+        assert "fontFaces" not in section
+        for key in FONT_KEYS:
+            if key in section:
+                families = {part.strip() for part in section[key].split(",")}
+                assert families <= SYSTEM_FONT_FAMILIES, (key, section[key])
+    assert _config()["theme"]["font"] == "ui-sans-serif, system-ui, sans-serif"
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -182,11 +212,11 @@ def test_each_mode_sets_the_sidebar_colours_as_hex(mode):
 
 
 @pytest.mark.parametrize("mode", MODES)
-def test_the_sidebar_is_deep_green_with_light_text(mode):
-    """A dark green background (green the strongest channel) under a light text colour."""
+def test_the_sidebar_is_deep_brown_with_light_text(mode):
+    """A dark warm brown background (red > green > blue) under a light text colour (T11.26)."""
     colours = _sidebar(mode)
     red, green, blue = (int(colours["backgroundColor"][i : i + 2], 16) for i in (1, 3, 5))
-    assert green > max(red, blue)
+    assert red > green > blue
     assert _luminance(colours["backgroundColor"]) < 0.05 < 0.8 < _luminance(colours["textColor"])
 
 
@@ -226,7 +256,7 @@ def test_sidebar_macro_colours_stand_out_on_both_sidebar_backgrounds(mode, backg
 
 
 # Streamlit 1.66 fills a badge in the sidebar with its colour at this opacity, in both modes, as it
-# treats the deep green sidebar as dark (measured in the browser, T9.23).
+# treats the dark sidebar as dark (measured in the browser, T9.23; recheck on the brown, T11.26).
 BADGE_FILL_OPACITY = 0.2
 
 
@@ -251,10 +281,16 @@ def test_the_sidebar_palette_names_the_same_macros_in_the_same_order():
     assert list(config.SIDEBAR_MACRO_COLORS) == list(config.MACRO_COLORS)
 
 
-def test_the_main_palette_cannot_keep_3_to_1_on_the_sidebar():
-    """Why the donut has its own palette: protein fails 3:1 on the light sidebar (T9.23)."""
-    light = _sidebar("light")
-    assert _contrast(config.MACRO_COLORS["Protein"], light["secondaryBackgroundColor"]) < 3.0
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize("background", SIDEBAR_BACKGROUNDS)
+@pytest.mark.parametrize("macro", list(config.SIDEBAR_MACRO_COLORS))
+def test_the_sidebar_palette_stands_out_more_than_the_main_one(mode, background, macro):
+    """Why the donut keeps its own palette: each colour beats its main one on the sidebar."""
+    # On T9.23's green sidebar protein fell under 3:1; on T11.26's brown one the main palette keeps
+    # 3:1 only just (3.1:1), while the donut's lighter colours keep about 6:1.
+    side = _sidebar(mode)[background]
+    own = _contrast(config.SIDEBAR_MACRO_COLORS[macro], side)
+    assert own > _contrast(config.MACRO_COLORS[macro], side)
 
 
 def test_the_sidebar_macro_colours_match_the_ui_design_doc():

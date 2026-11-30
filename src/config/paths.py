@@ -66,6 +66,10 @@ QUERY_TRANSLATION_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "query_transl
 # reads a relative path from the working directory. Since T9.23 it holds the dialog's rule that hid
 # "Press Enter to apply" (T4.6), which until then was its own fixed string.
 APP_CSS_PATH = PROJECT_ROOT / "assets" / "app.css"
+# The app's logo (T11.26), our own drawing: the sidebar's st.logo and the page icon. An .svg file
+# that Streamlit reads as text and sends as a data:image/svg+xml URL, so Pillow never opens it
+# (docs/SECURITY.md); an absolute path, as Streamlit takes the SVG branch only for an existing file.
+LOGO_PATH = PROJECT_ROOT / "assets" / "logo.svg"
 
 # USDA FoodData Central, Foundation Foods (docs/SOURCES.md #21; docs/ARCHITECTURE.md section 6).
 # The CSV zip from the USDA download page goes here by hand; gitignored.
