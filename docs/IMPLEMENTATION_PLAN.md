@@ -57,7 +57,7 @@ The owner writes these first; Claude reviews (`.claude/rules/workflow.md`).
 | O24 | Get the URL of the course's Capstone repository and confirm how the reviewers read it (files only, as for Sprint 3, or through PRs), as O6 did for Sprint 2 | T11.13 | todo |
 | O25 | Draft the prompt parts for the AI's other uses of the thread: the weekly review prompt's part on the client's messages and the field descriptions of the "client reported" statement (T11.14), the suggested foods draft prompt (T11.15) and the client notes extraction prompt with its fixed list of kinds (T11.16); each is data, never instructions, with no diagnosis and no medical diet; Claude reviews | T11.14; T11.15; T11.16 | todo |
 | O26 | Draft the drafting schema's text for a food named by count ("two eggs"): the field descriptions of the count and the portion word (e.g. "large", "slice", "cup"), that a stated amount in g or kg wins over a count, and that the model never gives grams for a count; and, if wanted, a line in `src/prompts/draft_entries_system.md`; Claude reviews | T11.20 | todo |
-| O27 | Rewrite the voice instruction's NONE rules (`src/prompts/media_voice_system.md`): NONE only when the recording holds no intelligible speech or its transcript would not fit the limit, never because the speech is not about food, a weight or a workout, so every spoken word reaches the guard; Claude reviews | T11.23 | todo |
+| O27 | Rewrite the voice instruction's NONE rules (`src/prompts/media_voice_system.md`): NONE only when the recording holds no intelligible speech or its transcript would not fit the limit, never because the speech is not about food, a weight or a workout, so every spoken word reaches the guard; Claude reviews. Done on 2026-11-30: the owner wrote the text and took two of Claude's three suggested changes (T11.23's ticket) | T11.23 | done |
 
 ## Overview and order
 
@@ -219,7 +219,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.16](tickets/T11.16.md) | NMH1988/fitkompass#31 | (P2) Client notes: the coach's AI remembers what a client said, with the coach's approval and the client's consent | L | T11.6, O25 | - | todo |
 | [T11.18](tickets/T11.18.md) | NMH1988/fitkompass#42 | (P2) Entries of the same food grouped by meal on Today | S | T11.5 (order only) | - | todo |
 | [T11.22](tickets/T11.22.md) | NMH1988/fitkompass#53 | (P1) The food matcher: no match on a word that is not the food | S | T11.10 (order only) | - | done |
-| [T11.23](tickets/T11.23.md) | NMH1988/fitkompass#54 | (P1) A voice note's speech always reaches the guard, with NONE only for no speech | S | T11.10, O27 | - | todo |
+| [T11.23](tickets/T11.23.md) | NMH1988/fitkompass#54 | (P1) A voice note's speech always reaches the guard, with NONE only for no speech | S | T11.10, O27 | - | in progress |
 | [T11.19](tickets/T11.19.md) | NMH1988/fitkompass#48 | (P2) Draft cards: one meal slot for all the food cards, and the refused card named | S | T11.10 (order only) | - | todo |
 | [T11.20](tickets/T11.20.md) | NMH1988/fitkompass#49 | (P1) A larger USDA food table: SR Legacy and FNDDS beside Foundation Foods | M | T11.10, T11.22 (order only), O26 | - | todo |
 | [T11.21](tickets/T11.21.md) | NMH1988/fitkompass#50 | (P2) A food the table lacks: the gymer asks the coach, who answers with a recipe | M | T11.8, T11.20 (order only) | - | todo |

@@ -13,6 +13,7 @@ from src.store import ai_consents, db
 from tests.fakes import ScriptedMediaModel, ScriptedTranslator
 from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_account, texts
 from tests.test_app_today import open_today
+from tests.test_media import _wav
 from views import media_drafts, resources
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
@@ -282,3 +283,54 @@ def test_withdrawing_consent_c_drops_the_pending_cards(monkeypatch, gymer, fakes
         assert not ai_consents.is_given(conn, USER_ID, media.PURPOSE, media.consent_version())
     assert not [item for item in at.button_group if item.label == "Decision"]
     assert _source(at) is None
+
+
+def _infos(at: AppTest) -> str:
+    """Return the page's info notices as one text."""
+    return "\n".join(str(item.value) for item in at.info)
+
+
+@pytest.mark.parametrize(
+    ("language", "message"),
+    [
+        ("en", "The AI heard no speech it could write down in this recording."),
+        ("de", "Die KI hat in dieser Aufnahme keine Sprache gehört, die sie aufschreiben konnte."),
+    ],
+)
+def test_a_voice_note_read_as_none_says_no_speech_was_heard(
+    monkeypatch, gymer, fakes, language, message
+):
+    """A voice note the model reads as NONE gets the no-speech notice, not "nothing to draft"."""
+    first, draft = fakes
+    first.replies[:] = ["NONE"]
+    _consent()
+    at = _press_with(monkeypatch, _today(monkeypatch, language), "voice", _wav(0.5))
+    assert message in _infos(at)
+    assert "no food, weight or workout" not in _infos(at) and "kein Essen" not in _infos(at)
+    assert len(first.calls) == 1 and draft.calls == []
+
+
+def test_a_photo_read_as_none_keeps_the_nothing_to_draft_notice(monkeypatch, gymer, fakes):
+    """A photo with no food keeps today's notice."""
+    first, draft = fakes
+    first.replies[:] = ["NONE"]
+    _consent()
+    at = _press_with(monkeypatch, _today(monkeypatch), "photo", _photo())
+    assert "The AI found no food, weight or workout to draft in this file." in _infos(at)
+    assert "heard no speech" not in _infos(at) and draft.calls == []
+
+
+def test_a_voice_note_whose_entries_are_all_dropped_keeps_nothing_and_the_dropped_note(
+    monkeypatch, gymer, fakes
+):
+    """Speech that reached the draft model but whose entries were all dropped says so, as today."""
+    first, draft = fakes
+    draft.plans[:] = [
+        json.dumps({"foods": [], "weight": {"value": 900.0, "unit": "kg"}, "workout": []})
+    ]
+    _consent()
+    at = _press_with(monkeypatch, _today(monkeypatch), "voice", _wav(0.5))
+    infos = _infos(at)
+    assert "The AI found no food, weight or workout to draft in this file." in infos
+    assert "Entries dropped because they could not be checked: 1." in infos
+    assert "heard no speech" not in infos and len(draft.calls) == 1
