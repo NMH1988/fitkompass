@@ -220,7 +220,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.20](tickets/T11.20.md) | NMH1988/fitkompass#49 | (P1) A larger USDA food table: SR Legacy and FNDDS beside Foundation Foods | M | T11.10, T11.22 (order only), O26 | - | todo |
 | [T11.21](tickets/T11.21.md) | NMH1988/fitkompass#50 | (P2) A food the table lacks: the gymer asks the coach, who answers with a recipe | M | T11.8, T11.20 (order only) | - | todo |
 | [T11.24](tickets/T11.24.md) | NMH1988/fitkompass#60 | (P2) A client's name the coach types is read as the chat's reference | M | T9.17, T11.6a (order only) | - | todo |
-| [T11.26](tickets/T11.26.md) | NMH1988/fitkompass#65 | (P2) A logo of our own and a brick-orange theme | M | none | - | in progress |
+| [T11.26](tickets/T11.26.md) | NMH1988/fitkompass#65 | (P2) A logo of our own and a brick-orange theme | M | none | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
