@@ -6,6 +6,7 @@ import io
 import json
 import logging
 import urllib.error
+import uuid
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -1470,8 +1471,13 @@ def test_a_review_s_kcal_fields_are_in_no_log_line(store_conn, monkeypatch):
     lines = [json.loads(line) for line in stream.getvalue().splitlines()]
     assert {line["code"] for line in lines} >= {"invalid", "pending", "edit_invalid", "edited"}
     for line in lines:
-        # The turn ID is a random UUID, whose digits are no figure.
-        line.pop("turn_id", None)
+        # The time (to the millisecond, e.g. ".777") and the random turn ID hold digits that are
+        # no figure, so they are left out of the search (GENERATED_FIELDS); the turn ID is pinned
+        # to a UUID's form instead, as the turn canary test pins it, so text logged there fails.
+        turn_id = line.pop("turn_id", None)
+        assert turn_id is None or str(uuid.UUID(turn_id)) == turn_id, line
+        for name in GENERATED_FIELDS:
+            line.pop(name, None)
         for value in _values(line):
             assert value not in canaries, line
             if isinstance(value, str):
