@@ -13,7 +13,7 @@ import streamlit as st
 from src import account as accounts
 from src import config, diary, metrics, units
 from src.store import records
-from src.tools.food import food_names
+from src.tools.food import food_names, table_wide_source
 from views import account, header, media_drafts, my_data, suggestions, tables
 from views.text import label_of, lang, t
 
@@ -74,6 +74,7 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
             placeholder=t("today.food_placeholder"),
             disabled=not names,
             key="today_food",
+            filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
         grams_column, meal_column = st.columns([1, 2], vertical_alignment="bottom")
         grams = grams_column.number_input(
@@ -96,7 +97,7 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
             t("today.add"), icon=":material/add:", type="primary", disabled=not names
         )
         st.caption(t("today.food_caption"))
-        st.caption(t("usda.source_line"))
+        st.caption(t("usda.source_line", source=table_wide_source()))
     if added:
         _write(
             user,
@@ -147,6 +148,7 @@ def _edit(user: dict, items: list[dict], names: tuple[str, ...], today: date) ->
             index=names.index(item["food_name"]) if item["food_name"] in names else None,
             placeholder=t("today.food_placeholder"),
             key=f"today_edit_food_{picked}",
+            filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
         grams = st.number_input(
             t("today.grams"),

@@ -100,7 +100,7 @@ def show_meal_plan(result: MealPlanResult) -> None:
     st.caption(result.message)
     for note in result.notes:
         st.caption(f":material/info: {note}")
-    st.caption(t("meal.source_line"))
+    st.caption(meal_plan.source_line(result, lang()))
 
 
 def show_tool_run(run: registry.ToolRun, key: str, names: dict[str, str] | None = None) -> None:

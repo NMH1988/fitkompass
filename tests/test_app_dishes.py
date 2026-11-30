@@ -217,7 +217,9 @@ def test_an_ai_dish_is_labelled_and_links_to_a_youtube_search_built_in_code(
         assert "auf YouTube finden, können weitere Zutaten hinzufügen" in labels
     # The credit under the dishes, in the page's language and with the source line, not only the
     # plan's own caption above them.
-    source = i18n.t("usda.source_line", language)
+    # The line names FoodData Central and, since T11.20, the data types of the dishes' foods: the
+    # pecans are a Foundation food of the committed table.
+    source = i18n.t("usda.source_line", language, source="USDA FoodData Central: Foundation Foods")
     assert any(credit in str(item.value) and source in str(item.value) for item in at.caption)
     (link,) = _links(at)
     parts = urlsplit(link.proto.url)

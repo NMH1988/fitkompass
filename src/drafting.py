@@ -2,7 +2,8 @@
 
 The model reads one message, delimited as data, and returns `DraftEntries` with structured output:
 the foods it names (a plain English name, the grams and the meal slot when the message states
-them), the gymer's own weight, and groups of identical sets of an exercise from the app's fixed
+them, or how many and of which portion, turned into grams in code from USDA's portion weights,
+T11.20), the gymer's own weight, and groups of identical sets of an exercise from the app's fixed
 list. Nothing it returns is stored as it is: `cards_from()` matches each food to the USDA table
 (the card names the table's food, or none with the closest names to pick from), converts pounds to
 kg, and keeps only exercises of the list and numbers within the workout log's ranges; the rest is
@@ -25,10 +26,10 @@ from typing import Any, Literal, get_args
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, ConfigDict, Field
 
-from src import chat, config, diary, exercises, i18n, llm, metrics, units
+from src import chat, config, diary, exercises, i18n, llm, metrics, portions, units
 from src.prompt_data import escape_prompt_data
 from src.store import drafts, records
-from src.tools.food import Food, load_food_table, lookup_food_nutrition
+from src.tools.food import Food, load_food_table, lookup_food_nutrition, usda_source
 
 # Consent (a) of the PRD: drafts of log entries from the gymer's own messages.
 PURPOSE = "message_drafts"
@@ -59,18 +60,40 @@ class FoodEntry(BaseModel):
     food: str = Field(
         description=(
             "The food in plain English, as specific as the message allows (form, raw or cooked), "
-            "e.g. 'rolled oats' or 'chicken breast cooked'; translate a food named in another "
-            "language into English."
+            "without its number or portion words: 'two large boiled eggs' is 'boiled eggs', 'two "
+            "slices of white bread' is 'white bread'; e.g. 'rolled oats' or 'chicken breast "
+            "cooked'; translate a food named in another language into English."
         )
     )
     grams: float | None = Field(
         description=(
             "The grams eaten, from an amount stated in g or kg (kg converted to g); null for any "
-            "other amount or none."
+            "other amount or none. When the message states g or kg, count and portion are null. "
+            "Never work out grams from a count, a portion or a usual serving: the app does that "
+            "from USDA's portion weights."
         )
     )
     meal: records.Meal | None = Field(
         description="The meal the message names; null when it names none."
+    )
+    # A food named by count (T11.20): the code turns them into grams from the matched food's USDA
+    # portions (src/portions.py). Optional, so a reply without them reads as before.
+    count: float | None = Field(
+        default=None,
+        description=(
+            "How many pieces or servings of the food the message states: 'two eggs' is 2, 'a "
+            "banana' 1, 'half an avocado' 0.5. Null when the message states g or kg, gives no "
+            "number ('some rice', 'a few nuts'), or gives a volume in ml or l."
+        ),
+    )
+    portion: str | None = Field(
+        default=None,
+        description=(
+            "The word for the size or unit of each piece or serving, as the message says it, in "
+            "English: 'large' in 'two large eggs', 'slice' in 'two slices of bread', 'cup' in 'a "
+            "cup of oats'. Null when the message names none (as in 'two eggs') and whenever count "
+            "is null. Never a number of grams."
+        ),
     )
 
 
@@ -188,9 +211,14 @@ def _food_card(entry: FoodEntry, day: date, table: Sequence[Food]) -> dict | Non
     found = lookup_food_nutrition(entry.food, grams or _MATCH_GRAMS, table)
     if found.status == "invalid":
         return None
-    name = None
+    name, counted = None, None
     if found.status == "found":
-        name = next((food.description for food in table if food.fdc_id == found.fdc_id), None)
+        food = next((food for food in table if food.fdc_id == found.fdc_id), None)
+        name = None if food is None else food.description
+        if food is not None and grams is None:
+            # Grams stated in the message win; a count is turned into grams in code only.
+            counted = portions.counted_grams(food, entry.count, entry.portion)
+            grams = None if counted is None else counted.grams
     return {
         "kind": "food",
         # The food as the model named it, on one line, shown beside the USDA match (never stored
@@ -201,6 +229,15 @@ def _food_card(entry: FoodEntry, day: date, table: Sequence[Food]) -> dict | Non
         "meal": entry.meal if entry.meal in _MEALS else None,
         "day": day.isoformat(),
         "alternatives": [alt for alt in found.alternatives if alt != name],
+        # How the grams were worked out from a count, shown on the card ("2 × large (50 g)");
+        # None when the message stated them or named no count.
+        "from_portion": None
+        if counted is None
+        else {
+            "count": counted.count,
+            "portion": counted.portion.name,
+            "grams_each": counted.portion.grams,
+        },
     }
 
 
@@ -285,6 +322,13 @@ def food_nutrients(card: Mapping[str, Any], table: Sequence[Food] | None = None)
     except diary.DiaryError:
         return None
     return {name: item[name] for name in metrics.NUTRIENTS}
+
+
+def food_source(card: Mapping[str, Any], table: Sequence[Food] | None = None) -> str:
+    """Return the source of a food card's values: FoodData Central and the food's data type."""
+    foods = load_food_table() if table is None else table
+    found = next((food for food in foods if food.description == card.get("food_name")), None)
+    return usda_source([None if found is None else config.USDA_DATA_TYPES[found.data_type]])
 
 
 def already_logged(card: Mapping[str, Any], logged: Sequence[Mapping]) -> list[dict]:

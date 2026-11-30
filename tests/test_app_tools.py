@@ -183,7 +183,7 @@ def test_a_food_not_found_shows_the_message_and_suggestions(monkeypatch):
     )
     expander = _tool_results(_ask())
     assert expander.caption[0].value.startswith(
-        "No close match in the USDA Foundation Foods table."
+        "No close match in the USDA FoodData Central table."
     )
 
 
@@ -283,7 +283,7 @@ def test_a_food_from_the_api_shows_the_apis_source_line(monkeypatch):
     at = _ask("How much fat is in 10 g of olive oil?")
     captions = [c.value for c in _tool_results(at).caption]
     assert config.FOOD_API_SOURCE_LINE.format(data_type="SR Legacy") in captions
-    assert config.USDA_SOURCE_LINE not in captions
+    assert not any(caption.startswith("Source: USDA FoodData Central:") for caption in captions)
     assert asked == ["olive oil"]
     assert not at.exception
 
@@ -305,7 +305,7 @@ def test_a_food_api_failure_shows_its_fixed_sentence_in_tool_results(monkeypatch
     _use_model(monkeypatch, lookup, AIMessage(ANSWER))
     at = _ask()
     message = _tool_results(at).caption[0].value
-    assert message.startswith("No close match in the USDA Foundation Foods table.")
+    assert message.startswith("No close match in the USDA FoodData Central table.")
     assert message.endswith(
         " The USDA FoodData Central API could not be searched just now, so only the table was"
         " searched."

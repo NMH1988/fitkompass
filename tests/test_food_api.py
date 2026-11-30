@@ -190,7 +190,7 @@ def test_spacing_is_tidied_before_sending():
         "oats <b>",
         "a",
         "1 2",
-        "x" * (config.FOOD_MAX_NAME_CHARS + 1),
+        "x" * (config.FOOD_API_MAX_QUERY_CHARS + 1),
         "one two three four five six seven eight nine ten eleven",
         "oats. go",
         "",
@@ -308,6 +308,8 @@ def test_the_number_form_of_the_nutrients_is_read_too():
         "carbohydrate_g": 1.9,
         "fat_g": 4.8,
         "fiber_g": 0.3,
+        "data_type": "sr_legacy_food",
+        "release": None,
     }
     assert found.data_type == "SR Legacy"
 

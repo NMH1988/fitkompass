@@ -4,7 +4,7 @@ import streamlit as st
 
 from src import config
 from src.tools import registry
-from src.tools.food import FoodLookupResult, food_names
+from src.tools.food import FoodLookupResult, food_names, food_source_line
 from views import tables
 from views.text import lang, n, plain, t
 
@@ -41,7 +41,7 @@ def show_result(result: registry.ToolResult) -> None:
     )
     fat.metric(t("nutrient.fat"), f"{plain(nutrients.fat_g)} g", border=True)
     st.caption(t("food.fiber_line", fiber=tables.fiber_text(nutrients.fiber_g, lang())))
-    st.caption(t("usda.source_line"))
+    st.caption(food_source_line(result, lang()))
 
 
 def tab() -> None:
@@ -62,6 +62,7 @@ def tab() -> None:
         names,
         index=None,
         key="food_query",
+        filter_mode=config.FOOD_PICKER_FILTER_MODE,
         placeholder=t("food.placeholder"),
         disabled=not names,
     )

@@ -24,6 +24,7 @@ from src.agent import graph
 from src.store import ai_consents, dish_counts
 from src.store import meal_plans as store_plans
 from src.store.access import NotFound
+from src.tools.food import source_for
 from views import account, resources, suggestions, usage_view
 from views.text import label_of, lang, plain, t
 
@@ -156,9 +157,10 @@ def _show_flash() -> None:
         getattr(st, kind)(t(key, limit=config.DISH_DAILY_LIMIT, **params))
 
 
-def _usda_credit() -> None:
-    """Credit the USDA data under the dishes, as every dish's values come from it."""
-    st.caption(f"{t('dishes.usda_note')} {t('usda.source_line')}")
+def _usda_credit(shown: list[dict]) -> None:
+    """Credit the USDA data under the dishes, with the data types of their foods (T11.20)."""
+    source = source_for(food["fdc_id"] for dish in shown for food in dish["foods"])
+    st.caption(f"{t('dishes.usda_note')} {t('usda.source_line', source=source)}")
 
 
 def _note_lines(result: workflow.RunResult) -> list[tuple[str, dict]]:
@@ -242,7 +244,7 @@ def _pick(user_id: str, pending: workflow.RunResult, plan_items: list[dict]) -> 
                 suggester = _suggester(user_id)
                 _flash(suggester.choose(_context(), index), suggester)
                 st.rerun()
-    _usda_credit()
+    _usda_credit(pending.dishes)
     _notes(pending)
     if st.button(t("dishes.stop"), key="dishes_stop"):
         suggester = _suggester(user_id)
@@ -255,7 +257,7 @@ def _confirm(user_id: str, pending: workflow.RunResult, plan_items: list[dict]) 
     st.markdown(f"**{t('dishes.confirm_title')}**")
     with st.container(border=True):
         _dish(pending.picked, plan_items, pending.meal)
-    _usda_credit()
+    _usda_credit([pending.picked])
     if pending.error is not None:
         st.error(t(pending.error), icon=":material/error:")
     today = metrics.berlin_day()

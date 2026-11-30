@@ -12,8 +12,8 @@ A meal slot of the plan (T11.7) is a list of USDA foods with grams. Dishes come 
   (named exactly as listed), each at most the slot's grams, its basics on the list, its name on
   one line within `config.DISH_NAME_MAX_CHARS` and passing the domain guardrails' checks (medical
   conditions, the weekly review's diagnosis wordings) and the injection check; anything else drops
-  the whole dish, counted. The basics carry no grams or nutrients (the USDA table the app ships
-  holds none of them) and are never logged.
+  the whole dish, counted. The basics carry no grams or nutrients (they are used in small,
+  unmeasured amounts) and are never logged.
 
 For every dish the nutrients come from the USDA data (a recipe's stored values, which came from
 the table when the coach saved it, times the factor; a model dish's from the table), never from the
