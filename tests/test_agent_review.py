@@ -103,6 +103,20 @@ def _stored(conn):
     return [dict(row) for row in conn.execute("SELECT * FROM ai_reviews ORDER BY id")]
 
 
+# A run's thread ID is a random UUID, which can hold a numeric canary's digits by chance, so the
+# canary search leaves it out and pins its form instead: a write that put text there would fail.
+THREAD_ID = re.compile(r"review-[0-9a-f]{32}")
+
+
+def _stored_searched(conn) -> str:
+    """Return every review row as JSON text to search for canaries, the thread ID left out."""
+    rows = _stored(conn)
+    for row in rows:
+        thread_id = row.pop("thread_id")
+        assert thread_id is None or THREAD_ID.fullmatch(thread_id), thread_id
+    return json.dumps(rows)
+
+
 def _threads() -> set[str]:
     """Return every thread in the test store's checkpointer file."""
     with review_threads.open_saver(config.STORE_PATH) as saver:
@@ -198,7 +212,7 @@ def test_suggested_foods_and_their_share_never_reach_the_review_s_model(store_co
     # has model_suggestion.
     for canary in ("CANARY", "66.6", "suggested_items", "energy_share", "from_suggestion"):
         assert canary not in sent, canary
-        assert canary not in json.dumps(_stored(store_conn)), canary
+        assert canary not in _stored_searched(store_conn), canary
 
 
 def test_a_meal_plan_never_reaches_the_review_s_model(store_conn, relationships):
@@ -216,7 +230,7 @@ def test_a_meal_plan_never_reaches_the_review_s_model(store_conn, relationships)
     assert "<metrics>" in sent
     for canary in ("CANARY-PLAN", "432.1", "1777", "meal_plan"):
         assert canary not in sent, canary
-        assert canary not in json.dumps(_stored(store_conn)), canary
+        assert canary not in _stored_searched(store_conn), canary
 
 
 def test_a_question_to_the_coach_never_reaches_the_review_s_model(store_conn, relationships):
@@ -241,7 +255,7 @@ def test_a_question_to_the_coach_never_reaches_the_review_s_model(store_conn, re
     sent = "\n".join(str(message.content) for message in messages)
     assert "<metrics>" in sent
     assert "CANARY" not in sent
-    assert "CANARY" not in json.dumps(_stored(store_conn))
+    assert "CANARY" not in _stored_searched(store_conn)
 
 
 def test_a_scope_not_shared_stays_out_of_the_messages_and_the_review(store_conn, relationships):
