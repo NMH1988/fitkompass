@@ -261,6 +261,7 @@ def _food_card(card: dict, key: str, names: tuple[str, ...], logged: list[dict])
             options,
             index=options.index(name) if name in options else None,
             key=f"{key}_food",
+            filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
         grams = st.number_input(
             t("drafts.grams"),

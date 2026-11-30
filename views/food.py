@@ -62,6 +62,7 @@ def tab() -> None:
         names,
         index=None,
         key="food_query",
+        filter_mode=config.FOOD_PICKER_FILTER_MODE,
         placeholder=t("food.placeholder"),
         disabled=not names,
     )

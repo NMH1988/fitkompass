@@ -159,6 +159,7 @@ def _add_form(rows: list[dict]) -> None:
             index=None,
             placeholder=t("today.food_placeholder"),
             key="recipe_food",
+            filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
         grams = grams_column.number_input(
             t("today.grams"),

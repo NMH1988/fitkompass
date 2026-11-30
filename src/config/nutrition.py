@@ -276,6 +276,10 @@ MEAL_PLAN_SOURCE_LINE = USDA_SOURCE_LINE + " Targets: the daily targets from you
 # A one-letter name matches by chance ("a" scores 100 on "Eggs, Grade A, ..."), so the name, and
 # its longest word once punctuation is dropped, must have at least this many characters.
 FOOD_MIN_NAME_CHARS = 2
+# How a food picker filters the table's names as the user types (Streamlit's selectbox): by
+# substring. Its default, "fuzzy", scores and sorts every name in the browser on each key, which
+# made typing slow with the ~11,600 names of the table since T11.20.
+FOOD_PICKER_FILTER_MODE = "contains"
 # Long enough for every name in the table (the longest is 184 characters since T11.20), so the model
 # can look up an alternative by its exact name, as the tool's description asks.
 FOOD_MAX_NAME_CHARS = 200

@@ -354,3 +354,11 @@ def test_an_entry_whose_food_left_the_table_still_shows(monkeypatch, tmp_path):
     page = texts(at)
     assert "**Lunch** · 118 kcal" in page
     assert any(POLLOCK in str(table.value) for table in at.dataframe)
+
+
+def test_the_food_picker_filters_by_substring(gymer):
+    """With ~11,600 names, the picker filters by substring: fuzzy made typing slow (T11.20)."""
+    picker = gymer.selectbox(key="today_food")
+    field = picker.proto.DESCRIPTOR.fields_by_name["filter_mode"]
+    assert field.enum_type.values_by_number[picker.proto.filter_mode].name == "FILTER_MODE_CONTAINS"
+    assert config.FOOD_PICKER_FILTER_MODE == "contains"

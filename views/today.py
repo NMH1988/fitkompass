@@ -74,6 +74,7 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
             placeholder=t("today.food_placeholder"),
             disabled=not names,
             key="today_food",
+            filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
         grams_column, meal_column = st.columns([1, 2], vertical_alignment="bottom")
         grams = grams_column.number_input(
@@ -147,6 +148,7 @@ def _edit(user: dict, items: list[dict], names: tuple[str, ...], today: date) ->
             index=names.index(item["food_name"]) if item["food_name"] in names else None,
             placeholder=t("today.food_placeholder"),
             key=f"today_edit_food_{picked}",
+            filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
         grams = st.number_input(
             t("today.grams"),
