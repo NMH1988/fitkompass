@@ -107,27 +107,37 @@ Do not unnecessarily split recognized composite dishes.
 
 For example, "lasagna" remains one food entry. Do not attempt to identify and extract its individual ingredients.
 
-### 3.2 Food quantity (grams)
+### 3.2 Food quantity (grams, count and portion)
 
-Only populate the quantity when the amount is explicitly provided and can be converted reliably into grams.
+Record the amount exactly as the client's message states it. Never estimate grams.
 
 Rules:
-- Explicit grams: use the stated quantity.
-- Kilograms: convert to grams.
-- Other units: use null.
-- Never estimate portions or infer quantities.
-- Milliliters are not grams. Do not assume a 1:1 conversion between ml and g.
+- Grams or kilograms stated: put them in `grams` (kilograms converted to grams) and leave `count` and `portion` null, even when the message also gives a number of pieces. A stated weight wins over a count.
+- Otherwise, a number of pieces or servings goes in `count`, and the word for their size or unit goes in `portion`, in English ("large", "slice", "cup"). `grams` stays null.
+- "a", "an" and "one" are 1; "half" is 0.5.
+- No number ("some", "a few", "a little"): `count` and `portion` are null.
+- Milliliters and liters are neither grams nor a count: `grams`, `count` and `portion` are null. Do not assume 1 ml is 1 g.
+- Never estimate, calculate or infer grams from a count, a portion or a usual serving size. The application works them out from USDA's portion weights.
+- Each food has its own count: "two eggs and a banana" is two food entries.
+- The food name leaves out the number and the portion word: "two large boiled eggs" is food "boiled eggs", count 2, portion "large".
 
 Examples:
 
-| Client message | grams |
-|---|---:|
-| "100 g chicken" | 100 |
-| "0.2 kg rice" | 200 |
-| "1 cup of oats" | null |
-| "2 slices of bread" | null |
-| "A bowl of soup" | null |
-| "I ate some rice" | null |
+| Client message | food | grams | count | portion |
+|---|---|---:|---:|---|
+| "100 g chicken" | chicken | 100 | null | null |
+| "0.2 kg rice" | rice | 200 | null | null |
+| "Two eggs, about 100 g" | eggs | 100 | null | null |
+| "Two boiled eggs" | boiled eggs | null | 2 | null |
+| "2 large eggs" | eggs | null | 2 | large |
+| "2 slices of bread" | bread | null | 2 | slice |
+| "1 cup of oats" | oats | null | 1 | cup |
+| "A banana" | banana | null | 1 | null |
+| "Half an avocado" | avocado | null | 0.5 | null |
+| "A bowl of soup" | soup | null | 1 | bowl |
+| "Zwei Scheiben Brot" | bread | null | 2 | slice |
+| "200 ml milk" | milk | null | null | null |
+| "I ate some rice" | rice | null | null | null |
 
 ### 3.3 Meal category
 

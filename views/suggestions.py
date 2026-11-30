@@ -21,7 +21,7 @@ from src.store import records
 from src.store import suggestions as store_suggestions
 from src.store.access import NotFound
 from src.store.values import StoreValueError
-from src.tools.food import food_names
+from src.tools.food import food_names, source_for
 from views import account, tables
 from views.text import label_of, n, percent, plain, t
 
@@ -104,7 +104,7 @@ def gymer_section(user: dict, day: date, write: Callable[..., None]) -> None:
                         t("suggestions.logged"),
                         missing="account.gone",
                     )
-        st.caption(t("usda.source_line"))
+        st.caption(t("usda.source_line", source=source_for(item["fdc_id"] for item in items)))
 
 
 def _draft(user: dict, client_id: str) -> list[dict]:
@@ -264,7 +264,7 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
             st.markdown(f"*{meal_label(meal)}*: {listed}")
     _totals_lines(user, client_id, shown)
     if rows:
-        st.caption(t("usda.source_line"))
+        st.caption(t("usda.source_line", source=source_for(row["fdc_id"] for row in rows)))
     try:
         names = food_names()
     except Exception:
@@ -278,6 +278,7 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
             index=None,
             placeholder=t("today.food_placeholder"),
             key="suggestions_food",
+            filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
         grams_column, meal_column = st.columns([1, 2], vertical_alignment="bottom")
         grams = grams_column.number_input(

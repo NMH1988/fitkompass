@@ -6,6 +6,7 @@ import pytest
 
 from src import config
 from src.tools import food as food_module
+from src.tools import meal_plan
 from src.tools.food import (
     Food,
     FoodLookupArgs,
@@ -14,7 +15,8 @@ from src.tools.food import (
     load_food_table,
     lookup_chosen_food,
     lookup_food_nutrition,
-    read_usda_release,
+    read_usda_releases,
+    usda_citation,
 )
 
 # A small table in the shape of the USDA one; the values are round numbers we chose.
@@ -120,14 +122,19 @@ TABLE = (
     ),
 )
 
-HEADER = "fdc_id,description,kcal,protein_g,carbohydrate_g,fat_g,fiber_g"
+HEADER = "fdc_id,description,kcal,protein_g,carbohydrate_g,fat_g,fiber_g,data_type,release"
+# The data type and release every made-up row ends with, unless the test gives its own.
+ROW_END = ",foundation_food,2026-04-30"
 
 
-def write_table(tmp_path, *rows: str, header: str = HEADER, credit: bool = True):
-    """Write a foods table file with the given data rows and return its path."""
+def write_table(
+    tmp_path, *rows: str, header: str = HEADER, credit: bool = True, row_end: str = ROW_END
+):
+    """Write a foods table file with the given data rows (each ending with row_end); return it."""
     lines = ["# Source: made-up test table"] if credit else []
     path = tmp_path / "foods.csv"
-    path.write_text("\n".join([*lines, header, *rows]) + "\n", encoding="utf-8")
+    data = [row + row_end for row in rows]
+    path.write_text("\n".join([*lines, header, *data]) + "\n", encoding="utf-8")
     return path
 
 
@@ -228,12 +235,12 @@ def test_an_unknown_food_is_not_found_with_suggestions():
 
 @pytest.mark.parametrize("query", ["whey protein", "tofu", "xyzzy"])
 def test_a_food_not_in_the_table_is_not_found_without_suggestions(query):
-    """Nothing close: "not found", no suggestions, and a hint to use a plainer name."""
+    """Nothing close: "not found", no suggestions, and a hint to use a plain English name."""
     result = lookup(query)
     assert result.status == "not_found"
     assert result.alternatives == []
     assert "No close match" in result.message
-    assert "plainer name" in result.message
+    assert "plain English names" in result.message
 
 
 # --- the word check: a match shares a word that names the food (T11.22) ---
@@ -283,7 +290,7 @@ def test_a_food_word_before_the_qualifier_still_matches():
 def test_the_word_lists_live_in_config():
     """The check's word lists are config values of their own, apart from FORM_WORDS."""
     assert {"boiled", "raw", "meat", "skin"} <= config.FOOD_PREPARATION_WORDS
-    assert config.FOOD_QUALIFIER_WORDS == {"with", "in", "without", "and"}
+    assert config.FOOD_QUALIFIER_WORDS == {"with", "in", "without", "and", "for"}
     assert config.FOOD_MATCH_MIN_SCORE == 80
 
 
@@ -376,6 +383,27 @@ def test_the_name_message_explains_the_word_rule():
     assert f"at least one word of {config.FOOD_MIN_NAME_CHARS} or more letters" in message
 
 
+@pytest.mark.parametrize(
+    ("plural", "singular"),
+    [
+        ("sandwiches", "sandwich"),
+        ("cookies", "cookie"),
+        ("pies", "pie"),
+        ("smoothies", "smoothie"),
+        ("berries", "berry"),
+        ("quiches", "quiche"),
+        ("peaches", "peach"),
+        ("glasses", "glass"),
+        ("mousses", "mousse"),
+        ("tomatoes", "tomato"),
+        ("eggs", "egg"),
+    ],
+)
+def test_a_plural_and_its_singular_get_the_same_stem(plural, singular):
+    """The query and the table's names meet whichever number either uses."""
+    assert food_module.normalise_name(plural) == food_module.normalise_name(singular)
+
+
 # --- the foods table loader ---
 
 
@@ -391,6 +419,7 @@ def test_loader_skips_credit_lines_and_reads_missing_fiber_as_none(tmp_path):
         carbohydrate_g=68,
         fat_g=6.4,
         fiber_g=None,
+        release="2026-04-30",
     )
     assert foods[1].fiber_g == 0
 
@@ -424,28 +453,44 @@ def test_a_malformed_table_is_refused(tmp_path, rows, header):
         load_food_table(write_table(tmp_path, *rows, header=header))
 
 
-def test_release_is_read_from_the_credit_line(tmp_path):
-    """The USDA release date comes from the table's '#' credit line."""
+def test_releases_are_read_from_the_credit_line(tmp_path):
+    """Each data type's release (a date, or SR Legacy's year and month) comes from the credit."""
     path = tmp_path / "foods.csv"
-    credit = config.USDA_CITATION.format(release="2025-12-18")
-    path.write_text(f"# Source: {credit}\n{HEADER}\n", encoding="utf-8")
-    assert read_usda_release(path) == "2025-12-18"
+    releases = dict(
+        zip(config.USDA_DATA_TYPES.values(), ("2025-12-18", "2018-04", "2024-10-31"), strict=True)
+    )
+    path.write_text(f"# Source: {usda_citation(releases)}\n{HEADER}\n", encoding="utf-8")
+    assert read_usda_releases(path) == releases
 
 
 def test_a_table_without_a_release_is_refused(tmp_path):
     """No release in the credit lines (or no file): a clear FoodTableError."""
     with pytest.raises(FoodTableError, match="does not name its USDA release"):
-        read_usda_release(write_table(tmp_path, "1,Milk,61,3.3,4.6,3.3,0"))
+        read_usda_releases(write_table(tmp_path, "1,Milk,61,3.3,4.6,3.3,0"))
     with pytest.raises(FoodTableError, match="prepare_usda.py"):
-        read_usda_release(tmp_path / "absent.csv")
+        read_usda_releases(tmp_path / "absent.csv")
+
+
+@pytest.mark.parametrize(
+    "row_end",
+    [",branded_food,2026-04-30", ",experimental_food,2026-04-30", ",foundation_food,April"],
+)
+def test_a_row_of_another_data_type_or_release_is_refused(tmp_path, row_end):
+    """Only USDA's own three data types load (rule 10), each with a release that is a date."""
+    with pytest.raises(FoodTableError):
+        load_food_table(write_table(tmp_path, "1,Milk,61,3.3,4.6,3.3,0", row_end=row_end))
 
 
 # --- the committed table ---
 
 
-def test_committed_table_names_its_release():
-    """The committed table names the USDA release it was made from."""
-    assert read_usda_release() == "2026-04-30"
+def test_committed_table_names_its_releases():
+    """The committed table names the three releases; Foundation's stays 2026-04-30 (T11.20)."""
+    assert read_usda_releases() == {
+        "Foundation Foods": "2026-04-30",
+        "SR Legacy": "2018-04",
+        "Survey (FNDDS)": "2024-10-31",
+    }
 
 
 @pytest.mark.parametrize(
@@ -459,49 +504,62 @@ def test_common_foods_are_found_in_the_committed_table(query, head):
     assert result.matched_name.startswith(head)
 
 
-# Everyday names and the food each matches in the committed table, or None for "not found" (T11.22;
-# T11.20 reruns this list on its larger table). The first four matched a wrong food before T11.22.
+# Everyday names and the food each matches in the committed table, or None for "not found" (T11.22,
+# rerun on T11.20's larger table: 18 of the first 39 changed, each to the same or a better food, as
+# the owner approved on 2026-11-28; "boiled eggs", "salt" and "olive oil" now find the right food,
+# and FNDDS's generic "X, NFS" is the match for a bare "milk" or "beef"). The last names check
+# that FNDDS's long names do not catch a word: "meat" still matches nothing.
 EVERYDAY_FOODS: dict[str, str | None] = {
-    "boiled eggs": None,
-    "salt": None,
-    "olive oil": None,
+    "boiled eggs": "Egg, whole, cooked, hard-boiled",
+    "salt": "Salt, table",
+    "olive oil": "Olive oil",
     "meat": None,
     "rolled oats": "Oats, whole grain, rolled, old fashioned",
-    "oats": "Oats, whole grain, steel cut",
+    "oats": "Oats, raw",
     "chicken breast": "Chicken, breast, meat and skin, raw",
-    "cottage cheese": "Cottage cheese, full fat, large or small curd",
-    "green beans": "Beans, snap, green, raw",
-    "almonds": "Nuts, almonds, whole, raw",
+    "cottage cheese": "Cheese, cottage, NFS",
+    "green beans": "Green beans, raw",
+    "almonds": "Almonds, NFS",
     "walnuts": "Nuts, walnuts, English, halves, raw",
     "salmon": "Fish, salmon, sockeye, wild caught, raw",
-    "shrimp": "Crustaceans, shrimp, farm raised, raw",
+    "shrimp": "Shrimp, NFS",
     "tuna": "Tuna, ahi or yellowfin, frozen, wild caught",
-    "fried rice": "Restaurant, Chinese, fried rice, without meat",
+    "fried rice": "Rice, fried, NFS",
     "cheddar": "Cheese, cheddar",
     "mozzarella": "Cheese, mozzarella, low moisture, part-skim",
-    "bacon": "Pork, cured, bacon, cooked, restaurant",
+    "bacon": "Bacon, for use on a sandwich",
     "zucchini": "Squash, summer, green, zucchini, includes skin, raw",
-    "salsa": "Sauce, salsa, ready-to-serve",
+    "salsa": "Salsa, NFS",
     "bok choy": "Cabbage, bok choy, raw",
-    "cantaloupe": "Melons, cantaloupe, raw",
+    "cantaloupe": "Cantaloupe, raw",
     "romaine": "Lettuce, romaine, green, raw",
     "shiitake": "Mushrooms, shiitake",
-    "chorizo": "Sausage, pork, chorizo, link or ground, cooked, pan-fried",
+    "chorizo": "Chorizo",
     "banana": "Bananas, overripe, raw",
-    "milk": "Milk, whole, 3.25% milkfat, with added vitamin D",
+    "milk": "Milk, NFS",
     "white rice": "Rice, white, long grain, unenriched, raw",
     "apple": "Apples, fuji, with skin, raw",
     "broccoli": "Broccoli, raw",
-    "peanut butter": "Peanut butter, creamy",
+    "peanut butter": "Peanut butter",
     "greek yogurt": "Yogurt, Greek, plain, nonfat",
-    "ground beef": "Beef, ground, 80% lean meat / 20% fat, raw",
+    "ground beef": "Beef, ground",
     "pork chop": "Pork, chop, center cut, raw",
     "orange juice": "Orange juice, no pulp, not fortified, from concentrate, refrigerated",
     "spinach": "Spinach, baby",
     "tomato": "Tomato, roma",
-    "potato": "Potatoes, red, without skin, raw",
-    # The table has no plain butter; "butter" names the food in almond butter (owner's choice).
-    "butter": "Almond butter, creamy",
+    "potato": "Potato, NFS",
+    "butter": "Butter, NFS",
+    "eggs": "Egg, whole, raw, fresh",
+    "cheese": "Cheese, NFS",
+    "beef": "Beef, NFS",
+    "tomato sauce": "Tomato sauce, for use with vegetables",
+    # Plural dishes FNDDS names in the singular (code review round 2): "sandwiches" matched a
+    # salad dressing "for sandwiches", "cookies" an oatmeal cookie, "apple pies" an apple.
+    "sandwiches": "Sandwich, NFS",
+    "cookies": "Cookie, NFS",
+    "apple pies": "Pie, apple",
+    "smoothies": "Fruit smoothie, NFS",
+    "peaches": "Peaches, yellow, raw",
 }
 
 
@@ -514,20 +572,63 @@ def test_everyday_names_match_their_food_in_the_committed_table(query, expected)
     )
 
 
-def test_boiled_eggs_suggest_the_egg_foods_in_the_committed_table():
-    """The live check's "boiled eggs" is "not found", with the table's eggs as its suggestions."""
+def test_boiled_eggs_find_a_boiled_egg_in_the_committed_table():
+    """The live check's "boiled eggs" finds SR Legacy's hard-boiled egg, eggs as alternatives."""
     result = lookup_food_nutrition("boiled eggs", 100)
-    assert result.status == "not_found"
+    assert result.status == "found"
+    assert result.matched_name == "Egg, whole, cooked, hard-boiled"
     assert result.alternatives
     assert all(name.startswith("Egg") for name in result.alternatives)
 
 
-def test_every_food_of_the_committed_table_matches_its_own_name_as_free_text():
-    """The word check never stops a food's own name, within the free-text length limit."""
-    for food in load_food_table():
-        if len(food.description) <= config.FOOD_MAX_NAME_CHARS:
-            result = lookup_food_nutrition(food.description, 100)
-            assert (result.status, result.fdc_id) == ("found", food.fdc_id)
+def test_the_word_check_passes_every_food_of_the_committed_table_on_its_own_name():
+    """The word check stops no food's own name but two (the whole table, without the scoring)."""
+    # FNDDS's two dishes named only by "meat", a preparation word (T11.22), are left to the
+    # dropdown; free text names the meat ("beef with gravy").
+    stopped = [
+        food.description
+        for food in load_food_table()
+        if not food_module._names_the_food(
+            set(food_module._normalise(food.description).split()),
+            food_module._normalise(food.description),
+        )
+    ]
+    assert stopped == ["Meat with gravy, NS as to type of meat,", "Meat with tomato-based sauce"]
+
+
+def test_a_sample_of_the_committed_table_matches_its_own_names_as_free_text():
+    """A fixed sample of each data type (about 35 foods) is found by its own names."""
+    # A lookup scores all ~11,600 names (about a quarter of a second), so the full lookup runs on
+    # a fixed sample; the test above checks the word rule on every food.
+    foods = load_food_table()
+    steps = {"foundation_food": 40, "sr_legacy_food": 500, "survey_fndds_food": 500}
+    sample = [
+        food
+        for data_type, step in steps.items()
+        for food in [food for food in foods if food.data_type == data_type][::step]
+    ]
+    assert {food.data_type for food in sample} == set(config.USDA_DATA_TYPES)
+    for food in sample:
+        result = lookup_food_nutrition(food.description, 100)
+        assert result.status == "found"
+        # Or a food whose name has the same stems, from a more preferred data type: FNDDS's
+        # "Cookie, molasses" finds SR Legacy's "Cookies, molasses" (the dropdown has both).
+        same = food_module.normalise_name(result.matched_name) == food_module.normalise_name(
+            food.description
+        )
+        matched = next(f for f in foods if f.fdc_id == result.fdc_id)
+        preferred = (
+            food_module.DATA_TYPE_RANK[matched.data_type]
+            < food_module.DATA_TYPE_RANK[food.data_type]
+        )
+        assert result.fdc_id == food.fdc_id or (same and preferred)
+
+
+def test_every_name_of_the_committed_table_fits_the_free_text_limit():
+    """The model can look up any alternative by its exact name, as the tool's description asks."""
+    longest = max(len(food.description) for food in load_food_table())
+    assert longest <= config.FOOD_MAX_NAME_CHARS
+    assert config.FOOD_API_MAX_QUERY_CHARS < longest  # the API's own, shorter limit
 
 
 # --- the dropdown's exact lookup (T4.8) ---
@@ -577,8 +678,8 @@ def test_grams_out_of_range_or_not_a_number_are_invalid(grams):
 
 
 def test_a_name_longer_than_the_free_text_limit_can_be_chosen():
-    """The table's two names over FOOD_MAX_NAME_CHARS are looked up by the dropdown."""
-    long_name = "Beans, " + "very long description, " * 6 + "raw"
+    """A name over FOOD_MAX_NAME_CHARS, which limits free text, is looked up by the dropdown."""
+    long_name = "Beans, " + "very long description, " * 9 + "raw"
     assert len(long_name) > config.FOOD_MAX_NAME_CHARS
     table = (*TABLE, TABLE[0].model_copy(update={"fdc_id": 99, "description": long_name}))
     result = lookup_chosen_food(long_name, 100, table)
@@ -590,3 +691,145 @@ def test_every_food_of_the_committed_table_is_found_by_its_own_name():
     for food in load_food_table():
         result = lookup_chosen_food(food.description, 100)
         assert (result.status, result.fdc_id) == ("found", food.fdc_id)
+
+
+# --- each value's credit and the data types' order (T11.20) ---
+
+# One made-up food of each data type; the values are round numbers we chose.
+TYPED_TABLE = (
+    Food(
+        fdc_id=101,
+        description="Apples, raw",
+        kcal=52,
+        protein_g=0.3,
+        carbohydrate_g=14,
+        fat_g=0.2,
+        data_type="survey_fndds_food",
+        release="2024-10-31",
+    ),
+    Food(
+        fdc_id=102,
+        description="Apple, raw",
+        kcal=50,
+        protein_g=0.3,
+        carbohydrate_g=13,
+        fat_g=0.2,
+        data_type="foundation_food",
+    ),
+    Food(
+        fdc_id=103,
+        description="Pears, raw",
+        kcal=57,
+        protein_g=0.4,
+        carbohydrate_g=15,
+        fat_g=0.1,
+        data_type="sr_legacy_food",
+        release="2018-04",
+    ),
+    Food(
+        fdc_id=104,
+        description="Plums, raw",
+        kcal=46,
+        protein_g=0.7,
+        carbohydrate_g=11,
+        fat_g=0.3,
+        data_type="survey_fndds_food",
+        release="2024-10-31",
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    ("query", "label"),
+    [("apple", "Foundation Foods"), ("pears", "SR Legacy"), ("plums", "Survey (FNDDS)")],
+)
+def test_a_value_from_each_data_type_credits_that_data_type(query, label):
+    """The result, its source for the model and the line under it name the food's data type."""
+    result = lookup_food_nutrition(query, 100, table=TYPED_TABLE)
+    assert (result.status, result.data_type, result.origin) == ("found", label, "table")
+    assert result.source == f"USDA FoodData Central: {label} (CC0 1.0), https://fdc.nal.usda.gov/"
+    assert food_module.food_source_line(result, "en") == (
+        f"Source: USDA FoodData Central: {label} (CC0). Values per 100 g, scaled."
+    )
+    assert food_module.food_source_line(result, "de") == (
+        f"Quelle: USDA FoodData Central: {label} (CC0). Werte pro 100 g, umgerechnet."
+    )
+
+
+def test_of_two_names_scoring_alike_the_foundation_food_comes_first():
+    """FNDDS's "Apples, raw" (listed first) and Foundation's "Apple, raw" tie: Foundation wins."""
+    result = lookup_food_nutrition("apple raw", 100, table=TYPED_TABLE)
+    assert result.fdc_id == 102
+
+
+def test_a_list_credits_the_data_types_among_its_foods():
+    """A list names each data type of its foods, in USDA's order; an unknown food, none."""
+    assert food_module.source_for([104, 102], TYPED_TABLE) == (
+        "USDA FoodData Central: Foundation Foods, Survey (FNDDS)"
+    )
+    assert food_module.source_for([103], TYPED_TABLE) == "USDA FoodData Central: SR Legacy"
+    # A stored food no longer in the table: its data type is not known.
+    assert food_module.source_for([103, 999], TYPED_TABLE) == "USDA FoodData Central"
+    assert food_module.table_wide_source() == (
+        "USDA FoodData Central: Foundation Foods, SR Legacy, Survey (FNDDS)"
+    )
+
+
+def test_a_meal_plan_credits_the_data_types_of_the_foods_found():
+    """The line under a meal plan check names the found foods' data types only."""
+    result = meal_plan.MealPlanResult(
+        status="ok",
+        message="",
+        items=[
+            meal_plan.MealItem(requested="pears", grams=100, status="found", data_type="SR Legacy"),
+            meal_plan.MealItem(requested="kiwi", grams=100, status="not_found"),
+        ],
+    )
+    assert meal_plan.source_line(result, "en").startswith(
+        "Source: USDA FoodData Central: SR Legacy (CC0)."
+    )
+
+
+# FNDDS's generic food and a variant, beside the plain food (made-up values).
+GENERIC_TABLE = (
+    Food(
+        fdc_id=201, description="Milk, whole", kcal=61, protein_g=3.2, carbohydrate_g=4.8, fat_g=3.3
+    ),
+    Food(
+        fdc_id=202,
+        description="Milk, NFS",
+        kcal=55,
+        protein_g=3.3,
+        carbohydrate_g=4.9,
+        fat_g=2.4,
+        data_type="survey_fndds_food",
+        release="2024-10-31",
+    ),
+    Food(
+        fdc_id=203,
+        description="Egg, yolk, raw",
+        kcal=322,
+        protein_g=16,
+        carbohydrate_g=3.6,
+        fat_g=27,
+    ),
+    Food(
+        fdc_id=204,
+        description="Egg, whole, raw, fresh",
+        kcal=143,
+        protein_g=12.6,
+        carbohydrate_g=0.7,
+        fat_g=9.5,
+    ),
+)
+
+
+def test_a_bare_name_gets_fndds_generic_food():
+    """A bare milk is "Milk, NFS" (not further specified), not one kind of milk."""
+    assert lookup_food_nutrition("milk", 100, table=GENERIC_TABLE).fdc_id == 202
+
+
+def test_a_variant_ranks_below_the_plain_food():
+    """Eggs are the whole egg, not the yolk; "egg yolk" still finds the yolk."""
+    assert lookup_food_nutrition("eggs", 100, table=GENERIC_TABLE).fdc_id == 204
+    assert lookup_food_nutrition("egg yolk", 100, table=GENERIC_TABLE).fdc_id == 203

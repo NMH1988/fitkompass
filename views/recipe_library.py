@@ -21,7 +21,7 @@ from src.store import ratings
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.store.values import StoreValueError
-from src.tools.food import food_names
+from src.tools.food import food_names, source_for
 from views import account, header, recipes
 from views.text import n, plain, t
 
@@ -159,6 +159,7 @@ def _add_form(rows: list[dict]) -> None:
             index=None,
             placeholder=t("today.food_placeholder"),
             key="recipe_food",
+            filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
         grams = grams_column.number_input(
             t("today.grams"),
@@ -310,4 +311,5 @@ def page() -> None:
             st.caption(t("recipes.rating_note_coach"))
         for recipe in found:
             _recipe(user, recipe, summaries.get(recipe["id"]))
-        st.caption(f"{t('recipes.usda_note')} {t('usda.source_line')}")
+        source = source_for(item["fdc_id"] for recipe in found for item in recipe["ingredients"])
+        st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")
