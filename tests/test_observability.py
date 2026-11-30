@@ -1528,6 +1528,117 @@ def test_no_draft_record_holds_a_message_a_value_or_a_user(store_conn, caplog):
         assert canary not in text, canary
 
 
+# --- The dish suggestions for a meal of the coach's plan (T11.9) --------------------------------
+
+
+def test_no_dish_record_holds_a_dish_a_food_a_gram_or_a_user(store_conn, caplog, monkeypatch):
+    """Dish endings (failed, dropped, table, refused, changed, store, account) log codes only."""
+    from src import account, config, llm, metrics
+    from src import meal_plans as plan_service
+    from src.store import ai_consents
+    from src.store.access import NotFound
+    from tests import store_world as world
+    from tests import test_agent_dishes as dishes_tests
+
+    caplog.set_level(logging.DEBUG)
+    stream = io.StringIO()
+    observability.configure_logging(level=logging.DEBUG, stream=stream)
+    dishes_tests.build_plan_world(store_conn)
+    dishes_tests._recipe(store_conn, name="CANARY-RECIPE bowl")
+    # A call that fails: the recipe stays offered; then the gymer stops.
+    failed = dishes_tests._model(llm.LLMTimeoutError(diagnostic="timeout"))
+    suggester, result = dishes_tests._start(failed)
+    assert result.note == "model_error"
+    suggester.choose(dishes_tests._context(failed), None)
+
+    def broken():
+        """Fail as building the real client does without a key."""
+        raise config.MissingAPIKeyError
+
+    # A client that cannot be built: nothing sent, nothing counted.
+    _, result = dishes_tests._start(dishes_tests._model(), chat_model=broken)
+    assert result.note == "model_setup"
+    # Every dish dropped: a food outside the plan, and 87.3 g that drops the day below the floor.
+    dropped = dishes_tests._reply(
+        dishes_tests._idea(name="CANARY-DISH one", foods=(("CANARY-FOOD", 87.3),)),
+        dishes_tests._idea(name="CANARY-DISH two", foods=((dishes_tests.OATS, 87.3),)),
+    )
+    _, result = dishes_tests._start(dishes_tests._model(dropped))
+    assert (result.note, result.counts["dropped"]) == ("all_dropped", 2)
+    # The model answered with the canary dishes, but the USDA table cannot be read to check them.
+    unreadable = dishes_tests._UnreadableTable()
+    _, result = dishes_tests._start(dishes_tests._model(dropped), food_table=unreadable)
+    assert (result.note, result.error_code) == ("food_table", "diary.food_table")
+    # The day's limit reached, then no consent.
+    monkeypatch.setattr(config, "DISH_DAILY_LIMIT", 2)
+    _, result = dishes_tests._start(dishes_tests._model())
+    assert result.note == "daily_limit"
+    ai_consents.withdraw(store_conn, world.SHARED, dishes_tests.dishes.PURPOSE)
+    _, result = dishes_tests._start(dishes_tests._model())
+    assert result.note == "no_consent"
+    # A pick whose plan changed before the approval.
+    suggester, _ = dishes_tests._start(dishes_tests._model())
+    suggester.choose(dishes_tests._context(dishes_tests._model()), 0)
+    rows = [
+        ("breakfast", dishes_tests.OATS, 100.0),
+        ("breakfast", dishes_tests.CHICKEN, 300.0),
+        ("dinner", dishes_tests.OATS, 250.0),
+        ("dinner", dishes_tests.OTHER, 300.0),
+    ]
+    plan_service.save_meal_plan(
+        store_conn, world.COACH_A, world.SHARED, rows, table=dishes_tests.FOODS
+    )
+    done = suggester.decide(
+        dishes_tests._context(dishes_tests._model()), approve=True, day=metrics.berlin_day()
+    )
+    assert done.outcome == "changed"
+    # Runs an error ends at the consent's read: the store cannot be used, then the account is gone.
+    for error in (account.StoreUnavailable(), NotFound()):
+
+        def failing(*args, error=error, **kwargs):
+            """Fail as the store does in this ending."""
+            raise error
+
+        monkeypatch.setattr(ai_consents, "is_given", failing)
+        _, result = dishes_tests._start(dishes_tests._model(dropped))
+        assert result.outcome == "not_found"
+    lines = _lines(stream)
+    events = [line["event"] for line in lines]
+    assert events.count("llm_error") == 2
+    # One line per run or step, each with its own reason: a run's note, an error's key, or none
+    # (a pick or a decision never repeats the run's note).
+    reasons = [line.get("reason") for line in lines if line["event"] == "dish_suggestions"]
+    assert reasons == [
+        "model_error",  # the failed call
+        None,  # its stop
+        "model_setup",
+        "all_dropped",
+        "food_table",
+        "daily_limit",
+        "no_consent",
+        "no_consent",  # the run whose plan changed
+        None,  # its pick
+        None,  # its decision, "changed"
+        "account.store_unavailable",
+        None,  # an account gone meanwhile
+    ]
+    for line in lines:
+        assert set(line) <= {"ts", "level", "logger", "event"} | observability.ALLOWED_FIELDS
+    text = stream.getvalue() + caplog.text
+    canaries = (
+        "CANARY",
+        "87.3",
+        world.SHARED,
+        world.COACH_A,
+        dishes_tests.OATS,
+        dishes_tests.CHICKEN,
+        dishes_tests.PROMPT,
+        "Cook it.",
+    )
+    for canary in canaries:
+        assert canary not in text, canary
+
+
 # --- The drafts from a photo or a voice note (T11.10) -------------------------------------------
 
 
