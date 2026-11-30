@@ -15,6 +15,7 @@ from src import metrics, suggested_foods
 from src.store import db, records, suggestions, users
 from src.store.access import NotFound
 from src.tools.food import load_food_table
+from tests.fakes import filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_dashboards import (  # noqa: F401 (fixtures used by name)
     ALEX,
@@ -173,6 +174,7 @@ def test_the_gymer_s_section_in_german(monkeypatch, coached):
 
 def _add_row(at: AppTest, food: str, grams: float, meal: str) -> AppTest:
     """Fill the coach's add form and press Add to the list."""
+    assert filters_by_substring(at.selectbox(key="suggestions_food"))
     at.selectbox(key="suggestions_food").set_value(food)
     at.number_input(key="suggestions_grams").set_value(grams)
     at.segmented_control(key="suggestions_meal").set_value(meal)

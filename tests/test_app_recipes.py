@@ -17,6 +17,7 @@ from src import recipes as recipe_service
 from src.realtime import server as realtime_server
 from src.store import db, ratings, records, users, video_clicks
 from src.store import recipes as store_recipes
+from tests.fakes import filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_meal_plan import PECANS
 from tests.test_app_sharing import open_page
@@ -90,7 +91,8 @@ def test_the_gymer_reads_the_coach_s_recipe_with_its_notes(monkeypatch, coached)
     assert "These are your coach's recipes, not the app's." in text
     assert "does not check them for allergens or intolerances" in text
     assert "does not check a coach's qualifications" in text
-    assert "USDA" in text
+    # The credit names the recipe's foods' data type (T11.20): both are Foundation foods.
+    assert "Source: USDA FoodData Central: Foundation Foods (CC0)" in text
     assert "Log this recipe to rate it." in text
 
 
@@ -220,6 +222,7 @@ def _library(monkeypatch, language: str = "en") -> AppTest:
 
 def _add_food(at: AppTest, food: str, grams: float) -> AppTest:
     """Fill the draft's food form and press Add to the recipe."""
+    assert filters_by_substring(at.selectbox(key="recipe_food"))
     at.selectbox(key="recipe_food").set_value(food)
     at.number_input(key="recipe_grams").set_value(grams)
     return button(at, "Add to the recipe").click().run(timeout=30)

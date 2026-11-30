@@ -27,6 +27,7 @@ from src.realtime import server as realtime_server
 from src.store import ratings, users
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
+from src.tools.food import source_for
 from views import account, header, suggestions, tables
 from views.text import label_of, lang, t
 
@@ -258,4 +259,5 @@ def page() -> None:
                 show_steps(recipe["steps"])
                 video_button(recipe, coach=False)
                 _rating(user, recipe, *rated[recipe["id"]])
-        st.caption(f"{t('recipes.usda_note')} {t('usda.source_line')}")
+        source = source_for(item["fdc_id"] for recipe in recipes for item in recipe["ingredients"])
+        st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")

@@ -23,6 +23,9 @@ DRAFT_MAX_MESSAGES_PER_RUN = 10
 # How much of a message's reply becomes cards: foods, groups of identical sets, and the sets in a
 # group. More is dropped in code and counted.
 DRAFT_MAX_FOODS = 10
+# A food named by count ("two eggs", "half an avocado"; T11.20): the counts the code turns into
+# grams from USDA's portion weights; a count outside them leaves the card's grams empty.
+DRAFT_COUNT_RANGE = (0.25, 20.0)
 DRAFT_MAX_SET_GROUPS = 10
 DRAFT_MAX_SETS_PER_GROUP = 10
 # The step limit of one run: up to four nodes per message (next, extract, decide, save), twice

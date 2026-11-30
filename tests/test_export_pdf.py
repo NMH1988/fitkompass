@@ -203,7 +203,10 @@ def test_the_tool_results_follow_their_answer():
     oats = "Food lookup USDA food Oats, whole grain, rolled, old fashioned Amount 80 g"
     assert oats in answer_part
     assert "Fiber 8 g" in answer_part
-    assert config.USDA_SOURCE_LINE in answer_part
+    assert (
+        config.USDA_SOURCE_LINE.format(source="USDA FoodData Central: Foundation Foods")
+        in answer_part
+    )
 
 
 def test_a_food_without_fiber_says_not_reported():
@@ -275,7 +278,7 @@ def test_the_credits_name_usda_only_when_a_food_was_looked_up():
     run = _run(FOOD_TOOL, {"food": "rolled oats", "grams": 80})
     text = pdf_text(_pdf([("Oats?", _answer("See below.", runs=(run,)))], user=None))
     credits = text.split(export_pdf.TEXT["credits"], 1)[1]
-    assert "FoodData Central: Foundation Foods, release" in credits
+    assert "Data types: Foundation Foods, release" in credits
     assert f"Licence: {config.USDA_LICENSE}" in credits
     assert "No endorsement by USDA is implied." in credits
 
@@ -588,7 +591,7 @@ def test_a_food_from_the_api_names_the_api_and_is_credited():
     assert " ".join(config.FOOD_API_SOURCE_LINE.format(data_type="SR Legacy").split()) in (
         answer_part
     )
-    assert config.USDA_SOURCE_LINE not in answer_part
+    assert "Source: USDA FoodData Central: " not in answer_part
     assert "USDA FoodData Central API. U.S. Department of Agriculture" in credits
     assert "Food data" in credits
 
@@ -727,7 +730,8 @@ def test_a_meal_plan_check_shows_its_foods_targets_and_notes():
     energy = "Energy 544 kcal 3,035 kcal 2,491 kcal below the target Below 3,035-3,311 kcal"
     assert energy in part
     assert "Fiber 8 g No target" in part
-    for line in (run.result.message, *run.result.notes, config.MEAL_PLAN_SOURCE_LINE):
+    source = config.MEAL_PLAN_SOURCE_LINE.format(source="USDA FoodData Central: Foundation Foods")
+    for line in (run.result.message, *run.result.notes, source):
         assert " ".join(line.split()) in part
 
 
@@ -915,7 +919,7 @@ def test_german_tool_results_have_german_labels_and_decimal_commas():
     assert run.result.matched_name in text
     assert f"{_de('nutrient.energy')} {nutrients.kcal} kcal" in text
     assert f"{_de('nutrient.protein')} {protein} g" in text
-    assert _de("usda.source_line") in text
+    assert _de("usda.source_line", source="USDA FoodData Central: Foundation Foods") in text
 
 
 @pytest.mark.parametrize(
@@ -955,7 +959,7 @@ def test_the_german_meal_plan_check_uses_the_app_s_german_tables():
     text = _german_pdf([("Mein Tag?", _answer("Siehe unten.", runs=(run,)))])
     for column in meal_plan.food_columns("de")[:2]:
         assert column in text
-    assert _de("meal.source_line") in text
+    assert _de("meal.source_line", source="USDA FoodData Central: Foundation Foods") in text
 
 
 def test_the_pdf_text_keys_match_i18n_and_each_has_its_own_german_text():

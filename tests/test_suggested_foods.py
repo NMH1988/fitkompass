@@ -8,6 +8,7 @@ from src import dashboard, diary, metrics, suggested_foods
 from src.store import records, suggestions, users
 from src.tools.food import Food
 from tests import store_world as world
+from tests.test_prepare_usda import FOUNDATION_TABLE_2026_04_30
 
 TODAY = date(2026, 10, 29)
 OATS = Food(
@@ -60,6 +61,15 @@ def test_build_items_takes_the_table_s_food_and_checks_each_field():
             [("lunch", "Oats, made-up", 80), ("lunch", "Oats, made-up", 40)], TABLE
         )
     assert caught.value.code == "suggestions.twice"
+
+
+def test_a_suggested_food_of_the_2026_04_30_table_reads_the_committed_table():
+    """A stored FDC ID of the Foundation table still gets its name's nutrients (T11.20)."""
+    fdc_id = int(
+        FOUNDATION_TABLE_2026_04_30.read_text(encoding="utf-8").splitlines()[1].split(",")[0]
+    )
+    [item] = suggested_foods.with_nutrients([{"fdc_id": fdc_id, "grams": 100.0}])
+    assert item["kcal"] is not None and item["protein_g"] is not None
 
 
 def test_nutrients_and_totals_follow_the_grams():

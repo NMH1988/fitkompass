@@ -10,7 +10,7 @@ from streamlit.testing.v1 import AppTest
 
 from src import config, media
 from src.store import ai_consents, db
-from tests.fakes import ScriptedMediaModel, ScriptedTranslator
+from tests.fakes import ScriptedMediaModel, ScriptedTranslator, filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_account, texts
 from tests.test_app_today import open_today
 from views import media_drafts, resources
@@ -282,3 +282,46 @@ def test_withdrawing_consent_c_drops_the_pending_cards(monkeypatch, gymer, fakes
         assert not ai_consents.is_given(conn, USER_ID, media.PURPOSE, media.consent_version())
     assert not [item for item in at.button_group if item.label == "Decision"]
     assert _source(at) is None
+
+
+@pytest.mark.parametrize(
+    ("language", "line"),
+    [
+        ("en", "Grams worked out from 2 × large (50 g, USDA's portion weight)"),
+        ("de", "Gramm berechnet aus 2 × large (50 g, Portionsgewicht der USDA)"),
+    ],
+)
+def test_a_food_named_by_count_shows_how_its_grams_were_worked_out(
+    monkeypatch, gymer, language, line
+):
+    """Two boiled eggs: the card has 100 g and says they come from 2 x large (50 g) (T11.20)."""
+    reply = json.dumps(
+        {
+            "foods": [
+                {
+                    "food": "boiled eggs",
+                    "grams": None,
+                    "meal": "breakfast",
+                    "count": 2,
+                    "portion": None,
+                }
+            ],
+            "weight": None,
+            "workout": [],
+        }
+    )
+    first = ScriptedMediaModel(replies=["CANARY-DESC Two boiled eggs."])
+    draft = ScriptedTranslator(plans=[reply], model_name=config.DRAFT_MODEL)
+    monkeypatch.setattr(resources, "media_model", lambda kind: first)
+    monkeypatch.setattr(resources, "draft_model", lambda: draft)
+    _consent()
+    at = _press_with(monkeypatch, _today(monkeypatch, language), "photo", _photo())
+    captions = [str(item.value) for item in at.caption]
+    assert line in captions
+    # Today's food picker and the card's own, under "Change the values", filter by substring.
+    pickers = [box for box in at.selectbox if (box.key or "").endswith("_food")]
+    assert len(pickers) == 2 and all(filters_by_substring(box) for box in pickers)
+    assert "100 g · " in "\n".join(captions)
+    # The card's values credit FoodData Central and the egg's data type, as every page does.
+    source = "USDA FoodData Central: SR Legacy (CC0)"
+    assert any(source in caption for caption in captions)
