@@ -338,6 +338,25 @@ ADDS = {
     "add_profile_with_target": lambda conn, owner: records.add_profile_with_target(
         conn, owner, **PROFILE_WITH_TARGET
     ),
+    # T11.9: the foods of a dish the AI named, logged together as plain entries.
+    "add_meal_items": lambda conn, owner: records.add_meal_items(
+        conn,
+        owner,
+        [
+            records.MealEntry(
+                consumed_on=DAY,
+                meal="lunch",
+                fdc_id=1,
+                food_name="Oats",
+                grams=100.0,
+                kcal=381.0,
+                protein_g=13.3,
+                carbohydrate_g=67.6,
+                fat_g=6.5,
+                fiber_g=None,
+            )
+        ],
+    ),
 }
 
 # One valid profile save: the entry, its weight and its target (T9.13).

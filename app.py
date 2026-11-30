@@ -20,14 +20,14 @@ st.session_state[i18n.SESSION_KEY] = st.session_state[i18n.SESSION_KEY]
 
 st.set_page_config(
     page_title=i18n.t("app.title", st.session_state[i18n.SESSION_KEY]),
-    page_icon=":material/nutrition:",
+    page_icon=config.LOGO_PATH,
     layout="wide",
 )
 # The app's own stylesheet, once per run: fixed CSS from the repo, never user or model text (T9.23).
 st.html(config.APP_CSS_PATH)
-# The logo at the top of the sidebar (and in the header when it is collapsed): a Material Symbols
-# icon as a literal, so no image file is opened (docs/SECURITY.md, Pillow) (T9.23).
-st.logo(":material/nutrition:")
+# The logo at the top of the sidebar (and in the header when it is collapsed): the repo's own SVG,
+# read by Streamlit as text, so Pillow opens no image (docs/SECURITY.md) (T11.26).
+st.logo(config.LOGO_PATH, size="large")
 
 # Session state: "profile" holds the UserProfile (kg and cm), "units" the unit system the user
 # chose, "language" the UI language (T7.1) and "messages" the chat history (questions, and

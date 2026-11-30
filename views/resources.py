@@ -5,7 +5,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from src import account, chat, coach_thread, config, demo, drafting, llm, media
+from src import account, chat, coach_thread, config, demo, dishes, drafting, llm, media
 from src.rag import hybrid, store
 
 
@@ -57,6 +57,12 @@ def draft_model():
 def media_model(kind: str):
     """Build the first call's client for a photo or a voice note once per process (T11.10)."""
     return media.build_model("voice" if kind == "voice" else "photo")
+
+
+@st.cache_resource(show_spinner=False)
+def dish_model():
+    """Build the model that names dishes for a meal of the coach's plan once per process (T11.9)."""
+    return dishes.build_model()
 
 
 @st.cache_resource(show_spinner=False)

@@ -28,10 +28,11 @@ DEFAULT_UNIT_SYSTEM = "metric"
 # user can switch to German.
 DEFAULT_LANGUAGE = "en"
 # The app's title, shown on every page (T9.5): the one rule of app.css that may set colour, a
-# teal-to-green gradient around the theme's greens, every stop at least 3:1 (large text) on both
-# modes' backgrounds, with a solid fallback (tests/test_stylesheet.py checks both).
-TITLE_GRADIENT = ("#0F7F8C", "#1D9E75", "#4E9A28")
-TITLE_FALLBACK = "#168563"
+# brick-to-amber gradient around the theme's brick orange (T11.26), every stop at least 3:1 (large
+# text) on both modes' backgrounds and under white text, with a solid fallback, the light theme's
+# primary (tests/test_stylesheet.py checks both).
+TITLE_GRADIENT = ("#BF3F23", "#C2571E", "#B8701A")
+TITLE_FALLBACK = "#B9461B"
 # The widest screen the stylesheet treats as a phone: each @media (max-width: Npx) in it uses this
 # value (tests/test_stylesheet.py). Streamlit 1.66 stacks st.columns below 640 px; a tablet (about
 # 820 px) keeps the desktop layout. T9.15's client cards use it.
@@ -55,10 +56,10 @@ MACRO_COLORS: dict[str, str] = {
     "Carbohydrate": "#7A6FD0",
     "Fat": "#B87318",
 }
-# The sidebar donut's macro colours (T9.23): the palette above cannot keep 3:1 on the deep green
-# sidebar (protein is 2.1:1 on its light-mode secondary background), so the donut uses the dark
-# theme's green, violet and orange, which keep it on both sidebar backgrounds in both modes
-# (tests/test_theme.py). The same hue per macro as MACRO_COLORS.
+# The sidebar donut's macro colours (T9.23): the palette above keeps 3:1 on the dark brown sidebar
+# only just (protein 3.1:1 on its light-mode secondary background), so the donut uses the dark
+# theme's green, violet and orange, which keep about 6:1 on both sidebar backgrounds in both
+# modes (tests/test_theme.py). The same hue per macro as MACRO_COLORS.
 SIDEBAR_MACRO_COLORS: dict[str, str] = {
     "Protein": "#5DCAA5",
     "Carbohydrate": "#AFA9EC",

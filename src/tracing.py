@@ -102,8 +102,10 @@ PROMPT_QUERY_KEY = "prompt_query"
 PROMPT_REVIEW_KEY = "prompt_review"
 # The owner's instruction for drafting log entries from a gymer's messages (T11.5).
 PROMPT_DRAFTS_KEY = "prompt_drafts"
+# The owner's instruction for dish suggestions (T11.9).
+PROMPT_DISHES_KEY = "prompt_dishes"
 PROMPT_VERSION_KEYS = frozenset(
-    {PROMPT_ANSWER_KEY, PROMPT_QUERY_KEY, PROMPT_REVIEW_KEY, PROMPT_DRAFTS_KEY}
+    {PROMPT_ANSWER_KEY, PROMPT_QUERY_KEY, PROMPT_REVIEW_KEY, PROMPT_DRAFTS_KEY, PROMPT_DISHES_KEY}
 )
 _PROMPT_VERSION = re.compile(rf"[0-9a-f]{{{config.PROMPT_VERSION_LENGTH}}}")
 # Codes the app writes itself (a turn's code, a review's outcome). A review's failed checks

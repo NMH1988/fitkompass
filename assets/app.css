@@ -33,17 +33,16 @@
   }
 }
 
-/* The app's title on every page (T9.5, owner's choices of 2026-11-02): larger, with a teal-to-green
-   gradient
-   clipped to the text. The solid colour is used by a browser that ignores -webkit-text-fill-color;
+/* The app's title on every page (T9.5, T11.26): larger, with a brick-to-amber gradient clipped to
+   the text. The solid colour is used by a browser that ignores -webkit-text-fill-color;
    one that keeps the transparent fill but drops background-clip would hide the text
    (docs/UI_DESIGN.md, the custom CSS layer). */
 .st-key-app_title h1 {
   display: inline-block;
   font-size: 3.4rem;
   font-weight: 800;
-  color: #168563;
-  background-image: linear-gradient(100deg, #0f7f8c, #1d9e75, #4e9a28);
+  color: #b9461b;
+  background-image: linear-gradient(100deg, #bf3f23, #c2571e, #b8701a);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -66,9 +65,9 @@
   border: none;
   border-radius: 999px;
   color: #ffffff;
-  background-image: linear-gradient(100deg, #0f7f8c, #1d9e75, #4e9a28, #1d9e75, #0f7f8c);
+  background-image: linear-gradient(100deg, #bf3f23, #c2571e, #b8701a, #c2571e, #bf3f23);
   background-size: 300% 100%;
-  filter: drop-shadow(0 0 0.5rem #1d9e75);
+  filter: drop-shadow(0 0 0.5rem #c2571e);
   animation: sign-in-glow 6s ease-in-out infinite;
 }
 
@@ -80,11 +79,11 @@
 @keyframes sign-in-glow {
   0%, 100% {
     background-position: 0% 50%;
-    filter: drop-shadow(0 0 0.4rem #1d9e75);
+    filter: drop-shadow(0 0 0.4rem #c2571e);
   }
   50% {
     background-position: 100% 50%;
-    filter: drop-shadow(0 0 1.4rem #1d9e75);
+    filter: drop-shadow(0 0 1.4rem #c2571e);
   }
 }
 

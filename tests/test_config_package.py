@@ -154,6 +154,22 @@ NEW_NAMES = frozenset(
         "DRAFT_MAX_SET_GROUPS",
         "DRAFT_MAX_SETS_PER_GROUP",
         "DRAFT_MAX_STEPS",
+        # T11.9: dish suggestions for a meal slot of the coach's plan.
+        "DISH_MAX_SUGGESTIONS",
+        "DISH_DAILY_LIMIT",
+        "DISH_MODEL",
+        "DISH_MAX_TOKENS",
+        "DISH_PROVIDERS",
+        "DISH_PROMPT_PATH",
+        "DISH_PROMPT_MISSING_MESSAGE",
+        "DISH_BASICS",
+        "DISH_NAME_MAX_CHARS",
+        "DISH_CLAIM_PATTERNS",
+        "DISH_MAX_MODEL_DISHES",
+        "DISH_SEARCH_URL",
+        "DISH_SEARCH_WORD",
+        "DISH_MAX_STEPS",
+        "USAGE_STEP_DISHES",
         # T11.6a: the coach's AI reads a client's thread.
         "THREAD_MESSAGES_TO_MODEL",
         "COACH_CHAT_PROVIDERS",
@@ -188,6 +204,7 @@ NEW_NAMES = frozenset(
         # T11.22: the food matcher's word check.
         "FOOD_PREPARATION_WORDS",
         "FOOD_QUALIFIER_WORDS",
+        "LOGO_PATH",  # T11.26: the app's SVG logo
     }
 )
 

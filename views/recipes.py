@@ -35,9 +35,7 @@ FLASH_KEY = "recipes_flash"
 
 def portions() -> list[float]:
     """Return the portion factors the page offers, from the range in config by its step."""
-    low, high = config.RECIPE_PORTION_RANGE
-    count = round((high - low) / config.RECIPE_PORTION_STEP)
-    return [low + index * config.RECIPE_PORTION_STEP for index in range(count + 1)]
+    return recipe_service.portion_factors()
 
 
 def portion_format() -> Callable[[float], str]:

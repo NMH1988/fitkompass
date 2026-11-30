@@ -521,6 +521,53 @@ def add_recipe_items(
         return ids
 
 
+@dataclass(frozen=True)
+class MealEntry:
+    """A food to log: its day, meal slot, USDA food and the nutrients of its grams (code's)."""
+
+    consumed_on: date
+    meal: Meal
+    fdc_id: int
+    food_name: str
+    grams: float
+    kcal: float
+    protein_g: float
+    carbohydrate_g: float
+    fat_g: float
+    fiber_g: float | None
+
+
+def add_meal_items(
+    conn: sqlite3.Connection, user_id: str, entries: Sequence[MealEntry]
+) -> list[int]:
+    """Log several of the gymer's own foods in one transaction; return the new items' IDs."""
+    # A dish the AI named (T11.9) is logged as plain entries (no suggestion flag, no recipe mark),
+    # all or none: every row is checked before the transaction, so a bad value writes nothing.
+    if isinstance(entries, str | bytes) or not isinstance(entries, Sequence) or not entries:
+        raise values.StoreValueError("entries", "must be a list of foods")
+    if not all(isinstance(entry, MealEntry) for entry in entries):
+        raise values.StoreValueError("entries", "must be a list of foods")
+    rows = [
+        _meal_row(
+            user_id,
+            entry.consumed_on,
+            entry.meal,
+            entry.fdc_id,
+            entry.food_name,
+            entry.grams,
+            entry.kcal,
+            entry.protein_g,
+            entry.carbohydrate_g,
+            entry.fat_g,
+            entry.fiber_g,
+        )
+        for entry in entries
+    ]
+    with transaction(conn):
+        _check_gymer(conn, user_id)
+        return [conn.execute(_ADD_MEAL, (*row, 0, None)).lastrowid for row in rows]
+
+
 def _meal_row(
     user_id: str,
     consumed_on: date,

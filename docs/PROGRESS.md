@@ -22,6 +22,11 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-11-28 · T11.20 A larger USDA food table: SR Legacy and FNDDS beside Foundation Foods · NMH1988/fitkompass#PR (closes NMH1988/fitkompass#49)](progress/2026-11-28-T11.20.md)
+- [2026-11-28 · T11.27 Plan: the logo comes alive · NMH1988/fitkompass#69 (closes NMH1988/fitkompass#68)](progress/2026-11-28-T11.27.md)
+- [2026-11-28 · T11.26 A logo of our own and a brick-orange theme · NMH1988/fitkompass#66 (closes NMH1988/fitkompass#65)](progress/2026-11-28-T11.26.md)
+- [2026-11-25 · T11.9 Dish suggestions for a meal of the plan, with code checks, two pauses and a YouTube search button · NMH1988/fitkompass#64 (closes NMH1988/fitkompass#16)](progress/2026-11-25-T11.9.md)
+- [2026-11-28 · T11.25 Plan: a comment beside a recipe's stars, and the coach's marks on Today · NMH1988/fitkompass#63 (closes NMH1988/fitkompass#62)](progress/2026-11-28-T11.25.md)
+- [2026-11-27 · T11.24 Plan: a client's name the coach types is read as the chat's reference · NMH1988/fitkompass#61 (closes NMH1988/fitkompass#60)](progress/2026-11-27-T11.24.md)
 - [2026-11-27 · T11.22 The food matcher: no match on a word that is not the food · NMH1988/fitkompass#57 (closes NMH1988/fitkompass#53)](progress/2026-11-27-T11.22.md)
 - [2026-11-27 · T11.6a Records: status done after the merge · NMH1988/fitkompass#59 (closes NMH1988/fitkompass#58)](progress/2026-11-27-T11.6a.md)
 - [2026-11-25 · T11.6a The client's thread in the coach's AI chat, part 1: the tool, consent (b)'s switches and the open chat · NMH1988/fitkompass#47 (closes NMH1988/fitkompass#13)](progress/2026-11-25-T11.6a.md)

@@ -8,8 +8,9 @@ floor is refused, in the draft and by the store. Each save is a new plan that re
 "Remove the plan" saves an empty one. The gymer reads the active plan (the newest one their current
 coach saved) on their own Meal plan page, read-only: nothing is logged from it, and it shows only
 once the gymer has saved a profile (whose first Save carries the 18+ check). Every read and
-write goes through the store with the session's own user ID (`views/account.py`), and nothing here
-reaches a model.
+write goes through the store with the session's own user ID (`views/account.py`). The plan itself
+reaches no model; below it, the gymer asks for dishes for a meal of it (`views/dishes.py`, T11.9),
+where the meal's foods reach a model only with the gymer's consent (d).
 """
 
 from dataclasses import asdict
@@ -24,7 +25,7 @@ from src.store import users
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import food_names, source_for
-from views import account, header, suggestions, tables
+from views import account, dishes, header, suggestions, tables
 from views.text import label_of, plain, t
 
 URL_PATH = "meal-plan"
@@ -296,13 +297,16 @@ def page() -> None:
             return  # the account was deleted in another tab: the next run shows the welcome page
         if found is None:
             st.info(t("meal_plan.profile_first"), icon=":material/person:")
+            dishes.standing_consent(user["id"])
             return
         plan, coach_name, has_coach = found
         if not has_coach:
             st.caption(t("meal_plan.no_coach"))
+            dishes.standing_consent(user["id"])
             return
         if plan is None or not plan["items"]:
             st.caption(t("meal_plan.none"))
+            dishes.standing_consent(user["id"])
             return
         # A display name is checked when it is chosen; escaped all the same (the other side's).
         st.markdown(t("meal_plan.gymer_intro", coach=chat.escape_markdown(coach_name)))
@@ -312,3 +316,4 @@ def page() -> None:
             _show_plan(plan["items"])
         source = source_for(item["fdc_id"] for item in plan["items"])
         st.caption(f"{t('meal_plan.usda_note')} {t('usda.source_line', source=source)}")
+        dishes.section(user["id"], plan["items"])
