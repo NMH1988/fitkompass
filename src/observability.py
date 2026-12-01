@@ -65,6 +65,10 @@ EVENTS = frozenset(
         "chat_connection",
         "chat_message",
         "chat_error",
+        # The video button's redirect (T11.11): its status (counted, not_counted, not_found) or,
+        # for an error inside it, its diagnostic; never the recipe, the link or the client.
+        "video_redirect",
+        "video_redirect_error",
         # A run or a decision of the drafts from a gymer's messages (T11.5): its outcome code and
         # counts (messages read, refused by the guard, cards, dropped entries, entries logged);
         # never a message, a food, a value or a user.

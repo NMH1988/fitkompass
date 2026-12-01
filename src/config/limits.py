@@ -87,6 +87,42 @@ RECIPE_PORTION_STEP = 0.25
 # A recipe's average rating shows to its coach only once at least this many clients who share
 # nutrition with the coach have rated it (T11.8); below it the coach sees no count either.
 RATING_MIN_RATERS = 3
+# The coach's own video link on a recipe (T11.11, D28): https only, on exactly one of these hosts
+# (lowercase, no other subdomain, no port, no user name or password), at most this long. The value
+# is the site's name, which the video button shows ("Watch on YouTube").
+VIDEO_LINK_HOSTS = {
+    "youtube.com": "YouTube",
+    "www.youtube.com": "YouTube",
+    # YouTube's mobile site: the link a phone browser's address bar shows.
+    "m.youtube.com": "YouTube",
+    "youtu.be": "YouTube",
+    "vimeo.com": "Vimeo",
+}
+VIDEO_LINK_MAX_CHARS = 300
+# Query parameters dropped from a coach's video link when it is saved: YouTube's share ID
+# (`si`, added by its Share button), which would let Google tie a gymer's visit to the
+# account that shared the link; it plays no part in which video opens.
+VIDEO_LINK_DROPPED_PARAMS = ("si",)
+# The video pages a link may open on each host, matched in full against its path and query (the
+# fragment, such as Vimeo's "#t=10", is not checked): YouTube's watch page with an 11-character
+# video ID in `v`, a Short, a past live stream or premiere (what YouTube's Share button gives for
+# one), a youtu.be short link, and a Vimeo video by its number (with an unlisted video's hash); a
+# path that names a video may end in a slash. Any other page on those hosts (a channel, a search,
+# YouTube's own /redirect) is refused, so the button opens the video it names. Keys: the same
+# hosts as VIDEO_LINK_HOSTS.
+_YOUTUBE_ID = "[A-Za-z0-9_-]{11}"
+_QUERY = r"(?:\?[^#]*)?"
+_YOUTUBE_PAGES = (
+    rf"/watch\?(?:[^&#]*&)*v={_YOUTUBE_ID}(?:&[^#]*)?"
+    rf"|/(?:shorts|live)/{_YOUTUBE_ID}/?{_QUERY}"
+)
+VIDEO_LINK_PAGES = {
+    "youtube.com": _YOUTUBE_PAGES,
+    "www.youtube.com": _YOUTUBE_PAGES,
+    "m.youtube.com": _YOUTUBE_PAGES,
+    "youtu.be": rf"/{_YOUTUBE_ID}/?{_QUERY}",
+    "vimeo.com": rf"/[0-9]+(?:/[0-9a-f]+)?/?{_QUERY}",
+}
 # In-app notifications (T9.29, D23): the Notifications page lists at most this many, newest first,
 # and at most NOTIFICATIONS_MAX_TOASTS show as toasts in one run (the rest as one "and N more"
 # toast). A scope granted within NOTIFICATIONS_SAME_EVENT_SECONDS after a code was accepted counts

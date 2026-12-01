@@ -206,6 +206,13 @@ NEW_NAMES = frozenset(
         "FOOD_PREPARATION_WORDS",
         "FOOD_QUALIFIER_WORDS",
         "LOGO_PATH",  # T11.26: the app's SVG logo
+        # T11.11: the coach's own video link and its counting redirect.
+        "VIDEO_LINK_HOSTS",
+        "VIDEO_LINK_MAX_CHARS",
+        "VIDEO_LINK_PAGES",
+        "VIDEO_LINK_DROPPED_PARAMS",
+        "VIDEO_REDIRECT_PATH",
+        "VIDEO_COUNTED_FETCH_SITES",
     }
 )
 

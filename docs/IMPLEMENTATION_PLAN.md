@@ -214,7 +214,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.9](tickets/T11.9.md) | NMH1988/fitkompass#16 | Dish suggestions for a meal of the plan, with code checks, two pauses and a YouTube search button | L | T11.7, T11.8, O20 | 12-07 | done |
 | [T11.10](tickets/T11.10.md) | NMH1988/fitkompass#17 | (P1) A photo or a voice note to a draft log entry | L | T11.5, O19 | 12-09 | done |
 | [T11.14](tickets/T11.14.md) | NMH1988/fitkompass#29 | (P1) The client's messages in the weekly review draft | M | T11.6, O25 | 12-10 | in progress |
-| [T11.11](tickets/T11.11.md) | NMH1988/fitkompass#18 | (P1) The coach's own video link and a click counter | S | T11.4a, T11.8 | 12-11 | todo |
+| [T11.11](tickets/T11.11.md) | NMH1988/fitkompass#18 | (P1) The coach's own video link and a click counter | S | T11.4a, T11.8 | 12-11 | done |
 | [T11.12](tickets/T11.12.md) | NMH1988/fitkompass#19 | Evaluation and user tests of the Capstone flows | M | T11.5, T11.9, O22, O23 | 12-13 | todo |
 | [T11.13](tickets/T11.13.md) | NMH1988/fitkompass#20 | The report, the README paragraph, the presentation and the showcase entry | M | all, O23, O24 | 12-15 | todo |
 | [T11.15](tickets/T11.15.md) | NMH1988/fitkompass#30 | (P2) A suggested foods draft from the client's messages | M | T11.6, O25 | - | todo |
