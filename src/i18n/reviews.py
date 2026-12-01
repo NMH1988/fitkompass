@@ -69,6 +69,7 @@ EN: dict[str, str] = {
     # for both sides; it names no scope, as the store gives the same NotFound for every refusal
     # (T9.25).
     "questions.closed": "Questions can no longer be asked or answered under this review.",
+    "questions.profile_first": "Save your details to ask a question under this review.",
     "questions.refused": "This question was not sent.",
     "questions.empty": "Please type some text first.",
     "questions.too_long": "Please keep it to at most {max} characters.",
@@ -101,7 +102,8 @@ EN: dict[str, str] = {
     "review.section": "Weekly review",
     "review.intro": (
         "An AI model, reached through OpenRouter, drafts a review of a finished week from the "
-        "numbers this client shares with you and the app's research sources. It gets the numbers "
+        "numbers this client shares with you and the app's research sources, and, if the client "
+        "allows it, from the client's own messages of that week. It gets the numbers "
         "for 'the client', never a name. You approve, edit or reject the draft; the client reads "
         "it only once you approve it. The app's checks do not catch every wording: check every "
         "figure, especially calories, before you approve."
@@ -216,7 +218,7 @@ EN: dict[str, str] = {
     "review.client_reported": "From the client's messages",
     # Shown in the same words when the client's review use is off and when the week has no
     # message, so the page never says which choice the client made (T11.14).
-    "review.no_messages": "No client messages were used for this draft.",
+    "review.no_messages": "This draft holds no statement from the client's messages.",
     "review.messages_left_out": (
         "{count} of the client's messages were left out by the app's checks and not read by the "
         "AI. Read them in the conversation on the Messages page: one may be about pain or an "
@@ -294,6 +296,9 @@ DE: dict[str, str] = {
     "questions.closed": (
         "Unter diesem Wochenbericht können keine Fragen mehr gestellt oder beantwortet werden."
     ),
+    "questions.profile_first": (
+        "Speichern Sie Ihre Angaben, um unter diesem Bericht eine Frage zu stellen."
+    ),
     "questions.refused": "Diese Frage wurde nicht gesendet.",
     "questions.empty": "Geben Sie zuerst einen Text ein.",
     "questions.too_long": "Bitte schreiben Sie höchstens {max} Zeichen.",
@@ -327,7 +332,8 @@ DE: dict[str, str] = {
     "review.intro": (
         "Ein KI-Modell, angebunden über OpenRouter, entwirft einen Bericht über eine "
         "abgeschlossene Woche aus den Zahlen, die dieser Klient mit Ihnen teilt, und den "
-        "Forschungsquellen der App. Es erhält die Zahlen für 'den Klienten', nie einen Namen. Sie "
+        "Forschungsquellen der App, und, wenn der Klient es erlaubt, aus seinen eigenen "
+        "Nachrichten dieser Woche. Es erhält die Zahlen für 'den Klienten', nie einen Namen. Sie "
         "geben den Entwurf frei, bearbeiten oder verwerfen ihn; der Klient liest ihn erst nach "
         "Ihrer Freigabe. Die Prüfungen der App erkennen nicht jede Formulierung: Prüfen "
         "Sie vor der Freigabe jede Zahl, besonders die Kalorien."
@@ -456,7 +462,7 @@ DE: dict[str, str] = {
         "nicht steht."
     ),
     "review.client_reported": "Aus den Nachrichten des Klienten",
-    "review.no_messages": "Für diesen Entwurf wurden keine Nachrichten des Klienten verwendet.",
+    "review.no_messages": "Dieser Entwurf enthält keine Aussage aus den Nachrichten des Klienten.",
     "review.messages_left_out": (
         "{count} Nachricht(en) des Klienten wurden von den Prüfungen der App ausgelassen und von "
         "der KI nicht gelesen. Lesen Sie sie im Gespräch auf der Seite Nachrichten: Eine könnte "

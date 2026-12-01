@@ -201,6 +201,7 @@ def _use_on(thread_id: int, use: str) -> bool:
             (
                 "Coach Ola's messages are not",
                 "marked as from your messages",
+                "which Coach Ola also reads while you share your nutrition with them",
                 "also after you switch this off or your coaching ends",
                 "you can delete such a review there",
                 "keeps those statements in its saved draft until Coach Ola decides",
@@ -212,6 +213,7 @@ def _use_on(thread_id: int, use: str) -> bool:
             (
                 "die Nachrichten von Coach Ola nicht",
                 "gekennzeichnet als aus Ihren Nachrichten",
+                "die Coach Ola auch liest, solange Sie Ihre Ernährung mit Coach Ola teilen",
                 "auch nachdem Sie dies ausschalten oder Ihr Coaching endet",
                 "Bericht dort löschen",
                 "bis Coach Ola entscheidet",
