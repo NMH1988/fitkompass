@@ -50,6 +50,7 @@ TABLES = {
     "ai_consents",
     "message_drafts",
     "dish_suggestion_counts",
+    "recipe_video_clicks",
 }
 # SQLite's own table behind recipes' AUTOINCREMENT (T11.8): the highest recipe ID, no user data.
 SQLITE_SEQUENCE = "sqlite_sequence"
@@ -213,6 +214,7 @@ VALID_ROWS = {
     },
     "message_drafts": {"message_id": 1},
     "dish_suggestion_counts": {"user_id": "g1", "day": "2026-10-27"},
+    "recipe_video_clicks": {"recipe_id": 1},
 }
 NON_NEGATIVE = [
     ("profile_entries", "age"),
@@ -273,6 +275,7 @@ IMMUTABLE = [
     "recipe_ratings",
     "message_drafts",
     "dish_suggestion_counts",
+    "recipe_video_clicks",
 ]
 
 
@@ -321,7 +324,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 14
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 15
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -835,7 +838,7 @@ def test_upgrading_a_version_9_file_adds_the_recipe_tables_and_an_empty_mark(tmp
     )
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 14
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         for table in ("recipes", "recipe_versions", "recipe_ingredients", "recipe_ratings"):
             assert conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
         marks = [row[0] for row in conn.execute("SELECT from_recipe FROM meal_items")]
@@ -977,7 +980,7 @@ def test_upgrading_a_version_10_file_adds_the_consent_and_drafted_tables_and_kee
     path = tmp_path / "old.sqlite3"
     audit_rows = _old_file(path, 10)
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 14
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         assert conn.execute("SELECT count(*) FROM ai_consents").fetchone()[0] == 0
         assert conn.execute("SELECT count(*) FROM message_drafts").fetchone()[0] == 0
         assert [tuple(row) for row in conn.execute("SELECT * FROM audit_log ORDER BY id")] == (
@@ -1026,7 +1029,7 @@ def test_upgrading_a_version_11_file_keeps_every_consent_row_and_gives_b_the_cha
     before = [tuple(row) for row in raw.execute("SELECT * FROM ai_consents ORDER BY id")]
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 14
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         columns = "id, user_id, purpose, relationship_id, text_version, given_at, withdrawn_at"
         after = [
             tuple(row) for row in conn.execute(f"SELECT {columns} FROM ai_consents ORDER BY id")
@@ -1095,18 +1098,18 @@ def test_a_dish_count_refers_to_a_user(store_conn):
         _insert(store_conn, "dish_suggestion_counts", {"user_id": "nobody", "day": "2026-11-25"})
 
 
-# --- The AI reply draft flag on a message (T11.6b, migration 14) ----------------------------------
+# --- The AI reply draft flag on a message (T11.6b, migration 15) ----------------------------------
 
 
 def test_an_upgraded_message_is_not_from_an_ai_draft(tmp_path):
-    """A message stored before version 14 gets from_ai_draft 0; the flag is 0 or 1 only."""
+    """A message stored before version 15 gets from_ai_draft 0; the flag is 0 or 1 only."""
     path = tmp_path / "old.sqlite3"
-    _old_file(path, 13)
+    _old_file(path, 14)
     raw = sqlite3.connect(path, autocommit=True)
     _insert(raw, "messages", VALID_ROWS["messages"])
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == 14
+        assert db.schema_version(conn) == 15
         assert conn.execute("SELECT from_ai_draft FROM messages").fetchone()[0] == 0
         for bad in (2, -1, None, "yes"):
             with pytest.raises(sqlite3.IntegrityError):
@@ -1820,3 +1823,34 @@ def test_a_migration_7_that_fails_halfway_leaves_the_version_6_file_as_it_was(tm
         assert raw.execute("SELECT * FROM ai_reviews ORDER BY id").fetchall() == before
     finally:
         raw.close()
+
+
+# --- The coach's video link and its click count (T11.11, migration 14) ---------------------------
+
+
+def test_upgrading_a_version_13_file_adds_the_link_column_and_an_empty_click_table(tmp_path):
+    """A version 13 file gets migration 14: no link on the old versions, no clicks, audit kept."""
+    path = tmp_path / "old.sqlite3"
+    audit_rows = _old_file(path, 13)
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
+        assert conn.execute("SELECT video_url FROM recipe_versions").fetchall()[0][0] is None
+        assert conn.execute("SELECT count(*) FROM recipe_video_clicks").fetchone()[0] == 0
+        assert [tuple(row) for row in conn.execute("SELECT * FROM audit_log ORDER BY id")] == (
+            audit_rows
+        )
+
+
+@pytest.mark.parametrize("link", ["http://youtube.com/x", "youtube.com/x", ""])
+def test_a_stored_video_link_is_https_by_the_table_s_own_check(store_conn, link):
+    """The table refuses a link that is not https, a backstop to the store's own check."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError):
+        _insert(store_conn, "recipe_versions", {**VALID_ROWS["recipe_versions"], "video_url": link})
+
+
+def test_a_click_refers_to_a_recipe(store_conn):
+    """A click for a recipe that does not exist is refused by the foreign key."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+        _insert(store_conn, "recipe_video_clicks", {"recipe_id": 999})

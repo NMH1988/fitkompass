@@ -1,0 +1,7 @@
+"id","fdc_id","seq_num","amount","measure_unit_id","portion_description","modifier","gram_weight","data_points","footnote","min_year_acquired"
+"1","3001","1","","9999","1 egg","60710","50.0","","",""
+"2","3001","2","","9999","Quantity not specified","90000","50.0","","",""
+"3","3001","3","","9999","1/2 cup","10205","67.5","","",""
+"4","3002","1","","9999","1 pat","60000","5.0","","",""
+"5","3006","1","","9999","Quantity not specified","90000","0.0","","",""
+"6","3001","4","","9999","1 large Snapple bottle","60000","500.0","","",""

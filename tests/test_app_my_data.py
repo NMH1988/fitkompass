@@ -229,12 +229,14 @@ def test_delete_everything_says_the_threads_go_for_both_sides(
     [
         ("gymer", "en", "your ratings of your coach's recipes"),
         ("gymer", "de", "Ihre Bewertungen der Rezepte Ihres Coachs"),
-        ("coach", "en", "Your recipes, with every version and food, are in the export"),
-        ("coach", "de", "Ihre Rezepte mit jeder Fassung und jedem Lebensmittel stehen im Export"),
+        ("coach", "en", "how many times each video button was clicked, are in the export"),
+        ("coach", "de", "wie oft jede Video-Schaltfläche angeklickt wurde, stehen im Export"),
+        ("gymer", "en", "counted without your name or the time, so they are not in your export"),
+        ("gymer", "de", "ohne Ihren Namen und ohne Uhrzeit gezählt; sie stehen daher nicht"),
     ],
 )
 def test_the_intro_names_the_recipes_and_ratings(monkeypatch, role, language, stored):
-    """A gymer is told their ratings are stored, a coach their recipes (T11.8)."""
+    """A gymer is told of their ratings and video clicks, a coach of their recipes and counts."""
     store_account(role, name="Alex", profile=PROFILE if role == "gymer" else None)
     at = open_my_data(start(monkeypatch, user=signed_in(), language=language))
     assert stored in texts(at)
@@ -282,19 +284,30 @@ def test_the_gymer_intro_names_the_dish_consent_and_the_dish_counts(
 
 
 @pytest.mark.parametrize(
-    ("language", "ratings_go"),
+    ("language", "ratings_go", "clicks_stay"),
     [
-        ("en", "a coach's recipes go with every client's rating of them, while the meals"),
-        ("de", "die Rezepte eines Coachs gehen mit allen Bewertungen der Klienten"),
+        (
+            "en",
+            "a coach's recipes go with every client's rating of them and the click counts of "
+            "their videos, while the meals",
+            "Clicks on a coach's video buttons hold no name, so they stay in that coach's count.",
+        ),
+        (
+            "de",
+            "die Rezepte eines Coachs gehen mit allen Bewertungen der Klienten und den "
+            "Klickzahlen ihrer Videos",
+            "Klicks auf die Video-Schaltflächen eines Coachs enthalten keinen Namen",
+        ),
     ],
 )
 def test_delete_everything_says_a_coach_s_recipes_take_the_ratings(
-    monkeypatch, language, ratings_go
+    monkeypatch, language, ratings_go, clicks_stay
 ):
-    """The delete note says the clients' ratings go with a coach's recipes (T11.8)."""
+    """The delete note: ratings and click counts go with the recipes, nameless clicks stay."""
     store_account("coach", name="Alex")
     at = open_my_data(start(monkeypatch, user=signed_in(), language=language))
-    assert ratings_go in texts(at)
+    text = " ".join(texts(at).split())
+    assert ratings_go in text and clicks_stay in text
 
 
 def test_my_data_shows_the_fixed_message_when_the_store_fails_later(monkeypatch):

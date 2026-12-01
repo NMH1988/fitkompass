@@ -55,7 +55,13 @@ from src.rag.sources import (
 from src.tools import coach_clients, meal_plan, registry
 from src.tools.client_thread import ThreadResult
 from src.tools.energy import FORMULA_SOURCES, MACRO_SOURCES, FormulaSource, Macro, TdeeResult
-from src.tools.food import FoodLookupResult, FoodTableError, food_source_line, read_usda_release
+from src.tools.food import (
+    FoodLookupResult,
+    FoodTableError,
+    food_source_line,
+    read_usda_releases,
+    usda_citation,
+)
 from src.tools.meal_plan import MealPlanResult
 from src.units import UnitSystem
 
@@ -559,7 +565,7 @@ def _meal_plan_flowables(result: MealPlanResult, lang: Language = "en") -> list[
         flowables += [Spacer(1, 2 * mm), _table(rows, header=True)]
     flowables.append(_para(result.message, "small"))
     flowables += [_para(note, "small") for note in result.notes]
-    flowables.append(_para(i18n.t("meal.source_line", lang), "small"))
+    flowables.append(_para(meal_plan.source_line(result, lang), "small"))
     return flowables
 
 
@@ -697,12 +703,12 @@ def _formula_credit(source: FormulaSource) -> str:
 
 
 def _usda_credit() -> str:
-    """Return the USDA credit, with the release date of the committed foods table."""
+    """Return the USDA credit, with the data types and releases of the committed foods table."""
     try:
-        release = read_usda_release()
+        releases = read_usda_releases()
     except FoodTableError:
-        release = "unknown"
-    citation = config.USDA_CITATION.format(release=release)
+        releases = {label: "unknown" for label in config.USDA_DATA_TYPES.values()}
+    citation = usda_citation(releases)
     return (
         f"USDA FoodData Central. {citation}. Licence: {config.USDA_LICENSE}, "
         f"{config.USDA_LICENSE_URL}. Changes: {config.USDA_CHANGES} No endorsement by USDA is "

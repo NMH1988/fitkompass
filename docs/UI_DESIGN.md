@@ -7,7 +7,7 @@ How the Streamlit app looks and where each piece of information lives. Accepted 
 ## Principles
 
 - **The chat comes first.** The Ask tab shows only what a user needs to read an answer: the answer, its sources and its tool result. Everything else is one tab away.
-- **One accent colour** (teal-green) on a neutral base; one primary button per view.
+- **One accent colour** (brick orange since T11.26, teal-green before) on a warm neutral base; one primary button per view.
 - **Readable text:** body 17 px (Streamlit's default is 16 px); captions for labels and meta lines. The owner found 14 px too small to read in the chat (2026-10-20, T3.1).
 - **Native elements, one stylesheet for layout (T9.23, owner's decision, 2026-10-30; replaces "native first"):** the page is built from Streamlit's own elements (`st.chat_message`, `st.metric`, `st.badge`, `st.tabs`, `st.status`, `st.dialog`); no `unsafe_allow_html`. Where layout needs more, one stylesheet of our own, `assets/app.css`, is loaded once per run with `st.html(config.APP_CSS_PATH)` (a style-only `st.html` goes to Streamlit's event container and takes no space; `config.APP_CSS_PATH` is built from `config.PROJECT_ROOT`, as `st.html` reads a relative path from the working directory). Its rules, each checked by `tests/test_stylesheet.py`:
   - it loads and runs nothing: no `@import`, `url(`, `//`, `<`, `expression(`, `javascript:` or `behavior:`, and no at-rule but `@media (max-width: Npx)`, with N always `config.PHONE_MAX_WIDTH_PX` (640, where Streamlit 1.66 stacks columns), so nothing is fetched from another host and visitors' IPs stay off third-party hosts, as with the system font;
@@ -26,9 +26,10 @@ Built (the phone cards with T9.15). Chosen by the owner while reviewing the T9.1
 |---|---|---|
 | The app's name becomes "Fitcoach AI Assistant" | `config.APP_TITLE` (the page title, the header, the summary PDF's title and footer), the German title too (a name is not translated; owner's choice), the README and the agents' descriptions. The PDF's file name and the records (PROGRESS, done tickets, screenshots) stay as written | T9.22 (built) |
 | The app's name becomes "FitKompass" (Capstone) | `config.APP_TITLE`, the same in both languages; the header's intro and the About text say the app is a coaching workspace with an AI agent (Claude's wording, approved by the owner); the sidebar keeps the icon logo with no text, and the page icon stays `:material/nutrition:` (owner's choices in T11.2) | T11.2 (built) |
+| A logo of our own and a brick-orange theme (owner's choices, 2026-11-28) | Logo D, a dumbbell crossed by a compass needle on a rounded brick-orange square (`assets/logo.svg`, our own drawing), as `st.logo(config.LOGO_PATH, size="large")` and the page icon, with no text beside it; the theme's accent brick orange `#B9461B` (dark mode `#D95F2B`) on a warm cream (`#FBF7F2`), the brand sidebar deep brown, the title and sign-in gradient brick to amber; the visitor's system font (`ui-sans-serif, system-ui`, Source Sans as the fallback); the macro colours unchanged ("Theme") | T11.26 (built) |
 | The language control moves to the sidebar | `st.segmented_control` labelled "Language" ("Sprache" in German; owner's choice), options "English" and "Deutsch", no icon, values still `en`/`de`; the header row keeps only the "Not medical advice" badge. Replaces "Control" under "Language" | T9.23 (built) |
 | A custom CSS layer for the whole app | One stylesheet of our own, `assets/app.css`, loaded once per run with `st.html(config.APP_CSS_PATH)` (a style-only `st.html` takes no space). Rules aim at `.st-key-<key>` classes (from `st.container(key=...)`) and a few `data-testid` values on a tested list; nothing is loaded from another host (no `@import`, no `url(`, no CDN), so visitors' IPs stay off third-party hosts, as with the system font; no colours in it (owner's choice), so light and dark mode come from the theme; every rule changes only layout, spacing or visibility, so the page still works if Streamlit renames a class. Replaces "Native first" and its one exception. One exception since T9.5 (owner's choice, 2026-11-02): the app's title (`.st-key-app_title h1`, on the start page and in every page's header) may set its size, weight and a gradient from `config.TITLE_GRADIENT` with a solid fallback, each colour at least 3:1 on both modes' backgrounds (large text); `tests/test_stylesheet.py` allows nothing else in that rule and still refuses colour everywhere else; and the page menu's labels (`[data-testid="stSidebarNavLink"] [data-testid="stMarkdownContainer"]`) may set a font size of 1-1.99rem, nothing else | T9.23 (built), T9.5 (the two exceptions) |
-| A brand sidebar | `[theme.light.sidebar]` and `[theme.dark.sidebar]` in `.streamlit/config.toml`: deep green background, light text, the sidebar's own primary, secondary and border colours (values from the T9.15 mockups, as the Design system had none; contrast tested in both modes); `st.logo(":material/nutrition:")`, an icon, not an image file (owner's choice of icon, 2026-10-31). The sidebar's donut has its own palette, as the macro colours cannot keep 3:1 on deep green (owner's choice, 2026-10-31; "Theme") | T9.23 (built) |
+| A brand sidebar | `[theme.light.sidebar]` and `[theme.dark.sidebar]` in `.streamlit/config.toml`: deep green background (replaced by T11.26's deep brown, row above), light text, the sidebar's own primary, secondary and border colours (values from the T9.15 mockups, as the Design system had none; contrast tested in both modes); `st.logo(":material/nutrition:")`, an icon, not an image file (owner's choice of icon, 2026-10-31; the SVG logo since T11.26). The sidebar's donut has its own palette, as the macro colours could not keep 3:1 on deep green (owner's choice, 2026-10-31; "Theme") | T9.23 (built) |
 | Cards for the coach's client list on phones | Both the table and the cards are drawn (containers keyed `client_cards` and `client_table`); the stylesheet's media query at `config.PHONE_MAX_WIDTH_PX` (a test keeps the two equal) shows the cards on phones and the table on tablets and desktops, as Streamlit cannot read the screen width. Only this list: the rest of a phone layout stays in the Capstone (`docs/PRD.md`). As built: `.st-key-client_cards` is hidden by default, and the one `@media (max-width: 640px)` shows it (`display: flex`, Streamlit's own) and hides `.st-key-client_table` | T9.15 (built) |
 
 A week in progress counts its logged days out of the whole week, "4 of 7 days logged", as AC-26 words it (owner's choice, 2026-10-30; T9.15).
@@ -37,7 +38,7 @@ A week in progress counts its logged days out of the whole week, "4 of 7 days lo
 
 ```toml
 [theme]
-font = "sans-serif"          # system font; no Google Fonts request (visitors' IPs are not sent to Google)
+font = "ui-sans-serif, system-ui, sans-serif"  # the visitor's system font (T11.26), Streamlit's bundled Source Sans as the fallback; nothing fetched from another host
 baseFontSize = 17
 baseRadius = "0.5rem"
 buttonRadius = "0.5rem"
@@ -47,59 +48,59 @@ metricValueFontSize = "1.25rem"
 linkUnderline = false
 
 [theme.light]
-primaryColor = "#0F6E56"     # teal-green, dark enough for white button text (WCAG AA)
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F4F6F5"
-textColor = "#14171B"        # dark enough that captions (60% opacity) meet WCAG AA (T7.3)
-borderColor = "#D8DEDB"
+primaryColor = "#B9461B"     # brick orange (T11.26), dark enough for white button text (WCAG AA)
+backgroundColor = "#FBF7F2"  # warm cream
+secondaryBackgroundColor = "#F4EEE7"
+textColor = "#15100D"        # dark enough that captions (60% opacity) meet WCAG AA (T7.3)
+borderColor = "#E3DAD0"
 greenColor = "#0F6E56"
 orangeColor = "#BA7517"
 violetColor = "#534AB7"
 
 [theme.dark]
-primaryColor = "#1D9E75"
-backgroundColor = "#0F1412"
-secondaryBackgroundColor = "#18201D"
-textColor = "#E6EDEA"
-borderColor = "#2C3633"
+primaryColor = "#D95F2B"
+backgroundColor = "#16120F"
+secondaryBackgroundColor = "#211A16"
+textColor = "#EDE6DF"
+borderColor = "#3A2F28"
 greenColor = "#5DCAA5"
 orangeColor = "#EF9F27"
 violetColor = "#AFA9EC"
 
-[theme.light.sidebar]         # the brand sidebar (T9.23): deep green, light text, in both modes
-primaryColor = "#5DCAA5"
-backgroundColor = "#0D3B2F"
-secondaryBackgroundColor = "#124538"
-textColor = "#EEF6F3"
-borderColor = "#2F5E50"
+[theme.light.sidebar]         # the brand sidebar (T9.23): deep brown since T11.26, light text, in both modes
+primaryColor = "#F08A55"
+backgroundColor = "#3A1A0E"
+secondaryBackgroundColor = "#4A2416"
+textColor = "#F7EFE9"
+borderColor = "#6A3A24"
 blueColor = "#3D9DF3"
 blueTextColor = "#9CCBF7"
 
 [theme.dark.sidebar]
-primaryColor = "#5DCAA5"
-backgroundColor = "#0A2219"
-secondaryBackgroundColor = "#11322A"
-textColor = "#EEF6F3"
-borderColor = "#2A4A40"
+primaryColor = "#F08A55"
+backgroundColor = "#2B1A12"
+secondaryBackgroundColor = "#3A2419"
+textColor = "#F7EFE9"
+borderColor = "#553321"
 blueColor = "#3D9DF3"
 blueTextColor = "#9CCBF7"
 ```
 
 Both `[theme.light]` and `[theme.dark]` are set, so users keep the light/dark toggle. Exact hex values may be tuned when the theme is built; check contrast in both modes.
 
-**The brand sidebar (T9.23, owner's decision, 2026-10-30):** `[theme.light.sidebar]` and `[theme.dark.sidebar]` make the sidebar deep green with light text in both modes (a slightly darker green in dark mode), with its own primary (the dark theme's green, `#5DCAA5`), widget background and border. The values come from the T9.15 mockups on the Claude Design canvas (the Design system had no sidebar colours), with the light widget background darkened so captions keep AA. `tests/test_theme.py` checks the main theme's rules for the sidebar: text and captions (60% opacity) meet WCAG AA on the sidebar's background and its widgets' background in both modes, and the primary as text (the selected option of the goal and language controls) meets 4.5:1 on both. Known limit: white text on the sidebar's primary is 2.0:1, so a primary button in the sidebar (none today; T9.5's sign-in may want one) needs its own colour check first.
+**The brand sidebar (T9.23, owner's decision, 2026-10-30):** `[theme.light.sidebar]` and `[theme.dark.sidebar]` make the sidebar deep brown with light text in both modes (a slightly darker brown in dark mode), with its own primary (a light orange, `#F08A55`), widget background and border (T11.26, owner's choice, 2026-11-28; deep green with the dark theme's green as its primary from T9.23, values from the T9.15 mockups). `tests/test_theme.py` checks the main theme's rules for the sidebar: text and captions (60% opacity) meet WCAG AA on the sidebar's background and its widgets' background in both modes, and the primary as text (the selected option of the goal and language controls) meets 4.5:1 on both. Known limit: white text on the sidebar's primary is 2.5:1, so a primary button in the sidebar (none today; T9.5's sign-in may want one) needs its own colour check first.
 
 Macro colours (charts, set in the Vega-Lite spec): protein `#168A6C`, carbohydrate `#7A6FD0`, fat `#B87318`. One palette for both modes (owner's choice in T4.7, 2026-10-20): each colour has at least 3:1 contrast against both main backgrounds in light and dark mode (WCAG 1.4.11 for graphics; `tests/test_theme.py`), so they differ by hue, not lightness. The charts cannot follow a theme switch reliably (`st.context.theme` may be wrong right after one in Streamlit 1.66), so no per-theme shades. The values are always also shown as text. Neighbouring colours differ by hue, not lightness (about 1.1:1 between them), so the donut has gaps between its parts; in the stacked bars the parts touch, and the legend and the values in text tell them apart. The first palette (protein `#0F6E56`, carbohydrate `#5DCAA5`, fat `#EF9F27`) fell to 2.0:1 (carbohydrate) and 2.2:1 (fat) on the light background (T4.4).
 
-Sidebar donut colours (T9.23, owner's choice, 2026-10-31): protein `#5DCAA5`, carbohydrate `#AFA9EC`, fat `#EF9F27` (`config.SIDEBAR_MACRO_COLORS`, the dark theme's green, violet and orange). The palette above cannot keep 3:1 on the deep green sidebar (protein is 2.1:1 on its light-mode widget background), so the sidebar's donut has its own palette: each colour keeps at least 3:1 on both sidebar backgrounds in both modes (`tests/test_theme.py`). Each macro keeps its hue (teal-green, violet, orange), so the donut and the My targets bar read alike; the other choices were a light card surface behind the donut (the kcal in the middle, drawn in the sidebar's light text colour, would then be unreadable) or no donut in the sidebar.
+Sidebar donut colours (T9.23, owner's choice, 2026-10-31): protein `#5DCAA5`, carbohydrate `#AFA9EC`, fat `#EF9F27` (`config.SIDEBAR_MACRO_COLORS`, the dark theme's green, violet and orange). The palette above could not keep 3:1 on T9.23's deep green sidebar (protein was 2.1:1 on its light-mode widget background) and keeps it only just on T11.26's deep brown one (protein 3.1:1), so the sidebar's donut keeps its own palette: each colour keeps about 6:1 on both sidebar backgrounds in both modes, more than its main colour (`tests/test_theme.py`). Each macro keeps its hue (teal-green, violet, orange), so the donut and the My targets bar read alike; the other choices were a light card surface behind the donut (the kcal in the middle, drawn in the sidebar's light text colour, would then be unreadable) or no donut in the sidebar.
 
 ## Page layout
 
-`st.set_page_config(page_title="FitKompass", page_icon=":material/nutrition:", layout="wide")` (the title is `config.APP_TITLE`, the same in both languages since T9.22; the icon stays, owner's choice, 2026-10-30), with the header and tabs in the middle of three columns weighted `PAGE_COLUMN_WEIGHTS` = (1, 6, 1). The content takes about three quarters of the main area (about 1,050 px on a 1920 px screen with the sidebar open, instead of about 700 px with the centered layout) without lines too long to read; on a laptop it is about as wide as before (owner's request, 2026-10-20, T3.1).
+`st.set_page_config(page_title="FitKompass", page_icon=config.LOGO_PATH, layout="wide")` (the title is `config.APP_TITLE`, the same in both languages since T9.22; the icon is the app's SVG logo since T11.26, `:material/nutrition:` before), with the header and tabs in the middle of three columns weighted `PAGE_COLUMN_WEIGHTS` = (1, 6, 1). The content takes about three quarters of the main area (about 1,050 px on a 1920 px screen with the sidebar open, instead of about 700 px with the centered layout) without lines too long to read; on a laptop it is about as wide as before (owner's request, 2026-10-20, T3.1).
 
 ### Sidebar: the profile
 
-The sidebar is the brand sidebar (T9.23): deep green with light text in both modes ("Theme"), with `st.logo(":material/nutrition:")` at its top (the same icon as the page icon; also shown in the header while the sidebar is collapsed). A Material Symbols icon, not an image file, so no image is opened (`docs/SECURITY.md`, Pillow). Screenshots: `docs/ui/t9.23-sidebar-light.jpg` and `docs/ui/t9.23-sidebar-dark.jpg`; with the last answer card, `docs/ui/t9.23-last-answer-light.jpg` and `docs/ui/t9.23-last-answer-dark.jpg`.
+The sidebar is the brand sidebar (T9.23): deep brown with light text in both modes since T11.26 ("Theme"), with `st.logo(config.LOGO_PATH, size="large")` at its top (the same logo as the page icon; also shown in the header while the sidebar is collapsed). The logo is an SVG file of our own that Streamlit reads as text and sends as a `data:image/svg+xml` URL, so no image is opened with Pillow (`docs/SECURITY.md`); it holds only shapes (`tests/test_brand.py`). Screenshots: `docs/ui/t11.26-*`; before T11.26 (deep green, a Material icon), `docs/ui/t9.23-sidebar-light.jpg` and `docs/ui/t9.23-sidebar-dark.jpg`; with the last answer card, `docs/ui/t9.23-last-answer-light.jpg` and `docs/ui/t9.23-last-answer-dark.jpg`.
 
 | Element | Streamlit | Notes |
 |---|---|---|
@@ -124,7 +125,7 @@ Before a profile exists, the sidebar shows a short invitation and the "Add your 
 
 **The profile form for a signed-in gymer (T9.5):** the last caption says the details are saved to the account on Save; a gymer with no saved profile entry gets a checkbox above Save ("I understand that my details, the food and weights I log on Today and the workouts I log on Workouts are stored in this app's data file on this computer, and I enter made-up data only"; the food and weights named since T9.13, the workouts since T9.14, owner's choices, 2026-11-03), which the first Save needs (owner's choice, 2026-11-02) and which the Today page (T9.13) and the Workouts page (T9.14) wait for. The store's failure shows its one fixed message in the dialog, and the profile is not changed.
 
-**The start page (T9.5, owner's choice of 2026-11-02):** when sign-in is set up (an `[auth]` section) or in demo mode, a new session sees only this page, with no sidebar at all (owner's choice, 2026-11-02): at the top right the other language as a link-style button (`:material/language:` "Deutsch" or "English"; the sidebar's language control is not drawn here); the app's name alone as a large title (3.4rem, weight 800) with a teal-to-green gradient (`config.TITLE_GRADIENT`, the one colour rule of `assets/app.css`, below); "Sign in to continue", one paragraph on what signing in gives, then "Sign in with Google" alone, centred: a larger pill (label 1.3rem, weight 700) with the title's gradient sliding across it every 6 s and a soft green glow (`assets/app.css`, below; still when the system asks for less motion); there is no guest when sign-in is set up (owner's choices, 2026-11-02); and, as the last line, the disclaimer as one caption (the same text as the header's box, so AC-12 still holds; no badge, intro or warning box on this page). In demo mode the paragraph points to the demo picker, drawn on this page under it (its own widget, `demo_user_start`, with the demo users only and "Choose a demo user" until one is picked; the choice becomes the sidebar's `demo_user`), with no sign-in button; and with an `[auth]` section that is not ready, only the not-set-up note (no way in: it fails closed). The chat cannot be reached before signing in (its URL shows this page); a sign-out comes back here. With no `[auth]` and no demo mode the app opens as a guest, as before.
+**The start page (T9.5, owner's choice of 2026-11-02):** when sign-in is set up (an `[auth]` section) or in demo mode, a new session sees only this page, with no sidebar at all (owner's choice, 2026-11-02): at the top right the other language as a link-style button (`:material/language:` "Deutsch" or "English"; the sidebar's language control is not drawn here); the app's name alone as a large title (3.4rem, weight 800) with a brick-to-amber gradient (`config.TITLE_GRADIENT`, teal-to-green until T11.26; the one colour rule of `assets/app.css`, below); "Sign in to continue", one paragraph on what signing in gives, then "Sign in with Google" alone, centred: a larger pill (label 1.3rem, weight 700) with the title's gradient sliding across it every 6 s and a soft orange glow (green until T11.26; `assets/app.css`, below; still when the system asks for less motion); there is no guest when sign-in is set up (owner's choices, 2026-11-02); and, as the last line, the disclaimer as one caption (the same text as the header's box, so AC-12 still holds; no badge, intro or warning box on this page). In demo mode the paragraph points to the demo picker, drawn on this page under it (its own widget, `demo_user_start`, with the demo users only and "Choose a demo user" until one is picked; the choice becomes the sidebar's `demo_user`), with no sign-in button; and with an `[auth]` section that is not ready, only the not-set-up note (no way in: it fails closed). The chat cannot be reached before signing in (its URL shows this page); a sign-out comes back here. With no `[auth]` and no demo mode the app opens as a guest, as before.
 
 **The welcome page (T9.5):** at the first sign-in, the only page: "Set up your account", the role as `st.radio` (no default; "Coach · I follow clients' nutrition and training" or "Gymer · I log my own nutrition and training") with the caption that it is chosen once, a display name `st.text_input` (40 characters at most, its rules in the help), and a primary "Create account" button in the main area.
 
@@ -156,7 +157,7 @@ T7.1 built the control and the German UI; T7.2 adds German answers and the Germa
 - `[client] toolbarMode = "auto"` in `.streamlit/config.toml`: the switch stays for every visitor; the developer options (Rerun, Clear cache, Deploy) show only on localhost. "minimal" would hide the switch.
 - Streamlit 1.66 cannot change the theme from the script, and a custom CSS toggle would need colours and script, which the stylesheet does not allow (T9.23; before it, it would have broken the "native first" principle), and would break on upgrades, so there is no separate header icon (owner's decision, 2026-10-20).
 - A sidebar caption says where to switch: `config.THEME_HINT`, ":material/dark_mode: Light or dark mode: menu :material/more_vert: at the top right" (the icon is the menu's own ⋮). It sits under the privacy note with a profile, and under the "Add your details" button before one exists.
-- Badges, source cards, the sidebar and the profile dialog are checked in both modes (T7.3, results in `docs/TESTING.md`); the charts and the tool result table are checked in T4.4. Chart colours come from the palette above, which reads on both backgrounds. `tests/test_theme.py` checks that body text and captions (drawn at 60% opacity) meet WCAG AA on both backgrounds in both modes; that is why the light text colour is #14171B. It also checks white text on the primary button and the primary colour as text on both backgrounds. The 60% caption opacity was measured on Streamlit 1.66: recheck it in the browser after a Streamlit upgrade (`CAPTION_OPACITY` in the test). Known limit (owner's choice): white text on the dark-mode primary button is 3.4:1, as a darker green would make the accent text on the dark background fall under AA instead.
+- Badges, source cards, the sidebar and the profile dialog are checked in both modes (T7.3, results in `docs/TESTING.md`); the charts and the tool result table are checked in T4.4. Chart colours come from the palette above, which reads on both backgrounds. `tests/test_theme.py` checks that body text and captions (drawn at 60% opacity) meet WCAG AA on both backgrounds in both modes; that is why the light text colour is #15100D (#14171B before T11.26). It also checks white text on the primary button and the primary colour as text on both backgrounds. The 60% caption opacity was measured on Streamlit 1.66: recheck it in the browser after a Streamlit upgrade (`CAPTION_OPACITY` in the test). Known limit (owner's choice): white text on the dark-mode primary button is 3.7:1 (`#D95F2B`, T11.26; 3.4:1 on the green before), as a darker orange would make the accent text on the dark background fall under AA instead.
 
 ### Session summary PDF (T5.2, extra)
 
@@ -201,7 +202,7 @@ Built in T4.7, changed from a text box to a dropdown in T4.8 (owner's request, 2
 
 - `st.selectbox` for the food (key `food_query`), a searchable dropdown of every food in the table, sorted, with none chosen at the start (typing filters the list); only the table's foods can be chosen (owner's choice, T4.8). Next to it `st.number_input` for grams (`FOOD_MIN_GRAMS` to `FOOD_MAX_GRAMS`, 100 to start), side by side with `vertical_alignment="bottom"`, and a "Look up" button (the tab's primary button). A caption says to pick a food from the list or type a few letters to search it, and that the table holds single, unprocessed foods named in English.
 - The lookup is `registry.run_chosen_food_lookup()`: the food with exactly the chosen name (no fuzzy matching; the two names longer than `FOOD_MAX_NAME_CHARS` work too) and the grams range check, with no model and no API call, so it does not go through the input guard or count in the rate limit. The last result is kept in the session, so it stays while other widgets rerun the page.
-- "Look up" is disabled until a food is chosen. Result: "Matched USDA food, 80 g:", the USDA name with `st.text` (plain text), four metrics (energy, protein, carbohydrate, fat), fibre in a caption ("not reported" when USDA has no value), and "Source: USDA FoodData Central, Foundation Foods (CC0)".
+- "Look up" is disabled until a food is chosen. Result: "Matched USDA food, 80 g:", the USDA name with `st.text` (plain text), four metrics (energy, protein, carbohydrate, fat), fibre in a caption ("not reported" when USDA has no value), and "Source: USDA FoodData Central: <the food's data type> (CC0)" (Foundation Foods, SR Legacy or Survey (FNDDS), T11.20).
 - No "not found" any more: the dropdown only offers foods of the table (the "Did you mean" table of T4.7 went with the text box). Invalid input (not expected, the widgets keep it in range) gives the fixed message in `st.warning`; a missing foods table gives the fixed error in `st.error` under the title and a disabled dropdown. The dropdown's options are USDA names shown as plain text by the select widget (checked in the browser with a name holding a link, an image, bold and HTML).
 
 #### Details (for the last answer)

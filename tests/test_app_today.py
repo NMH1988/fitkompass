@@ -10,6 +10,7 @@ from streamlit.util import calc_hash
 from src import config, diary, metrics, units
 from src.store import db, records
 from src.tools.food import load_food_table
+from tests.fakes import filters_by_substring, write_food_table
 from tests.test_app_account import (
     PROFILE,
     USER_ID,
@@ -339,3 +340,23 @@ def test_the_page_says_made_up_data_only_and_names_the_usda_source(gymer):
     page = texts(gymer)
     assert "Use made-up data only: do not enter real health data." in page
     assert "USDA FoodData Central" in page
+
+
+def test_an_entry_whose_food_left_the_table_still_shows(monkeypatch, tmp_path):
+    """A stored entry keeps its name and values when the table no longer has its food (T11.20)."""
+    store_account("gymer", profile=PROFILE)
+    _log(150.0, "lunch")
+    # A table without the pollock: the entry is shown from what the store kept.
+    monkeypatch.setattr(config, "USDA_FOODS_PATH", write_food_table(tmp_path / "foods.csv"))
+    at = open_today(start(monkeypatch, user=signed_in()))
+    assert not at.exception
+    assert POLLOCK not in at.selectbox(key="today_food").options
+    page = texts(at)
+    assert "**Lunch** · 118 kcal" in page
+    assert any(POLLOCK in str(table.value) for table in at.dataframe)
+
+
+def test_the_food_picker_filters_by_substring(gymer):
+    """With ~11,600 names, the picker filters by substring: fuzzy made typing slow (T11.20)."""
+    assert filters_by_substring(gymer.selectbox(key="today_food"))
+    assert config.FOOD_PICKER_FILTER_MODE == "contains"

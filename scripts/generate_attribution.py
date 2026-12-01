@@ -13,7 +13,7 @@ from pathlib import Path
 from src import config, observability
 from src.rag.sources import ManifestError, load_manifest, render_attribution
 from src.tools.energy import FORMULA_SOURCES
-from src.tools.food import FoodTableError, read_usda_release
+from src.tools.food import FoodTableError, read_usda_releases, usda_citation
 
 
 def write_attribution(
@@ -23,7 +23,9 @@ def write_attribution(
     target = target or config.ATTRIBUTION_PATH
     sources = load_manifest(manifest)
     text = render_attribution(
-        sources, usda_release=read_usda_release(foods_table), formula_sources=FORMULA_SOURCES
+        sources,
+        usda_citation=usda_citation(read_usda_releases(foods_table)),
+        formula_sources=FORMULA_SOURCES,
     )
     target.write_text(text, encoding="utf-8", newline="\n")
     return len(sources)

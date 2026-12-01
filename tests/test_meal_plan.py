@@ -231,7 +231,10 @@ def test_the_targets_notes_are_passed_on():
         [{"food": "rolled oats", "grams": float("inf")}],
         [{"food": "rolled oats"}],
         ["rolled oats 80 g"],
-        [{"food": "rolled oats", "grams": 80}, {"food": "x" * 101, "grams": 80}],
+        [
+            {"food": "rolled oats", "grams": 80},
+            {"food": "x" * (config.FOOD_MAX_NAME_CHARS + 1), "grams": 80},
+        ],
     ],
 )
 def test_invalid_items_are_refused_before_any_lookup(no_lookups, items):
@@ -293,6 +296,6 @@ def test_with_no_similar_name_the_message_says_how_the_table_names_foods():
     """When no food has a suggestion, the message points to plainer names, as the lookup does."""
     result = _evaluate([UNKNOWN])
     assert result.message.endswith(
-        "No similar name: the table holds single, unprocessed foods under plainer names "
+        "No similar name: the table holds foods and dishes under USDA's plain English names "
         "(e.g. 'rolled oats')."
     )

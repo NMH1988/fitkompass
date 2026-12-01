@@ -15,8 +15,8 @@ EN: dict[str, str] = {
     "food.grams": "Grams",
     "food.look_up": "Look up",
     "food.caption": (
-        "Pick a food from the list, or type a few letters to search it. Single, unprocessed foods "
-        "from the USDA FoodData Central Foundation Foods table, named in English."
+        "Pick a food from the list, or type a few letters to search it. Foods and dishes from "
+        "USDA FoodData Central (Foundation Foods, SR Legacy and Survey (FNDDS)), named in English."
     ),
     # The Food lookup tab's own messages, in the UI's language as no model reads them (T7.1). The
     # English tab shows the lookup's own fixed text (`lookup_chosen_food()`, T4.8).
@@ -244,8 +244,8 @@ DE: dict[str, str] = {
     "food.look_up": "Suchen",
     "food.caption": (
         "Wählen Sie ein Lebensmittel aus der Liste oder geben Sie einige Buchstaben ein, um danach "
-        "zu suchen. Verfügbar sind einzelne, unverarbeitete Lebensmittel aus der "
-        "Foundation-Foods-Tabelle von USDA FoodData Central; die Bezeichnungen sind auf Englisch."
+        "zu suchen. Verfügbar sind Lebensmittel und Gerichte aus USDA FoodData Central "
+        "(Foundation Foods, SR Legacy und Survey (FNDDS)); die Bezeichnungen sind auf Englisch."
     ),
     "food.tab.invalid": (
         "Wählen Sie ein Lebensmittel aus der Liste und geben Sie eine Menge von 0,1 bis 2000 "
@@ -262,14 +262,12 @@ DE: dict[str, str] = {
     "food.close_alternatives": "Ähnliche Einträge",
     "food.usda_food": "USDA-Lebensmittel",
     "food.amount": "Menge",
-    "usda.source_line": (
-        "Quelle: USDA FoodData Central, Foundation Foods (CC0). Werte pro 100 g, umgerechnet."
-    ),
+    "usda.source_line": "Quelle: {source} (CC0). Werte pro 100 g, umgerechnet.",
     "usda.api_source_line": (
         "Quelle: USDA FoodData Central API, {data_type} (CC0). Werte pro 100 g, umgerechnet."
     ),
     "meal.source_line": (
-        "Quelle: USDA FoodData Central, Foundation Foods (CC0). Werte pro 100 g, umgerechnet. "
+        "Quelle: {source} (CC0). Werte pro 100 g, umgerechnet. "
         "Ziele: die Tagesziele aus Ihren Angaben."
     ),
     "meal.food_asked": "Angefragtes Lebensmittel",

@@ -764,16 +764,37 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 13;
 """
 
-# T11.6b (migration 14): a message the coach sent from an AI reply draft they approved carries the
+# T11.11 (migration 14): the coach's own video link on a recipe and its click count. The link is
+# part of a version (an edit that adds, changes or removes it is a new version), checked in code
+# against config (values.video_link(): an https video page on an allowed host); the CHECK here is
+# a backstop. A
+# counted click is one row holding only the recipe: no user, no time, never changed; the count is
+# the number of rows. They go with the recipe (recipes.delete_recipe(), my_data).
+_V14 = """
+ALTER TABLE recipe_versions ADD COLUMN video_url TEXT
+    CHECK (video_url IS NULL OR video_url GLOB 'https://*');
+
+CREATE TABLE recipe_video_clicks (
+    id INTEGER PRIMARY KEY,
+    recipe_id INTEGER NOT NULL REFERENCES recipes (id)
+) STRICT;
+CREATE INDEX recipe_video_clicks_recipe ON recipe_video_clicks (recipe_id);
+CREATE TRIGGER recipe_video_clicks_never_changed BEFORE UPDATE ON recipe_video_clicks
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 14;
+"""
+
+# T11.6b (migration 15): a message the coach sent from an AI reply draft they approved carries the
 # flag, which shows both sides the "AI draft approved by the coach" label. It is part of the row:
 # in both sides' exports (message.*) and deleted with the message. Messages stored before are 0.
 # The server sets it only from the page's approval mark (src/realtime/approvals.py), never from a
 # frame; messages.send_message() refuses it from anyone but the thread's coach.
-_V14 = """
+_V15 = """
 ALTER TABLE messages ADD COLUMN from_ai_draft INTEGER NOT NULL DEFAULT 0
     CHECK (from_ai_draft IN (0, 1));
 
-PRAGMA user_version = 14;
+PRAGMA user_version = 15;
 """
 
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
@@ -792,4 +813,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V12,
     _V13,
     _V14,
+    _V15,
 )

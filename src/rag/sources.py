@@ -346,7 +346,7 @@ FORMULA_CHANGES_MADE = "only the equation coefficients or factors are used, in t
 
 def render_attribution(
     sources: list[Source],
-    usda_release: str | None = None,
+    usda_citation: str | None = None,
     formula_sources: Sequence[FormulaSource] = (),
 ) -> str:
     """Return the text of ATTRIBUTION.md: the articles, the USDA data, then the formula sources."""
@@ -374,20 +374,24 @@ def render_attribution(
             f"Changes: {CHANGES_MADE}. "
             "No endorsement by the authors or publisher is implied."
         )
-    if usda_release is not None:
+    if usda_citation is not None:
         # The food lookup tool's table (T4.3); USDA asks users to list FoodData Central as the
         # source, and CC0 needs no more, but the same credit elements are kept for consistency.
-        citation = config.USDA_CITATION.format(release=usda_release)
         lines += [
             "",
             "## Food data",
             "",
-            "The food lookup tool reads a trimmed copy of this dataset (`data/usda_foods.csv`, "
-            "made by `python scripts/prepare_usda.py`).",
+            "The app's food features (the food log, the drafts, meal plans, recipes, suggested "
+            "foods and the food lookup) read a trimmed copy of this dataset "
+            "(`data/usda_foods.csv`, made by `python scripts/prepare_usda.py`).",
             "",
-            f"- **USDA FoodData Central.** {_md(citation)}. "
+            f"- **USDA FoodData Central.** {_md(usda_citation)}. "
             f"Licence: {config.USDA_LICENSE}, {_url(config.USDA_LICENSE_URL)}. "
             f"Changes: {_md(config.USDA_CHANGES)} No endorsement by USDA is implied.",
+            "",
+            "The drafts of log entries turn a food named by count into grams from USDA's portion "
+            "weights of the same data types (`data/usda_portions.csv`, made by the same script; "
+            f"T11.20). Changes: {_md(config.USDA_PORTIONS_CHANGES)}",
             "",
             "When a food is not in that table and the app has a FoodData Central API key, the "
             "food lookup tool searches the FoodData Central API at the time of the lookup (T9.9); "
