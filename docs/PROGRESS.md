@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-11-30 · T11.12a Evaluation, part 1: the draft and dish workflows measured by code, with a baseline · NMH1988/fitkompass#75 (closes NMH1988/fitkompass#19)](progress/2026-11-30-T11.12a.md)
+- [2026-11-30 · T11.28 Canary checks that a random time or ID cannot fail by chance · NMH1988/fitkompass#74 (closes NMH1988/fitkompass#72)](progress/2026-11-30-T11.28.md)
 - [2026-11-28 · T11.20 A larger USDA food table: SR Legacy and FNDDS beside Foundation Foods · NMH1988/fitkompass#71 (closes NMH1988/fitkompass#49)](progress/2026-11-28-T11.20.md)
 - [2026-11-28 · T11.27 Plan: the logo comes alive · NMH1988/fitkompass#69 (closes NMH1988/fitkompass#68)](progress/2026-11-28-T11.27.md)
 - [2026-11-28 · T11.26 A logo of our own and a brick-orange theme · NMH1988/fitkompass#66 (closes NMH1988/fitkompass#65)](progress/2026-11-28-T11.26.md)
