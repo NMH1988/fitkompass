@@ -44,13 +44,20 @@ EN: dict[str, str] = {
     "recipes.none_coach": "You have no recipes yet.",
     "recipes.new": "New recipe",
     "recipes.editing": "Edit: {name}",
-    "recipes.name": "Name",
-    "recipes.steps": "Steps",
+    # The form marks what it needs and says what is still missing while it is filled in.
+    "recipes.required_note": "Fields marked * are required.",
+    "recipes.name_required": "Name *",
+    "recipes.steps_required": "Steps *",
+    "recipes.foods_required": "Foods *",
+    "recipes.still_needed": "To save, still needed: {items}.",
+    "recipes.need_name": "a name",
+    "recipes.need_steps": "the steps",
+    "recipes.need_food": "at least one food",
+    "recipes.need_video": "a valid video link, or none",
     "recipes.steps_help": (
         f"In your own words, up to {_STEPS} characters. Markdown formatting (bold, lists) works; "
         "images and links show as plain text."
     ),
-    "recipes.foods": "Foods",
     "recipes.draft_empty": "No foods in the recipe yet.",
     "recipes.add_food": "Add to the recipe",
     "recipes.remove_pick": "Food to take out",
@@ -202,13 +209,19 @@ DE: dict[str, str] = {
     "recipes.none_coach": "Sie haben noch keine Rezepte.",
     "recipes.new": "Neues Rezept",
     "recipes.editing": "Bearbeiten: {name}",
-    "recipes.name": "Name",
-    "recipes.steps": "Zubereitung",
+    "recipes.required_note": "Mit * markierte Felder sind Pflichtfelder.",
+    "recipes.name_required": "Name *",
+    "recipes.steps_required": "Zubereitung *",
+    "recipes.foods_required": "Lebensmittel *",
+    "recipes.still_needed": "Zum Speichern fehlt noch: {items}.",
+    "recipes.need_name": "ein Name",
+    "recipes.need_steps": "die Zubereitung",
+    "recipes.need_food": "mindestens ein Lebensmittel",
+    "recipes.need_video": "ein gültiger Videolink oder keiner",
     "recipes.steps_help": (
         f"In Ihren eigenen Worten, bis zu {_STEPS.replace(',', '.')} Zeichen. Markdown "
         "(fett, Listen) funktioniert; Bilder und Links erscheinen als einfacher Text."
     ),
-    "recipes.foods": "Lebensmittel",
     "recipes.draft_empty": "Noch keine Lebensmittel im Rezept.",
     "recipes.add_food": "Zum Rezept hinzufügen",
     "recipes.remove_pick": "Lebensmittel zum Entfernen",

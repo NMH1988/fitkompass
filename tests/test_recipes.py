@@ -302,3 +302,26 @@ def test_a_link_that_is_no_video_page_is_refused_with_or_without_its_share_id(li
     with pytest.raises(diary.DiaryError) as caught:
         recipe_service.check_video_link(link)
     assert caught.value.code == "recipes.video_bad"
+
+
+@pytest.mark.parametrize(
+    ("name", "steps", "rows", "video", "missing"),
+    [
+        ("Oats", "Soak.", ["row"], None, []),
+        ("Oats", "Soak.", ["row"], f"https://youtu.be/{VIDEO_ID}?si=x", []),
+        ("", "Soak.", ["row"], None, ["recipes.need_name"]),
+        ("  ", "  ", [], "", ["recipes.need_name", "recipes.need_steps", "recipes.need_food"]),
+        (None, "Soak.", ["row"], None, ["recipes.need_name"]),
+        ("Oats", "Soak.", ["row"], "https://example.org/v", ["recipes.need_video"]),
+        (
+            "",
+            "",
+            [],
+            "https://www.youtube.com/@c",
+            ["recipes.need_name", "recipes.need_steps", "recipes.need_food", "recipes.need_video"],
+        ),
+    ],
+)
+def test_the_form_s_missing_list_names_each_need_in_order(name, steps, rows, video, missing):
+    """A draft's needs, in the form's order: a name, the steps, a food, a valid link or none."""
+    assert recipe_service.missing_for_save(name, steps, rows, video) == missing

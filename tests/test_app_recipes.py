@@ -259,14 +259,47 @@ def test_a_coach_writes_and_saves_a_recipe(monkeypatch):
 
 
 @pytest.mark.usefixtures("coach_account")
-def test_a_recipe_without_a_name_is_refused(monkeypatch):
-    """Save with foods but no name: a fixed message, nothing stored."""
+def test_a_recipe_without_a_name_cannot_be_saved_and_the_form_says_why(monkeypatch):
+    """Steps and a food but no name: Save stays off, the form says a name is missing."""
     at = _library(monkeypatch)
     at.text_area(key="recipe_steps").set_value("Bake.")
     at = _add_food(at, PECANS, 50.0)
-    at = button(at, "Save the recipe").click().run(timeout=30)
-    assert "Give the recipe a name." in _page_text(at)
+    assert button(at, "Save the recipe").disabled
+    assert "To save, still needed: a name." in _page_text(at)
+    at.text_input(key="recipe_name").set_value(NAME).run(timeout=30)
+    assert not button(at, "Save the recipe").disabled
+    assert "still needed" not in _page_text(at)
     assert _own_recipes() == []
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize(
+    ("language", "labels", "note", "needed"),
+    [
+        (
+            "en",
+            ("Name *", "Steps *"),
+            "Fields marked * are required.",
+            "To save, still needed: a name, the steps, at least one food.",
+        ),
+        (
+            "de",
+            ("Name *", "Zubereitung *"),
+            "Mit * markierte Felder sind Pflichtfelder.",
+            "Zum Speichern fehlt noch: ein Name, die Zubereitung, mindestens ein Lebensmittel.",
+        ),
+    ],
+)
+def test_the_form_marks_its_required_fields_and_lists_what_is_missing(
+    monkeypatch, language, labels, note, needed
+):
+    """An empty draft: the required fields carry a *, and everything they need is listed."""
+    at = _library(monkeypatch, language)
+    assert (at.text_input(key="recipe_name").label, at.text_area(key="recipe_steps").label) == (
+        labels
+    )
+    text = _page_text(at)
+    assert note in text and needed in text
 
 
 @pytest.mark.usefixtures("coach_account")
@@ -474,16 +507,21 @@ def test_a_recipe_without_a_video_has_no_button(monkeypatch, coached):
 
 @pytest.mark.usefixtures("coach_account")
 def test_a_coach_saves_a_video_link_and_a_bad_one_is_refused(monkeypatch):
-    """A YouTube link is stored without its share ID; a channel page is refused, unsaved."""
+    """A bad link is flagged as soon as it is entered, before Save; a good one saves without si."""
     at = _library(monkeypatch)
     at.text_input(key="recipe_name").set_value(NAME)
     at.text_area(key="recipe_steps").set_value("Bake.")
-    at.text_input(key="recipe_video").set_value("https://www.youtube.com/@somechannel")
     at = _add_food(at, PECANS, 50.0)
-    at = button(at, "Save the recipe").click().run(timeout=30)
+    at.text_input(key="recipe_video").set_value("https://www.youtube.com/@somechannel")
+    at = at.run(timeout=30)
+    # Shown on the rerun that leaving the field makes, with no Save pressed.
     assert "The video link must start with https://" in _page_text(at)
+    assert "To save, still needed: a valid video link, or none." in _page_text(at)
+    assert button(at, "Save the recipe").disabled
     assert _own_recipes() == []
     at.text_input(key="recipe_video").set_value(" " + VIDEO + "?si=share-id ")
+    at = at.run(timeout=30)
+    assert "The video link must start with https://" not in _page_text(at)
     at = button(at, "Save the recipe").click().run(timeout=30)
     assert "Recipe saved." in _page_text(at)
     [saved] = _own_recipes()
@@ -543,3 +581,15 @@ def test_an_edit_opens_with_the_stored_link_and_keeps_it(monkeypatch):
     at = button(at, "Save the recipe").click().run(timeout=30)
     [saved] = _own_recipes()
     assert saved["video_url"] == VIDEO
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_started_draft_stays_open_after_a_rerun(monkeypatch):
+    """Closed when empty; open once a name is typed or a food is added, so nothing is hidden."""
+    at = _library(monkeypatch)
+    (draft,) = [item for item in at.expander if item.label == "New recipe"]
+    assert draft.proto.expanded is False
+    at.text_input(key="recipe_name").set_value(NAME)
+    at = at.run(timeout=30)
+    (draft,) = [item for item in at.expander if item.label == "New recipe"]
+    assert draft.proto.expanded is True

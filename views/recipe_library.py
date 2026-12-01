@@ -217,12 +217,20 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
     heading = (
         t("recipes.new") if editing is None else t("recipes.editing", name=recipes.title(editing))
     )
-    with st.expander(heading, icon=":material/edit_note:", expanded=editing is not None):
+    # Open while the coach is editing or has started a draft: an Add or a refusal reruns the
+    # page, and a closed form would hide what they were filling in.
+    started = draft["rows"] or any(
+        str(st.session_state.get(key) or "").strip() for key in (NAME_KEY, STEPS_KEY, VIDEO_KEY)
+    )
+    with st.expander(
+        heading, icon=":material/edit_note:", expanded=editing is not None or bool(started)
+    ):
+        st.caption(t("recipes.required_note"))
         name = st.text_input(
-            t("recipes.name"), max_chars=config.RECIPE_NAME_MAX_CHARS, key=NAME_KEY
+            t("recipes.name_required"), max_chars=config.RECIPE_NAME_MAX_CHARS, key=NAME_KEY
         )
         steps = st.text_area(
-            t("recipes.steps"),
+            t("recipes.steps_required"),
             max_chars=config.RECIPE_STEPS_MAX_CHARS,
             help=t("recipes.steps_help"),
             key=STEPS_KEY,
@@ -234,7 +242,13 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
             placeholder="https://",
             key=VIDEO_KEY,
         )
-        st.markdown(f"**{t('recipes.foods')}**")
+        # Checked as soon as the coach leaves the field (Streamlit reruns the page then), not
+        # only on Save.
+        try:
+            recipe_service.check_video_link(video)
+        except diary.DiaryError:
+            st.error(t("recipes.video_bad"), icon=":material/error:")
+        st.markdown(f"**{t('recipes.foods_required')}**")
         rows = draft["rows"]
         if rows:
             recipes.show_foods(rows)
@@ -243,15 +257,19 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
         _add_form(rows)
         if rows:
             _remove_row(rows)
+        missing = recipe_service.missing_for_save(name, steps, rows, video)
         save_column, cancel_column = st.columns(2)
         if save_column.button(
             t("recipes.save"),
             type="primary",
             icon=":material/save:",
             key="recipe_save",
-            disabled=not rows,
+            disabled=bool(missing),
         ):
             _save(user, draft, name, steps, video)
+        if missing:
+            needed = ", ".join(t(key) for key in missing)
+            st.caption(f":material/info: {t('recipes.still_needed', items=needed)}")
         if (editing is not None or rows) and cancel_column.button(
             t("recipes.cancel"), icon=":material/close:", key="recipe_cancel"
         ):

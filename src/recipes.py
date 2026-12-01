@@ -164,6 +164,26 @@ def check_video_link(value: object) -> str | None:
         raise diary.DiaryError("recipes.video_bad") from None
 
 
+def missing_for_save(
+    name: object, steps: object, rows: Sequence[object], video_url: object
+) -> list[str]:
+    """Return the i18n keys of what a draft still needs before it saves, in the form's order."""
+    # The form shows these while the coach fills it in and keeps Save off until none is left;
+    # save_recipe() checks the same again, as the store does after it.
+    missing = []
+    if not isinstance(name, str) or not name.strip():
+        missing.append("recipes.need_name")
+    if not isinstance(steps, str) or not steps.strip():
+        missing.append("recipes.need_steps")
+    if not rows:
+        missing.append("recipes.need_food")
+    try:
+        check_video_link(video_url)
+    except diary.DiaryError:
+        missing.append("recipes.need_video")
+    return missing
+
+
 def video_site(link: object) -> str | None:
     """Return the name of the site a stored video link opens (YouTube or Vimeo), else None."""
     # A link stored before config's hosts changed, which no longer passes, gets no button.
