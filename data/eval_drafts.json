@@ -10,6 +10,7 @@
           {
             "names": [
               "Cereals, oats, regular and quick, not fortified, dry",
+              "Oats (Includes foods for USDA's Food Distribution Program)",
               "Oats, raw",
               "Oats, whole grain, rolled, old fashioned"
             ],
@@ -60,11 +61,13 @@
           },
           {
             "names": [
+              "Chicken breast, baked, broiled, or roasted, skin eaten, from raw",
               "Chicken breast, baked, broiled, or roasted, skin not eaten, from raw",
               "Chicken breast, grilled without sauce, skin eaten",
               "Chicken breast, grilled without sauce, skin not eaten",
               "Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled",
               "Chicken, broiler or fryers, breast, skinless, boneless, meat only, with added solution, cooked, grilled",
+              "Chicken, broilers or fryers, breast, meat and skin, cooked, roasted",
               "Chicken, broilers or fryers, breast, meat only, cooked, roasted"
             ],
             "grams": 180
@@ -208,6 +211,7 @@
               "Peanut butter, smooth style, with salt",
               "Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)",
               "Peanut butter, smooth style, without salt",
+              "Peanut butter, smooth, reduced fat",
               "Peanut butter, smooth, vitamin and mineral fortified",
               "Peanut butter, vitamin and mineral fortified"
             ],
@@ -283,6 +287,7 @@
               "Broccoli, cooked, boiled, drained, with salt",
               "Broccoli, cooked, boiled, drained, without salt",
               "Broccoli, fresh, cooked, no added fat",
+              "Broccoli, frozen, cooked, no added fat",
               "Broccoli, raw"
             ],
             "grams": null
@@ -425,6 +430,7 @@
           {
             "names": [
               "Cereals, oats, regular and quick, not fortified, dry",
+              "Oats (Includes foods for USDA's Food Distribution Program)",
               "Oats, raw",
               "Oats, whole grain, rolled, old fashioned"
             ],
@@ -539,6 +545,7 @@
           {
             "names": [
               "Cereals, oats, regular and quick, not fortified, dry",
+              "Oats (Includes foods for USDA's Food Distribution Program)",
               "Oats, raw",
               "Oats, whole grain, rolled, old fashioned"
             ],
@@ -558,11 +565,13 @@
         "foods": [
           {
             "names": [
+              "Chicken breast, baked, broiled, or roasted, skin eaten, from raw",
               "Chicken breast, baked, broiled, or roasted, skin not eaten, from raw",
               "Chicken breast, grilled without sauce, skin eaten",
               "Chicken breast, grilled without sauce, skin not eaten",
               "Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled",
               "Chicken, broiler or fryers, breast, skinless, boneless, meat only, with added solution, cooked, grilled",
+              "Chicken, broilers or fryers, breast, meat and skin, cooked, roasted",
               "Chicken, broilers or fryers, breast, meat only, cooked, roasted"
             ],
             "grams": 200
