@@ -210,6 +210,7 @@ NEW_NAMES = frozenset(
         "VIDEO_LINK_HOSTS",
         "VIDEO_LINK_MAX_CHARS",
         "VIDEO_LINK_PAGES",
+        "VIDEO_LINK_DROPPED_PARAMS",
         "VIDEO_REDIRECT_PATH",
         "VIDEO_COUNTED_FETCH_SITES",
     }

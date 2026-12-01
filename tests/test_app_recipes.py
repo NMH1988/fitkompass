@@ -474,7 +474,7 @@ def test_a_recipe_without_a_video_has_no_button(monkeypatch, coached):
 
 @pytest.mark.usefixtures("coach_account")
 def test_a_coach_saves_a_video_link_and_a_bad_one_is_refused(monkeypatch):
-    """A YouTube video link is stored with the recipe; a channel page is refused, unsaved."""
+    """A YouTube link is stored without its share ID; a channel page is refused, unsaved."""
     at = _library(monkeypatch)
     at.text_input(key="recipe_name").set_value(NAME)
     at.text_area(key="recipe_steps").set_value("Bake.")
@@ -483,7 +483,7 @@ def test_a_coach_saves_a_video_link_and_a_bad_one_is_refused(monkeypatch):
     at = button(at, "Save the recipe").click().run(timeout=30)
     assert "The video link must start with https://" in _page_text(at)
     assert _own_recipes() == []
-    at.text_input(key="recipe_video").set_value(" " + VIDEO + " ")
+    at.text_input(key="recipe_video").set_value(" " + VIDEO + "?si=share-id ")
     at = button(at, "Save the recipe").click().run(timeout=30)
     assert "Recipe saved." in _page_text(at)
     [saved] = _own_recipes()

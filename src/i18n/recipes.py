@@ -80,7 +80,8 @@ EN: dict[str, str] = {
         "A link to your own video of this recipe, starting with https://: a YouTube video "
         f"({_PAGES}) or a Vimeo video (vimeo.com/ and the video's number). Your clients get a "
         "button that opens it in a new tab; the app shows no video, image or thumbnail from those "
-        "sites. Leave it empty for no video."
+        "sites. A YouTube share ID (si=…), which tells YouTube who shared the link, is removed "
+        "when you save. Leave it empty for no video."
     ),
     "recipes.video_help_coach": (
         "Opens your video on {site} in a new tab. Your own clicks here are not counted."
@@ -239,8 +240,9 @@ DE: dict[str, str] = {
         "Ein Link zu Ihrem eigenen Video dieses Rezepts, beginnend mit https://: ein YouTube-"
         f"Video ({_PAGES_DE}) oder ein Vimeo-Video (vimeo.com/ und die Nummer des Videos). Ihre "
         "Klienten erhalten eine Schaltfläche, die es in einem neuen Tab öffnet; die App zeigt kein "
-        "Video, Bild oder Vorschaubild dieser Seiten. Lassen Sie das Feld leer, wenn es kein Video "
-        "gibt."
+        "Video, Bild oder Vorschaubild dieser Seiten. Eine YouTube-Teilen-Kennung (si=…), die "
+        "YouTube zeigt, wer den Link geteilt hat, wird beim Speichern entfernt. Lassen Sie das "
+        "Feld leer, wenn es kein Video gibt."
     ),
     "recipes.video_help_coach": (
         "Öffnet Ihr Video auf {site} in einem neuen Tab. Ihre eigenen Klicks hier werden nicht "

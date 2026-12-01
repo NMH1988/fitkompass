@@ -246,3 +246,56 @@ def test_scaled_and_totals():
         "carbohydrate_g": 12.0,
         "fat_g": 3.0,
     }
+
+
+# --- The coach's video link (T11.11) -------------------------------------------------------------
+
+VIDEO_ID = "abcDEF12345"
+
+
+@pytest.mark.parametrize(
+    ("given", "saved"),
+    [
+        (f"https://youtu.be/{VIDEO_ID}?si=AbC-share_1", f"https://youtu.be/{VIDEO_ID}"),
+        (f"https://youtu.be/{VIDEO_ID}?si=x&t=42", f"https://youtu.be/{VIDEO_ID}?t=42"),
+        (
+            f"https://www.youtube.com/watch?si=x&v={VIDEO_ID}&t=5#chapter",
+            f"https://www.youtube.com/watch?v={VIDEO_ID}&t=5#chapter",
+        ),
+        (
+            f"https://www.youtube.com/watch?v={VIDEO_ID}&list=PL1&si=x",
+            f"https://www.youtube.com/watch?v={VIDEO_ID}&list=PL1",
+        ),
+        (
+            f"https://m.youtube.com/shorts/{VIDEO_ID}?si=x",
+            f"https://m.youtube.com/shorts/{VIDEO_ID}",
+        ),
+        (f"  https://youtu.be/{VIDEO_ID}  ", f"https://youtu.be/{VIDEO_ID}"),
+        # Only the parameter named exactly `si` goes; one that merely starts with it stays.
+        (
+            f"https://www.youtube.com/watch?v={VIDEO_ID}&sid=1",
+            f"https://www.youtube.com/watch?v={VIDEO_ID}&sid=1",
+        ),
+        ("https://vimeo.com/123456?share=copy", "https://vimeo.com/123456?share=copy"),
+    ],
+)
+def test_a_saved_link_drops_youtube_s_share_id_and_keeps_the_rest(given, saved):
+    """The share ID `si` is removed wherever it is in the query; the video, time and list stay."""
+    assert recipe_service.check_video_link(given) == saved
+
+
+@pytest.mark.parametrize("empty", [None, "", "   "])
+def test_an_empty_link_field_saves_no_link(empty):
+    """Leaving the field empty means no video."""
+    assert recipe_service.check_video_link(empty) is None
+
+
+@pytest.mark.parametrize(
+    "link",
+    ["https://www.youtube.com/watch?si=x", "https://www.youtube.com/@somechannel?si=x"],
+)
+def test_a_link_that_is_no_video_page_is_refused_with_or_without_its_share_id(link):
+    """Dropping `si` never turns a refused link into an accepted one."""
+    with pytest.raises(diary.DiaryError) as caught:
+        recipe_service.check_video_link(link)
+    assert caught.value.code == "recipes.video_bad"

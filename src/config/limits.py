@@ -99,6 +99,10 @@ VIDEO_LINK_HOSTS = {
     "vimeo.com": "Vimeo",
 }
 VIDEO_LINK_MAX_CHARS = 300
+# Query parameters dropped from a coach's video link when it is saved: YouTube's share ID
+# (`si`, added by its Share button), which would let Google tie a gymer's visit to the
+# account that shared the link; it plays no part in which video opens.
+VIDEO_LINK_DROPPED_PARAMS = ("si",)
 # The video pages a link may open on each host, matched in full against its path and query (the
 # fragment, such as Vimeo's "#t=10", is not checked): YouTube's watch page with an 11-character
 # video ID in `v`, a Short, a past live stream or premiere (what YouTube's Share button gives for

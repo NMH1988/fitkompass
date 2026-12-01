@@ -17,7 +17,7 @@ what was typed or stored.
 import re
 import sqlite3
 from collections.abc import Iterable, Sequence
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from src import config, diary, metrics
 from src.store import ratings, recipes, records, values
@@ -140,12 +140,26 @@ def save_recipe(
         raise diary.DiaryError("recipes.too_many") from None
 
 
+def _without_dropped_params(link: str) -> str:
+    """Return a checked link without the query parameters config drops (YouTube's share ID)."""
+    parts = urlsplit(link)
+    kept = [
+        pair
+        for pair in parts.query.split("&")
+        if pair and pair.split("=", 1)[0] not in config.VIDEO_LINK_DROPPED_PARAMS
+    ]
+    return urlunsplit(parts._replace(query="&".join(kept)))
+
+
 def check_video_link(value: object) -> str | None:
-    """Return the coach's video link, None if left empty; a DiaryError if it is not allowed."""
+    """Return the coach's video link without its share ID, None if empty; else a DiaryError."""
     if value is None or (isinstance(value, str) and not value.strip()):
         return None
     try:
-        return values.video_link(value.strip() if isinstance(value, str) else value)
+        checked = values.video_link(value.strip() if isinstance(value, str) else value)
+        # Checked again: what is left must still be a video page (it always is, as `si` names
+        # no video, but the store keeps only a link that passes).
+        return values.video_link(_without_dropped_params(checked))
     except values.StoreValueError:
         raise diary.DiaryError("recipes.video_bad") from None
 
