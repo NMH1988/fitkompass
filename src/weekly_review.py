@@ -25,6 +25,7 @@ import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -37,6 +38,8 @@ from src.rag.retriever import RetrievedChunk, chunk_key
 
 Kind = Literal["nutrition", "training"]
 NUTRIENTS = ("kcal", "protein_g", "carbohydrate_g", "fat_g")
+# The weekday a client message was sent, as <client_messages> names it (T11.14).
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 # A recommendation's kcal figures as numbers (T10.2): a proposed daily intake, and a change to the
 # client's current target (negative for a deficit).
 KCAL_FIELDS = ("target_kcal", "kcal_change")
@@ -170,8 +173,8 @@ class ClientReport(BaseModel):
     text: str = Field(
         description=(
             "One thing the client reported in <client_messages> (for example poor sleep or a busy "
-            "week), worded as what the client reported, not as a fact or a diagnosis; in the "
-            "review's language."
+            "week), worded as what the client reported, not as a fact or a diagnosis, with no "
+            "message label in the text; in the review's language."
         )
     )
     messages: tuple[str, ...] = Field(
@@ -309,12 +312,13 @@ class WeeklyReview(BaseModel):
         max_length=config.REVIEW_MAX_ITEMS,
         description="Practical recommendations for the coach.",
     )
-    # T11.14 (description to be replaced by the owner's wording, O25).
+    # T11.14. The description reaches the model in the schema, so its wording is the owner's
+    # (O25): change it only with the owner.
     client_reported: tuple[ClientReport, ...] = Field(
         max_length=config.REVIEW_MAX_ITEMS,
         description=(
             "What the client reported in <client_messages>, each citing its messages; empty when "
-            "there is no <client_messages> block. Never the only ground of a recommendation."
+            "there is no <client_messages> block. Nothing else in the review draws on a message."
         ),
     )
 
@@ -466,8 +470,15 @@ def message_labels(messages: Sequence[ClientMessage]) -> dict[str, ClientMessage
 
 def client_messages_block(messages: Sequence[ClientMessage]) -> str:
     """Return the client's messages as a delimited, escaped block of labelled data."""
+    # The weekday is written by the code (fixed English names, not the locale's), so the model
+    # names the day a message was sent without working it out from the date.
     rows = [
-        {"label": label, "day": message.day, "text": message.text}
+        {
+            "label": label,
+            "day": message.day,
+            "weekday": WEEKDAYS[date.fromisoformat(message.day).weekday()],
+            "text": message.text,
+        }
         for label, message in message_labels(messages).items()
     ]
     return (
@@ -852,8 +863,9 @@ def validate(review: Mapping, chunks: Sequence[RetrievedChunk], metrics: Mapping
         errors.append("observation_evidence")
     for item in _items(review):
         labels = item.get("evidence", ())
-        # A message is cited only by a client_reported statement (T11.14), so nothing else rests
-        # on a message alone; a recommendation needs the metrics or a cited source as before.
+        # A message is cited only by a client_reported statement (T11.14): the store drops those
+        # at a withdrawal, so nothing else may rest on a message (the prompt asks the same of an
+        # uncited paraphrase, which no check can see).
         if any(_MESSAGE_LABEL.fullmatch(label) for label in labels):
             errors.append("message_evidence")
         if any(label not in by_label and not _MESSAGE_LABEL.fullmatch(label) for label in labels):

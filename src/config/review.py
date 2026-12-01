@@ -6,7 +6,13 @@ from src.config.limits import TARGET_INPUT_MAX_KCAL
 # The weekly review (T9.16, D17; src/weekly_review.py, src/agent/review.py); its model and token
 # cap are REVIEW_MODEL and REVIEW_MAX_TOKENS, its prompt REVIEW_PROMPT_PATH.
 # The blocks the review's user message holds, which the owner's prompt names (a test checks it).
-REVIEW_PROMPT_BLOCKS: tuple[str, ...] = ("<metrics>", "<sources>", "<language>")
+# <client_messages> only when the client's review use is on and the week has some (T11.14).
+REVIEW_PROMPT_BLOCKS: tuple[str, ...] = (
+    "<metrics>",
+    "<sources>",
+    "<language>",
+    "<client_messages>",
+)
 # The evidence search covers only the topics the metrics raise (D17): protein when the week's
 # average is below its target by more than this share of the target, energy balance when the
 # average kcal is off its target by more than this share either way, and training when the

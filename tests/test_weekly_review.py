@@ -593,8 +593,8 @@ def test_the_metrics_raise_only_the_topics_that_are_off():
 
 
 def test_the_messages_hold_the_blocks_and_no_name():
-    """System: the prompt only; user: <language>, <metrics>, <sources>; the client is unnamed."""
-    messages = wr.build_messages("PROMPT", METRICS, CHUNKS, "en")
+    """System: the prompt only; user: every block (messages when given); the client is unnamed."""
+    messages = wr.build_messages("PROMPT", METRICS, CHUNKS, "en", client_messages=CLIENT_MESSAGES)
     assert messages[0].content == "PROMPT"
     text = messages[1].content
     for block in config.REVIEW_PROMPT_BLOCKS:
@@ -958,7 +958,7 @@ def test_a_date_or_a_label_in_a_client_reported_statement_is_no_number():
 
 @pytest.mark.parametrize("field", ["observations", "hypotheses", "recommendations"])
 def test_only_a_client_reported_statement_may_cite_a_message(field):
-    """A recommendation (or anything else) citing a message is refused: never a message alone."""
+    """An observation, hypothesis or recommendation citing a message is refused."""
     draft = copy.deepcopy(_good())
     draft[field][0]["evidence"] = ["M1"]
     errors = wr.validate(draft, CHUNKS, METRICS)
@@ -1006,3 +1006,27 @@ def test_the_stored_keys_are_not_sent_back_to_the_checks():
     """without_language() drops the message map and the left-out count too."""
     stored = {**_good(), "language": "en", "messages": {"M1": 41}, "messages_left_out": 2}
     assert wr.without_language(stored) == _good()
+
+
+def test_the_owner_s_prompt_states_the_message_limit_the_code_uses():
+    """O25: the number of client messages the prompt names is the one the read is capped at."""
+    text = config.REVIEW_PROMPT_PATH.read_text(encoding="utf-8")
+    assert f"no more than {config.THREAD_MESSAGES_TO_MODEL} messages" in text
+    assert "Put message labels only in the `messages` field" in text
+
+
+def test_each_client_message_row_names_its_weekday_in_english():
+    """The code writes the weekday (2026-10-20 is a Tuesday), so the model need not work it out."""
+    text = wr.client_messages_block(CLIENT_MESSAGES)
+    assert '"day": "2026-10-20", "weekday": "Tuesday"' in text
+    assert '"day": "2026-10-22", "weekday": "Thursday"' in text
+
+
+def test_the_owner_s_prompt_keeps_messages_to_client_reported_and_their_numbers():
+    """O25: nothing else draws on a message, and a statement's numbers come from its messages."""
+    text = config.REVIEW_PROMPT_PATH.read_text(encoding="utf-8")
+    assert "Do not draw on client messages in a recommendation" in text
+    assert "Do not draw on client messages in a hypothesis" in text
+    assert "solely" not in text
+    assert "numbers come only from the messages that statement cites" in text
+    assert "use the message's `weekday`" in text
