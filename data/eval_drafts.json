@@ -9,6 +9,8 @@
         "foods": [
           {
             "names": [
+              "Cereals, oats, regular and quick, not fortified, dry",
+              "Oats, raw",
               "Oats, whole grain, rolled, old fashioned"
             ],
             "grams": 80
@@ -42,6 +44,8 @@
             "names": [
               "Rice, white, cooked, NS as to fat",
               "Rice, white, cooked, no added fat",
+              "Rice, white, long-grain, parboiled, enriched, cooked",
+              "Rice, white, long-grain, parboiled, unenriched, cooked",
               "Rice, white, long-grain, precooked or instant, enriched, prepared",
               "Rice, white, long-grain, regular, cooked, enriched, with salt",
               "Rice, white, long-grain, regular, cooked, unenriched, with salt",
@@ -113,6 +117,7 @@
               "Fish, salmon, chum, cooked, dry heat",
               "Fish, salmon, coho, farmed, cooked, dry heat",
               "Fish, salmon, coho, wild, cooked, dry heat",
+              "Fish, salmon, grilled",
               "Fish, salmon, pink, cooked, dry heat",
               "Fish, salmon, sockeye, cooked, dry heat"
             ],
@@ -127,8 +132,6 @@
               "Potato, boiled, from fresh, peel not eaten, no added fat",
               "Potatoes, boiled, cooked in skin, flesh, with salt",
               "Potatoes, boiled, cooked in skin, flesh, without salt",
-              "Potatoes, boiled, cooked in skin, skin, with salt",
-              "Potatoes, boiled, cooked in skin, skin, without salt",
               "Potatoes, boiled, cooked without skin, flesh, with salt",
               "Potatoes, boiled, cooked without skin, flesh, without salt"
             ],
@@ -200,6 +203,8 @@
               "Peanut butter, lower sodium",
               "Peanut butter, lower sodium and lower sugar",
               "Peanut butter, lower sugar",
+              "Peanut butter, reduced fat",
+              "Peanut butter, reduced sodium",
               "Peanut butter, smooth style, with salt",
               "Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)",
               "Peanut butter, smooth style, without salt",
@@ -258,6 +263,8 @@
               "Rice, cooked, NFS",
               "Rice, white, cooked, NS as to fat",
               "Rice, white, cooked, no added fat",
+              "Rice, white, long-grain, parboiled, enriched, cooked",
+              "Rice, white, long-grain, parboiled, unenriched, cooked",
               "Rice, white, long-grain, precooked or instant, enriched, prepared",
               "Rice, white, long-grain, regular, cooked, enriched, with salt",
               "Rice, white, long-grain, regular, cooked, unenriched, with salt",
@@ -272,8 +279,10 @@
           },
           {
             "names": [
+              "Broccoli, NS as to form, cooked",
               "Broccoli, cooked, boiled, drained, with salt",
               "Broccoli, cooked, boiled, drained, without salt",
+              "Broccoli, fresh, cooked, no added fat",
               "Broccoli, raw"
             ],
             "grams": null
@@ -415,6 +424,8 @@
         "foods": [
           {
             "names": [
+              "Cereals, oats, regular and quick, not fortified, dry",
+              "Oats, raw",
               "Oats, whole grain, rolled, old fashioned"
             ],
             "grams": 70
@@ -527,6 +538,8 @@
         "foods": [
           {
             "names": [
+              "Cereals, oats, regular and quick, not fortified, dry",
+              "Oats, raw",
               "Oats, whole grain, rolled, old fashioned"
             ],
             "grams": 80
@@ -563,6 +576,8 @@
               "Rice, cooked, NFS",
               "Rice, white, cooked, NS as to fat",
               "Rice, white, cooked, no added fat",
+              "Rice, white, long-grain, parboiled, enriched, cooked",
+              "Rice, white, long-grain, parboiled, unenriched, cooked",
               "Rice, white, long-grain, precooked or instant, enriched, prepared",
               "Rice, white, long-grain, regular, cooked, enriched, with salt",
               "Rice, white, long-grain, regular, cooked, unenriched, with salt",
