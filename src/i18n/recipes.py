@@ -53,7 +53,7 @@ EN: dict[str, str] = {
     "recipes.need_name": "a name",
     "recipes.need_steps": "the steps",
     "recipes.need_food": "at least one food",
-    "recipes.need_video": "a valid video link, or none",
+    "recipes.need_video": "a valid video link (or an empty field)",
     "recipes.steps_help": (
         f"In your own words, up to {_STEPS} characters. Markdown formatting (bold, lists) works; "
         "images and links show as plain text."
@@ -217,7 +217,7 @@ DE: dict[str, str] = {
     "recipes.need_name": "ein Name",
     "recipes.need_steps": "die Zubereitung",
     "recipes.need_food": "mindestens ein Lebensmittel",
-    "recipes.need_video": "ein gültiger Videolink oder keiner",
+    "recipes.need_video": "ein gültiger Videolink (oder ein leeres Feld)",
     "recipes.steps_help": (
         f"In Ihren eigenen Worten, bis zu {_STEPS.replace(',', '.')} Zeichen. Markdown "
         "(fett, Listen) funktioniert; Bilder und Links erscheinen als einfacher Text."

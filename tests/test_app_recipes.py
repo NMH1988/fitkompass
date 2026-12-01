@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src import config, metrics
+from src import config, diary, metrics
 from src import recipes as recipe_service
 from src.realtime import server as realtime_server
 from src.store import db, ratings, records, users, video_clicks
@@ -274,24 +274,26 @@ def test_a_recipe_without_a_name_cannot_be_saved_and_the_form_says_why(monkeypat
 
 @pytest.mark.usefixtures("coach_account")
 @pytest.mark.parametrize(
-    ("language", "labels", "note", "needed"),
+    ("language", "labels", "note", "needed", "foods"),
     [
         (
             "en",
             ("Name *", "Steps *"),
             "Fields marked * are required.",
             "To save, still needed: a name, the steps, at least one food.",
+            "**Foods \\***",
         ),
         (
             "de",
             ("Name *", "Zubereitung *"),
             "Mit * markierte Felder sind Pflichtfelder.",
             "Zum Speichern fehlt noch: ein Name, die Zubereitung, mindestens ein Lebensmittel.",
+            "**Lebensmittel \\***",
         ),
     ],
 )
 def test_the_form_marks_its_required_fields_and_lists_what_is_missing(
-    monkeypatch, language, labels, note, needed
+    monkeypatch, language, labels, note, needed, foods
 ):
     """An empty draft: the required fields carry a *, and everything they need is listed."""
     at = _library(monkeypatch, language)
@@ -300,6 +302,8 @@ def test_the_form_marks_its_required_fields_and_lists_what_is_missing(
     )
     text = _page_text(at)
     assert note in text and needed in text
+    # The foods heading is bold with its * escaped, so it renders as a bold label, not as stars.
+    assert foods in [str(item.value) for item in at.markdown]
 
 
 @pytest.mark.usefixtures("coach_account")
@@ -516,7 +520,7 @@ def test_a_coach_saves_a_video_link_and_a_bad_one_is_refused(monkeypatch):
     at = at.run(timeout=30)
     # Shown on the rerun that leaving the field makes, with no Save pressed.
     assert "The video link must start with https://" in _page_text(at)
-    assert "To save, still needed: a valid video link, or none." in _page_text(at)
+    assert "To save, still needed: a valid video link (or an empty field)." in _page_text(at)
     assert button(at, "Save the recipe").disabled
     assert _own_recipes() == []
     at.text_input(key="recipe_video").set_value(" " + VIDEO + "?si=share-id ")
@@ -593,3 +597,28 @@ def test_a_started_draft_stays_open_after_a_rerun(monkeypatch):
     at = at.run(timeout=30)
     (draft,) = [item for item in at.expander if item.label == "New recipe"]
     assert draft.proto.expanded is True
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_refused_save_keeps_the_draft_open_with_everything_typed(monkeypatch):
+    """A refusal that only Save can find (here, too many recipes) flashes; nothing is lost."""
+
+    def refuse(*args, **kwargs):
+        """Refuse the save as the store does for a coach at the recipe limit."""
+        raise diary.DiaryError("recipes.too_many")
+
+    monkeypatch.setattr(recipe_service, "save_recipe", refuse)
+    at = _library(monkeypatch)
+    at.text_input(key="recipe_name").set_value(NAME)
+    at.text_area(key="recipe_steps").set_value("Bake.")
+    at.text_input(key="recipe_video").set_value(VIDEO)
+    at = _add_food(at, PECANS, 50.0)
+    at = button(at, "Save the recipe").click().run(timeout=30)
+    text = _page_text(at)
+    assert "You can keep at most" in text and f"{PECANS}: 50 g" in text
+    assert at.text_input(key="recipe_name").value == NAME
+    assert at.text_area(key="recipe_steps").value == "Bake."
+    assert at.text_input(key="recipe_video").value == VIDEO
+    (draft,) = [item for item in at.expander if item.label == "New recipe"]
+    assert draft.proto.expanded is True
+    assert _own_recipes() == []

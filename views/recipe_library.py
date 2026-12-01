@@ -7,10 +7,11 @@ the session. An edit saves a new version that keeps the recipe's ratings; Delete
 removes the recipe with its ratings while the meals clients logged from it stay. Each recipe shows
 its average and count only once enough clients who share nutrition have rated it
 (`config.RATING_MIN_RATERS`), never who rated. A recipe may hold a link to the coach's own video
-(YouTube or Vimeo, https, checked when it is saved; T11.11); the coach sees how many times clients'
-video buttons were clicked, and their own button opens the video directly, uncounted. Every read and
-write goes through the store with the session's own user ID (`views/account.py`), and nothing here
-reaches a model.
+(YouTube or Vimeo, https, checked when the coach leaves the field and again when it is saved;
+T11.11); the form marks its required fields and says what is still missing before Save; the coach
+sees how many times clients' video buttons were clicked, and their own button opens the video
+directly, uncounted. Every read and write goes through the store with the session's own user ID
+(`views/account.py`), and nothing here reaches a model.
 """
 
 from typing import NoReturn
@@ -18,7 +19,7 @@ from typing import NoReturn
 import streamlit as st
 
 from src import account as accounts
-from src import config, diary
+from src import chat, config, diary
 from src import recipes as recipe_service
 from src.realtime import server as realtime_server
 from src.store import ratings, video_clicks
@@ -242,14 +243,14 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
             placeholder="https://",
             key=VIDEO_KEY,
         )
-        # Checked as soon as the coach leaves the field (Streamlit reruns the page then), not
-        # only on Save.
-        try:
-            recipe_service.check_video_link(video)
-        except diary.DiaryError:
-            st.error(t("recipes.video_bad"), icon=":material/error:")
-        st.markdown(f"**{t('recipes.foods_required')}**")
         rows = draft["rows"]
+        # Worked out on every run, so leaving a field (Streamlit reruns the page then) shows what
+        # is missing and a bad link at once, not only on Save.
+        missing = recipe_service.missing_for_save(name, steps, rows, video)
+        if "recipes.need_video" in missing:
+            st.error(t("recipes.video_bad"), icon=":material/error:")
+        # Escaped: the label's "*" right before the closing "**" would otherwise end no bold.
+        st.markdown(f"**{chat.escape_markdown(t('recipes.foods_required'))}**")
         if rows:
             recipes.show_foods(rows)
         else:
@@ -257,7 +258,6 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
         _add_form(rows)
         if rows:
             _remove_row(rows)
-        missing = recipe_service.missing_for_save(name, steps, rows, video)
         save_column, cancel_column = st.columns(2)
         if save_column.button(
             t("recipes.save"),

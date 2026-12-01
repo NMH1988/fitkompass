@@ -30,7 +30,8 @@ NUTRIENTS = (*recipes.NUTRIENTS, "fiber_g")
 # A Markdown image (![alt](url) or ![alt][ref]) and a link ([text](url), [text][ref] or [text][]):
 # only the alt text or the link's text stays, so the coach's steps load nothing from another server
 # and send no one anywhere (the coach's video link is a field of its own, checked when it is saved,
-# and opened through the counting redirect where it is served, T11.11).
+# checked when the coach leaves the field and again on Save, and opened through the counting
+# redirect where it is served, T11.11).
 _MARKDOWN_IMAGE = re.compile(r"!\[([^\[\]]*)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\[\]]*\])")
 _MARKDOWN_LINK = re.compile(r"\[([^\[\]]*)\](?:\((?:[^()]|\([^()]*\))*\)|\[[^\[\]]*\])")
 # What would still make an image, a link or HTML: a backslash (which could undo an escape added
