@@ -277,6 +277,9 @@ VIDEO_ID = "abcDEF12345"
             f"https://www.youtube.com/watch?v={VIDEO_ID}&sid=1",
         ),
         ("https://vimeo.com/123456?share=copy", "https://vimeo.com/123456?share=copy"),
+        # Every copy goes, a bare `si` too; with nothing left the `?` goes as well.
+        (f"https://youtu.be/{VIDEO_ID}?si=a&si=b", f"https://youtu.be/{VIDEO_ID}"),
+        (f"https://youtu.be/{VIDEO_ID}?si", f"https://youtu.be/{VIDEO_ID}"),
     ],
 )
 def test_a_saved_link_drops_youtube_s_share_id_and_keeps_the_rest(given, saved):
