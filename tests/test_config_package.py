@@ -206,6 +206,14 @@ NEW_NAMES = frozenset(
         "FOOD_PREPARATION_WORDS",
         "FOOD_QUALIFIER_WORDS",
         "LOGO_PATH",  # T11.26: the app's SVG logo
+        # T11.12a: the draft entries' evaluation.
+        "DRAFT_EVAL_FIXTURE_PATH",
+        "DRAFT_EVAL_BASELINE_PATH",
+        "DRAFT_EVAL_SCHEMA_VERSION",
+        "DRAFT_EVAL_TOLERANCE",
+        "DRAFT_EVAL_GRAMS_TOLERANCE",
+        "DRAFT_EVAL_KG_TOLERANCE",
+        "DRAFT_EVAL_DISH_LANGUAGE",
     }
 )
 

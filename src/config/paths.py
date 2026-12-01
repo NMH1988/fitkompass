@@ -34,6 +34,11 @@ EVAL_BASELINE_PATH = PROJECT_ROOT / "data" / "eval_baseline.json"
 # The training questions' baseline (T9.20, taking over T9.19's deferred part): an owner's run of
 # `data/eval_questions_training.json` with `--repeat 3`, compared with `--baseline`.
 EVAL_TRAINING_BASELINE_PATH = PROJECT_ROOT / "data" / "eval_baseline_training.json"
+# The draft entries' evaluation (T11.12a): the owner's synthetic gymer messages with the entries
+# each should yield (O22), and the committed results of the owner's baseline run of
+# scripts/run_draft_evaluation.py, which scripts/check_drafts_baseline.py compares a later run with.
+DRAFT_EVAL_FIXTURE_PATH = PROJECT_ROOT / "data" / "eval_drafts.json"
+DRAFT_EVAL_BASELINE_PATH = PROJECT_ROOT / "data" / "eval_baseline_drafts.json"
 
 # The store of signed-in users' data (T9.6, D13): one SQLite file in a gitignored folder, local.
 # Not encrypted: anyone who can read the file reads the data (docs/SECURITY.md).
