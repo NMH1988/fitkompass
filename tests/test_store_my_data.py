@@ -88,7 +88,9 @@ def full_world(store_conn):
         for gymer in world.GYMERS
     }
     drafted = messages.send_message(store_conn, world.SHARED, threads[world.SHARED], MESSAGE)
-    messages.send_message(store_conn, world.COACH_A, threads[world.SHARED], "Nice, log it.")
+    messages.send_message(
+        store_conn, world.COACH_A, threads[world.SHARED], "Nice, log it.", from_ai_draft=True
+    )
     messages.send_message(store_conn, world.COACH_A, threads[world.UNSHARED], "Welcome!")
     messages.send_message(store_conn, world.OTHERS, threads[world.OTHERS], "Coach B, hi.")
     store_conn.execute(
@@ -444,6 +446,22 @@ def test_both_sides_export_every_thread_they_are_a_side_of_and_no_other(full_wor
     assert _message_texts(export[world.COACH_B]) == ["Coach B, hi."]
     assert _message_texts(export[world.ENDED]) == ["Thanks for everything."]
     assert _message_texts(export[world.UNSHARED]) == ["Welcome!"]
+
+
+@pytest.mark.parametrize("user", [world.SHARED, world.COACH_A])
+def test_both_exports_hold_the_ai_draft_flag_of_each_message(full_world, user):
+    """The flag of a reply sent from an AI draft is in both sides' exports (T11.6b)."""
+    document = json.loads(my_data.export_user_data(full_world, user))
+    flags = {m["text"]: m["from_ai_draft"] for m in document["messages"]}
+    assert flags[MESSAGE] == 0 and flags["Nice, log it."] == 1
+
+
+@pytest.mark.parametrize("user", [world.SHARED, world.COACH_A])
+def test_deleting_either_side_leaves_no_flagged_message(full_world, user):
+    """The flag is part of the message's row, so it goes with the message."""
+    my_data.delete_user_data(full_world, user, no_threads)
+    left = full_world.execute("SELECT count(*) FROM messages WHERE from_ai_draft = 1").fetchone()
+    assert left[0] == 0
 
 
 def test_exporting_the_threads_writes_no_audit_row(full_world):

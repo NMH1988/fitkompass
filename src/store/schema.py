@@ -764,6 +764,18 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 13;
 """
 
+# T11.6b (migration 14): a message the coach sent from an AI reply draft they approved carries the
+# flag, which shows both sides the "AI draft approved by the coach" label. It is part of the row:
+# in both sides' exports (message.*) and deleted with the message. Messages stored before are 0.
+# The server sets it only from the page's approval mark (src/realtime/approvals.py), never from a
+# frame; messages.send_message() refuses it from anyone but the thread's coach.
+_V14 = """
+ALTER TABLE messages ADD COLUMN from_ai_draft INTEGER NOT NULL DEFAULT 0
+    CHECK (from_ai_draft IN (0, 1));
+
+PRAGMA user_version = 14;
+"""
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -779,4 +791,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V11,
     _V12,
     _V13,
+    _V14,
 )
