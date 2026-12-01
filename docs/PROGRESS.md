@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-01 · T11.29 Plan: a recipe's average as stars beside its name, for the coach and the clients · NMH1988/fitkompass#80 (closes NMH1988/fitkompass#79)](progress/2026-12-01-T11.29.md)
 - [2026-11-30 · T11.28 Canary checks that a random time or ID cannot fail by chance · NMH1988/fitkompass#74 (closes NMH1988/fitkompass#72)](progress/2026-11-30-T11.28.md)
 - [2026-11-28 · T11.20 A larger USDA food table: SR Legacy and FNDDS beside Foundation Foods · NMH1988/fitkompass#71 (closes NMH1988/fitkompass#49)](progress/2026-11-28-T11.20.md)
 - [2026-11-28 · T11.27 Plan: the logo comes alive · NMH1988/fitkompass#69 (closes NMH1988/fitkompass#68)](progress/2026-11-28-T11.27.md)
