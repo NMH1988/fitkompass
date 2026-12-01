@@ -6,7 +6,9 @@ and a stored value must not appear in one (AC-33).
 """
 
 import math
+import re
 from datetime import UTC, date, datetime
+from urllib.parse import urlsplit
 
 from src import config
 
@@ -70,6 +72,31 @@ def text(value: object, field: str, max_chars: int | None = None) -> str:
         raise StoreValueError(field, "must be non-empty text within the length limit")
     if not is_utf8(value):
         raise StoreValueError(field, "must be text the store can encode")
+    return value
+
+
+def video_link(value: object, field: str = "video_url") -> str:
+    """Return a coach's video link if it is an https video page on an allowed host."""
+    # Printable ASCII only (a browser sends a pasted link percent-encoded): no space, tab, newline,
+    # backslash or control character a browser would parse differently from urlsplit() or that
+    # could split the redirect's Location header. The host must be exactly one of config's, with
+    # no user name, password or port: "https://youtube.com@other.example" has another host. The
+    # path and query must be one of that host's video pages, so the button opens the video it names
+    # and never another page on the host (YouTube's own /redirect included).
+    if not isinstance(value, str) or not 0 < len(value) <= config.VIDEO_LINK_MAX_CHARS:
+        raise StoreValueError(field, "must be a link within the length limit")
+    if not value.startswith("https://") or any(not "!" <= c <= "~" or c == "\\" for c in value):
+        raise StoreValueError(field, "must be an https link")
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        raise StoreValueError(field, "must be an https link") from None
+    if parts.scheme != "https" or parts.netloc not in config.VIDEO_LINK_HOSTS:
+        raise StoreValueError(field, "must be on an allowed video host")
+    # Joined, not concatenated: src/store/ builds no strings with f-strings, % or + (the SQL scan).
+    page = "?".join((parts.path, parts.query)) if parts.query else parts.path
+    if re.fullmatch(config.VIDEO_LINK_PAGES[parts.netloc], page) is None:
+        raise StoreValueError(field, "must be a video page")
     return value
 
 

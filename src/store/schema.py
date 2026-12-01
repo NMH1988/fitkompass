@@ -764,6 +764,27 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 13;
 """
 
+# T11.11 (migration 14): the coach's own video link on a recipe and its click count. The link is
+# part of a version (an edit that adds, changes or removes it is a new version), checked in code
+# against config (values.video_link(): an https video page on an allowed host); the CHECK here is
+# a backstop. A
+# counted click is one row holding only the recipe: no user, no time, never changed; the count is
+# the number of rows. They go with the recipe (recipes.delete_recipe(), my_data).
+_V14 = """
+ALTER TABLE recipe_versions ADD COLUMN video_url TEXT
+    CHECK (video_url IS NULL OR video_url GLOB 'https://*');
+
+CREATE TABLE recipe_video_clicks (
+    id INTEGER PRIMARY KEY,
+    recipe_id INTEGER NOT NULL REFERENCES recipes (id)
+) STRICT;
+CREATE INDEX recipe_video_clicks_recipe ON recipe_video_clicks (recipe_id);
+CREATE TRIGGER recipe_video_clicks_never_changed BEFORE UPDATE ON recipe_video_clicks
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 14;
+"""
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -779,4 +800,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V11,
     _V12,
     _V13,
+    _V14,
 )
