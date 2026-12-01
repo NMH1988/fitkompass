@@ -29,7 +29,7 @@ from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src import coach_thread, config, guard, llm, metrics
-from src.prompt_data import escape_prompt_data
+from src.prompt_data import newest_fitting
 from src.store import messages
 from src.store.access import NotFound
 from src.tools.coach_clients import REFERENCE_MAX_CHARS, ClientNotice, CoachClients
@@ -157,15 +157,7 @@ def is_open(clients: CoachClients, reference: str, *, turn_id: str = "") -> bool
 
 def _newest_within_cap(found: list[ThreadMessage]) -> tuple[list[ThreadMessage], int]:
     """Return the newest messages whose escaped text fits the cap, and how many did not."""
-    # Counted as the model gets them (escaped), so a gymer's "&" or "<" cannot make a
-    # result five times its length.
-    total = 0
-    start = len(found)
-    for place in range(len(found) - 1, -1, -1):
-        total += len(escape_prompt_data(found[place].text))
-        if total > config.THREAD_CHARS_TO_MODEL:
-            break
-        start = place
+    start = newest_fitting([message.text for message in found], config.THREAD_CHARS_TO_MODEL)
     return found[start:], start
 
 

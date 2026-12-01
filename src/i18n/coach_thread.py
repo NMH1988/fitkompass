@@ -27,6 +27,19 @@ EN: dict[str, str] = {
         "download their chat, with its answers, as a PDF. Switched off, the chat no longer reads "
         "your messages from its next AI call on."
     ),
+    # T11.14: the weekly review use. Only the gymer's own messages, never the coach's.
+    "coach_ai.use_review": (
+        "**{coach}'s weekly review drafts read your own messages.** When {coach} drafts a "
+        "weekly review of one of your weeks, your own messages of that week (Monday to Sunday), "
+        "at most {count} (the newest), also messages written before you switched this on, are "
+        "sent as above; {coach}'s messages are not. The draft may then say what you reported "
+        "(for example poor sleep or a busy week), marked as from your messages. Once {coach} "
+        "approves the review, those statements stay in it and you read them on My week, also "
+        "after you switch this off or your coaching ends; you can delete such a review there. "
+        "Switched off, the next draft no longer reads your messages; a draft already waiting for "
+        "{coach} keeps those statements in its saved draft until {coach} decides, when they are "
+        "left out, or until your coaching ends, when that draft is deleted."
+    ),
     "coach_ai.on": "On",
     "coach_ai.off": "Off",
     "coach_ai.turn_on": "Switch on",
@@ -79,6 +92,20 @@ DE: dict[str, str] = {
         "gesendet, und die KI antwortet {coach} im Chat. Die App speichert die Antwort nicht, "
         "aber {coach} kann den Chat mit seinen Antworten als PDF herunterladen. Ausgeschaltet "
         "liest der Chat Ihre Nachrichten ab seinem nächsten KI-Aufruf nicht mehr."
+    ),
+    "coach_ai.use_review": (
+        "**Die Wochenbericht-Entwürfe von {coach} lesen Ihre eigenen Nachrichten.** Wenn {coach} "
+        "einen Wochenbericht über eine Ihrer Wochen entwerfen lässt, werden Ihre eigenen "
+        "Nachrichten dieser Woche (Montag bis Sonntag), höchstens {count} (die neuesten), auch "
+        "vor dem Einschalten geschriebene, wie oben gesendet; die Nachrichten von {coach} nicht. "
+        "Der Entwurf kann dann sagen, was Sie berichtet haben (zum Beispiel schlechten Schlaf "
+        "oder eine volle Woche), gekennzeichnet als aus Ihren Nachrichten. Sobald {coach} den "
+        "Bericht freigibt, bleiben diese Aussagen darin, und Sie lesen sie unter Meine Woche, "
+        "auch nachdem Sie dies ausschalten oder Ihr Coaching endet; Sie können einen solchen "
+        "Bericht dort löschen. Ausgeschaltet liest der nächste Entwurf Ihre Nachrichten nicht "
+        "mehr; ein Entwurf, der bereits auf {coach} wartet, behält diese Aussagen in seinem "
+        "gespeicherten Entwurf, bis {coach} entscheidet, dann werden sie weggelassen, oder bis "
+        "Ihr Coaching endet, dann wird dieser Entwurf gelöscht."
     ),
     "coach_ai.on": "Ein",
     "coach_ai.off": "Aus",

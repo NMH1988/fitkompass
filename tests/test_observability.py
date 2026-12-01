@@ -1435,6 +1435,7 @@ def test_a_review_s_kcal_fields_are_in_no_log_line(store_conn, monkeypatch):
                     "kcal_change": kcal_change,
                 }
             ],
+            "client_reported": [],
         }
 
     def context(*replies) -> review.ReviewContext:
@@ -1694,3 +1695,65 @@ def test_no_media_draft_record_holds_the_file_its_text_a_value_or_a_user(store_c
     text = stream.getvalue() + caplog.text
     for canary in ("CANARY", "87.3", world.SHARED, media_tests.MEDIA_PROMPT):
         assert canary not in text, canary
+
+
+def test_a_review_with_the_clients_messages_writes_no_message_or_statement(store_conn, capsys):
+    """T11.14: a review run's read, decisions, end and delete log no message or statement."""
+    from src import coach_thread
+    from src.agent import review
+    from src.store import ai_consents, reviews, users
+    from tests import store_world as world
+
+    relationships = world.build(store_conn)
+    stream = io.StringIO()
+    observability.configure_logging(stream=stream)
+    relationship = relationships[world.SHARED]
+    version = coach_thread.use_version("review")
+    ai_consents.give(store_conn, world.SHARED, "coach_thread", version, relationship, "review")
+    for text, when in (
+        ("CANARY-MESSAGE slept 5 hours", "2026-10-27T08:00:00+00:00"),
+        ("CANARY-INJURY I think I tore a ligament in my knee", "2026-10-28T08:00:00+00:00"),
+    ):
+        store_conn.execute(
+            "INSERT INTO messages (relationship_id, sender_id, text, created_at) "
+            "VALUES (?, ?, ?, ?)",
+            (relationship, world.SHARED, text, when),
+        )
+    draft = {
+        "observations": [{"text": "The client logged 1 of 7 days.", "evidence": []}],
+        "hypotheses": [],
+        "recommendations": [],
+        "client_reported": [
+            {"text": "The client reported: CANARY-MESSAGE slept 5 hours [M1].", "messages": ["M1"]}
+        ],
+    }
+
+    def context() -> review.ReviewContext:
+        """Return a run's context with a fake model that drafts the statement."""
+        fake = ScriptedTranslator(plans=[json.dumps(draft)], model_name=config.REVIEW_MODEL)
+        return review.ReviewContext(
+            store_path=config.STORE_PATH,
+            chat_model=lambda: fake,
+            prompt=chat.Prompt("STAND-IN REVIEW PROMPT (tests only)."),
+            today=date(2026, 11, 5),
+        )
+
+    monday = date(2026, 10, 26)
+    first = review.start_review(context(), world.COACH_A, world.SHARED, monday, "en")
+    assert first.outcome == "pending"
+    [row] = store_conn.execute("SELECT id, thread_id FROM ai_reviews").fetchall()
+    # Approved with the use on: the statement stays; then deleted by the gymer.
+    review.decide_review(context(), world.COACH_A, first.review_id, row["thread_id"], "approve")
+    reviews.delete_own_review(store_conn, world.SHARED, first.review_id)
+    # Drafted again, then decided with the use off: saved again without the statement.
+    second = review.start_review(context(), world.COACH_A, world.SHARED, monday, "en")
+    [row] = store_conn.execute("SELECT id, thread_id FROM ai_reviews").fetchall()
+    ai_consents.withdraw(store_conn, world.SHARED, "coach_thread", relationship, "review")
+    review.decide_review(context(), world.COACH_A, second.review_id, row["thread_id"], "reject")
+    # Drafted once more with the use on, then the relationship ends while it waits.
+    ai_consents.give(store_conn, world.SHARED, "coach_thread", version, relationship, "review")
+    review.start_review(context(), world.COACH_A, world.SHARED, monday, "en")
+    assert users.end_relationship(store_conn, world.SHARED, relationship)
+    logged = stream.getvalue() + capsys.readouterr().err
+    assert "weekly_review" in logged
+    assert "CANARY" not in logged

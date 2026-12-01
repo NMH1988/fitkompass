@@ -60,6 +60,8 @@ def _draft(**changes) -> str:
                 "kcal_change": None,
             }
         ],
+        # Strict mode sends this too; empty when no message reached the model (T11.14).
+        "client_reported": [],
     }
     body.update(changes)
     return json.dumps(body)

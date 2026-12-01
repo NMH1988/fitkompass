@@ -11,9 +11,12 @@ and a person decides before anything reaches the client: the course's human-in-t
 - **compute** reads the week through `dashboard.client_week()` (the store authorises and audits
   each scope) and builds the aggregates of `src/metrics.py` for "the client" (never a name).
 - **retrieve** searches only the topics the metrics raise, with fixed queries (no client text).
-- **draft** asks the model for `WeeklyReview` with structured output; **validate** runs the checks
-  of `src/weekly_review.py` and sends the failed checks back once; a second failure ends the run
-  with no review.
+- **draft** reads the client's own messages of the week when consent (b)'s `review` use is on,
+  right before each model call (`src/review_messages.py`, T11.14), and asks the model for
+  `WeeklyReview` with structured output; the checks of its `client_reported` statements run here,
+  where the messages are, as their text never enters the state. **validate** runs the checks of
+  `src/weekly_review.py` and sends the failed checks back once; a second failure ends the run with
+  no review.
 - **save** stores the draft as PENDING_REVIEW with its scopes, evidence and thread (AC-28), then
   **decide** pauses with `interrupt()`. The coach's Approve, Edit or Reject resumes it with
   `Command(resume=...)`: an edit must pass the safety checks first (AC-35), and an edit's or an
@@ -48,7 +51,17 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Command, interrupt
 
-from src import account, chat, config, dashboard, llm, metrics, tracing
+from src import (
+    account,
+    chat,
+    coach_thread,
+    config,
+    dashboard,
+    llm,
+    metrics,
+    review_messages,
+    tracing,
+)
 from src import weekly_review as wr
 from src.agent import review_threads
 from src.rag import hybrid
@@ -113,6 +126,12 @@ class ReviewState(TypedDict, total=False):
     # The retrieved chunks as plain values (text and metadata), labelled [S1]... in this order.
     chunks: list[dict]
     draft: dict | None
+    # T11.14: the IDs of the client's messages the last draft step sent, how many the guards left
+    # out, and the failed checks of its client_reported statements (run in that step, where the
+    # messages are); never a message's text, which only the draft may word.
+    message_ids: list[int]
+    messages_left_out: int
+    report_errors: list[str]
     errors: list[str]
     attempts: int
     review_id: int | None
@@ -126,9 +145,7 @@ class ReviewContext:
 
     store_path: Path
     # Called only after authorise and compute pass, so a refused run builds no client.
-    chat_model: Callable[[], BaseChatModel] = field(
-        default=lambda: llm.build_chat_model(config.REVIEW_MODEL, config.REVIEW_MAX_TOKENS)
-    )
+    chat_model: Callable[[], BaseChatModel] = field(default=coach_thread.build_review_model)
     open_index: Callable[[], Chroma] | None = None
     keyword_index: Callable[[Chroma], KeywordIndex] = hybrid.build_keyword_index
     # The owner's review prompt as read once for this run; the model gets its text, and its version
@@ -236,12 +253,24 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
     prompt = runtime.context.prompt
     if prompt is None:
         raise ValueError("A review is drafted only with its prompt.")
+    # The client's own messages of the week (T11.14), read on every attempt right before the model
+    # call, so a review use switched off since the first draft sends none on the retry. They stay
+    # in this step's memory: the state gets their IDs and the count left out only.
+    found, left_out = review_messages.read(
+        runtime.context.store_path, state["coach_id"], state["client_id"], _monday(state)
+    )
+    sent = {
+        "message_ids": [message.id for message in found],
+        "messages_left_out": left_out,
+        "report_errors": [],
+    }
     messages = wr.build_messages(
         prompt.text,
         state["metrics"],
         chunks_of(state),
         state["language"],
         state.get("errors", ()),
+        client_messages=found,
     )
     model = runtime.context.chat_model()
     structured = model.with_structured_output(
@@ -253,17 +282,26 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
             reply = structured.invoke(messages)
     except llm.InvalidReplyError, llm.ReplyCutOffError:
         # A reply off the schema or cut off: a failed check like any other, retried once.
-        return {"draft": None, "attempts": attempts}
+        return {"draft": None, "attempts": attempts, **sent}
     if not isinstance(reply, Mapping):
-        return {"draft": None, "attempts": attempts}
+        return {"draft": None, "attempts": attempts, **sent}
     parsed = reply.get("parsed")
     if reply.get("parsing_error") is not None or not isinstance(parsed, wr.WeeklyReview):
-        return {"draft": None, "attempts": attempts}
+        return {"draft": None, "attempts": attempts, **sent}
     raw = reply.get("raw")
     version = raw.response_metadata.get("model_name") if isinstance(raw, AIMessage) else None
+    drafted = wr.as_draft(parsed, state["language"])
     return {
-        "draft": {**wr.as_draft(parsed, state["language"]), "model": version or ""},
+        "draft": {
+            **drafted,
+            "model": version or "",
+            # The IDs of the messages its statements cite, kept with the text as its sources are.
+            "messages": wr.cited_messages(drafted, found),
+            "messages_left_out": left_out,
+        },
         "attempts": attempts,
+        **sent,
+        "report_errors": wr.check_client_reports(drafted, found),
     }
 
 
@@ -272,7 +310,9 @@ def validate(state: ReviewState) -> dict[str, Any]:
     found = state.get("draft")
     if found is None:
         return {"errors": ["schema"]}
-    return {"errors": wr.validate(wr.without_language(found), chunks_of(state), state["metrics"])}
+    errors = wr.validate(wr.without_language(found), chunks_of(state), state["metrics"])
+    # The client_reported checks ran in the draft step, where the messages were (T11.14).
+    return {"errors": list(dict.fromkeys([*errors, *state.get("report_errors", ())]))}
 
 
 def after_validate(state: ReviewState) -> str:
@@ -419,11 +459,21 @@ def _decide_in_store(state: ReviewState, context: ReviewContext) -> dict[str, An
             **edited,
             "language": state["language"],
             "sources": wr.cited_sources(edited, chunks_of(state)),
+            # The IDs of the messages the edit's client_reported statements still cite (T11.14).
+            "messages": _messages_still_cited(state.get("draft"), edited),
         }
     try:
         with account.open_store(context.store_path) as conn:
-            reviews.decide_review(
-                conn, state["coach_id"], state["review_id"], answer["decision"], final
+            # The store checks consent (b)'s review use again in its own transaction: off by now,
+            # the review is saved again without the statements drawn from the client's messages,
+            # with no line that says so (T11.14).
+            decided = reviews.decide_review(
+                conn,
+                state["coach_id"],
+                state["review_id"],
+                answer["decision"],
+                final,
+                review_use_version=coach_thread.use_version(review_messages.USE),
             )
     except NotFound:
         # Decided in another tab: the run ends. A scope revoked (AC-22): it waits again.
@@ -431,7 +481,21 @@ def _decide_in_store(state: ReviewState, context: ReviewContext) -> dict[str, An
             waiting = reviews.is_pending(conn, state["coach_id"], state["review_id"])
         return {"decision": None, "outcome": "not_found" if waiting else "gone"}
     outcome = {"approve": "approved", "edit": "edited", "reject": "rejected"}[answer["decision"]]
-    return {"outcome": outcome}
+    return {"outcome": outcome, "review_id": decided}
+
+
+def _messages_still_cited(draft: object, edited: Mapping) -> dict:
+    """Return the draft's {label: message ID} for the labels the edited statements still cite."""
+    found = draft.get("messages") if isinstance(draft, Mapping) else None
+    if not isinstance(found, Mapping):
+        return {}
+    cited = {
+        label
+        for item in edited.get("client_reported") or ()
+        if isinstance(item, Mapping)
+        for label in item.get("messages", ())
+    }
+    return {label: message_id for label, message_id in found.items() if label in cited}
 
 
 def release(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]:
@@ -565,7 +629,12 @@ def start_review(
     with review_threads.open_saver(context.store_path) as saver:
         graph = review_graph(saver)
         try:
-            graph.invoke(start, run, context=context)
+            # Written only when the run stops (when it pauses for the coach's decision, or at its
+            # end, when the thread is deleted): with a checkpoint per step, a first draft that
+            # quoted a client's message and failed a check would stay in the file while the review
+            # waits, though the saved draft holds no such statement (T11.14). A run that fails
+            # leaves nothing to resume either way (_abandon()).
+            graph.invoke(start, run, context=context, durability="exit")
         except _RUN_ERRORS as exc:
             # No review is saved and nothing of the client's logs changes (AC-30).
             _abandon(context, saver, coach_id, thread_id)
@@ -647,10 +716,16 @@ def _reject_without_run(context: ReviewContext, coach_id: str, review_id: int) -
     """Reject a pending review whose run is gone, in the store, which checks access itself."""
     try:
         with account.open_store(context.store_path) as conn:
-            reviews.decide_review(conn, coach_id, review_id, "reject")
+            decided = reviews.decide_review(
+                conn,
+                coach_id,
+                review_id,
+                "reject",
+                review_use_version=coach_thread.use_version(review_messages.USE),
+            )
     except NotFound:
         return RunResult(outcome="not_found", review_id=review_id)
-    return RunResult(outcome="rejected", review_id=review_id)
+    return RunResult(outcome="rejected", review_id=decided)
 
 
 def decide_review(

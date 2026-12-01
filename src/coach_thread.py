@@ -17,9 +17,8 @@ from src import config, i18n, llm
 from src.store import ai_consents
 
 PURPOSE = ai_consents.WITH_USES
-# The uses built so far, each with its text's key; T11.6b adds `reply`, T11.14 `review`, T11.15
-# `foods`.
-USE_TEXT_KEYS: dict[str, str] = {"chat": "coach_ai.use_chat"}
+# The uses built so far, each with its text's key; T11.6b adds `reply`, T11.15 `foods`.
+USE_TEXT_KEYS: dict[str, str] = {"chat": "coach_ai.use_chat", "review": "coach_ai.use_review"}
 INTRO_KEY = "coach_ai.consent_intro"
 # What stands for the coach's name when a version is worked out.
 _COACH_PLACEHOLDER = "{coach}"
@@ -35,6 +34,16 @@ def build_chat_model(*, api_key: str | None = None, http_client: Any = None):
         providers=config.COACH_CHAT_PROVIDERS,
         api_key=api_key,
         http_client=http_client,
+    )
+
+
+def build_review_model():
+    """Build the weekly review's model: its model, its cap, and the providers (b) names."""
+    # A review's draft may send the client's own messages with the review use on (T11.14), and
+    # consent (b)'s text names one provider; the model is built once per process before any run
+    # knows whether it will, so every review draft is pinned the same way.
+    return llm.build_chat_model(
+        config.REVIEW_MODEL, config.REVIEW_MAX_TOKENS, providers=config.COACH_CHAT_PROVIDERS
     )
 
 

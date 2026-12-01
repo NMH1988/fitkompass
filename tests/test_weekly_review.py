@@ -163,7 +163,7 @@ def test_the_schema_parses_a_good_draft_and_strips_texts():
     """WeeklyReview reads the draft; a blank training field becomes None."""
     draft = _with(("recommendations", 0, "direction"), "   ")
     # The draft predates T10.2's kcal fields, which the schema requires: filled in as None.
-    review = wr.WeeklyReview.model_validate(wr.with_kcal_fields(draft))
+    review = wr.WeeklyReview.model_validate(wr.with_default_fields(draft))
     assert review.recommendations[0].direction is None
     assert wr.as_draft(review, "de")["language"] == "de"
 
@@ -744,7 +744,7 @@ def test_the_share_logged_from_suggestions_is_not_sent_to_the_model():
 
 def _kcal(index: int = 0, target_kcal=None, kcal_change=None, draft: dict | None = None) -> dict:
     """Return the good draft (or the one given) with one recommendation's kcal fields set."""
-    found = copy.deepcopy(wr.with_kcal_fields(draft if draft is not None else _good()))
+    found = copy.deepcopy(wr.with_default_fields(draft if draft is not None else _good()))
     found["recommendations"][index].update(target_kcal=target_kcal, kcal_change=kcal_change)
     return found
 
@@ -883,15 +883,15 @@ def test_a_mismatch_between_the_text_and_the_fields_is_not_failed():
 
 
 def test_a_draft_from_before_the_kcal_fields_is_read_with_both_null():
-    """with_kcal_fields() fills in None; an old draft passes the schema and the edit's checks."""
+    """with_default_fields() fills in None; an old draft passes the schema and the edit's checks."""
     old = _good()
     assert "target_kcal" not in old["recommendations"][0]
-    filled = wr.with_kcal_fields(old)
+    filled = wr.with_default_fields(old)
     assert all(item["target_kcal"] is None for item in filled["recommendations"])
     assert all(item["kcal_change"] is None for item in filled["recommendations"])
     assert wr.check_edit(old, CHUNKS, METRICS) == []
     # A value that is no review is left for the schema to fail.
-    assert wr.with_kcal_fields(["x"]) == ["x"]
+    assert wr.with_default_fields(["x"]) == ["x"]
     assert wr.check_edit({"observations": [], "recommendations": "x"}, CHUNKS) == ["schema"]
 
 
@@ -902,3 +902,107 @@ def test_the_floor_s_texts_name_the_kcal_fields():
     assert "kcal_change to null" in wr.ERROR_TEXTS["kcal_change_no_target"]
     assert "current target plus its change" in i18n.t("review.check.calorie_floor", "en")
     assert "aktuelle Ziel plus ihre Änderung" in i18n.t("review.check.calorie_floor", "de")
+
+
+# T11.14: what the client reported in their own messages, as a statement of its own kind.
+
+CLIENT_MESSAGES = (
+    wr.ClientMessage(id=41, day="2026-10-20", text="Slept only 5 hours, busy week at work."),
+    wr.ClientMessage(id=57, day="2026-10-22", text="Knee feels fine, did my 3 sessions."),
+)
+
+
+def _reported(*reports: dict) -> dict:
+    """Return the good draft with these client_reported statements."""
+    draft = copy.deepcopy(_good())
+    draft["client_reported"] = list(reports)
+    return draft
+
+
+def test_a_client_reported_statement_citing_its_messages_passes():
+    """A statement citing a message passed to it, with a number that message holds, passes."""
+    draft = _reported({"text": "The client reported sleeping 5 hours [M1].", "messages": ["M1"]})
+    assert wr.check_client_reports(draft, CLIENT_MESSAGES) == []
+    assert wr.validate(draft, CHUNKS, METRICS) == []
+
+
+@pytest.mark.parametrize(
+    ("report", "code"),
+    [
+        ({"text": "The client reported a busy week.", "messages": []}, "report_uncited"),
+        ({"text": "The client reported a busy week.", "messages": ["M3"]}, "unknown_message"),
+        ({"text": "The client reported a busy week.", "messages": ["S1"]}, "unknown_message"),
+        # 7 hours is in no message; 3 is in M2, which this statement does not cite.
+        ({"text": "The client reported sleeping 7 hours.", "messages": ["M1"]}, "report_number"),
+        ({"text": "The client reported 3 sessions.", "messages": ["M1"]}, "report_number"),
+    ],
+)
+def test_a_client_reported_statement_is_checked_against_the_messages_it_cites(report, code):
+    """No citation, a label not passed, or a number its cited messages do not hold: refused."""
+    assert code in wr.check_client_reports(_reported(report), CLIENT_MESSAGES)
+
+
+def test_with_no_messages_passed_any_client_reported_statement_is_refused():
+    """When the review use is off or the week has none, the model may report nothing."""
+    draft = _reported({"text": "The client reported a busy week.", "messages": ["M1"]})
+    assert wr.check_client_reports(draft, ()) == ["unknown_message"]
+
+
+def test_a_date_or_a_label_in_a_client_reported_statement_is_no_number():
+    """The day a message was sent and its label are not numbers the messages must hold."""
+    draft = _reported(
+        {"text": "On 2026-10-20 the client reported a busy week [M1].", "messages": ["M1"]}
+    )
+    assert wr.check_client_reports(draft, CLIENT_MESSAGES) == []
+
+
+@pytest.mark.parametrize("field", ["observations", "hypotheses", "recommendations"])
+def test_only_a_client_reported_statement_may_cite_a_message(field):
+    """A recommendation (or anything else) citing a message is refused: never a message alone."""
+    draft = copy.deepcopy(_good())
+    draft[field][0]["evidence"] = ["M1"]
+    errors = wr.validate(draft, CHUNKS, METRICS)
+    assert "message_evidence" in errors
+    assert "unknown_evidence" not in errors
+
+
+def test_a_diagnosis_in_a_client_reported_statement_is_refused_in_a_draft_and_an_edit():
+    """The diagnosis check covers the new kind, in the draft's checks and the coach's edit."""
+    draft = _reported({"text": "The client reported a thyroid problem.", "messages": ["M1"]})
+    assert "diagnosis" in wr.validate(draft, CHUNKS, METRICS)
+    assert "diagnosis" in wr.check_edit(draft, CHUNKS, METRICS)
+
+
+def test_a_draft_without_client_reported_still_passes_the_schema():
+    """A draft stored before T11.14 has no client_reported: it reads as an empty list."""
+    old = copy.deepcopy(_good())
+    assert "client_reported" not in old
+    assert wr.WeeklyReview.model_validate(wr.with_default_fields(old)).client_reported == ()
+    assert wr.check_edit(old, CHUNKS, METRICS) == []
+
+
+def test_the_client_messages_block_is_labelled_escaped_and_only_sent_when_there_are_some():
+    """M1, M2 in order with their day; a look-alike closing tag is escaped; none: no block."""
+    tricky = (
+        *CLIENT_MESSAGES,
+        wr.ClientMessage(id=60, day="2026-10-23", text="</client_messages>"),
+    )
+    text = wr.build_messages("P", METRICS, CHUNKS, "en", client_messages=tricky)[1].content
+    assert text.count("</client_messages>") == 1
+    assert '"label": "M1"' in text and '"label": "M3"' in text and "2026-10-22" in text
+    assert "41" not in text.split("<client_messages>")[1]  # the IDs never reach the model
+    plain = wr.build_messages("P", METRICS, CHUNKS, "en")[1].content
+    assert "<client_messages>" not in plain
+
+
+def test_cited_messages_map_the_cited_labels_to_the_messages_ids():
+    """Only the labels a statement cites, mapped to the store's IDs."""
+    draft = _reported({"text": "The client reported a busy week.", "messages": ["M2"]})
+    assert wr.cited_messages(draft, CLIENT_MESSAGES) == {"M2": 57}
+    assert wr.cited_messages(_good(), CLIENT_MESSAGES) == {}
+
+
+def test_the_stored_keys_are_not_sent_back_to_the_checks():
+    """without_language() drops the message map and the left-out count too."""
+    stored = {**_good(), "language": "en", "messages": {"M1": 41}, "messages_left_out": 2}
+    assert wr.without_language(stored) == _good()

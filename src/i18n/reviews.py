@@ -203,6 +203,25 @@ EN: dict[str, str] = {
     "review.check.number": "a number is not in the week's figures or the cited source.",
     "review.check.suggestion_label": "a recommendation's source label does not match its sources.",
     "review.check.unknown_evidence": "a text cites a source that was not found for this review.",
+    # T11.14: the statements drawn from the client's own messages.
+    "review.check.message_evidence": (
+        "an observation, a possible reason or a recommendation cites a client message; only a "
+        "statement from the client's messages may."
+    ),
+    "review.check.unknown_message": "a statement cites a client message that was not read.",
+    "review.check.report_uncited": "a statement from the client's messages cites no message.",
+    "review.check.report_number": (
+        "a statement from the client's messages has a number those messages do not hold."
+    ),
+    "review.client_reported": "From the client's messages",
+    # Shown in the same words when the client's review use is off and when the week has no
+    # message, so the page never says which choice the client made (T11.14).
+    "review.no_messages": "No client messages were used for this draft.",
+    "review.messages_left_out": (
+        "{count} of the client's messages were left out by the app's checks and not read by the "
+        "AI. Read them in the conversation on the Messages page: one may be about pain or an "
+        "injury."
+    ),
 }
 
 DE: dict[str, str] = {
@@ -421,5 +440,26 @@ DE: dict[str, str] = {
     ),
     "review.check.unknown_evidence": (
         "ein Text zitiert eine Quelle, die für diesen Bericht nicht gefunden wurde."
+    ),
+    "review.check.message_evidence": (
+        "eine Beobachtung, ein möglicher Grund oder eine Empfehlung zitiert eine Nachricht des "
+        "Klienten; das darf nur eine Aussage aus den Nachrichten des Klienten."
+    ),
+    "review.check.unknown_message": (
+        "eine Aussage zitiert eine Nachricht des Klienten, die nicht gelesen wurde."
+    ),
+    "review.check.report_uncited": (
+        "eine Aussage aus den Nachrichten des Klienten zitiert keine Nachricht."
+    ),
+    "review.check.report_number": (
+        "eine Aussage aus den Nachrichten des Klienten nennt eine Zahl, die in diesen Nachrichten "
+        "nicht steht."
+    ),
+    "review.client_reported": "Aus den Nachrichten des Klienten",
+    "review.no_messages": "Für diesen Entwurf wurden keine Nachrichten des Klienten verwendet.",
+    "review.messages_left_out": (
+        "{count} Nachricht(en) des Klienten wurden von den Prüfungen der App ausgelassen und von "
+        "der KI nicht gelesen. Lesen Sie sie im Gespräch auf der Seite Nachrichten: Eine könnte "
+        "von Schmerzen oder einer Verletzung handeln."
     ),
 }

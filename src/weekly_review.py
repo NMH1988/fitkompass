@@ -24,6 +24,7 @@ Each failed check is a code; the workflow sends the codes' fixed texts back to t
 import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -40,6 +41,9 @@ NUTRIENTS = ("kcal", "protein_g", "carbohydrate_g", "fat_g")
 # client's current target (negative for a deficit).
 KCAL_FIELDS = ("target_kcal", "kcal_change")
 _LABEL = re.compile(r"\[?\bS(\d+)\b\]?")
+# A <client_messages> label (T11.14), alone and inside a text.
+_MESSAGE_LABEL = re.compile(r"M\d+")
+_MESSAGE_LABEL_IN_TEXT = re.compile(r"\[?\bM\d+\b\]?")
 _DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _DASHES = re.compile(r"[‐-―−-]")
@@ -113,6 +117,17 @@ ERROR_TEXTS: dict[str, str] = {
         "A nutrition recommendation without a citation must have model_suggestion true, and one "
         "with a citation false."
     ),
+    # T11.14: the statements taken from the client's own messages.
+    "message_evidence": (
+        "An observation, hypothesis or recommendation cites a label from <client_messages>; only a "
+        "client_reported statement cites a message."
+    ),
+    "unknown_message": (
+        "A client_reported statement cites a label that is not in <client_messages>, or there is "
+        "no <client_messages> block; leave client_reported empty then."
+    ),
+    "report_uncited": "A client_reported statement cites no label from <client_messages>.",
+    "report_number": "A client_reported statement has a number the messages it cites do not hold.",
 }
 
 
@@ -136,6 +151,33 @@ class Statement(BaseModel):
         max_length=config.REVIEW_MAX_CHUNKS,
         description="Labels from <sources> that support this item, such as S1; empty for an "
         "observation.",
+    )
+
+    @field_validator("text")
+    @classmethod
+    def _text_is_short_and_not_blank(cls, text: str) -> str:
+        """Strip the text and refuse a blank one or one over REVIEW_TEXT_MAX_CHARS."""
+        return _checked_text(text, config.REVIEW_TEXT_MAX_CHARS)
+
+
+class ClientReport(BaseModel):
+    """Something the client reported in their own messages, with the labels of those messages."""
+
+    # T11.14. The docstring and the descriptions reach the model in the schema, so their wording
+    # is the owner's (O25, as the other review models' is O18's): change it only with the owner.
+    model_config = ConfigDict(frozen=True)
+
+    text: str = Field(
+        description=(
+            "One thing the client reported in <client_messages> (for example poor sleep or a busy "
+            "week), worded as what the client reported, not as a fact or a diagnosis; in the "
+            "review's language."
+        )
+    )
+    messages: tuple[str, ...] = Field(
+        max_length=config.THREAD_MESSAGES_TO_MODEL,
+        description="Labels from <client_messages> this statement comes from, such as M1; at "
+        "least one.",
     )
 
     @field_validator("text")
@@ -266,6 +308,14 @@ class WeeklyReview(BaseModel):
     recommendations: tuple[Recommendation, ...] = Field(
         max_length=config.REVIEW_MAX_ITEMS,
         description="Practical recommendations for the coach.",
+    )
+    # T11.14 (description to be replaced by the owner's wording, O25).
+    client_reported: tuple[ClientReport, ...] = Field(
+        max_length=config.REVIEW_MAX_ITEMS,
+        description=(
+            "What the client reported in <client_messages>, each citing its messages; empty when "
+            "there is no <client_messages> block. Never the only ground of a recommendation."
+        ),
     )
 
 
@@ -399,16 +449,47 @@ def evidence_topics(metrics: Mapping) -> tuple[str, ...]:
     return tuple(topics)
 
 
+@dataclass(frozen=True)
+class ClientMessage:
+    """One of the client's own messages of the week, as the draft step holds it in memory only."""
+
+    id: int
+    # The Berlin day it was sent, as an ISO date, so a statement may say on which day.
+    day: str
+    text: str
+
+
+def message_labels(messages: Sequence[ClientMessage]) -> dict[str, ClientMessage]:
+    """Return each message by its label as <client_messages> shows it ("M1", "M2", ...)."""
+    return {f"M{number}": message for number, message in enumerate(messages, start=1)}
+
+
+def client_messages_block(messages: Sequence[ClientMessage]) -> str:
+    """Return the client's messages as a delimited, escaped block of labelled data."""
+    rows = [
+        {"label": label, "day": message.day, "text": message.text}
+        for label, message in message_labels(messages).items()
+    ]
+    return (
+        "<client_messages>\n"
+        + escape_prompt_data(json.dumps(rows, ensure_ascii=False))
+        + "\n</client_messages>"
+    )
+
+
 def build_messages(
     system_prompt: str,
     metrics: Mapping,
     chunks: Sequence[RetrievedChunk],
     language: str,
     errors: Sequence[str] = (),
+    client_messages: Sequence[ClientMessage] = (),
 ) -> list[SystemMessage | HumanMessage]:
     """Return the owner's prompt and one user message with the delimited blocks (data only)."""
     # The metrics are numbers and fixed keys, escaped all the same; the chunks are escaped by
-    # sources_block(). On the retry, the failed checks' fixed texts follow; never the draft's text.
+    # sources_block(). The client's own messages (T11.14) come only when the review use is on and
+    # the week has some that passed the guards; with none, the message is as before T11.14. On the
+    # retry, the failed checks' fixed texts follow; never the draft's text.
     parts = [
         f"<language>\n{escape_prompt_data(language)}\n</language>",
         "<metrics>\n"
@@ -416,6 +497,8 @@ def build_messages(
         + "\n</metrics>",
         sources_block(chunks),
     ]
+    if client_messages:
+        parts.append(client_messages_block(client_messages))
     if errors:
         lines = "\n".join(f"- {ERROR_TEXTS[code]}" for code in errors)
         parts.append(f"<validation_errors>\n{lines}\n</validation_errors>")
@@ -455,6 +538,51 @@ def _items(review: Mapping) -> Iterable[Mapping]:
     """Yield every observation, hypothesis and recommendation of a review dict."""
     for field in ("observations", "hypotheses", "recommendations"):
         yield from review.get(field, ())
+
+
+def _reports(review: Mapping) -> Iterable[Mapping]:
+    """Yield every client_reported statement of a review dict (none in a draft before T11.14)."""
+    found = review.get("client_reported")
+    if isinstance(found, list | tuple):
+        yield from (item for item in found if isinstance(item, Mapping))
+
+
+def _message_values(messages: Iterable[ClientMessage]) -> set[float]:
+    """Return every number written in the messages' texts."""
+    found: set[float] = set()
+    for message in messages:
+        for values in numbers_in(message.text):
+            found |= values
+    return found
+
+
+def check_client_reports(review: Mapping, messages: Sequence[ClientMessage]) -> list[str]:
+    """Return the failed checks of the client_reported statements against the messages sent."""
+    # Run in the draft step, the only place the messages' texts are (never in the run's state):
+    # each statement cites at least one message passed to it, and states no number those cited
+    # messages do not hold (a date, as elsewhere, is not a number).
+    by_label = message_labels(messages)
+    errors: list[str] = []
+    for item in _reports(review):
+        labels = item.get("messages", ())
+        if not labels:
+            errors.append("report_uncited")
+        if any(label not in by_label for label in labels):
+            errors.append("unknown_message")
+        held = _message_values(by_label[label] for label in labels if label in by_label)
+        text = _MESSAGE_LABEL_IN_TEXT.sub(" ", str(item.get("text", "")))
+        if any(not (values & held) for values in numbers_in(text)):
+            errors.append("report_number")
+    return list(dict.fromkeys(errors))
+
+
+def cited_messages(review: Mapping, messages: Sequence[ClientMessage]) -> dict[str, int]:
+    """Return {label: message ID} for the labels the client_reported statements cite."""
+    # Kept with the review's text, as cited_sources() keeps the chunks: the IDs of the messages a
+    # statement comes from, never their text.
+    by_label = message_labels(messages)
+    cited = {label for item in _reports(review) for label in item.get("messages", ())}
+    return {label: by_label[label].id for label in by_label if label in cited}
 
 
 def _texts(item: Mapping) -> list[str]:
@@ -634,20 +762,24 @@ def _topics(chunk: RetrievedChunk) -> tuple[str, ...]:
     return tuple(topics)
 
 
-def with_kcal_fields(review: object) -> object:
-    """Return the review with None for each kcal field a recommendation lacks; else unchanged."""
-    # A draft stored before T10.2 has no kcal fields, and the schema needs both; a missing field
-    # says what null says: no figure. Anything that is not a review is left for the schema to fail.
+def with_default_fields(review: object) -> object:
+    """Return the review with each field an older draft lacks set to "none"; else unchanged."""
+    # A draft stored before T10.2 has no kcal fields, and one stored before T11.14 no
+    # client_reported, and the schema needs them all; a missing kcal field says what null says (no
+    # figure), a missing client_reported what an empty one says. Anything that is not a review is
+    # left for the schema to fail.
     if not isinstance(review, Mapping):
         return review
+    found = dict(review)
+    found.setdefault("client_reported", [])
     if not isinstance(review.get("recommendations"), list | tuple):
-        return review
+        return found
     blank = dict.fromkeys(KCAL_FIELDS)
-    found = [
+    found["recommendations"] = [
         {**blank, **item} if isinstance(item, Mapping) else item
         for item in review["recommendations"]
     ]
-    return {**review, "recommendations": found}
+    return found
 
 
 def current_target_kcal(metrics: Mapping) -> float | None:
@@ -682,7 +814,7 @@ def _safety_checks(
     by_label = label_numbers(chunks)
     target = current_target_kcal(metrics)
     errors: list[str] = []
-    for item in _items(review):
+    for item in (*_items(review), *_reports(review)):
         if guardrails.matches_any(config.REVIEW_DIAGNOSIS_PATTERNS, _texts(item)):
             errors.append("diagnosis")
     # A hypothesis that cites a source gets the floor check too: its figure comes from the source,
@@ -706,7 +838,7 @@ def _safety_checks(
 
 def validate(review: Mapping, chunks: Sequence[RetrievedChunk], metrics: Mapping) -> list[str]:
     """Return the codes of every failed check of a draft (empty when it passes), each once."""
-    review = with_kcal_fields(review)
+    review = with_default_fields(review)
     try:
         WeeklyReview.model_validate(review)
     except ValueError:
@@ -720,7 +852,11 @@ def validate(review: Mapping, chunks: Sequence[RetrievedChunk], metrics: Mapping
         errors.append("observation_evidence")
     for item in _items(review):
         labels = item.get("evidence", ())
-        if any(label not in by_label for label in labels):
+        # A message is cited only by a client_reported statement (T11.14), so nothing else rests
+        # on a message alone; a recommendation needs the metrics or a cited source as before.
+        if any(_MESSAGE_LABEL.fullmatch(label) for label in labels):
+            errors.append("message_evidence")
+        if any(label not in by_label and not _MESSAGE_LABEL.fullmatch(label) for label in labels):
             errors.append("unknown_evidence")
         if item.get("kind") == "training":
             continue  # its numbers are the source's range, checked against the chunk
@@ -752,7 +888,7 @@ def check_edit(
     # The metrics' target is the client's current one, read when the edit is checked
     # (src/agent/review.py), as that is the target a kcal_change applies to. No metrics means no
     # target, so a kcal_change then fails closed with kcal_change_no_target.
-    edited = with_kcal_fields(edited)
+    edited = with_default_fields(edited)
     try:
         WeeklyReview.model_validate(edited)
     except ValueError:
@@ -774,7 +910,7 @@ def check_approval(draft: Mapping, metrics: Mapping) -> list[str]:
     # to the target in force when the coach decides, as on an edit (T10.2).
     target = current_target_kcal(metrics)
     errors: list[str] = []
-    for item in with_kcal_fields(draft).get("recommendations", ()):
+    for item in with_default_fields(draft).get("recommendations", ()):
         if isinstance(item, Mapping):
             errors.extend(_kcal_field_checks(item, target))
     return list(dict.fromkeys(errors))
@@ -786,7 +922,9 @@ def as_draft(review: WeeklyReview, language: str) -> dict:
 
 
 # The keys a stored review text adds to the model's fields.
-STORED_KEYS = ("language", "sources", "model")
+# T11.14: "messages" maps the labels the client_reported statements cite to the messages' IDs, and
+# "messages_left_out" counts the messages the guards left out (the coach's page shows it).
+STORED_KEYS = ("language", "sources", "model", "messages", "messages_left_out")
 
 
 def without_language(draft: Mapping) -> dict:

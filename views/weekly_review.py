@@ -19,6 +19,7 @@ from src import config, dashboard, guard, i18n
 from src import weekly_review as wr
 from src.agent import graph, review
 from src.chat import PromptMissingError
+from src.store import reviews as store_reviews
 from views import account, questions, resources, tables
 from views.text import lang, t
 
@@ -28,7 +29,8 @@ FLASH_KEY = "weekly_review_flash"
 EDIT_KEY = "weekly_review_editing"
 START_KEY = "weekly_review_start"
 _SUCCESS = frozenset({"pending", "approved", "edited", "rejected"})
-_FIELDS = ("observations", "hypotheses", "recommendations")
+# The sections the edit form shows; client_reported (T11.14) only when the draft has some.
+_FIELDS = ("observations", "client_reported", "hypotheses", "recommendations")
 
 
 def show_text(text: dict) -> None:
@@ -228,6 +230,18 @@ def _edit_form(user: dict, row: dict) -> None:
         st.rerun()
 
 
+def _message_lines(draft: dict) -> None:
+    """Under a draft: the neutral line when it used no client message, and the count left out."""
+    # Written by the page, never by the model (T11.14). The same line when the client's review use
+    # is off and when the week had no message the draft drew on, so the page never says which
+    # choice the client made.
+    if not store_reviews.holds_reports(draft):
+        st.caption(f":material/chat_bubble_outline: {t('review.no_messages')}")
+    left_out = draft.get("messages_left_out")
+    if isinstance(left_out, int) and not isinstance(left_out, bool) and left_out > 0:
+        st.warning(t("review.messages_left_out", count=left_out), icon=":material/visibility_off:")
+
+
 def _pending(user: dict, row: dict) -> None:
     """Show a draft waiting for the coach, with Approve, Edit and Reject."""
     st.markdown(f"**{t('review.pending', week=row['period_start'])}**")
@@ -235,6 +249,7 @@ def _pending(user: dict, row: dict) -> None:
         _edit_form(user, row)
         return
     show_text(row["draft"])
+    _message_lines(row["draft"])
     approve, edit, reject = st.columns(3)
     if approve.button(
         t("review.approve"), type="primary", key=f"weekly_review_approve_{row['id']}"
