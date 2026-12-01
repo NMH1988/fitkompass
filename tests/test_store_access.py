@@ -193,6 +193,7 @@ INTERNALS = {
     ),
     *(f"values.{name}" for name in ("text", "user_id", "utc_text", "whole_number")),
     "values.prompt_version",
+    "values.video_link",
 }
 
 
@@ -241,6 +242,11 @@ RECIPE_FUNCTIONS = {
     "ratings.can_rate",
     "ratings.own_rating",
     "ratings.rating_summaries",
+    # T11.11: the coach's video link's redirect (no user: anyone who reaches the local server, a
+    # known limit) and the coach's read of their own recipes' counts (not audited); tested in
+    # tests/test_store_video_clicks.py.
+    "video_clicks.open_video",
+    "video_clicks.click_counts",
 }
 
 
