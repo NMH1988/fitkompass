@@ -181,6 +181,17 @@ NEW_NAMES = frozenset(
         "THREAD_NO_PREFERENCE_MESSAGE",
         "MAX_THREAD_CALLS_PER_ROUND",
         "TOO_MANY_THREAD_CALLS_MESSAGE",
+        # T11.6b: a coach's AI reply drafts.
+        "REPLY_DAYS",
+        "REPLY_HINT_MAX_CHARS",
+        "REPLY_APPROVAL_TTL_SECONDS",
+        "REPLY_MAX_STEPS",
+        "REPLY_SEND_MARGIN_SECONDS",
+        "REPLY_DRAFT_REFUSED_PATTERNS",
+        "REPLY_KCAL_FIGURE_PATTERN",
+        "REPLY_KCAL_DECREASE_PATTERN",
+        "REPLY_PROMPT_PATH",
+        "REPLY_PROMPT_MISSING_MESSAGE",
         # T11.10: a photo or a voice note to draft log entries.
         "PHOTO_MODEL",
         "VOICE_MODEL",

@@ -12,7 +12,9 @@ or on a page opened at an address the socket refuses, the thread is read-only an
 Under a gymer's active thread, `views/drafts.py` offers consent (a) and AI drafts of log entries
 from the gymer's own messages (T11.5); with an ended thread or none, it shows the consent with its
 withdraw button only, while it is given. Above it, `views/coach_ai_consent.py` offers consent (b)
-with a switch per use of the coach's AI (T11.6a), under the active thread only.
+with a switch per use of the coach's AI (T11.6a), under the active thread only. Under a coach's
+active thread that can send, `views/reply_drafts.py` offers AI reply drafts (T11.6b); an approved
+one reaches the component in its `data` once and is sent on the socket like a typed message.
 """
 
 from pathlib import Path
@@ -25,7 +27,7 @@ from src.realtime import page as realtime_page
 from src.realtime import server as realtime_server
 from src.store import messages, users
 from src.store.access import NotFound
-from views import account, coach_ai_consent, drafts, header, tables
+from views import account, coach_ai_consent, drafts, header, reply_drafts, tables
 from views.text import lang, t
 
 URL_PATH = "messages"
@@ -63,6 +65,8 @@ _LABELS = (
     "not_sent",
     "too_long",
     "other_thread",
+    "ai_draft",
+    "draft_not_sent",
 )
 
 
@@ -123,6 +127,14 @@ def _socket(user_id: str, thread_id: int) -> tuple[dict | None, str | None]:
     return found, None
 
 
+def _can_send() -> bool:
+    """Return whether this page's thread can send: the socket mounted, this address, a secret."""
+    # The reply drafts are offered only then (T11.6b): an approved draft is sent on the socket.
+    if not realtime_server.mounted() or not realtime_page.has_secret():
+        return False
+    return realtime_page.page_may_connect(st.context.url, realtime_server.serving_port())
+
+
 @st.fragment
 def _thread(user_id: str, thread_id: int) -> None:
     """Show the thread in the component; rerun alone when the component asks for a new token."""
@@ -154,6 +166,11 @@ def _thread(user_id: str, thread_id: int) -> None:
             "socket": socket,
             "can_send": socket is not None,
             "max_chars": config.MESSAGE_MAX_CHARS,
+            # A reply draft the coach just approved (T11.6b), handed over in one run only; the
+            # component sends it once its socket is live.
+            "outgoing": reply_drafts.take_outgoing(user_id, thread_id) if socket else None,
+            # The owner's fixed text for an unanswered message about pain: into the box once.
+            "prefill": reply_drafts.take_prefill(user_id, thread_id) if socket else None,
             "other_name": found[0]["other_name"],
             "locale": lang(),
             "labels": {name: t(f"messages.{name}") for name in _LABELS},
@@ -178,13 +195,20 @@ def page() -> None:
             st.error(t("account.store_unavailable"), icon=":material/error:")
             return
         if not threads:
+            reply_drafts.leave_other_threads(user["id"], None)
             st.caption(t(f"messages.none_{user['role']}"))
             if user["role"] == "gymer":
                 drafts.standing_consent(user["id"])  # withdrawable with no conversation too
             return
         thread = _pick(threads)
+        # Before the thread's fragment: an approved reply waiting for another user or thread (a
+        # demo picker switch, another thread picked) is dropped with its mark, never handed over.
+        shown = thread["id"] if thread["status"] == "active" else None
+        reply_drafts.leave_other_threads(user["id"], shown)
         _thread(user["id"], thread["id"])
         if user["role"] == "gymer":
             # Outside the thread's fragment: a renewal reruns the fragment alone, never a draft.
             coach_ai_consent.section(user["id"], thread)
             drafts.section(user["id"], thread)
+        else:
+            reply_drafts.section(user["id"], thread, can_send=_can_send())

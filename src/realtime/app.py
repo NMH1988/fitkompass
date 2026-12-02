@@ -22,7 +22,9 @@ there would reach an access log). Then:
   every open socket of that thread; the other side's sockets on other threads get a notification
   with the kind and the thread only, never the text. A message the store refuses, or cannot store
   (busy past its timeout, unavailable), gives the sender the fixed `config.CHAT_ERROR_NOT_SENT`,
-  never the reason, and the socket stays open;
+  never the reason, and the socket stays open. A send whose text is exactly one the coach just
+  approved as an AI reply draft in this thread (`approvals`, the page's mark) is stored with the
+  `from_ai_draft` flag (T11.6b); no frame field sets it;
 - an `auth` frame on an open socket renews it: its token is verified like the first, and a token for
   another user or thread closes the socket; its `after_id` only moves the socket forward, so a
   message already sent is never sent again; a socket whose token expires unrenewed is closed.
@@ -60,7 +62,7 @@ from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 
 from src import config, llm
-from src.realtime import page, tokens
+from src.realtime import approvals, page, tokens
 from src.store import db, messages, values, video_clicks
 from src.store.access import NotFound
 
@@ -291,13 +293,21 @@ async def _not_sent(socket: _Socket) -> None:
 
 async def _send(path: Path, hub: Hub, socket: _Socket, frame: dict) -> None:
     """Store a message from this socket's user and push it; a refusal gets the fixed error."""
+    # Only the type and the text: no frame field can name a user, a thread or the AI draft flag.
     if set(frame) != {"type", "text"}:
         raise _Refused("frame")
     text = frame["text"]
+    # The flag comes only from the page's approval mark for this user, thread and exact text
+    # (T11.6b), taken here so it labels one message once. A send the store then refuses has used
+    # the mark: the component never puts an approved draft back into the box, and the coach asks
+    # for a new draft, so an AI text never goes out unlabelled.
+    from_ai_draft = approvals.take(socket.user_id, socket.thread_id, text)
     try:
         await _in_thread(
             path,
-            lambda conn: messages.send_message(conn, socket.user_id, socket.thread_id, text),
+            lambda conn: messages.send_message(
+                conn, socket.user_id, socket.thread_id, text, from_ai_draft=from_ai_draft
+            ),
         )
     except NotFound, values.StoreValueError:
         # Ended, deleted, empty or too long: the sender learns only that it was not sent.
@@ -311,7 +321,9 @@ async def _send(path: Path, hub: Hub, socket: _Socket, frame: dict) -> None:
         logger.warning("chat_error", extra={"diagnostic": llm.error_diagnostic(exc)})
         await _not_sent(socket)
         return
-    logger.info("chat_message", extra={"status": "sent"})
+    logger.info(
+        "chat_message", extra={"status": "sent", "kind": "ai_draft" if from_ai_draft else None}
+    )
     for receiver in hub.on_thread(socket.thread_id):
         await _push_one(path, hub, receiver)
     await _notify(path, hub, socket.thread_id, socket.user_id)

@@ -324,7 +324,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 14
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 15
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -838,7 +838,7 @@ def test_upgrading_a_version_9_file_adds_the_recipe_tables_and_an_empty_mark(tmp
     )
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 14
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         for table in ("recipes", "recipe_versions", "recipe_ingredients", "recipe_ratings"):
             assert conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
         marks = [row[0] for row in conn.execute("SELECT from_recipe FROM meal_items")]
@@ -980,7 +980,7 @@ def test_upgrading_a_version_10_file_adds_the_consent_and_drafted_tables_and_kee
     path = tmp_path / "old.sqlite3"
     audit_rows = _old_file(path, 10)
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 14
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         assert conn.execute("SELECT count(*) FROM ai_consents").fetchone()[0] == 0
         assert conn.execute("SELECT count(*) FROM message_drafts").fetchone()[0] == 0
         assert [tuple(row) for row in conn.execute("SELECT * FROM audit_log ORDER BY id")] == (
@@ -1029,7 +1029,7 @@ def test_upgrading_a_version_11_file_keeps_every_consent_row_and_gives_b_the_cha
     before = [tuple(row) for row in raw.execute("SELECT * FROM ai_consents ORDER BY id")]
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 14
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         columns = "id, user_id, purpose, relationship_id, text_version, given_at, withdrawn_at"
         after = [
             tuple(row) for row in conn.execute(f"SELECT {columns} FROM ai_consents ORDER BY id")
@@ -1096,6 +1096,25 @@ def test_a_dish_count_refers_to_a_user(store_conn):
     """A row for a user who does not exist is refused by the foreign key."""
     with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
         _insert(store_conn, "dish_suggestion_counts", {"user_id": "nobody", "day": "2026-11-25"})
+
+
+# --- The AI reply draft flag on a message (T11.6b, migration 15) ----------------------------------
+
+
+def test_an_upgraded_message_is_not_from_an_ai_draft(tmp_path):
+    """A message stored before version 15 gets from_ai_draft 0; the flag is 0 or 1 only."""
+    path = tmp_path / "old.sqlite3"
+    _old_file(path, 14)
+    raw = sqlite3.connect(path, autocommit=True)
+    _insert(raw, "messages", VALID_ROWS["messages"])
+    raw.close()
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == 15
+        assert conn.execute("SELECT from_ai_draft FROM messages").fetchone()[0] == 0
+        for bad in (2, -1, None, "yes"):
+            with pytest.raises(sqlite3.IntegrityError):
+                _insert(conn, "messages", {**VALID_ROWS["messages"], "from_ai_draft": bad})
+        _insert(conn, "messages", {**VALID_ROWS["messages"], "from_ai_draft": 1})
 
 
 # --- A second process: write-ahead log mode and the busy timeout (T11.3, D24) ---------------------
@@ -1814,7 +1833,7 @@ def test_upgrading_a_version_13_file_adds_the_link_column_and_an_empty_click_tab
     path = tmp_path / "old.sqlite3"
     audit_rows = _old_file(path, 13)
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 14
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         assert conn.execute("SELECT video_url FROM recipe_versions").fetchall()[0][0] is None
         assert conn.execute("SELECT count(*) FROM recipe_video_clicks").fetchone()[0] == 0
         assert [tuple(row) for row in conn.execute("SELECT * FROM audit_log ORDER BY id")] == (

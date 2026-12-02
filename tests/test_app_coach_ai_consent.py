@@ -3,7 +3,7 @@
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src import coach_thread
+from src import chat, coach_thread
 from src.store import ai_consents, db, users
 from tests.test_app_account import PROFILE, USER_ID, store_account, texts
 from tests.test_app_messages import _pair, _run, _user
@@ -21,12 +21,17 @@ def thread():
     return _pair(COACH, USER_ID)
 
 
-def _chat_on(thread_id: int) -> bool:
-    """Return whether the gymer's `chat` use of consent (b) holds for its current text."""
+def _use_on(thread_id: int, use: str) -> bool:
+    """Return whether the gymer's use of consent (b) holds for its current text."""
     with db.connect() as conn:
         return ai_consents.is_given(
-            conn, USER_ID, "coach_thread", coach_thread.use_version("chat"), thread_id, "chat"
+            conn, USER_ID, "coach_thread", coach_thread.use_version(use), thread_id, use
         )
+
+
+def _chat_on(thread_id: int) -> bool:
+    """Return whether the gymer's `chat` use of consent (b) holds for its current text."""
+    return _use_on(thread_id, "chat")
 
 
 def _buttons(at: AppTest, label: str) -> list:
@@ -64,8 +69,9 @@ def test_the_chat_use_names_the_coach_and_recipients_and_switches_in_one_click(
     assert not _chat_on(thread)
     _buttons(at, switch_on)[0].click()
     at.run(timeout=30)
-    assert _chat_on(thread)
-    assert _buttons(at, switch_off) and not _buttons(at, switch_on)
+    assert _chat_on(thread) and not _use_on(thread, "reply")
+    # The chat use is on, the reply use (T11.6b) still off: one of each button.
+    assert len(_buttons(at, switch_off)) == 1 and len(_buttons(at, switch_on)) == 1
     _buttons(at, switch_off)[0].click()
     at.run(timeout=30)
     assert not _chat_on(thread)
@@ -94,6 +100,83 @@ def test_a_chat_use_set_under_an_older_text_asks_again_and_can_be_switched_off(m
     at.run(timeout=30)
     with db.connect() as conn:
         assert ai_consents.current(conn, USER_ID, "coach_thread", thread, "chat") is None
+
+
+@pytest.mark.parametrize(
+    ("language", "use", "switch_on", "switch_off"),
+    [
+        ("en", "Coach Ola's AI drafts replies to you.", "Switch on", "Switch off"),
+        ("de", "Die KI von Coach Ola entwirft Antworten an Sie.", "Einschalten", "Ausschalten"),
+    ],
+)
+def test_the_reply_use_starts_off_and_switches_in_one_click_beside_chat(
+    monkeypatch, thread, language, use, switch_on, switch_off
+):
+    """The reply use (T11.6b) has its own text and row: one click on and off, chat unchanged."""
+    at = _run(monkeypatch, language=language)
+    assert use in texts(at)
+    assert not _use_on(thread, "reply") and not _chat_on(thread)
+    _buttons(at, switch_on)[1].click()  # the chat use's switch first, then the reply use's
+    at.run(timeout=30)
+    assert _use_on(thread, "reply") and not _chat_on(thread)
+    _buttons(at, switch_off)[0].click()
+    at.run(timeout=30)
+    assert not _use_on(thread, "reply")
+    with db.connect() as conn:
+        rows = conn.execute("SELECT use, withdrawn_at FROM ai_consents").fetchall()
+    assert [(row[0], row[1] is not None) for row in rows] == [("reply", True)]
+
+
+def test_the_reply_use_has_a_version_of_its_own_and_leaves_the_chat_use_s():
+    """Adding the reply use changed no other use's version: a chat switch already on stays on."""
+    assert coach_thread.use_version("reply") != coach_thread.use_version("chat")
+    # The chat use's version is its intro and its own text only; the reply text is not part of it.
+    placeholder = "{coach}"
+    parts = [
+        "\n".join(
+            (
+                coach_thread.intro_text(lang, placeholder),
+                coach_thread.use_text(lang, placeholder, "chat"),
+            )
+        )
+        for lang in ("en", "de")
+    ]
+    assert coach_thread.use_version("chat") == chat.prompt_version("\n".join(parts))
+
+
+@pytest.mark.parametrize(
+    ("language", "sentences"),
+    [
+        (
+            "en",
+            (
+                "the messages of your conversation from the last 7 days, also messages written "
+                "before you switched this on, at most 50 (the newest)",
+                "the short note Coach Ola may add for the draft",
+                "AI draft approved by the coach",
+                "A draft Coach Ola does not send is not stored.",
+            ),
+        ),
+        (
+            "de",
+            (
+                "die Nachrichten Ihres Gesprächs der letzten 7 Tage, auch vor dem Einschalten "
+                "geschriebene, höchstens 50 (die neuesten)",
+                "die kurze Notiz, die Coach Ola für den Entwurf hinzufügen kann",
+                "KI-Entwurf, vom Coach freigegeben",
+                "Ein Entwurf, den Coach Ola nicht sendet, wird nicht gespeichert.",
+            ),
+        ),
+    ],
+)
+def test_the_reply_use_says_what_is_sent_the_label_and_that_drafts_are_not_stored(
+    monkeypatch, thread, language, sentences
+):
+    """The reply text names the days, the count, the coach's note and the label."""
+    at = _run(monkeypatch, language=language)
+    page = " ".join(texts(at).split())
+    for sentence in sentences:
+        assert sentence in page
 
 
 def test_an_ended_thread_shows_no_consent_b(monkeypatch, thread):

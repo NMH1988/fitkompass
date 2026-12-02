@@ -11,6 +11,7 @@ from streamlit import config as st_config
 from streamlit.runtime.secrets import Secrets
 
 from src import chat, config, i18n, metrics, observability, tracing, usage
+from src.realtime import approvals
 from src.store import db
 from src.tools import food_api
 from tests.fakes import TEST_COACH_PART, TEST_LANGUAGE_PARTS, patch_config
@@ -141,6 +142,14 @@ def no_food_api_network(monkeypatch):
     monkeypatch.setattr(food_api, "_OPENER", fake)
     yield original
     assert fake.requests == 0, "a test sent a request to the FoodData Central API"
+
+
+@pytest.fixture(autouse=True)
+def no_approval_marks():
+    """Start and end every test with no approved reply draft mark in the process (T11.6b)."""
+    approvals.clear()
+    yield
+    approvals.clear()
 
 
 @pytest.fixture(autouse=True)

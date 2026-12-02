@@ -169,6 +169,26 @@ def _newest_within_cap(found: list[ThreadMessage]) -> tuple[list[ThreadMessage],
     return found[start:], start
 
 
+def guarded_messages(rows: list[dict], client_id: str) -> tuple[list[ThreadMessage], int, int]:
+    """Return the messages a model may read, how many the guards left out, how many older ones."""
+    # `rows` is a read of at most THREAD_MESSAGES_TO_MODEL + 1 messages, oldest first: the extra
+    # one says the window holds older messages. Shared by the chat's tool and the reply drafts
+    # (T11.6b), so both send the same guarded, capped messages.
+    beyond_limit = len(rows) > config.THREAD_MESSAGES_TO_MODEL
+    rows = rows[-config.THREAD_MESSAGES_TO_MODEL :]
+    kept: list[ThreadMessage] = []
+    left_out = 0
+    for row in rows:
+        checked = guard.check_text(row["text"], max_chars=config.MESSAGE_MAX_CHARS)
+        if not checked.allowed:
+            left_out += 1  # an injection or a guardrail topic (an injury): never sent
+            continue
+        kept.append(_message({**row, "text": checked.text}, client_id))
+    kept, older = _newest_within_cap(kept)
+    # Messages past the read limit are older ones the model has not read either; at least one.
+    return kept, left_out, older + int(beyond_limit)
+
+
 def client_thread(
     clients: CoachClients, client: str, week_of: date | None = None
 ) -> ThreadResult | ClientNotice:
@@ -198,19 +218,7 @@ def client_thread(
             )
     except NotFound:
         return not_available()
-    beyond_limit = len(rows) > config.THREAD_MESSAGES_TO_MODEL
-    rows = rows[-config.THREAD_MESSAGES_TO_MODEL :]
-    kept: list[ThreadMessage] = []
-    left_out = 0
-    for row in rows:
-        checked = guard.check_text(row["text"], max_chars=config.MESSAGE_MAX_CHARS)
-        if not checked.allowed:
-            left_out += 1  # an injection or a guardrail topic (an injury): never sent
-            continue
-        kept.append(_message({**row, "text": checked.text}, user_id))
-    kept, older = _newest_within_cap(kept)
-    # Messages past the read limit are older ones the model has not read either; at least one.
-    older += int(beyond_limit)
+    kept, left_out, older = guarded_messages(rows, user_id)
     return ThreadResult(
         status="ok",
         message=RESULT_MESSAGE,

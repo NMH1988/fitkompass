@@ -1,4 +1,6 @@
-"""The coach's AI reads a client's thread (T11.6a, D30; `src/tools/client_thread.py`)."""
+"""The coach's AI reads a client's thread: the chat (T11.6a, D30) and reply drafts (T11.6b)."""
+
+from src.config.paths import PROJECT_ROOT
 
 # The most messages of one week a thread result gives the model; the newest are kept.
 THREAD_MESSAGES_TO_MODEL = 50
@@ -45,4 +47,53 @@ THREAD_NOT_AVAILABLE_MESSAGE = (
     "This client's messages are not available to this chat. Do not guess or describe what the "
     "client or the coach wrote; answer from the other tools' results, or say the messages are not "
     "available."
+)
+
+# --- Reply drafts (T11.6b, D30; `src/agent/replies.py`) ------------------------------------------
+# A reply draft reads the thread's messages of the last REPLY_DAYS days, counted back from the
+# coach's press (so a Monday's draft still reads Sunday's messages), at most
+# THREAD_MESSAGES_TO_MODEL of them and THREAD_CHARS_TO_MODEL characters, the newest kept, as the
+# chat's tool does. Consent (b)'s `reply` text names both numbers.
+REPLY_DAYS = 7
+# The coach's optional hint for a draft ("keep it short", "ask about sleep"): it goes to the model
+# too, after the input guard and the domain guardrails, so consent (b)'s `reply` text names it.
+REPLY_HINT_MAX_CHARS = 500
+# How long the page's approval mark waits for the approved text to reach the chat socket
+# (`src/realtime/approvals.py`): the component sends it at once when its socket is live, so two
+# minutes cover a reconnect; a later send of the same text is the coach's own, with no label.
+REPLY_APPROVAL_TTL_SECONDS = 120
+# The component stops trying to send an approved text this long before the mark expires, so a
+# send that leaves the browser near the end still finds the mark (the trip and the store's write).
+REPLY_SEND_MARGIN_SECONDS = 10
+# A run is draft, decide and finish, with decide and finish again for each edit the checks refuse;
+# the limit stops a run that loops.
+REPLY_MAX_STEPS = 40
+# What a reply sent to a client never holds, beyond the domain guardrails, which are written for a
+# client's questions and miss an imperative reply: a drug dose, an injection or a drug cycle, a
+# hormone named for use, and fasting or eating nothing (English and German, casefolded text). Any
+# performance-enhancing drug the guard knows is refused too (`guardrails.names_a_ped()`).
+# Millilitres are not a dose unit here: "500 ml of water" is a nutrition reply.
+REPLY_DRAFT_REFUSED_PATTERNS: tuple[str, ...] = (
+    r"\b\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ug|iu|i\.e\.)\b",
+    r"\b(?:steroid|sarm|anabol|testosteron|trenbolon|nandrolon|oxandrolon|clenbuterol)",
+    r"\b(?:inject|spritz)",
+    r"\b(?:cycles?|zyklus|zyklen)\s+(?:of|von|mit)\s+\d",
+    r"\b(?:fasting|fasten|heilfasten|water[- ]only|nur wasser|nothing but water)\b",
+    r"\bfast\s+(?:for|f[üu]r)\s+\d",
+    r"\b(?:skip|ausfallen lassen|weglassen)\w*\s+(?:all|every|alle)\s+(?:meals|mahlzeiten)",
+    r"\b(?:eat|essen)\s+(?:nothing|nichts)\b",
+)
+# A reply never suggests eating less by a kcal amount: neither the model nor the code knows the
+# client's intake, so a cut can imply a day below CALORIE_FLOOR_KCAL that no check sees. A sentence
+# holding a kcal figure and one of these words is refused (English and German).
+REPLY_KCAL_FIGURE_PATTERN = r"\d[\d.,]*[\s-]*(?:kcals?|cals?|calories|kalorien|kilokalorien)\b"
+REPLY_KCAL_DECREASE_PATTERN = (
+    r"\b(?:cut\w*|reduc\w*|lower\w*|decreas\w*|drop\w*|less|fewer|deficit|trim\w*|"
+    r"weniger|senk\w*|reduzier\w*|kürz\w*|defizit\w*|einspar\w*)\b"
+)
+# The owner's instruction (owner task O21); the page says it is missing until the file has text.
+REPLY_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "reply_draft_system.md"
+REPLY_PROMPT_MISSING_MESSAGE = (
+    "The instruction for reply drafts (`src/prompts/reply_draft_system.md`) is missing or empty, "
+    "so no reply can be drafted by the AI. Restore the file and try again."
 )
