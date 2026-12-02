@@ -197,6 +197,10 @@ EN: dict[str, str] = {
         "fat {fat} g · fiber {fiber}"
     ),
     "today.fiber_partial": "{value} g or more (not reported for some foods)",
+    # A food logged more than once in a meal: one line, the entries summed (always 2 or more).
+    "today.grouped_food": "{food} ({count} entries)",
+    "today.entries": "{count} entries",
+    "today.fiber_at_least": "{value} or more",
     "today.col.food": "Food",
     "today.col.grams": "Amount (g)",
     "today.col.kcal": "kcal",
@@ -463,6 +467,9 @@ DE: dict[str, str] = {
         "Fett {fat} g · Ballaststoffe {fiber}"
     ),
     "today.fiber_partial": "{value} g oder mehr (bei einigen Lebensmitteln nicht angegeben)",
+    "today.grouped_food": "{food} ({count} Einträge)",
+    "today.entries": "{count} Einträge",
+    "today.fiber_at_least": "{value} oder mehr",
     "today.col.food": "Lebensmittel",
     "today.col.grams": "Menge (g)",
     "today.col.kcal": "kcal",
