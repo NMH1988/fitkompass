@@ -7,13 +7,17 @@ choose, each food marked as from the recipe; and rates a recipe they logged, tol
 sees of it. The coach's steps show with images and links as plain text. English and German.
 """
 
+from urllib.parse import urlsplit
+
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src import config, metrics
+from src import config, diary, metrics
 from src import recipes as recipe_service
-from src.store import db, ratings, records, users
+from src.realtime import server as realtime_server
+from src.store import db, ratings, records, users, video_clicks
 from src.store import recipes as store_recipes
+from tests.fakes import filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_meal_plan import PECANS
 from tests.test_app_sharing import open_page
@@ -87,7 +91,8 @@ def test_the_gymer_reads_the_coach_s_recipe_with_its_notes(monkeypatch, coached)
     assert "These are your coach's recipes, not the app's." in text
     assert "does not check them for allergens or intolerances" in text
     assert "does not check a coach's qualifications" in text
-    assert "USDA" in text
+    # The credit names the recipe's foods' data type (T11.20): both are Foundation foods.
+    assert "Source: USDA FoodData Central: Foundation Foods (CC0)" in text
     assert "Log this recipe to rate it." in text
 
 
@@ -217,6 +222,7 @@ def _library(monkeypatch, language: str = "en") -> AppTest:
 
 def _add_food(at: AppTest, food: str, grams: float) -> AppTest:
     """Fill the draft's food form and press Add to the recipe."""
+    assert filters_by_substring(at.selectbox(key="recipe_food"))
     at.selectbox(key="recipe_food").set_value(food)
     at.number_input(key="recipe_grams").set_value(grams)
     return button(at, "Add to the recipe").click().run(timeout=30)
@@ -253,14 +259,51 @@ def test_a_coach_writes_and_saves_a_recipe(monkeypatch):
 
 
 @pytest.mark.usefixtures("coach_account")
-def test_a_recipe_without_a_name_is_refused(monkeypatch):
-    """Save with foods but no name: a fixed message, nothing stored."""
+def test_a_recipe_without_a_name_cannot_be_saved_and_the_form_says_why(monkeypatch):
+    """Steps and a food but no name: Save stays off, the form says a name is missing."""
     at = _library(monkeypatch)
     at.text_area(key="recipe_steps").set_value("Bake.")
     at = _add_food(at, PECANS, 50.0)
-    at = button(at, "Save the recipe").click().run(timeout=30)
-    assert "Give the recipe a name." in _page_text(at)
+    assert button(at, "Save the recipe").disabled
+    assert "To save, still needed: a name." in _page_text(at)
+    at.text_input(key="recipe_name").set_value(NAME).run(timeout=30)
+    assert not button(at, "Save the recipe").disabled
+    assert "still needed" not in _page_text(at)
     assert _own_recipes() == []
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize(
+    ("language", "labels", "note", "needed", "foods"),
+    [
+        (
+            "en",
+            ("Name *", "Steps *"),
+            "Fields marked * are required.",
+            "To save, still needed: a name, the steps, at least one food.",
+            "**Foods \\***",
+        ),
+        (
+            "de",
+            ("Name *", "Zubereitung *"),
+            "Mit * markierte Felder sind Pflichtfelder.",
+            "Zum Speichern fehlt noch: ein Name, die Zubereitung, mindestens ein Lebensmittel.",
+            "**Lebensmittel \\***",
+        ),
+    ],
+)
+def test_the_form_marks_its_required_fields_and_lists_what_is_missing(
+    monkeypatch, language, labels, note, needed, foods
+):
+    """An empty draft: the required fields carry a *, and everything they need is listed."""
+    at = _library(monkeypatch, language)
+    assert (at.text_input(key="recipe_name").label, at.text_area(key="recipe_steps").label) == (
+        labels
+    )
+    text = _page_text(at)
+    assert note in text and needed in text
+    # The foods heading is bold with its * escaped, so it renders as a bold label, not as stars.
+    assert foods in [str(item.value) for item in at.markdown]
 
 
 @pytest.mark.usefixtures("coach_account")
@@ -392,3 +435,190 @@ def test_each_role_has_its_recipe_page_and_not_the_other_s():
     assert navigation.RECIPES not in navigation.PAGES_BY_ROLE["coach"]
     assert navigation.RECIPES in navigation.PAGES_BY_ROLE["gymer"]
     assert navigation.RECIPE_LIBRARY not in navigation.PAGES_BY_ROLE["gymer"]
+
+
+# --- The coach's own video link and its click count (T11.11, AC-52) -----------------------------
+
+VIDEO = "https://youtu.be/abcDEF12345"
+
+
+def _with_video(recipe_id: int, coach: str = COACH, link: str = VIDEO) -> None:
+    """Save a new version of the coach's recipe with a video link."""
+    with db.connect() as conn:
+        recipe_service.save_recipe(
+            conn,
+            coach,
+            recipe_id,
+            name=NAME,
+            steps=STEPS,
+            rows=[(PECANS, 50.0), (POLLOCK, 200.0)],
+            video_url=link,
+        )
+
+
+def _links(at: AppTest) -> list:
+    """Return the page's link buttons."""
+    return list(at.get("link_button"))
+
+
+@pytest.mark.parametrize(
+    ("language", "link", "label", "counted_note"),
+    [
+        ("en", VIDEO, "Watch on YouTube", "Your coach sees how many times"),
+        ("en", "https://vimeo.com/42", "Watch on Vimeo", "never by whom"),
+        ("de", VIDEO, "Auf YouTube ansehen", "Ihr Coach sieht, wie oft"),
+        ("de", "https://vimeo.com/42", "Auf Vimeo ansehen", "nie von wem"),
+    ],
+)
+def test_the_gymer_s_video_button_names_its_site_and_goes_through_the_counting_redirect(
+    monkeypatch, coached, language, link, label, counted_note
+):
+    """With serve.py's redirect mounted: a relative path on the page's origin, the count noted."""
+    _with_video(coached["recipe"], link=link)
+    monkeypatch.setattr(realtime_server, "mounted", lambda: True)
+    [video] = _links(_recipes_page(monkeypatch, language))
+    assert video.proto.label == label
+    parts = urlsplit(video.proto.url)
+    assert (parts.scheme, parts.netloc) == ("", "")
+    assert video.proto.url == (
+        f"{config.CHAT_MOUNT_PATH}{config.VIDEO_REDIRECT_PATH}/{coached['recipe']}"
+    )
+    assert counted_note in video.proto.help
+    # Shown on the page too: a touch screen opens the link without showing the help.
+    assert counted_note in _page_text(_recipes_page(monkeypatch, language))
+
+
+@pytest.mark.parametrize(
+    ("language", "counted_note"),
+    [("en", "how many times"), ("de", "wie oft")],
+)
+def test_without_the_redirect_the_gymer_s_button_opens_the_link_uncounted(
+    monkeypatch, coached, language, counted_note
+):
+    """streamlit run app.py alone: the stored link itself, and no sentence on a count."""
+    _with_video(coached["recipe"])
+    monkeypatch.setattr(realtime_server, "mounted", lambda: False)
+    [video] = _links(_recipes_page(monkeypatch, language))
+    assert video.proto.url == VIDEO
+    assert "YouTube" in video.proto.help and counted_note not in video.proto.help
+    assert counted_note not in _page_text(_recipes_page(monkeypatch, language))
+
+
+def test_a_recipe_without_a_video_has_no_button(monkeypatch, coached):
+    """No link stored: no video button."""
+    assert _links(_recipes_page(monkeypatch)) == []
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_coach_saves_a_video_link_and_a_bad_one_is_refused(monkeypatch):
+    """A bad link is flagged as soon as it is entered, before Save; a good one saves without si."""
+    at = _library(monkeypatch)
+    at.text_input(key="recipe_name").set_value(NAME)
+    at.text_area(key="recipe_steps").set_value("Bake.")
+    at = _add_food(at, PECANS, 50.0)
+    at.text_input(key="recipe_video").set_value("https://www.youtube.com/@somechannel")
+    at = at.run(timeout=30)
+    # Shown on the rerun that leaving the field makes, with no Save pressed.
+    assert "The video link must start with https://" in _page_text(at)
+    assert "To save, still needed: a valid video link (or an empty field)." in _page_text(at)
+    assert button(at, "Save the recipe").disabled
+    assert _own_recipes() == []
+    at.text_input(key="recipe_video").set_value(" " + VIDEO + "?si=share-id ")
+    at = at.run(timeout=30)
+    assert "The video link must start with https://" not in _page_text(at)
+    at = button(at, "Save the recipe").click().run(timeout=30)
+    assert "Recipe saved." in _page_text(at)
+    [saved] = _own_recipes()
+    assert saved["video_url"] == VIDEO
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize(
+    ("language", "clicks_line", "note", "off"),
+    [
+        (
+            "en",
+            "Video button clicks: 2.",
+            "or that link typed into a browser. The count holds no name and no time, but with "
+            "only one client it shows that client clicked",
+            "Video clicks are counted only while the app runs with real-time messages",
+        ),
+        (
+            "de",
+            "Klicks auf die Video-Schaltfläche: 2.",
+            "oder dieser Link, in einen Browser eingegeben. Die Zählung enthält keinen Namen und "
+            "keine Uhrzeit, aber bei nur einem Klienten zeigt sie, dass dieser geklickt hat",
+            "Video-Klicks werden nur gezählt, solange die App mit Echtzeit-Nachrichten läuft",
+        ),
+    ],
+)
+def test_the_coach_sees_each_recipe_s_click_count_and_what_it_shows(
+    monkeypatch, language, clicks_line, note, off
+):
+    """The count per recipe, the one-client note, and without the redirect that none is counted."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, coach=USER_ID)
+    _with_video(recipe_id, coach=USER_ID)
+    with db.connect() as conn:
+        for _ in range(2):
+            video_clicks.open_video(conn, recipe_id, counted=True)
+    monkeypatch.setattr(realtime_server, "mounted", lambda: False)
+    at = _library(monkeypatch, language)
+    text = _page_text(at)
+    assert clicks_line in text and note in text and off in text
+    [video] = _links(at)
+    # The coach's own button opens the video directly, so a preview never raises the count.
+    assert video.proto.url == VIDEO
+    monkeypatch.setattr(realtime_server, "mounted", lambda: True)
+    assert off not in _page_text(_library(monkeypatch, language))
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_an_edit_opens_with_the_stored_link_and_keeps_it(monkeypatch):
+    """Edit fills the link field from the newest version; saving again keeps the link."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, coach=USER_ID)
+    _with_video(recipe_id, coach=USER_ID)
+    at = _library(monkeypatch)
+    at = button(at, "Edit").click().run(timeout=30)
+    assert at.text_input(key="recipe_video").value == VIDEO
+    at = button(at, "Save the recipe").click().run(timeout=30)
+    [saved] = _own_recipes()
+    assert saved["video_url"] == VIDEO
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_started_draft_stays_open_after_a_rerun(monkeypatch):
+    """Closed when empty; open once a name is typed or a food is added, so nothing is hidden."""
+    at = _library(monkeypatch)
+    (draft,) = [item for item in at.expander if item.label == "New recipe"]
+    assert draft.proto.expanded is False
+    at.text_input(key="recipe_name").set_value(NAME)
+    at = at.run(timeout=30)
+    (draft,) = [item for item in at.expander if item.label == "New recipe"]
+    assert draft.proto.expanded is True
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_refused_save_keeps_the_draft_open_with_everything_typed(monkeypatch):
+    """A refusal that only Save can find (here, too many recipes) flashes; nothing is lost."""
+
+    def refuse(*args, **kwargs):
+        """Refuse the save as the store does for a coach at the recipe limit."""
+        raise diary.DiaryError("recipes.too_many")
+
+    monkeypatch.setattr(recipe_service, "save_recipe", refuse)
+    at = _library(monkeypatch)
+    at.text_input(key="recipe_name").set_value(NAME)
+    at.text_area(key="recipe_steps").set_value("Bake.")
+    at.text_input(key="recipe_video").set_value(VIDEO)
+    at = _add_food(at, PECANS, 50.0)
+    at = button(at, "Save the recipe").click().run(timeout=30)
+    text = _page_text(at)
+    assert "You can keep at most" in text and f"{PECANS}: 50 g" in text
+    assert at.text_input(key="recipe_name").value == NAME
+    assert at.text_area(key="recipe_steps").value == "Bake."
+    assert at.text_input(key="recipe_video").value == VIDEO
+    (draft,) = [item for item in at.expander if item.label == "New recipe"]
+    assert draft.proto.expanded is True
+    assert _own_recipes() == []

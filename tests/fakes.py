@@ -495,3 +495,9 @@ def patch_config(monkeypatch: Any, name: str, value: Any) -> None:
     # alone would not reach those calls (T10.8; tests/test_config_package.py lists them).
     monkeypatch.setattr(config, name, value)
     monkeypatch.setattr(config_environment, name, value)
+
+
+def filters_by_substring(picker) -> bool:
+    """Return whether an AppTest selectbox filters by substring (the food pickers, T11.20)."""
+    field = picker.proto.DESCRIPTOR.fields_by_name["filter_mode"]
+    return field.enum_type.values_by_number[picker.proto.filter_mode].name == "FILTER_MODE_CONTAINS"

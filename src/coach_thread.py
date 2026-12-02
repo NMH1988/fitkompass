@@ -17,9 +17,8 @@ from src import config, i18n, llm
 from src.store import ai_consents
 
 PURPOSE = ai_consents.WITH_USES
-# The uses built so far, each with its text's key; T11.6b adds `reply`, T11.14 `review`, T11.15
-# `foods`.
-USE_TEXT_KEYS: dict[str, str] = {"chat": "coach_ai.use_chat"}
+# The uses built so far, each with its text's key; T11.14 adds `review`, T11.15 `foods`.
+USE_TEXT_KEYS: dict[str, str] = {"chat": "coach_ai.use_chat", "reply": "coach_ai.use_reply"}
 INTRO_KEY = "coach_ai.consent_intro"
 # What stands for the coach's name when a version is worked out.
 _COACH_PLACEHOLDER = "{coach}"
@@ -51,7 +50,13 @@ def intro_text(lang: i18n.Language, coach: str) -> str:
 
 def use_text(lang: i18n.Language, coach: str, use: str) -> str:
     """Return one use's own part of consent (b) in a language, naming the coach."""
-    return i18n.t(USE_TEXT_KEYS[use], lang, coach=coach, count=config.THREAD_MESSAGES_TO_MODEL)
+    return i18n.t(
+        USE_TEXT_KEYS[use],
+        lang,
+        coach=coach,
+        count=config.THREAD_MESSAGES_TO_MODEL,
+        days=config.REPLY_DAYS,
+    )
 
 
 def use_version(use: str) -> str:

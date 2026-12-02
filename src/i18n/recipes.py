@@ -11,6 +11,18 @@ _RECIPES = config.MAX_RECIPES_PER_COACH
 # The portion range as the picker shows it ("0.25" to "3", "0,25" bis "3").
 _LOW, _HIGH = (plain(bound, "en") for bound in config.RECIPE_PORTION_RANGE)
 _LOW_DE, _HIGH_DE = (plain(bound, "de") for bound in config.RECIPE_PORTION_RANGE)
+# The video pages a link may open, as the texts name them (T11.11). Written by hand from
+# config.VIDEO_LINK_PAGES: change them together (tests/test_store_video_clicks.py checks every
+# YouTube host is named).
+_PAGES = (
+    "youtube.com/watch?v=…, youtube.com/shorts/…, youtube.com/live/… (also on the mobile "
+    "site m.youtube.com) or youtu.be/…"
+)
+_PAGES_DE = (
+    "youtube.com/watch?v=…, youtube.com/shorts/…, youtube.com/live/… (auch auf der "
+    "mobilen Seite m.youtube.com) oder youtu.be/…"
+)
+_LINK_CHARS = config.VIDEO_LINK_MAX_CHARS
 
 EN: dict[str, str] = {
     "page.recipe_library": "Recipe library",
@@ -32,13 +44,20 @@ EN: dict[str, str] = {
     "recipes.none_coach": "You have no recipes yet.",
     "recipes.new": "New recipe",
     "recipes.editing": "Edit: {name}",
-    "recipes.name": "Name",
-    "recipes.steps": "Steps",
+    # The form marks what it needs and says what is still missing while it is filled in.
+    "recipes.required_note": "Fields marked * are required.",
+    "recipes.name_required": "Name *",
+    "recipes.steps_required": "Steps *",
+    "recipes.foods_required": "Foods *",
+    "recipes.still_needed": "To save, still needed: {items}.",
+    "recipes.need_name": "a name",
+    "recipes.need_steps": "the steps",
+    "recipes.need_food": "at least one food",
+    "recipes.need_video": "a valid video link (or an empty field)",
     "recipes.steps_help": (
         f"In your own words, up to {_STEPS} characters. Markdown formatting (bold, lists) works; "
         "images and links show as plain text."
     ),
-    "recipes.foods": "Foods",
     "recipes.draft_empty": "No foods in the recipe yet.",
     "recipes.add_food": "Add to the recipe",
     "recipes.remove_pick": "Food to take out",
@@ -61,6 +80,29 @@ EN: dict[str, str] = {
     "recipes.rating_not_enough": "Not enough ratings yet.",
     "recipes.rating_note_coach": (
         f"Only ratings of clients who share nutrition with you count, from {_MIN} of them."
+    ),
+    # The coach's own video link and its click count (T11.11).
+    "recipes.video_link": "Video link (optional)",
+    "recipes.video_link_help": (
+        "A link to your own video of this recipe, starting with https://: a YouTube video "
+        f"({_PAGES}) or a Vimeo video (vimeo.com/ and the video's number). Your clients get a "
+        "button that opens it in a new tab; the app shows no video, image or thumbnail from those "
+        "sites. A YouTube share ID (si=…), which tells YouTube who shared the link, is removed "
+        "when you save. Leave it empty for no video."
+    ),
+    "recipes.video_help_coach": (
+        "Opens your video on {site} in a new tab. Your own clicks here are not counted."
+    ),
+    "recipes.video_clicks": "Video button clicks: {count}.",
+    "recipes.video_clicks_note": (
+        "A click is counted when your video is opened through the app's link: a client's button "
+        "on their Recipes page, or that link typed into a browser. The count holds no name and "
+        "no time, but with only one client it shows that client clicked."
+    ),
+    "recipes.video_clicks_off": (
+        "Video clicks are counted only while the app runs with real-time messages "
+        "(`streamlit run serve.py`); right now the button opens the video directly and is not "
+        "counted."
     ),
     # Shared by both pages.
     "recipes.food_line": "{food}: {grams} g, {kcal} kcal",
@@ -98,6 +140,19 @@ EN: dict[str, str] = {
     ),
     "recipes.log": "Log this recipe",
     "recipes.logged": "Recipe logged.",
+    "recipes.video": "Watch on {site}",
+    "recipes.video_help": (
+        "Opens your coach's video on {site} in a new tab; {site} then receives your visit."
+    ),
+    "recipes.video_help_counted": (
+        "Opens your coach's video on {site} in a new tab; {site} then receives your visit. Your "
+        "coach sees how many times this button was clicked, never by whom, but with few clients "
+        "the count may show that you clicked."
+    ),
+    "recipes.video_counted_note": (
+        "Your coach sees how many times this video button was clicked, never by whom; with few "
+        "clients the count may show that you clicked."
+    ),
     "recipes.rate": "Your rating",
     "recipes.rated": "Rating saved.",
     "recipes.rate_after_log": "Log this recipe to rate it.",
@@ -118,6 +173,11 @@ EN: dict[str, str] = {
     "recipes.full": f"A recipe holds at most {_FOODS} foods.",
     "recipes.too_many": f"You can keep at most {_RECIPES} recipes; delete one first.",
     "recipes.portion_range": f"Choose a portion from {_LOW} to {_HIGH}.",
+    "recipes.video_bad": (
+        "The video link must start with https:// and open one video: on YouTube "
+        f"{_PAGES}, on Vimeo vimeo.com/ and the video's number; with no port or user name, at "
+        f"most {_LINK_CHARS} characters."
+    ),
     "recipes.gone": (
         "This recipe is no longer available: your coach deleted it, or you are no longer connected."
     ),
@@ -149,13 +209,19 @@ DE: dict[str, str] = {
     "recipes.none_coach": "Sie haben noch keine Rezepte.",
     "recipes.new": "Neues Rezept",
     "recipes.editing": "Bearbeiten: {name}",
-    "recipes.name": "Name",
-    "recipes.steps": "Zubereitung",
+    "recipes.required_note": "Mit * markierte Felder sind Pflichtfelder.",
+    "recipes.name_required": "Name *",
+    "recipes.steps_required": "Zubereitung *",
+    "recipes.foods_required": "Lebensmittel *",
+    "recipes.still_needed": "Zum Speichern fehlt noch: {items}.",
+    "recipes.need_name": "ein Name",
+    "recipes.need_steps": "die Zubereitung",
+    "recipes.need_food": "mindestens ein Lebensmittel",
+    "recipes.need_video": "ein gültiger Videolink (oder ein leeres Feld)",
     "recipes.steps_help": (
         f"In Ihren eigenen Worten, bis zu {_STEPS.replace(',', '.')} Zeichen. Markdown "
         "(fett, Listen) funktioniert; Bilder und Links erscheinen als einfacher Text."
     ),
-    "recipes.foods": "Lebensmittel",
     "recipes.draft_empty": "Noch keine Lebensmittel im Rezept.",
     "recipes.add_food": "Zum Rezept hinzufügen",
     "recipes.remove_pick": "Lebensmittel zum Entfernen",
@@ -181,6 +247,31 @@ DE: dict[str, str] = {
     "recipes.rating_note_coach": (
         f"Es zählen nur Bewertungen von Klienten, die ihre Ernährung mit Ihnen teilen, ab {_MIN} "
         "von ihnen."
+    ),
+    "recipes.video_link": "Videolink (optional)",
+    "recipes.video_link_help": (
+        "Ein Link zu Ihrem eigenen Video dieses Rezepts, beginnend mit https://: ein YouTube-"
+        f"Video ({_PAGES_DE}) oder ein Vimeo-Video (vimeo.com/ und die Nummer des Videos). Ihre "
+        "Klienten erhalten eine Schaltfläche, die es in einem neuen Tab öffnet; die App zeigt kein "
+        "Video, Bild oder Vorschaubild dieser Seiten. Eine YouTube-Teilen-Kennung (si=…), die "
+        "YouTube zeigt, wer den Link geteilt hat, wird beim Speichern entfernt. Lassen Sie das "
+        "Feld leer, wenn es kein Video gibt."
+    ),
+    "recipes.video_help_coach": (
+        "Öffnet Ihr Video auf {site} in einem neuen Tab. Ihre eigenen Klicks hier werden nicht "
+        "gezählt."
+    ),
+    "recipes.video_clicks": "Klicks auf die Video-Schaltfläche: {count}.",
+    "recipes.video_clicks_note": (
+        "Ein Klick wird gezählt, wenn Ihr Video über den Link der App geöffnet wird: die "
+        "Schaltfläche eines Klienten auf seiner Rezepte-Seite oder dieser Link, in einen Browser "
+        "eingegeben. Die Zählung enthält keinen Namen und keine Uhrzeit, aber bei nur "
+        "einem Klienten zeigt sie, dass dieser geklickt hat."
+    ),
+    "recipes.video_clicks_off": (
+        "Video-Klicks werden nur gezählt, solange die App mit Echtzeit-Nachrichten läuft "
+        "(`streamlit run serve.py`); im Moment öffnet die Schaltfläche das Video direkt und wird "
+        "nicht gezählt."
     ),
     "recipes.food_line": "{food}: {grams} g, {kcal} kcal",
     "recipes.total": (
@@ -219,6 +310,20 @@ DE: dict[str, str] = {
     ),
     "recipes.log": "Dieses Rezept erfassen",
     "recipes.logged": "Rezept erfasst.",
+    "recipes.video": "Auf {site} ansehen",
+    "recipes.video_help": (
+        "Öffnet das Video Ihres Coachs auf {site} in einem neuen Tab; {site} erhält dann Ihren "
+        "Besuch."
+    ),
+    "recipes.video_help_counted": (
+        "Öffnet das Video Ihres Coachs auf {site} in einem neuen Tab; {site} erhält dann Ihren "
+        "Besuch. Ihr Coach sieht, wie oft diese Schaltfläche angeklickt wurde, nie von wem, aber "
+        "bei wenigen Klienten kann die Zahl zeigen, dass Sie geklickt haben."
+    ),
+    "recipes.video_counted_note": (
+        "Ihr Coach sieht, wie oft diese Video-Schaltfläche angeklickt wurde, nie von wem; bei "
+        "wenigen Klienten kann die Zahl zeigen, dass Sie geklickt haben."
+    ),
     "recipes.rate": "Ihre Bewertung",
     "recipes.rated": "Bewertung gespeichert.",
     "recipes.rate_after_log": "Erfassen Sie dieses Rezept, um es zu bewerten.",
@@ -245,6 +350,11 @@ DE: dict[str, str] = {
         f"Sie können höchstens {_RECIPES} Rezepte behalten; löschen Sie zuerst eines."
     ),
     "recipes.portion_range": (f"Wählen Sie eine Portion von {_LOW_DE} bis {_HIGH_DE}."),
+    "recipes.video_bad": (
+        "Der Videolink muss mit https:// beginnen und ein Video öffnen: auf YouTube "
+        f"{_PAGES_DE}, auf Vimeo vimeo.com/ und die Nummer des Videos; ohne Port oder "
+        f"Benutzernamen, höchstens {_LINK_CHARS} Zeichen."
+    ),
     "recipes.gone": (
         "Dieses Rezept ist nicht mehr verfügbar: Ihr Coach hat es gelöscht, oder Sie sind nicht "
         "mehr verbunden."

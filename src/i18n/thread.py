@@ -11,8 +11,9 @@ EN: dict[str, str] = {
         "still reads your conversation after your relationship ends, and so do you; neither of "
         "you can send then. Either side's Delete everything (My data) deletes the conversation for "
         "both. Messages are sent to the AI only with the client's consent: a client's own "
-        "messages when the client asks for AI drafts of their log entries, and, when you ask your "
-        "AI chat about a client's messages, both sides' messages of the week you ask about, only "
+        "messages when the client asks for AI drafts of their log entries, and both sides' "
+        "messages when you ask your AI chat about a client's messages (the week you ask about) or "
+        f"ask for a reply draft (the last {config.REPLY_DAYS} days, with your note), each only "
         "if that client switched this use on (it ends with your relationship)."
     ),
     "messages.intro_gymer": (
@@ -21,8 +22,9 @@ EN: dict[str, str] = {
         "after your relationship ends, and so do you; neither of you can send then. Either side's "
         "Delete everything (My data) deletes the conversation for both. Messages are sent to the "
         "AI only with your consent: yours when you press the button for AI drafts below, and both "
-        "sides' messages of a week when your coach asks their AI chat about them, only if you "
-        "switched that use on below."
+        "sides' messages when your coach asks their AI chat about them (a week) or asks for a "
+        f"reply draft (the last {config.REPLY_DAYS} days), each only if you switched that use on "
+        "below."
     ),
     "messages.made_up_only": "Use made-up data only: do not write real health data.",
     "messages.pick": "Conversation",
@@ -54,6 +56,11 @@ EN: dict[str, str] = {
     "messages.not_sent": "Your message was not sent.",
     "messages.too_long": f"The message is too long: at most {_MAX:,} characters.",
     "messages.other_thread": "New message in another conversation.",
+    # Under a message sent from an AI reply draft the coach approved (T11.6b), on both sides.
+    "messages.ai_draft": "AI draft approved by the coach",
+    "messages.draft_not_sent": (
+        "The approved AI draft was not sent. Ask for a new draft below, or write your own message."
+    ),
 }
 
 DE: dict[str, str] = {
@@ -64,9 +71,11 @@ DE: dict[str, str] = {
         "Sie; senden kann dann keiner von Ihnen. „Alles löschen“ (Meine Daten) löscht das Gespräch "
         "für beide Seiten, egal wer es auslöst. Nachrichten werden nur mit Einwilligung des "
         "Klienten an die KI gesendet: die eigenen Nachrichten eines Klienten, wenn er KI-Entwürfe "
-        "seiner Tagebucheinträge anfordert, und, wenn Sie Ihren KI-Chat nach den Nachrichten "
-        "eines Klienten fragen, die Nachrichten beider Seiten der gefragten Woche, nur wenn dieser "
-        "Klient diese Nutzung eingeschaltet hat (sie endet mit Ihrer Verbindung)."
+        "seiner Tagebucheinträge anfordert, und die Nachrichten beider Seiten, wenn Sie Ihren "
+        "KI-Chat nach den Nachrichten eines Klienten fragen (die gefragte Woche) oder einen "
+        f"Antwortentwurf anfordern (die letzten {config.REPLY_DAYS} Tage, mit Ihrer Notiz), "
+        "jeweils nur wenn dieser Klient diese Nutzung eingeschaltet hat (sie endet mit Ihrer "
+        "Verbindung)."
     ),
     "messages.intro_gymer": (
         "Nachrichten zwischen Ihnen und Ihrem Coach. Sie werden mit Absender und Uhrzeit in der "
@@ -75,7 +84,8 @@ DE: dict[str, str] = {
         "von Ihnen. „Alles löschen“ (Meine Daten) löscht das Gespräch für beide Seiten, egal wer "
         "es auslöst. Nachrichten werden nur mit Ihrer Einwilligung an die KI gesendet: Ihre, wenn "
         "Sie unten auf die Schaltfläche für KI-Entwürfe klicken, und die Nachrichten beider "
-        "Seiten einer Woche, wenn Ihr Coach den KI-Chat danach fragt, nur wenn Sie diese Nutzung "
+        "Seiten, wenn Ihr Coach den KI-Chat danach fragt (eine Woche) oder einen Antwortentwurf "
+        f"anfordert (die letzten {config.REPLY_DAYS} Tage), jeweils nur wenn Sie diese Nutzung "
         "unten eingeschaltet haben."
     ),
     "messages.made_up_only": (
@@ -114,4 +124,9 @@ DE: dict[str, str] = {
         f"Die Nachricht ist zu lang: höchstens {_MAX:,} Zeichen.".replace(",", ".")
     ),
     "messages.other_thread": "Neue Nachricht in einem anderen Gespräch.",
+    "messages.ai_draft": "KI-Entwurf, vom Coach freigegeben",
+    "messages.draft_not_sent": (
+        "Der freigegebene KI-Entwurf wurde nicht gesendet. Fordern Sie unten einen neuen Entwurf "
+        "an, oder schreiben Sie Ihre eigene Nachricht."
+    ),
 }

@@ -8,6 +8,7 @@ client. The child's working folder and home are a temporary folder, and its page
 one there, so it reads no secrets file of the repo; the secret comes from its environment.
 """
 
+import http.client
 import io
 import json
 import logging
@@ -30,6 +31,7 @@ from src import config, observability
 from src.realtime import page as realtime_page
 from src.realtime import server as chat_server
 from src.realtime import tokens
+from src.store import recipes
 from tests import store_world as world
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,12 +45,13 @@ import os
 from pathlib import Path
 
 from src.realtime import server
-from src.store import messages
+from src.store import messages, video_clicks
 
 if os.environ.get("FITKOMPASS_TEST_BROKEN"):
     def broken(*args, **kwargs):
         raise RuntimeError("cannot store " + os.environ["FITKOMPASS_TEST_CANARY"])
     messages.send_message = broken
+    video_clicks.open_video = broken
 
 import streamlit as st
 
@@ -272,6 +275,62 @@ def test_a_handler_error_is_logged_by_its_diagnostic_only(relationships, tmp_pat
         time.sleep(0.5)
     lines = _no_data_in(logs, (CANARY, token, world.SHARED))
     assert any(line["event"] == "chat_error" for line in lines)
+
+
+def _get(port: int, path: str, headers: dict[str, str]) -> http.client.HTTPResponse:
+    """Send one GET to the child server without following a redirect; return the response."""
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    connection.request("GET", path, headers=headers)
+    response = connection.getresponse()
+    response.read()
+    connection.close()
+    return response
+
+
+def _video_recipe(store_conn, link: str) -> int:
+    """Save one of coach A's recipes with a video link in the test's store; return its ID."""
+    oats = recipes.Ingredient(1001, "Oats, rolled", 80.0, 304.8, 10.6, 54.1, 5.2, 8.0)
+    return recipes.save_recipe(
+        store_conn,
+        world.COACH_A,
+        None,
+        name="Oats",
+        steps="Soak.",
+        ingredients=(oats,),
+        video_url=link,
+    )
+
+
+def test_the_video_redirect_on_a_real_server_writes_no_link_recipe_or_address(
+    relationships, store_conn, tmp_path
+):
+    """A counted and an uncounted redirect and a 404: the logs hold their statuses only."""
+    # An 11-character video ID made of the canary's letters, which the logs must not hold.
+    link = "https://youtu.be/CANARYvid7f"
+    recipe_id = _video_recipe(store_conn, link)
+    path = f"{config.CHAT_MOUNT_PATH}{config.VIDEO_REDIRECT_PATH}/{recipe_id}"
+    with _streamlit(tmp_path) as (port, logs):
+        counted = _get(port, path, {"Sec-Fetch-Site": "same-origin"})
+        uncounted = _get(port, path, {"Sec-Fetch-Site": "cross-site"})
+        missing = _get(port, path + "9", {"Sec-Fetch-Site": "same-origin"})
+        time.sleep(0.5)
+    assert (counted.status, counted.getheader("location")) == (303, link)
+    assert (uncounted.status, uncounted.getheader("location")) == (303, link)
+    assert missing.status == 404
+    lines = _no_data_in(logs, ("CANARYvid7f",))
+    statuses = [line["status"] for line in lines if line["event"] == "video_redirect"]
+    assert statuses == ["counted", "not_counted", "not_found"]
+
+
+def test_a_video_redirect_error_is_logged_by_its_diagnostic_only(relationships, tmp_path):
+    """A redirect whose store call fails with the canary: a fixed 500, no traceback, no canary."""
+    path = f"{config.CHAT_MOUNT_PATH}{config.VIDEO_REDIRECT_PATH}/1"
+    with _streamlit(tmp_path, broken=True) as (port, logs):
+        response = _get(port, path, {"Sec-Fetch-Site": "same-origin"})
+        time.sleep(0.5)
+    assert response.status == 500 and response.getheader("location") is None
+    lines = _no_data_in(logs, (CANARY,))
+    assert any(line["event"] == "video_redirect_error" for line in lines)
 
 
 def test_serve_py_mounts_the_chat_beside_app_py(tmp_path):

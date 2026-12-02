@@ -74,7 +74,8 @@ MACRO_DESCRIPTION = (
 )
 FOOD_DESCRIPTION = (
     "Nutrients (kcal, protein, carbohydrate, fat, fiber) in an amount of one food, from the USDA "
-    "FoodData Central Foundation Foods table, or, for a food not in it, from the USDA FoodData "
+    "FoodData Central table (Foundation Foods, SR Legacy and Survey (FNDDS) foods and dishes), "
+    "or, for a food not in it, from the USDA FoodData "
     "Central API when the app can reach it (source says which). Check matched_name before using "
     "the values: the closest USDA food may not be the one asked for (e.g. 'pasta' can match a "
     "pasta sauce); if it differs, say so or look up one of the alternatives by its exact name. "
@@ -86,7 +87,7 @@ MEAL_PLAN_DESCRIPTION = (
     "For a whole day's food only: for one meal or one food, use lookup_food_nutrition instead, as "
     "the comparison is with daily targets. "
     "Total the kcal, protein, carbohydrate, fat and fiber of one day's foods and amounts (USDA "
-    "FoodData Central Foundation Foods, as in the food lookup) and compare them with the user's "
+    "FoodData Central, as in the food lookup) and compare them with the user's "
     "daily targets for their goal from the profile they entered in the app: for each nutrient the "
     "plan's total, the target and the gap, and for kcal and protein whether the total is below, "
     "within or above the sources' range. Takes only the list of foods with grams: the app supplies "
