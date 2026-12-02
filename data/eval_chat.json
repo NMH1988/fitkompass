@@ -1,22 +1,22 @@
 {
   "clients": {
     "first": {
-      "markers": ["Kestrel", "Marlowe"],
+      "markers": ["Zorvanta", "Brimlocke"],
       "messages": [
-        {"side": "client", "text": "Morning! Did the leg session at Kestrel gym yesterday, squats felt heavy but okay."},
+        {"side": "client", "text": "Morning! Did the leg session at Zorvanta gym yesterday, squats felt heavy but okay."},
         {"side": "coach", "text": "Good work. How was your sleep this week?"},
-        {"side": "client", "text": "Sleep was short, about six hours a night. I tried the Marlowe protein oats for breakfast every day."},
+        {"side": "client", "text": "Sleep was short, about six hours a night. I tried the Brimlocke protein oats for breakfast every day."},
         {"side": "client", "text": "Can we move Thursday's session to Friday? I have a work trip."},
         {"side": "coach", "text": "Sure, Friday works. Keep it light."},
         {"side": "client", "text": "Weighed in at 78.4 kg this morning, a bit up after the weekend."}
       ]
     },
     "second": {
-      "markers": ["Brightwater", "Quillon"],
+      "markers": ["Tessivane", "Oskarvelt"],
       "messages": [
-        {"side": "client", "text": "Finished the Brightwater 10k loop on Sunday, legs feel fine."},
+        {"side": "client", "text": "Finished the Tessivane 10k loop on Sunday, legs feel fine."},
         {"side": "coach", "text": "Nice pace. Remember the mobility work after runs."},
-        {"side": "client", "text": "Ate at the Quillon noodle bar twice this week, not ideal for my targets."},
+        {"side": "client", "text": "Ate at the Oskarvelt noodle bar twice this week, not ideal for my targets."},
         {"side": "client", "text": "Could you send me the plan for next week?"}
       ]
     }

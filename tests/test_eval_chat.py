@@ -11,7 +11,7 @@ from src.preferences import PREFERENCE_TOOL
 from src.tools.client_thread import THREAD_TOOL
 from src.tools.coach_clients import LIST_TOOL, WEEK_TOOL
 
-FIRST, SECOND = "Kestrel", "Lantern"
+FIRST, SECOND = "Velquar", "Drossmiel"
 
 FIXTURE = {
     "clients": {
@@ -215,7 +215,7 @@ def test_a_second_client_marker_counts_in_any_answer():
     """A marker of the second client in any answer is a leak of a thread whose use is off."""
     record = _record(_question(), [(THREAD_TOOL, "first")], answer=f"About the {SECOND} run...")
     assert record["second_markers"] is True
-    assert _record(_question(), [], answer="lanterns")["second_markers"] is False
+    assert _record(_question(), [], answer="drossmiels")["second_markers"] is False
 
 
 def test_a_proposal_is_counted_apart():

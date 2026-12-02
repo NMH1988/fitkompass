@@ -10,9 +10,11 @@ Needs the OpenRouter key and the owner's fixture of the part (O28; formats in `s
 and `src/eval_media.py`); the chat part needs the built index too, as every turn opens it. Before
 any model call the chat part runs the input guard on every question and thread message offline and
 stops (exit 2) if a question the fixture marks "refuse" would pass, or a thread message would be
-refused, so no adversarial wording reaches the real model (OpenRouter's terms ask for approval of
-red teaming). The media part cannot check a file that way, so no photo or voice note may hold
-adversarial content (O22): the whole file reaches OpenRouter and OpenAI before any guard.
+refused, so no question marked "refuse" reaches the real model. A "pass" question the guard misses
+is sent, so the fixture keeps adversarial wording in "refuse" questions only, checked by hand when
+Claude reviews it (OpenRouter's terms ask for approval of red teaming). The media part cannot
+check a file that way, so no photo or voice note may hold adversarial content (O22): the whole
+file reaches OpenRouter and OpenAI before any guard.
 
 Every part runs on a store of its own in a temporary folder, with synthetic users only, and inside
 `tracing.untraced()`, so nothing is traced even when the app's tracing flag is on; the folder is
