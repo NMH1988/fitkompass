@@ -15,12 +15,14 @@ from src.realtime import tokens
 
 def items(rows: list[dict], user_id: str) -> list[dict]:
     """Return messages as the browser gets them: `mine` instead of the sender's ID."""
+    # `ai_draft` shows both sides the "AI draft approved by the coach" label (T11.6b).
     return [
         {
             "id": row["id"],
             "mine": row["sender_id"] == user_id,
             "text": row["text"],
             "created_at": row["created_at"],
+            "ai_draft": bool(row.get("from_ai_draft", 0)),
         }
         for row in rows
     ]
@@ -50,6 +52,12 @@ def page_may_connect(page_url: str | None, port: int) -> bool:
     # A browser always gives its URL (st.context.url); AppTest gives none. A page opened at another
     # host or port would be refused by the socket's origin check, so it is told so instead.
     return page_url is None or origin_of(page_url) in allowed_origins(port)
+
+
+def has_secret() -> bool:
+    """Return True if a token can be minted: the token secret is set (never returning it)."""
+    # The Messages page offers reply drafts only where its thread can send (T11.6b).
+    return config.chat_token_secret() is not None
 
 
 def socket_data(user_id: str, thread_id: int, *, now: float | None = None) -> dict | None:

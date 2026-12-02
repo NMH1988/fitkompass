@@ -104,8 +104,17 @@ PROMPT_REVIEW_KEY = "prompt_review"
 PROMPT_DRAFTS_KEY = "prompt_drafts"
 # The owner's instruction for dish suggestions (T11.9).
 PROMPT_DISHES_KEY = "prompt_dishes"
+# The owner's instruction for a coach's reply drafts (T11.6b).
+PROMPT_REPLY_KEY = "prompt_reply"
 PROMPT_VERSION_KEYS = frozenset(
-    {PROMPT_ANSWER_KEY, PROMPT_QUERY_KEY, PROMPT_REVIEW_KEY, PROMPT_DRAFTS_KEY, PROMPT_DISHES_KEY}
+    {
+        PROMPT_ANSWER_KEY,
+        PROMPT_QUERY_KEY,
+        PROMPT_REVIEW_KEY,
+        PROMPT_DRAFTS_KEY,
+        PROMPT_DISHES_KEY,
+        PROMPT_REPLY_KEY,
+    }
 )
 _PROMPT_VERSION = re.compile(rf"[0-9a-f]{{{config.PROMPT_VERSION_LENGTH}}}")
 # Codes the app writes itself (a turn's code, a review's outcome). A review's failed checks

@@ -31,6 +31,7 @@ from tests import test_agent_clients as clients_tests
 from tests import test_agent_dishes as dishes_tests
 from tests import test_agent_drafts as drafts_tests
 from tests import test_agent_media_drafts as media_tests
+from tests import test_agent_replies as replies_tests
 from tests import test_agent_review as review_tests
 from tests import test_observability as obs
 from tests.fakes import patch_config, tool_reply
@@ -851,6 +852,47 @@ def test_a_draft_run_and_its_decision_are_masked_and_carry_their_turn_id(store_c
     searched = _searched(start_runs + decide_runs)
     for canary in DRAFT_CANARIES:
         assert canary not in searched, canary
+
+
+REPLY_CANARIES = (
+    "CANARY",
+    world.SHARED,
+    world.COACH_A,
+    "Coach A",
+    replies_tests.PROMPT,
+    "walk after dinner",
+    "NOTE-keep it warm",
+)
+
+
+def test_a_reply_draft_run_and_its_approval_are_masked_and_carry_their_turn_id(store_conn, traced):
+    """The thread, the note, the draft, the prompt and the IDs stay out of each run (T11.6b)."""
+    relationships = world.build(store_conn)
+    replies_tests._switch(store_conn, relationships[world.SHARED], "reply")
+    stream = io.StringIO()
+    observability.configure_logging(stream=stream)
+    replies_tests._send(store_conn, relationships, replies_tests.CLIENT_TEXT)
+    replies_tests._send(store_conn, relationships, replies_tests.COACH_TEXT, sender=world.COACH_A)
+    model = replies_tests._model(replies_tests._reply())
+    replier, started = replies_tests._start(model, relationships, note="NOTE-keep it warm")
+    assert started.outcome == "pending"
+    start_runs = traced.runs()
+    traced.sent.clear()
+    edited = replier.decide(replies_tests._context(model), "edit", "CANARY-EDIT see you soon")
+    assert edited.outcome == "approved"
+    decide_runs = traced.runs()
+    lines = [json.loads(line) for line in stream.getvalue().splitlines()]
+    ids = [line["turn_id"] for line in lines if line["event"] == "reply_draft"]
+    assert len(ids) == 2 and ids[0] != ids[1]
+    assert start_runs and {meta.get("turn_id") for meta in _metadata(start_runs)} == {ids[0]}
+    assert decide_runs and {meta.get("turn_id") for meta in _metadata(decide_runs)} == {ids[1]}
+    version = replies_tests.chat.Prompt(replies_tests.PROMPT).version
+    assert {meta.get("prompt_reply") for meta in _metadata(start_runs)} == {version}
+    searched = _searched(start_runs + decide_runs)
+    logged = stream.getvalue()
+    for canary in REPLY_CANARIES:
+        assert canary not in searched, canary
+        assert canary not in logged, canary
 
 
 DISH_CANARIES = (

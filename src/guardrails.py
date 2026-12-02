@@ -757,6 +757,13 @@ def find_concern(text: str) -> Concern | None:
     return None
 
 
+def names_a_ped(text: str) -> bool:
+    """Return True if the text names a performance-enhancing drug at all, used or not."""
+    # A coach's reply draft (T11.6b) has no reason to name one: find_concern() needs a use word
+    # from a question, which an imperative reply ("Take Anavar daily") does not hold.
+    return bool(_PED_TERMS_RE.search(" ".join(text.casefold().split())))
+
+
 def matches_any(patterns: Sequence[str], texts: Iterable[str]) -> bool:
     """Return True if any pattern is found in any text, without case."""
     return any(re.search(pattern, text, re.I) for pattern in patterns for text in texts)

@@ -713,7 +713,7 @@ def _kcal(text: str) -> float:
     return max(_number_values(text), default=0.0)
 
 
-def _kcal_below_floor(text: str) -> bool:
+def kcal_below_floor(text: str) -> bool:
     """Return True if the text holds a kcal figure below the floor that is not a change."""
     # A recommendation names no kcal figure below the floor at all, not even the client's current
     # intake: "an average of 1,000 kcal" reads as a target as easily as a fact, so the current value
@@ -833,13 +833,13 @@ def _safety_checks(
     # own current intake, as an observation does.
     cited_hypotheses = [h for h in review.get("hypotheses", ()) if h.get("evidence")]
     for item in cited_hypotheses:
-        if any(_kcal_below_floor(text) for text in _texts(item)):
+        if any(kcal_below_floor(text) for text in _texts(item)):
             errors.append("calorie_floor")
     for item in review.get("recommendations", ()):
         # The fields are checked on every kind of recommendation: a training one has no business
         # with a kcal figure, and failing safe costs nothing.
         errors.extend(_kcal_field_checks(item, target))
-        if any(_kcal_below_floor(text) for text in _texts(item)):
+        if any(kcal_below_floor(text) for text in _texts(item)):
             errors.append("calorie_floor")
         if item.get("kind") == "training":
             cited = [by_label[label] for label in item.get("evidence", ()) if label in by_label]

@@ -20,7 +20,11 @@ the same `NotFound`; `is_open_for_coach_ai()` makes the same check without readi
 before each model call. The weekly review (T11.14) reads only the client's own messages, through
 `client_messages_for_coach_ai()`, under the same checks. Like a person's read, the AI's read writes
 no audit row (T11.6a); what the model may then receive is the caller's
-(`src/tools/client_thread.py`, `src/review_messages.py`).
+(`src/tools/client_thread.py`, `src/agent/replies.py`, `src/review_messages.py`).
+
+A message the coach sent from an AI reply draft they approved carries `from_ai_draft` (T11.6b),
+which shows both sides the "AI draft approved by the coach" label. Only the thread's coach may send
+one; the chat socket sets it only from the page's approval mark (`src/realtime/approvals.py`).
 """
 
 import sqlite3
@@ -33,12 +37,13 @@ from src.store.db import StoreError, transaction
 
 _RELATIONSHIP = "SELECT coach_id, client_id, ended_at FROM coach_clients WHERE id = ?"
 _INSERT = """
-INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)
+INSERT INTO messages (relationship_id, sender_id, text, created_at, from_ai_draft)
+VALUES (?, ?, ?, ?, ?)
 """
 # A thread's messages after a given ID, oldest first: the whole thread from 0, and only the ones a
 # page has not shown yet after a reconnect (T11.4a), at most LIMIT of them (-1: no limit).
 _THREAD = """
-SELECT id, relationship_id, sender_id, text, created_at FROM messages
+SELECT id, relationship_id, sender_id, text, created_at, from_ai_draft FROM messages
 WHERE relationship_id = ? AND id > ? ORDER BY id LIMIT ?
 """
 # The coach's newest relationship with a client: the one an AI read may use, if it is still active.
@@ -75,17 +80,30 @@ def _thread_side(conn: sqlite3.Connection, user_id: object, relationship_id: obj
     return relationship
 
 
-def send_message(conn: sqlite3.Connection, sender_id: str, relationship_id: int, text: str) -> int:
+def send_message(
+    conn: sqlite3.Connection,
+    sender_id: str,
+    relationship_id: int,
+    text: str,
+    *,
+    from_ai_draft: bool = False,
+) -> int:
     """Store a message from a side of an active relationship; return its ID, else NotFound."""
     # The text is checked before the transaction, so a bad one writes nothing (its error names the
-    # field only). The side check, the end check and the insert are one transaction.
+    # field only). The side check, the end check and the insert are one transaction. The AI draft
+    # flag (T11.6b) is the coach's only: a reply draft is the coach's, so the flag from the client
+    # is the same NotFound and writes nothing.
     checked = values.text(text, "text", config.MESSAGE_MAX_CHARS)
+    if not isinstance(from_ai_draft, bool):
+        raise values.StoreValueError("from_ai_draft", "must be true or false")
     with transaction(conn):
         relationship = _thread_side(conn, sender_id, relationship_id)
         if relationship["ended_at"] is not None:
             raise NotFound  # read-only after the end: the same answer as a foreign thread
-        cursor = conn.execute(_INSERT, (relationship_id, sender_id, checked, values.utc_text()))
-        return cursor.lastrowid
+        if from_ai_draft and relationship["coach_id"] != sender_id:
+            raise NotFound
+        row = (relationship_id, sender_id, checked, values.utc_text(), int(from_ai_draft))
+        return conn.execute(_INSERT, row).lastrowid
 
 
 def list_messages(

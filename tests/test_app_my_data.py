@@ -173,13 +173,13 @@ def test_a_coach_sees_the_account_and_the_export(monkeypatch):
     [
         (
             "en",
-            "your messages with your coaches (both sides' messages)",
+            "your messages with your coaches (both sides' messages, with the mark on a reply",
             "Reading your messages is not recorded, for you or your coach, so those reads are not "
             "in the export.",
         ),
         (
             "de",
-            "Ihre Nachrichten mit Ihren Coachs (die beider Seiten)",
+            "Ihre Nachrichten mit Ihren Coachs (die beider Seiten, mit der",
             "Das Lesen Ihrer Nachrichten wird nicht aufgezeichnet, weder bei Ihnen noch bei Ihrem "
             "Coach, daher steht es nicht im Export.",
         ),
@@ -198,8 +198,8 @@ def test_a_gymer_s_intro_names_the_messages_and_their_unaudited_reads(
 @pytest.mark.parametrize(
     ("language", "stored"),
     [
-        ("en", "your messages with your clients (both sides' messages, former clients' too)"),
-        ("de", "Ihre Nachrichten mit Ihren Kunden (die beider Seiten, auch mit früheren Kunden)"),
+        ("en", "with your clients (both sides' messages, former clients' too, with the mark on"),
+        ("de", "mit Ihren Kunden (die beider Seiten, auch mit früheren Kunden, mit der"),
     ],
 )
 def test_a_coach_s_intro_names_the_messages(monkeypatch, language, stored):
