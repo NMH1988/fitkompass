@@ -48,8 +48,18 @@ from src.tools.food import Food
 logger = logging.getLogger(__name__)
 
 # How a run ended, or that it waits for the gymer; the page shows a fixed text for each.
+# `no_speech` is a voice note read as NONE, kept apart from `nothing` (a photo with no food, or a
+# transcript with no entry), so the log and the page tell no speech from speech with no entry.
 Outcome = Literal[
-    "pending", "done", "nothing", "refused", "no_consent", "profile_first", "not_found", "error"
+    "pending",
+    "done",
+    "nothing",
+    "no_speech",
+    "refused",
+    "no_consent",
+    "profile_first",
+    "not_found",
+    "error",
 ]
 _RUN_ERRORS = (llm.LLMError, config.MissingAPIKeyError)
 _SETUP_CODES: dict[type, str] = {
@@ -152,7 +162,9 @@ def read(state: MediaState, runtime: Runtime[MediaContext]) -> dict[str, Any]:
         runtime.context.file,
     )
     if media.is_nothing(text):
-        return {"outcome": "nothing"}
+        # The voice instruction answers NONE only for no intelligible speech or a transcript over
+        # the limit (T11.23); every other speech goes on to the guard.
+        return {"outcome": "no_speech" if state["kind"] == "voice" else "nothing"}
     return {"text": text}
 
 

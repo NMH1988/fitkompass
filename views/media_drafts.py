@@ -148,6 +148,8 @@ def _flash(result: workflow.RunResult) -> None:
         found = [("error", code, {}), ("info", "media.error", {})]
     elif result.outcome == "nothing":
         found = [("info", "media.nothing", {})]
+    elif result.outcome == "no_speech":
+        found = [("info", "media.no_speech", {})]
     elif result.outcome == "refused":
         found = [("warning", "media.refused", {})]
     elif result.outcome == "no_consent":
