@@ -450,20 +450,30 @@ def test_the_grouped_line_speaks_german(monkeypatch):
     ]
 
 
+def _edit_box(at: AppTest):
+    """Return the "Change or delete an entry" expander as the browser receives it."""
+    [box] = [item for item in at.expander if item.label == "Change or delete an entry"]
+    return box.proto
+
+
 def test_after_a_write_the_edit_stays_open_and_the_next_pick_shows_its_fields(monkeypatch):
-    """Save keeps "Change or delete an entry" open with an empty picker; a pick shows its form."""
+    """Save keeps the edit expander open with a new, empty picker; a pick shows its form."""
     store_account("gymer", profile=PROFILE)
     first = _log(100.0, "breakfast")
     second = _log(50.0, "breakfast")
     at = start(monkeypatch, user=signed_in())
     at.session_state["today_edit_open"] = True
     at = _pick(open_today(at), second)
+    # Keyed and open: its identity is its key, not its place below the lines that change.
+    assert _edit_box(at).id.endswith("-today_edit_open") and _edit_box(at).expanded
+    before = _picker(at).key
     at.number_input(key=f"today_edit_grams_{second}").set_value(30.0)
     at = button(at, "Save changes").click().run(timeout=30)
-    assert at.session_state["today_edit_open"] is True
+    assert _edit_box(at).id.endswith("-today_edit_open") and _edit_box(at).expanded
+    assert _picker(at).key != before
     assert _picker(at).value is None
     # The grouped line above changed (130 g now); the next pick shows its fields at once.
     assert list(at.dataframe[0].value["Amount (g)"]) == ["130"]
     at = _pick(at, first)
     assert at.number_input(key=f"today_edit_grams_{first}").value == 100.0
-    assert at.session_state["today_edit_open"] is True
+    assert _edit_box(at).expanded
