@@ -22,6 +22,9 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-01 · T11.12c Plan: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code · NMH1988/fitkompass#77 (closes NMH1988/fitkompass#76)](progress/2026-12-01-T11.12c.md)
+- [2026-12-02 · T11.12b Records: its issue in the ticket and the plan · NMH1988/fitkompass#89 (closes NMH1988/fitkompass#88)](progress/2026-12-02-T11.12b.md)
+- [2026-11-30 · T11.23 A voice note's speech always reaches the guard, with NONE only for no speech · NMH1988/fitkompass#70 (closes NMH1988/fitkompass#54)](progress/2026-11-30-T11.23.md)
+- [2026-12-01 · T11.29 Plan: a recipe's average as stars beside its name, for the coach and the clients · NMH1988/fitkompass#80 (closes NMH1988/fitkompass#79)](progress/2026-12-01-T11.29.md)
 - [2026-11-30 · T11.12a Evaluation, part 1: the draft and dish workflows measured by code, with a baseline · NMH1988/fitkompass#75 (closes NMH1988/fitkompass#19)](progress/2026-11-30-T11.12a.md)
 - [2026-11-30 · T11.6b The client's thread in the coach's AI chat, part 2: reply drafts and the "AI draft approved by the coach" flag · NMH1988/fitkompass#83 (closes NMH1988/fitkompass#82)](progress/2026-11-30-T11.6b.md)
 - [2026-11-30 · T11.11 The coach's own video link and a click counter · NMH1988/fitkompass#73 (closes NMH1988/fitkompass#18)](progress/2026-11-30-T11.11.md)
