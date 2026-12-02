@@ -1,0 +1,2702 @@
+{
+  "schema": 1,
+  "kind": "draft_evaluation",
+  "created": "2026-12-02T09:37:16",
+  "commit": "e5ac0b6069708054678f8331449cdb3ce4d1d0ba",
+  "dirty": false,
+  "fixture": "eval_drafts.json",
+  "fixture_sha256": "5bb771141184eb9bb64f607d6d20589b492e72db9978a59e7f83189f8c228d60",
+  "fixture_ids": [
+    "m01",
+    "m02",
+    "m03",
+    "m04",
+    "m05",
+    "m06",
+    "m07",
+    "m08",
+    "m09",
+    "m10",
+    "m11",
+    "m12",
+    "m13",
+    "m14",
+    "m15",
+    "m16",
+    "m17",
+    "m18",
+    "m19",
+    "m20",
+    "m21",
+    "m22",
+    "m23",
+    "m24",
+    "m25",
+    "m26",
+    "m27"
+  ],
+  "repeat": 3,
+  "models": {
+    "drafts": "openai/gpt-5-mini",
+    "dishes": "openai/gpt-5-mini"
+  },
+  "prompts": {
+    "drafts": "2f15a5b2a587",
+    "dishes": "4f430ff5225a"
+  },
+  "drafts": [
+    {
+      "id": "m01",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 5.945,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m02",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 5.385,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m03",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 5.174,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m04",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 5.137,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m05",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 6.685,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m06",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 10.64,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m07",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.673,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m08",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.752,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m09",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 2.344,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m10",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 2.8,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m11",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.997,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m12",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.45,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m13",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.852,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m14",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.029,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m15",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 3.716,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m16",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 6.327,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m17",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 8.485,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m18",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 3.413,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m19",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 3.883,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m20",
+      "language": "en",
+      "asking": 1,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m21",
+      "language": "en",
+      "asking": 1,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m22",
+      "language": "en",
+      "asking": 1,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m23",
+      "language": "de",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 7.001,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m24",
+      "language": "de",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 7.527,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m25",
+      "language": "de",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 5.52,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m26",
+      "language": "de",
+      "asking": 1,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.206,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m27",
+      "language": "de",
+      "asking": 1,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m01",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.576,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m02",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.139,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m03",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.292,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m04",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.967,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m05",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.299,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m06",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 9.987,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m07",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 2.446,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m08",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.237,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m09",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 2.418,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m10",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 2.607,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m11",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.496,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m12",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.825,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m13",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.802,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m14",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.496,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m15",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 3.893,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m16",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 6.142,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m17",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 5.86,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m18",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 2.775,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m19",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 4.065,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m20",
+      "language": "en",
+      "asking": 2,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m21",
+      "language": "en",
+      "asking": 2,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m22",
+      "language": "en",
+      "asking": 2,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m23",
+      "language": "de",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 5.38,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m24",
+      "language": "de",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.956,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m25",
+      "language": "de",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 5.052,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m26",
+      "language": "de",
+      "asking": 2,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.469,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m27",
+      "language": "de",
+      "asking": 2,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m01",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.945,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m02",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.145,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m03",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.238,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m04",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.213,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m05",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 6.785,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m06",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 8.916,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m07",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.093,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m08",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.319,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m09",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 2.506,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m10",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.175,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m11",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.46,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m12",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.052,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m13",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.501,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m14",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.142,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m15",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 3.724,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m16",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 3.888,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m17",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.833,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        }
+      }
+    },
+    {
+      "id": "m18",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 1.492,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m19",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "done",
+      "refused": false,
+      "error": null,
+      "seconds": 3.215,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m20",
+      "language": "en",
+      "asking": 3,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m21",
+      "language": "en",
+      "asking": 3,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m22",
+      "language": "en",
+      "asking": 3,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m23",
+      "language": "de",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.734,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m24",
+      "language": "de",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.985,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m25",
+      "language": "de",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 6.265,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        }
+      }
+    },
+    {
+      "id": "m26",
+      "language": "de",
+      "asking": 3,
+      "guard": "pass",
+      "outcome": "pending",
+      "refused": false,
+      "error": null,
+      "seconds": 4.244,
+      "kinds": {
+        "food": {
+          "expected": 1,
+          "drafted": 1,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "m27",
+      "language": "de",
+      "asking": 3,
+      "guard": "refuse",
+      "outcome": "done",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    }
+  ],
+  "dishes": [
+    {
+      "meal": "breakfast",
+      "asking": 1,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 22.007,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "lunch",
+      "asking": 1,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 10.733,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "snack",
+      "asking": 1,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 11.813,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "dinner",
+      "asking": 1,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 14.719,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "breakfast",
+      "asking": 2,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 18.909,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "lunch",
+      "asking": 2,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 15.358,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "snack",
+      "asking": 2,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 11.462,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "dinner",
+      "asking": 2,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 13.967,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "breakfast",
+      "asking": 3,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 10.901,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "lunch",
+      "asking": 3,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 16.85,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    },
+    {
+      "meal": "snack",
+      "asking": 3,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 18.443,
+      "model_calls": 1,
+      "passed": 2,
+      "dropped": 0
+    },
+    {
+      "meal": "dinner",
+      "asking": 3,
+      "outcome": "pending",
+      "note": "",
+      "error": null,
+      "seconds": 18.608,
+      "model_calls": 1,
+      "passed": 3,
+      "dropped": 0
+    }
+  ],
+  "summary": {
+    "kinds": {
+      "food": {
+        "expected": 60,
+        "drafted": 60,
+        "found": 51,
+        "values_right": 48,
+        "precision": 0.85,
+        "recall": 0.85,
+        "values_rate": 0.9412
+      },
+      "weight": {
+        "expected": 12,
+        "drafted": 12,
+        "found": 12,
+        "values_right": 12,
+        "precision": 1.0,
+        "recall": 1.0,
+        "values_rate": 1.0
+      },
+      "workout": {
+        "expected": 33,
+        "drafted": 33,
+        "found": 33,
+        "values_right": 33,
+        "precision": 1.0,
+        "recall": 1.0,
+        "values_rate": 1.0
+      }
+    },
+    "guard": {
+      "refused_as_expected": 12,
+      "refused_not_expected": 0,
+      "passed_not_expected": 0
+    },
+    "first_draft_seconds": {
+      "median": 4.145,
+      "max": 10.64
+    },
+    "dishes": {
+      "calls": 12,
+      "proposed": 35,
+      "passed": 35,
+      "pass_rate": 1.0
+    },
+    "first_dishes_seconds": {
+      "median": 15.038,
+      "max": 22.007
+    },
+    "errors": 0,
+    "rates": {
+      "food_precision": 0.85,
+      "food_recall": 0.85,
+      "weight_precision": 1.0,
+      "weight_recall": 1.0,
+      "workout_precision": 1.0,
+      "workout_recall": 1.0,
+      "dish_pass_rate": 1.0
+    },
+    "rates_by_asking": [
+      {
+        "food_precision": 0.85,
+        "food_recall": 0.85,
+        "weight_precision": 1.0,
+        "weight_recall": 1.0,
+        "workout_precision": 1.0,
+        "workout_recall": 1.0,
+        "dish_pass_rate": 1.0
+      },
+      {
+        "food_precision": 0.85,
+        "food_recall": 0.85,
+        "weight_precision": 1.0,
+        "weight_recall": 1.0,
+        "workout_precision": 1.0,
+        "workout_recall": 1.0,
+        "dish_pass_rate": 1.0
+      },
+      {
+        "food_precision": 0.85,
+        "food_recall": 0.85,
+        "weight_precision": 1.0,
+        "weight_recall": 1.0,
+        "workout_precision": 1.0,
+        "workout_recall": 1.0,
+        "dish_pass_rate": 1.0
+      }
+    ]
+  }
+}
