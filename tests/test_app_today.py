@@ -148,9 +148,15 @@ def test_an_empty_day_says_nothing_is_logged(gymer):
     assert "Nothing logged on this day." in texts(gymer)
 
 
+def _picker(at: AppTest):
+    """Return the change-or-delete picker, whose key counts the session's writes."""
+    [picker] = [box for box in at.selectbox if (box.key or "").startswith("today_entry_")]
+    return picker
+
+
 def _pick(at: AppTest, record_id: int) -> AppTest:
     """Pick an entry in the change-or-delete picker."""
-    return at.selectbox(key="today_entry").set_value(record_id).run(timeout=30)
+    return _picker(at).set_value(record_id).run(timeout=30)
 
 
 def test_an_entry_is_edited_into_a_new_row(monkeypatch):
@@ -319,7 +325,7 @@ def test_a_bad_edit_keeps_the_picked_entry(monkeypatch):
     at.segmented_control(key=f"today_edit_meal_{old}").set_value(None)
     at = button(at, "Save changes").click().run(timeout=30)
     assert "Choose a meal" in texts(at)
-    assert at.selectbox(key="today_entry").value == old
+    assert _picker(at).value == old
     assert [meal["meal"] for meal in _meals()] == ["lunch"]
 
 
@@ -442,3 +448,22 @@ def test_the_grouped_line_speaks_german(monkeypatch):
     assert [item.label for item in at.expander if "Einträge" in item.label] == [
         f"{POLLOCK} · 150,5 g · 2 Einträge"
     ]
+
+
+def test_after_a_write_the_edit_stays_open_and_the_next_pick_shows_its_fields(monkeypatch):
+    """Save keeps "Change or delete an entry" open with an empty picker; a pick shows its form."""
+    store_account("gymer", profile=PROFILE)
+    first = _log(100.0, "breakfast")
+    second = _log(50.0, "breakfast")
+    at = start(monkeypatch, user=signed_in())
+    at.session_state["today_edit_open"] = True
+    at = _pick(open_today(at), second)
+    at.number_input(key=f"today_edit_grams_{second}").set_value(30.0)
+    at = button(at, "Save changes").click().run(timeout=30)
+    assert at.session_state["today_edit_open"] is True
+    assert _picker(at).value is None
+    # The grouped line above changed (130 g now); the next pick shows its fields at once.
+    assert list(at.dataframe[0].value["Amount (g)"]) == ["130"]
+    at = _pick(at, first)
+    assert at.number_input(key=f"today_edit_grams_{first}").value == 100.0
+    assert at.session_state["today_edit_open"] is True

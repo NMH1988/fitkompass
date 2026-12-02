@@ -19,9 +19,20 @@ from views.text import label_of, lang, t
 
 URL_PATH = "today"
 DAY_KEY = "today_day"
+# The entry picker's key is this prefix and a count of writes: a write starts a new, empty picker,
+# as a popped widget key can leave the browser showing the old choice.
 ENTRY_KEY = "today_entry"
+ENTRY_ROUND_KEY = "today_entry_round"
+# The change-or-delete expander is keyed and tracks its state, so it stays open when the lines
+# above it change (a write's message, a food's grouped line) instead of being drawn again closed.
+EDIT_OPEN_KEY = "today_edit_open"
 # The message of the last write, shown once after the rerun that lists it.
 FLASH_KEY = "today_flash"
+
+
+def entry_key() -> str:
+    """Return the entry picker's key for this session's count of writes."""
+    return f"{ENTRY_KEY}_{st.session_state.get(ENTRY_ROUND_KEY, 0)}"
 
 
 def _names() -> tuple[str, ...]:
@@ -38,7 +49,7 @@ def _written(message: str, done: bool = True) -> None:
     """Keep the message (done: a success) and rerun, so the day's list is read again."""
     st.session_state[FLASH_KEY] = (message, done)
     # The picked entry was changed, deleted or is gone: the picker starts empty again.
-    st.session_state.pop(ENTRY_KEY, None)
+    st.session_state[ENTRY_ROUND_KEY] = st.session_state.get(ENTRY_ROUND_KEY, 0) + 1
     # The sidebar profile (its latest weight) and a prepared export are read again next run.
     st.session_state.pop("account_loaded_for", None)
     st.session_state.pop("profile", None)
@@ -135,14 +146,16 @@ def _edit(user: dict, items: list[dict], names: tuple[str, ...], today: date) ->
     entries = {item["id"]: item for item in items}
     # The language is bound now: Streamlit (and AppTest) may call format_func outside the run.
     current = lang()
-    with st.expander(t("today.edit_title"), icon=":material/edit:"):
+    with st.expander(
+        t("today.edit_title"), icon=":material/edit:", key=EDIT_OPEN_KEY, on_change="rerun"
+    ):
         picked = st.selectbox(
             t("today.entry"),
             list(entries),
             index=None,
             format_func=lambda record_id: tables.diary_entry_label(entries[record_id], current),
             placeholder=t("today.entry_placeholder"),
-            key=ENTRY_KEY,
+            key=entry_key(),
         )
         if picked is None:
             return
