@@ -181,6 +181,17 @@ NEW_NAMES = frozenset(
         "THREAD_NO_PREFERENCE_MESSAGE",
         "MAX_THREAD_CALLS_PER_ROUND",
         "TOO_MANY_THREAD_CALLS_MESSAGE",
+        # T11.6b: a coach's AI reply drafts.
+        "REPLY_DAYS",
+        "REPLY_HINT_MAX_CHARS",
+        "REPLY_APPROVAL_TTL_SECONDS",
+        "REPLY_MAX_STEPS",
+        "REPLY_SEND_MARGIN_SECONDS",
+        "REPLY_DRAFT_REFUSED_PATTERNS",
+        "REPLY_KCAL_FIGURE_PATTERN",
+        "REPLY_KCAL_DECREASE_PATTERN",
+        "REPLY_PROMPT_PATH",
+        "REPLY_PROMPT_MISSING_MESSAGE",
         # T11.10: a photo or a voice note to draft log entries.
         "PHOTO_MODEL",
         "VOICE_MODEL",
@@ -206,6 +217,13 @@ NEW_NAMES = frozenset(
         "FOOD_PREPARATION_WORDS",
         "FOOD_QUALIFIER_WORDS",
         "LOGO_PATH",  # T11.26: the app's SVG logo
+        # T11.11: the coach's own video link and its counting redirect.
+        "VIDEO_LINK_HOSTS",
+        "VIDEO_LINK_MAX_CHARS",
+        "VIDEO_LINK_PAGES",
+        "VIDEO_LINK_DROPPED_PARAMS",
+        "VIDEO_REDIRECT_PATH",
+        "VIDEO_COUNTED_FETCH_SITES",
     }
 )
 

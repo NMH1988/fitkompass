@@ -11,6 +11,14 @@ other secret.
 # Not /chat: that is the coach's chat page, which a reload would then send to the socket's app.
 CHAT_MOUNT_PATH = "/realtime"
 CHAT_SOCKET_PATH = "/ws"
+# The video button's redirect (T11.11, D28): `<mount><path>/<recipe ID>` on the same app, so the
+# page links to it by a relative path on its own origin and its clicks arrive as `same-origin`.
+VIDEO_REDIRECT_PATH = "/r"
+# The `Sec-Fetch-Site` values a redirect counts: the app's own page (`same-origin`), a page on
+# another port of the same host (`same-site`) and a typed or bookmarked address (`none`). Another
+# site's page (`cross-site`), a missing header (an older browser) or any other value is redirected
+# but not counted, so no web page can raise a count.
+VIDEO_COUNTED_FETCH_SITES = frozenset({"same-origin", "same-site", "none"})
 # The hosts a local page may be opened at. The socket's allowed origins are these hosts on the port
 # Streamlit is serving (which it moves to 8502 when 8501 is taken), plus CHAT_PUBLIC_ORIGINS. A
 # browser always sends the page's origin with a WebSocket handshake; one with another origin, or

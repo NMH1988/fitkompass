@@ -77,25 +77,29 @@ EN: dict[str, str] = {
         "relationships, sharing choices, the foods your coaches suggested to you, the meal plans "
         "your coaches set for you, your ratings of your coach's recipes, your questions to the "
         "coach with the answers, your messages "
-        "with your coaches (both sides' messages), your consents to send your messages, photos "
+        "with your coaches (both sides' messages, with the mark on a reply your coach sent from "
+        "an AI draft), your consents to send your messages, photos "
         "and voice notes or a meal of your coach's plan to an AI model (with when you gave and "
         "withdrew them), which of your "
         "messages the AI drafting has already handled, how many AI dish suggestions you asked for "
         "on the latest day you used them, your coach's reads of your data and your notification "
         "read mark (when "
         "you last marked your notifications as read) are in the export. Reading your messages is "
-        "not recorded, for you or your coach, so those reads are not in the export."
+        "not recorded, for you or your coach, so those reads are not in the export. Clicks on "
+        "your coach's recipe video buttons are counted without your name or the time, so they are "
+        "not in your export and stay in your coach's count if you delete your data."
     ),
     "my_data.intro_coach": (
         "Everything the app stores about you: your account, the working preferences you saved in "
         "the chat, your clients, their reviews and the questions and answers under them once you "
         "have some, your messages with your clients (both sides' messages, former clients' "
-        "too), and your notification read mark (when you last marked your notifications as "
-        "read); they are in the export. The foods you suggest to a client and the meal plans you "
-        "set for them are stored as the client's data: your export holds when you saved each "
-        "list and plan. Your recipes, with every version and food, are in the export; your "
-        "clients' ratings of them are theirs, so only the average shows on your Recipe library. "
-        "Nothing else of your chats with the AI is stored."
+        "too, with the mark on a reply you sent from an AI draft), and your notification read "
+        "mark (when you last marked your notifications as read); they are in the export. The "
+        "foods you suggest to a client and the meal plans you set for them are stored as the "
+        "client's data: your export holds when you saved each list and plan. Your recipes, with "
+        "every version, food and video link and how many times each video button was clicked, "
+        "are in the export; your clients' ratings of them are theirs, so only the average shows "
+        "on your Recipe library. Nothing else of your chats with the AI is stored."
     ),
     "my_data.account": "**Account:** {name} · {role} · created {created}",
     "my_data.count": "{count} stored",
@@ -147,8 +151,10 @@ EN: dict[str, str] = {
     "my_data.delete_all": "Delete everything",
     "my_data.delete_all_note": (
         "Deletes your account and every row about you, and every message thread you are a side "
-        "of, for both sides; a coach's recipes go with every client's rating of them, while the "
-        "meals clients logged from them stay. Then signs you out. This cannot be undone."
+        "of, for both sides; a coach's recipes go with every client's rating of them and the "
+        "click counts of their videos, while the meals clients logged from them stay. Clicks on "
+        "a coach's video buttons hold no name, so they stay in that coach's count. Then signs you "
+        "out. This cannot be undone."
     ),
     "my_data.confirm_delete_all": "Yes, delete my account and all my data",
     "my_data.delete_all_button": "Delete everything",
@@ -320,7 +326,8 @@ DE: dict[str, str] = {
         "Beziehungen, Ihre Freigaben, die Lebensmittel, die Ihre Coachs Ihnen vorgeschlagen haben, "
         "die Ernährungspläne, die Ihre Coachs für Sie festgelegt haben, Ihre Bewertungen der "
         "Rezepte Ihres Coachs, Ihre Fragen an den Coach "
-        "mit den Antworten, Ihre Nachrichten mit Ihren Coachs (die beider Seiten), Ihre "
+        "mit den Antworten, Ihre Nachrichten mit Ihren Coachs (die beider Seiten, mit der "
+        "Kennzeichnung einer Antwort, die Ihr Coach aus einem KI-Entwurf gesendet hat), Ihre "
         "Einwilligungen, Ihre Nachrichten, Fotos und Sprachnachrichten oder eine Mahlzeit aus dem "
         "Plan Ihres Coachs an ein KI-Modell zu senden (mit dem Zeitpunkt der Erteilung und des "
         "Widerrufs), welche Ihrer "
@@ -329,19 +336,23 @@ DE: dict[str, str] = {
         "auf Ihre Daten und Ihre Lesemarkierung der "
         "Benachrichtigungen (wann Sie sie zuletzt als gelesen markiert haben) stehen im Export. "
         "Das Lesen Ihrer Nachrichten wird nicht aufgezeichnet, weder bei Ihnen noch bei Ihrem "
-        "Coach, daher steht es nicht im Export."
+        "Coach, daher steht es nicht im Export. Klicks auf die Video-Schaltflächen der Rezepte "
+        "Ihres Coachs werden ohne Ihren Namen und ohne Uhrzeit gezählt; sie stehen daher nicht in "
+        "Ihrem Export und bleiben in der Zählung Ihres Coachs, wenn Sie Ihre Daten löschen."
     ),
     "my_data.intro_coach": (
         "Alles, was die App über Sie speichert: Ihr Konto, die Arbeitsvorlieben, die Sie im Chat "
         "gespeichert haben, Ihre Kunden, deren Auswertungen und die Fragen und Antworten darunter, "
         "sobald Sie welche haben, Ihre Nachrichten mit Ihren Kunden (die beider Seiten, auch mit "
-        "früheren Kunden) und Ihre Lesemarkierung der Benachrichtigungen (wann Sie sie zuletzt "
+        "früheren Kunden, mit der Kennzeichnung einer Antwort, die Sie aus einem KI-Entwurf "
+        "gesendet haben) und Ihre Lesemarkierung der Benachrichtigungen (wann Sie sie zuletzt "
         "als gelesen markiert haben); sie stehen im Export. Die Lebensmittel, die Sie "
         "einem Klienten vorschlagen, und die Ernährungspläne, die Sie für ihn festlegen, werden "
         "als Daten des Klienten gespeichert: Ihr Export enthält, wann Sie jede Liste und jeden "
-        "Plan gespeichert haben. Ihre Rezepte mit jeder Fassung und jedem Lebensmittel stehen im "
-        "Export; die Bewertungen Ihrer Klienten gehören ihnen, daher zeigt Ihre Rezeptsammlung "
-        "nur den Durchschnitt. Sonst wird von Ihren Chats mit der KI nichts gespeichert."
+        "Plan gespeichert haben. Ihre Rezepte mit jeder Fassung, jedem Lebensmittel und "
+        "Videolink und wie oft jede Video-Schaltfläche angeklickt wurde, stehen im Export; die "
+        "Bewertungen Ihrer Klienten gehören ihnen, daher zeigt Ihre Rezeptsammlung nur den "
+        "Durchschnitt. Sonst wird von Ihren Chats mit der KI nichts gespeichert."
     ),
     "my_data.account": "**Konto:** {name} · {role} · angelegt am {created}",
     "my_data.count": "{count} gespeichert",
@@ -395,8 +406,9 @@ DE: dict[str, str] = {
     "my_data.delete_all_note": (
         "Löscht Ihr Konto, jede Zeile über Sie und jeden Nachrichtenverlauf, an dem Sie beteiligt "
         "sind, für beide Seiten; die Rezepte eines Coachs gehen mit allen Bewertungen der "
-        "Klienten, die Mahlzeiten, die Klienten damit erfasst haben, bleiben. Danach werden Sie "
-        "abgemeldet. "
+        "Klienten und den Klickzahlen ihrer Videos, die Mahlzeiten, die Klienten damit erfasst "
+        "haben, bleiben. Klicks auf die Video-Schaltflächen eines Coachs enthalten keinen Namen "
+        "und bleiben daher in der Zählung dieses Coachs. Danach werden Sie abgemeldet. "
         "Das kann nicht rückgängig gemacht werden."
     ),
     "my_data.confirm_delete_all": "Ja, mein Konto und alle meine Daten löschen",
