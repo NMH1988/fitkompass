@@ -385,6 +385,46 @@ def test_an_uncited_training_recommendation_is_refused(evidence):
     assert "training_uncited" in wr.validate(draft, CHUNKS, METRICS)
 
 
+@pytest.mark.parametrize(
+    ("chunks", "schema"),
+    [
+        (CHUNKS, wr.WeeklyReview),
+        (CHUNKS[:1], wr.NutritionOnlyReview),
+        ([], wr.NutritionOnlyReview),
+    ],
+)
+def test_the_draft_schema_offers_training_only_with_a_training_source(chunks, schema):
+    """With no chunk on the training topic, the model's schema allows nutrition only."""
+    assert wr.draft_schema(chunks) is schema
+
+
+def test_the_nutrition_only_schema_differs_only_in_its_kind_and_names():
+    """The narrow schema keeps every field and description; its kind is a one-item enum."""
+    full = wr.WeeklyReview.model_json_schema()
+    narrow = wr.NutritionOnlyReview.model_json_schema()
+    kind = narrow["$defs"]["NutritionRecommendation"]["properties"]["kind"]
+    full_fields = full["$defs"]["Recommendation"]["properties"]
+    narrow_fields = narrow["$defs"]["NutritionRecommendation"]["properties"]
+    assert kind["enum"] == ["nutrition"] and "const" not in kind
+    assert kind["description"] == full_fields["kind"]["description"]
+    assert {k: v for k, v in narrow_fields.items() if k != "kind"} == {
+        k: v for k, v in full_fields.items() if k != "kind"
+    }
+    assert narrow["description"] == full["description"]
+    assert set(narrow["properties"]) == set(full["properties"])
+
+
+def test_the_nutrition_only_schema_refuses_a_training_recommendation():
+    """A reply with a training recommendation is off the narrow schema; a nutrition one parses."""
+    draft = wr.with_default_fields(_good())
+    training = draft["recommendations"].pop(1)
+    parsed = wr.NutritionOnlyReview.model_validate(draft)
+    assert isinstance(parsed, wr.WeeklyReview)
+    draft["recommendations"].append(training)
+    with pytest.raises(ValueError):
+        wr.NutritionOnlyReview.model_validate(draft)
+
+
 def test_a_training_recommendation_labelled_as_a_suggestion_is_refused():
     """A training recommendation is never the model's own suggestion: it needs a citation."""
     draft = _with(("recommendations", 1, "model_suggestion"), True)

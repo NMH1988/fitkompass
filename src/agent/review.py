@@ -13,10 +13,11 @@ and a person decides before anything reaches the client: the course's human-in-t
 - **retrieve** searches only the topics the metrics raise, with fixed queries (no client text).
 - **draft** reads the client's own messages of the week when consent (b)'s `review` use is on,
   right before each model call (`src/review_messages.py`, T11.14), and asks the model for
-  `WeeklyReview` with structured output; the checks of its `client_reported` statements run here,
-  where the messages are, as their text never enters the state. **validate** runs the checks of
-  `src/weekly_review.py` and sends the failed checks back once; a second failure ends the run with
-  no review.
+  `WeeklyReview` with structured output (`NutritionOnlyReview` when no training source was found,
+  as a training recommendation could not pass its checks); the checks of its `client_reported`
+  statements run here, where the messages are, as their text never enters the state. **validate**
+  runs the checks of `src/weekly_review.py` and sends the failed checks back once; a second failure
+  ends the run with no review.
 - **save** stores the draft as PENDING_REVIEW with its scopes, evidence and thread (AC-28), then
   **decide** pauses with `interrupt()`. The coach's Approve, Edit or Reject resumes it with
   `Command(resume=...)`: an edit must pass the safety checks first (AC-35), and an edit's or an
@@ -273,8 +274,10 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
         client_messages=found,
     )
     model = runtime.context.chat_model()
+    # With no training source found, the schema offers nutrition recommendations only, as a
+    # training one could not pass its checks (src/weekly_review.py).
     structured = model.with_structured_output(
-        wr.WeeklyReview, method="json_schema", include_raw=True
+        wr.draft_schema(chunks_of(state)), method="json_schema", include_raw=True
     )
     attempts = state.get("attempts", 0) + 1
     try:

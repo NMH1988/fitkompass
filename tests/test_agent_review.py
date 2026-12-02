@@ -16,6 +16,7 @@ import openai
 import pytest
 
 from src import account, chat, config, llm, observability
+from src import weekly_review as wr
 from src.agent import review, review_threads
 from src.rag.retriever import RetrievedChunk, chunk_key
 from src.rag.store import IndexNotReadyError
@@ -582,10 +583,28 @@ def test_cited_evidence_is_stored_with_the_review(store_conn, relationships, mon
     }
     model = _model(_draft(recommendations=[training]))
     assert _start(_context(model)).outcome == "pending"
+    # A training source was found, so the model may write a training recommendation.
+    assert model.schemas == [wr.WeeklyReview]
     assert "[S1] Made-up training review" in model.calls[0][1].content
     assert _pending(store_conn)["evidence_refs"] == [
         {"source_id": "24", "chunk_id": chunk_key(chunk)}
     ]
+
+
+def test_with_no_training_source_every_draft_may_recommend_nutrition_only(
+    store_conn, relationships, monkeypatch
+):
+    """A protein source about resistance training is no training source: both drafts narrow."""
+    # Found in the owner's live check of T11.14: with no training shared, the model read a protein
+    # source on resistance training as a training source, and its training recommendation failed
+    # the checks on both drafts. Now the schema offers no training kind, on the retry too.
+    meta = {**_training_chunk().metadata, "source_id": "25", "topics": ["protein"]}
+    protein = RetrievedChunk("Made-up text: protein intake with resistance training.", meta, 0.3)
+    monkeypatch.setattr(review, "_search", lambda context, topics: [protein])
+    model = _model(DIAGNOSIS, _draft())  # the first draft fails a check, so the run retries
+    assert _start(_context(model)).outcome == "pending"
+    assert model.schemas == [wr.NutritionOnlyReview, wr.NutritionOnlyReview]
+    assert "[S1]" in model.calls[0][1].content
 
 
 def test_a_citation_of_a_chunk_not_retrieved_is_refused(store_conn, relationships):

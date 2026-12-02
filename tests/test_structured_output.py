@@ -13,13 +13,23 @@ from src import config, llm
 from src.dishes import DishFood, DishIdea, DishIdeas
 from src.drafting import DraftEntries, FoodEntry, SetGroup, WeightEntry
 from src.rag.query_translation import QueryPlan
-from src.weekly_review import Recommendation, Statement, WeeklyReview
+from src.weekly_review import (
+    ClientReport,
+    NutritionOnlyReview,
+    NutritionRecommendation,
+    Recommendation,
+    Statement,
+    WeeklyReview,
+)
 
 MODELS = (
     QueryPlan,
     WeeklyReview,
     Statement,
     Recommendation,
+    ClientReport,
+    NutritionOnlyReview,
+    NutritionRecommendation,
     DraftEntries,
     FoodEntry,
     WeightEntry,
@@ -142,7 +152,9 @@ def test_every_model_and_field_has_a_description(model):
 
 
 @pytest.mark.parametrize(
-    "model", [QueryPlan, WeeklyReview, DraftEntries, DishIdeas], ids=lambda model: model.__name__
+    "model",
+    [QueryPlan, WeeklyReview, NutritionOnlyReview, DraftEntries, DishIdeas],
+    ids=lambda model: model.__name__,
 )
 def test_the_strict_schema_sent_keeps_every_description(model):
     """The strict schema the real client sends carries every description, all fields required."""
@@ -157,3 +169,15 @@ def test_the_strict_schema_sent_keeps_every_description(model):
         assert nested["additionalProperties"] is False
         assert sorted(nested["required"]) == sorted(nested["properties"])
         assert '"default"' not in json.dumps(nested)
+
+
+def test_the_nutrition_only_review_sends_its_one_kind_as_an_enum():
+    """The real client sends the narrow schema's kind as a one-item enum, never a const."""
+    sent = _schema_sent(NutritionOnlyReview)
+    full = _schema_sent(WeeklyReview)
+    kind = sent["schema"]["$defs"]["NutritionRecommendation"]["properties"]["kind"]
+    assert kind["enum"] == ["nutrition"] and "const" not in kind
+    assert full["schema"]["$defs"]["Recommendation"]["properties"]["kind"]["enum"] == [
+        "nutrition",
+        "training",
+    ]

@@ -323,6 +323,45 @@ class WeeklyReview(BaseModel):
     )
 
 
+def _one_choice_as_enum(schema: dict) -> None:
+    """Write a field's one allowed value as a one-item enum instead of a const."""
+    schema["enum"] = [schema.pop("const")]
+
+
+class NutritionRecommendation(Recommendation):
+    """A recommendation addressed to the coach, nutrition or training, with its evidence."""
+
+    # The schema of a draft whose <sources> hold no training source: the model sees no topic, so a
+    # resistance training study found for protein reads to it as a training source, and a training
+    # recommendation there can only fail its checks, twice. The docstring and the descriptions
+    # are Recommendation's (the owner's wording, O18); only the kind's choices narrow, written as
+    # a one-item enum like the full schema's rather than pydantic's `const`.
+    model_config = ConfigDict(frozen=True)
+
+    kind: Literal["nutrition"] = Field(
+        description="nutrition or training.", json_schema_extra=_one_choice_as_enum
+    )
+
+
+class NutritionOnlyReview(WeeklyReview):
+    """A draft weekly review for the coach."""
+
+    # WeeklyReview with nutrition recommendations only, with the same wording.
+    model_config = ConfigDict(frozen=True)
+
+    recommendations: tuple[NutritionRecommendation, ...] = Field(
+        max_length=config.REVIEW_MAX_ITEMS,
+        description="Practical recommendations for the coach.",
+    )
+
+
+def draft_schema(chunks: Sequence[RetrievedChunk]) -> type[WeeklyReview]:
+    """Return the schema the model drafts with: nutrition only when no chunk is a training one."""
+    if any(config.TRAINING_TOPIC in _topics(chunk) for chunk in chunks):
+        return WeeklyReview
+    return NutritionOnlyReview
+
+
 def _checked_text(text: str, limit: int) -> str:
     """Return the stripped text; ValueError if it is blank or longer than the limit."""
     cleaned = text.strip()
