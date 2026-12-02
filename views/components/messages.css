@@ -40,6 +40,14 @@
   opacity: 0.75;
 }
 
+/* A message sent from an AI draft the coach approved (T11.6b): the label under its text. */
+.fk-ai-label {
+  font-size: 0.75em;
+  font-style: italic;
+  margin-top: 0.25rem;
+  opacity: 0.8;
+}
+
 .fk-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

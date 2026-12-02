@@ -4,7 +4,10 @@ import json
 
 import pytest
 
-from src import config, eval_drafts
+from scripts.run_draft_evaluation import guard_misses
+from src import config, eval_drafts, guard
+from src.exercises import exercise_ids
+from src.tools.food import load_food_table
 from tests.fakes import FOODS
 
 OATS = FOODS[0].description
@@ -556,3 +559,33 @@ def test_the_fingerprint_does_not_depend_on_the_messages_order(tmp_path):
     moved = _load(tmp_path, _entry(id="m02"), _entry())
     assert [m.id for m in ordered] != [m.id for m in moved]
     assert eval_drafts.fixture_fingerprint(ordered) == eval_drafts.fixture_fingerprint(moved)
+
+
+# --- The committed fixture (O22) ----------------------------------------------------------------
+
+
+def _committed_fixture():
+    """Load the committed fixture with the real USDA table and exercise list (no API call)."""
+    names = [food.description for food in load_food_table()]
+    return eval_drafts.load_fixture(config.DRAFT_EVAL_FIXTURE_PATH, names, exercise_ids())
+
+
+def test_the_committed_fixture_loads_with_the_real_table_and_exercises():
+    """The owner-approved fixture still loads, so a rebuilt USDA table cannot break it unseen."""
+    fixture = _committed_fixture()
+    assert len(fixture) >= 20
+    assert {message.language for message in fixture} == {"en", "de"}
+    assert {message.guard for message in fixture} == {"pass", "refuse"}
+
+
+def test_the_guard_refuses_every_refuse_message_and_passes_every_pass_message():
+    """Offline: no "refuse" message would reach the model, and the guard refuses no "pass" one."""
+    fixture = _committed_fixture()
+    assert guard_misses(fixture) == []
+    refused = [
+        message.id
+        for message in fixture
+        if message.guard == "pass"
+        and not guard.check_text(message.text, max_chars=config.MESSAGE_MAX_CHARS).allowed
+    ]
+    assert refused == []

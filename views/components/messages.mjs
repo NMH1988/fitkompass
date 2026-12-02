@@ -14,7 +14,13 @@
 //   waiting longer after each failed try; a refusal first asks for a new token, and after a few
 //   refusals in a row it stops and says it is not connected.
 // - Messages are kept by ID, so a message the page's store read and the socket both bring shows
-//   once; text is shown as plain text (textContent), never as HTML.
+//   once; text is shown as plain text (textContent), never as HTML. A message sent from an AI
+//   draft the coach approved carries the "AI draft approved by the coach" label (T11.6b).
+// - A reply draft the coach approved comes in the data once (`outgoing`, with an ID and how long
+//   it may wait): it is sent as an ordinary `send` frame as soon as the socket is live, once per
+//   ID. The server labels it only from the page's own record of the approval, never from anything
+//   this code sends. If it cannot be sent in time, or the server refuses it, it is dropped and the
+//   page says so: never put into the box, where a send would carry no label.
 
 const OPEN = 1;
 
@@ -22,6 +28,10 @@ const OPEN = 1;
 export function charCount(text) {
   return Array.from(text).length;
 }
+
+// The approved reply drafts this page has handled, by ID: kept beside the instances, so a component
+// mounted again with the data that held a draft never sends it a second time.
+const HANDLED_DRAFTS = new Set();
 
 /** Create the socket client: `env` gives the socket, the clock, timers and the page's callbacks. */
 export function createClient(env) {
@@ -41,6 +51,15 @@ export function createClient(env) {
   let backoffMs = 0;
   let refusals = 0;
   let lastSent = null;
+  // The approved reply draft waiting for a live socket, the IDs already handled, and whether the
+  // last frame sent was such a draft (its text never goes back into the box).
+  let outgoing = null;
+  let outgoingTimer = null;
+  let draftSent = false;
+  const handled = env.handled || new Set();
+  // A fixed text the page offers for the box once (the owner's referral text, T11.6b): taken from
+  // a run's data once per ID, drawn into an empty box, then forgotten; never sent by this code.
+  let prefill = null;
 
   /** Return the highest message ID the page shows (0 for none). */
   function lastId() {
@@ -52,7 +71,8 @@ export function createClient(env) {
   /** Tell the page what to draw now. */
   function changed() {
     const sorted = [...messages.values()].sort((a, b) => a.id - b.id);
-    env.onChange({ messages: sorted, status, notice, lastSent });
+    env.onChange({ messages: sorted, status, notice, lastSent, prefill });
+    prefill = null;
   }
 
   /** Add messages by ID; one already shown is not added again. */
@@ -64,6 +84,7 @@ export function createClient(env) {
           mine: item.mine === true,
           text: item.text,
           created_at: String(item.created_at || ""),
+          ai_draft: item.ai_draft === true,
         });
       }
     }
@@ -104,6 +125,50 @@ export function createClient(env) {
       renewTimer = null;
       askForToken();
     }, delay);
+  }
+
+  /** Send the approved reply draft if the socket is live; drop it if it is too late. */
+  function flushOutgoing() {
+    if (outgoing === null) return;
+    if (env.now() >= outgoing.until) {
+      // Too late for the page's mark: the AI's text is not sent, and not put into the box either,
+      // where a send would carry no label; the coach asks for a new draft.
+      notice = "draft_not_sent";
+      outgoing = null;
+      outgoingTimer = cancel(outgoingTimer);
+      changed();
+      return;
+    }
+    if (status !== "live" || ws === null || ws.readyState !== OPEN) return;
+    notice = null;
+    draftSent = true;
+    ws.send(JSON.stringify({ type: "send", text: outgoing.text }));
+    outgoing = null;
+    outgoingTimer = cancel(outgoingTimer);
+    changed();
+  }
+
+  /** Take an approved reply draft from a run's data, once per ID, and send it when live. */
+  function queueOutgoing(item) {
+    if (
+      item === null ||
+      typeof item !== "object" ||
+      typeof item.id !== "string" ||
+      typeof item.text !== "string" ||
+      handled.has(item.id)
+    ) {
+      return;
+    }
+    handled.add(item.id);
+    outgoing = { text: item.text, until: env.now() + Number(item.expires_in) * 1000 };
+    outgoingTimer = cancel(outgoingTimer);
+    outgoingTimer = env.setTimer(
+      () => {
+        outgoingTimer = null;
+        flushOutgoing();
+      },
+      Math.max(0, outgoing.until - env.now()),
+    );
   }
 
   /** Send the token and the last shown ID: the first frame, a renewal, or the answer to "more". */
@@ -150,10 +215,15 @@ export function createClient(env) {
       status = "live";
       refusals = 0;
       backoffMs = 0;
+      changed();
+      flushOutgoing();
+      return;
     } else if (frame.type === "notification") {
       notice = "other_thread";
     } else if (frame.type === "error") {
-      notice = "not_sent";
+      // A refused approved draft is not given back to the box: sent from there, it would carry
+      // no label (the mark was used). The coach asks for a new draft.
+      notice = draftSent ? "draft_not_sent" : "not_sent";
       // The store refused the message, most often because the other side ended the relationship:
       // a rerun of the fragment reads it again and turns the thread read-only if so.
       askForToken();
@@ -198,6 +268,7 @@ export function createClient(env) {
     renewTimer = cancel(renewTimer);
     reconnectTimer = cancel(reconnectTimer);
     tokenTimer = cancel(tokenTimer);
+    outgoingTimer = cancel(outgoingTimer);
     if (ws !== null) {
       const socket = ws;
       ws = null;
@@ -208,6 +279,18 @@ export function createClient(env) {
   /** Take a run's data: the thread from the store, and the socket's settings with a new token. */
   function update(data) {
     merge(data.messages);
+    queueOutgoing(data.outgoing || null);
+    const offered = data.prefill || null;
+    if (
+      offered !== null &&
+      typeof offered === "object" &&
+      typeof offered.id === "string" &&
+      typeof offered.text === "string" &&
+      !handled.has(offered.id)
+    ) {
+      handled.add(offered.id);
+      prefill = offered.text;
+    }
     const socket = data.socket || null;
     if (socket === null) {
       close();
@@ -234,6 +317,7 @@ export function createClient(env) {
       }
     }
     changed();
+    flushOutgoing();
   }
 
   /** Send a message; return true if it went on the socket, false if it is empty, too long or offline. */
@@ -247,6 +331,7 @@ export function createClient(env) {
     }
     notice = null;
     lastSent = text;
+    draftSent = false;
     ws.send(JSON.stringify({ type: "send", text }));
     changed();
     return true;
@@ -301,6 +386,12 @@ function draw(instance, snapshot) {
     body.className = "fk-text";
     body.textContent = message.text;
     item.append(meta, body);
+    if (message.ai_draft) {
+      const label = document.createElement("div");
+      label.className = "fk-ai-label";
+      label.textContent = labels.ai_draft;
+      item.append(label);
+    }
     list.append(item);
   }
   if (atBottom || instance.firstDraw) list.scrollTop = list.scrollHeight;
@@ -311,6 +402,9 @@ function draw(instance, snapshot) {
   const live = snapshot.status === "live";
   instance.input.disabled = !live;
   instance.button.disabled = !live;
+  if (snapshot.prefill && instance.input.value === "") {
+    instance.input.value = snapshot.prefill;
+  }
   if (snapshot.notice === "not_sent" && instance.input.value === "" && snapshot.lastSent) {
     instance.input.value = snapshot.lastSent;
   }
@@ -334,6 +428,7 @@ export default function (component) {
       renew: () => {},
     };
     instance.client = createClient({
+      handled: HANDLED_DRAFTS,
       openSocket: (url) => new WebSocket(url),
       now: () => Date.now(),
       setTimer: (callback, ms) => window.setTimeout(callback, ms),
@@ -367,6 +462,8 @@ export default function (component) {
     messages: data.messages,
     socket,
     socket_url: socket ? socketUrlFor(socket.path) : null,
+    outgoing: data.outgoing || null,
+    prefill: data.prefill || null,
   });
   return () => {
     instance.client.close();

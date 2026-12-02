@@ -22,7 +22,9 @@ there would reach an access log). Then:
   every open socket of that thread; the other side's sockets on other threads get a notification
   with the kind and the thread only, never the text. A message the store refuses, or cannot store
   (busy past its timeout, unavailable), gives the sender the fixed `config.CHAT_ERROR_NOT_SENT`,
-  never the reason, and the socket stays open;
+  never the reason, and the socket stays open. A send whose text is exactly one the coach just
+  approved as an AI reply draft in this thread (`approvals`, the page's mark) is stored with the
+  `from_ai_draft` flag (T11.6b); no frame field sets it;
 - an `auth` frame on an open socket renews it: its token is verified like the first, and a token for
   another user or thread closes the socket; its `after_id` only moves the socket forward, so a
   message already sent is never sent again; a socket whose token expires unrenewed is closed.
@@ -32,6 +34,15 @@ its own side check, so nothing reaches a user who is no longer a side of the thr
 gets `mine` for each message, never a user ID. The handler catches every other error, logs only its
 diagnostic and closes with `config.CHAT_CLOSE_ERROR`, so uvicorn never logs a traceback (which
 could quote a message); no log line holds a message's text, a token or an address.
+
+The same app serves the video button's counting redirect (T11.11, D28): `GET`
+`config.VIDEO_REDIRECT_PATH` + `/<recipe ID>` answers a 303 to the link stored on the recipe's
+newest version and nowhere else (an unknown recipe, one with no link, any other target or a
+`Host` that is not an allowed origin's, as a page that rebinds its name to this machine sends, is a
+404), adds one to the recipe's count only when `Sec-Fetch-Site` is one of
+`config.VIDEO_COUNTED_FETCH_SITES` (another site's page and an older browser are redirected but not
+counted), and answers every error with a fixed 500, logging its diagnostic only. It takes no token
+(a known limit while the app runs locally, `docs/SECURITY.md`).
 """
 
 import asyncio
@@ -44,13 +55,15 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from anyio import to_thread
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 
 from src import config, llm
-from src.realtime import page, tokens
-from src.store import db, messages, values
+from src.realtime import approvals, page, tokens
+from src.store import db, messages, values, video_clicks
 from src.store.access import NotFound
 
 logger = logging.getLogger(__name__)
@@ -280,13 +293,21 @@ async def _not_sent(socket: _Socket) -> None:
 
 async def _send(path: Path, hub: Hub, socket: _Socket, frame: dict) -> None:
     """Store a message from this socket's user and push it; a refusal gets the fixed error."""
+    # Only the type and the text: no frame field can name a user, a thread or the AI draft flag.
     if set(frame) != {"type", "text"}:
         raise _Refused("frame")
     text = frame["text"]
+    # The flag comes only from the page's approval mark for this user, thread and exact text
+    # (T11.6b), taken here so it labels one message once. A send the store then refuses has used
+    # the mark: the component never puts an approved draft back into the box, and the coach asks
+    # for a new draft, so an AI text never goes out unlabelled.
+    from_ai_draft = approvals.take(socket.user_id, socket.thread_id, text)
     try:
         await _in_thread(
             path,
-            lambda conn: messages.send_message(conn, socket.user_id, socket.thread_id, text),
+            lambda conn: messages.send_message(
+                conn, socket.user_id, socket.thread_id, text, from_ai_draft=from_ai_draft
+            ),
         )
     except NotFound, values.StoreValueError:
         # Ended, deleted, empty or too long: the sender learns only that it was not sent.
@@ -300,7 +321,9 @@ async def _send(path: Path, hub: Hub, socket: _Socket, frame: dict) -> None:
         logger.warning("chat_error", extra={"diagnostic": llm.error_diagnostic(exc)})
         await _not_sent(socket)
         return
-    logger.info("chat_message", extra={"status": "sent"})
+    logger.info(
+        "chat_message", extra={"status": "sent", "kind": "ai_draft" if from_ai_draft else None}
+    )
     for receiver in hub.on_thread(socket.thread_id):
         await _push_one(path, hub, receiver)
     await _notify(path, hub, socket.thread_id, socket.user_id)
@@ -374,6 +397,42 @@ async def _serve(
             hub.remove(socket)
 
 
+# The video redirect's headers: never cached (a cached redirect would skip the count) and no
+# Referer to the video's site.
+_VIDEO_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+# A recipe ID in the path: digits only, no longer than SQLite's largest integer (the store refuses
+# a larger value of that length).
+_RECIPE_ID_MAX_DIGITS = len(str(values.SQLITE_INTEGER_MAX))
+
+
+def _not_found() -> Response:
+    """Return the redirect's fixed 404 and log it by its status."""
+    logger.info("video_redirect", extra={"status": "not_found"})
+    return PlainTextResponse("not found", 404, headers=_VIDEO_HEADERS)
+
+
+def _host_allowed(host: str | None, allowed_origins: frozenset[str]) -> bool:
+    """Return True if the request's Host is the host and port of an allowed origin."""
+    # A page that rebinds its own name to this machine sends its own name here, so its requests
+    # (which a browser would call `same-origin`) are refused before the store is read.
+    return host is not None and host in {urlsplit(origin).netloc for origin in allowed_origins}
+
+
+async def _video(path: Path, recipe_id: str, fetch_site: str | None) -> Response:
+    """Redirect to a recipe's stored video link, counting the app's own clicks only."""
+    if not (recipe_id.isascii() and recipe_id.isdigit()) or len(recipe_id) > _RECIPE_ID_MAX_DIGITS:
+        return _not_found()
+    # Another site's page sends `cross-site`, an older browser no header: redirected, not counted.
+    counted = fetch_site in config.VIDEO_COUNTED_FETCH_SITES
+    link = await _in_thread(
+        path, lambda conn: video_clicks.open_video(conn, int(recipe_id), counted=counted)
+    )
+    if link is None:
+        return _not_found()
+    logger.info("video_redirect", extra={"status": "counted" if counted else "not_counted"})
+    return RedirectResponse(link, status_code=303, headers=_VIDEO_HEADERS)
+
+
 def create_app(
     store_path: Callable[[], Path], allowed_origins: Callable[[], frozenset[str]]
 ) -> FastAPI:
@@ -395,5 +454,17 @@ def create_app(
         except Exception as exc:  # noqa: BLE001 - uvicorn would log the traceback, which may quote
             logger.warning("chat_error", extra={"diagnostic": llm.error_diagnostic(exc)})
             await _close(websocket, config.CHAT_CLOSE_ERROR)
+
+    @app.get(config.VIDEO_REDIRECT_PATH + "/{recipe_id}")
+    async def video_redirect(request: Request, recipe_id: str) -> Response:
+        """Serve the video button's redirect; any error is logged by diagnostic, a fixed answer."""
+        try:
+            if not _host_allowed(request.headers.get("host"), allowed_origins()):
+                return _not_found()
+            path = await to_thread.run_sync(store_path)
+            return await _video(path, recipe_id, request.headers.get("sec-fetch-site"))
+        except Exception as exc:  # noqa: BLE001 - uvicorn would log the traceback
+            logger.warning("video_redirect_error", extra={"diagnostic": llm.error_diagnostic(exc)})
+            return PlainTextResponse("error", 500, headers=_VIDEO_HEADERS)
 
     return app

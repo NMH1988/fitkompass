@@ -65,6 +65,10 @@ EVENTS = frozenset(
         "chat_connection",
         "chat_message",
         "chat_error",
+        # The video button's redirect (T11.11): its status (counted, not_counted, not_found) or,
+        # for an error inside it, its diagnostic; never the recipe, the link or the client.
+        "video_redirect",
+        "video_redirect_error",
         # A run or a decision of the drafts from a gymer's messages (T11.5): its outcome code and
         # counts (messages read, refused by the guard, cards, dropped entries, entries logged);
         # never a message, a food, a value or a user.
@@ -78,6 +82,10 @@ EVENTS = frozenset(
         # outcome code, the note's code (why no model was asked) and counts (recipes offered,
         # model calls, dishes kept and dropped, entries logged); never a dish, a food or a value.
         "dish_suggestions",
+        # A run or a decision of a coach's reply draft (T11.6b): its outcome code, the failed
+        # check's code and counts (messages read, left out by the guard); never a message, the
+        # coach's note, the draft, a name or a user.
+        "reply_draft",
         LOG_FAILED_EVENT,
     }
 )
@@ -118,6 +126,7 @@ ALLOWED_FIELDS = frozenset(
         "prompt_drafts",
         "prompt_media",
         "prompt_dishes",
+        "prompt_reply",
         # The weekly review (T9.16): how many drafts were asked for, and the failed checks' codes.
         "attempts",
         "checks",
