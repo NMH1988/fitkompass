@@ -138,6 +138,7 @@ EN: dict[str, str] = {
     "recipes.portion_help": (
         f"1 is the recipe's own amounts; from {_LOW} to {_HIGH} times them, every food alike."
     ),
+    "recipes.show_all": "Show all recipes",
     "recipes.log": "Log this recipe",
     "recipes.logged": "Recipe logged.",
     "recipes.video": "Watch on {site}",
@@ -308,6 +309,7 @@ DE: dict[str, str] = {
         f"1 sind die Mengen des Rezepts; von {_LOW_DE} bis "
         f"{_HIGH_DE} mal so viel, alle Lebensmittel gleich."
     ),
+    "recipes.show_all": "Alle Rezepte anzeigen",
     "recipes.log": "Dieses Rezept erfassen",
     "recipes.logged": "Rezept erfasst.",
     "recipes.video": "Auf {site} ansehen",

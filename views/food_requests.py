@@ -160,7 +160,10 @@ def _gymer_row(request: dict) -> None:
         recipe = one_line(request["recipe_name"])
         st.caption(t("food_requests.status.answered", recipe=recipe))
         st.page_link(
-            recipes.page_ref(), label=t("food_requests.recipes_link"), icon=":material/cooking:"
+            recipes.page_ref(),
+            label=t("food_requests.recipes_link"),
+            icon=":material/cooking:",
+            query_params=recipes.focus_params(request["recipe_id"]),
         )
     elif status == "answered":
         st.caption(t("food_requests.status.removed"))
@@ -212,18 +215,22 @@ def _answer(user: dict, request_id: int, recipe_id: int | None, reason: str | No
     _flash("saved", "food_requests.answered")
 
 
+@st.fragment
 def _answer_form(user: dict, request: dict, own: list[dict]) -> None:
     """Show the coach's answer to one open request: one of their recipes, or a closing reason."""
+    # Not a form: only the field of the answer chosen shows, which needs a rerun when the choice
+    # changes. A fragment reruns this answer alone, not the page's audited reads.
     key = f"food_answer_{request['id']}"
     names = {recipe["id"]: recipe["name"] for recipe in own}
-    with st.form(key, border=False):
-        how = st.radio(
-            t("food_requests.answer_how"),
-            ("recipe", "close"),
-            format_func=label_of("food_requests.answer"),
-            horizontal=True,
-            key=f"{key}_how",
-        )
+    how = st.radio(
+        t("food_requests.answer_how"),
+        ("recipe", "close"),
+        format_func=label_of("food_requests.answer"),
+        horizontal=True,
+        key=f"{key}_how",
+    )
+    recipe_id = reason = None
+    if how == "recipe":
         # A selectbox shows its options as plain text, so a recipe's name needs no escaping.
         recipe_id = st.selectbox(
             t("food_requests.recipe"),
@@ -236,6 +243,7 @@ def _answer_form(user: dict, request: dict, own: list[dict]) -> None:
         )
         if not names:
             st.caption(t("food_requests.no_recipes"))
+    else:
         reason = st.selectbox(
             t("food_requests.reason"),
             config.FOOD_REQUEST_REASONS,
@@ -243,10 +251,7 @@ def _answer_form(user: dict, request: dict, own: list[dict]) -> None:
             format_func=label_of("food_requests.reason"),
             key=f"{key}_reason",
         )
-        sent = st.form_submit_button(t("food_requests.answer_send"), icon=":material/send:")
-    if sent:
-        # Only the field of the answer chosen counts: a recipe, or a reason.
-        recipe_id, reason = (recipe_id, None) if how == "recipe" else (None, reason)
+    if st.button(t("food_requests.answer_send"), icon=":material/send:", key=f"{key}_send"):
         if recipe_id is None and reason is None:
             _flash("error", "food_requests.pick_one")
         _answer(user, request["id"], recipe_id, reason)

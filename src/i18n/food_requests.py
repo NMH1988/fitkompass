@@ -49,7 +49,7 @@ EN: dict[str, str] = {
         "Closed: you stopped sharing nutrition with this coach, or the relationship ended. You "
         "can ask again."
     ),
-    "food_requests.recipes_link": "Open Recipes",
+    "food_requests.recipes_link": "Open this recipe",
     # The fixed reasons a coach closes a request with (config.FOOD_REQUEST_REASONS).
     "food_requests.reason.in_table": "It is already in the food list under another name.",
     "food_requests.reason.not_buildable": "It cannot be made from USDA foods.",
@@ -132,7 +132,7 @@ DE: dict[str, str] = {
         "Geschlossen: Sie teilen Ernährung nicht mehr mit diesem Coach, oder die Verbindung ist "
         "beendet. Sie können erneut fragen."
     ),
-    "food_requests.recipes_link": "Rezepte öffnen",
+    "food_requests.recipes_link": "Dieses Rezept öffnen",
     "food_requests.reason.in_table": "Es steht schon unter einem anderen Namen in der Liste.",
     "food_requests.reason.not_buildable": "Es lässt sich nicht aus USDA-Lebensmitteln zubereiten.",
     "food_requests.reason.unclear": "Es ist nicht klar, welches Lebensmittel gemeint ist.",

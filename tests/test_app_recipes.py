@@ -23,6 +23,7 @@ from tests.test_app_meal_plan import PECANS
 from tests.test_app_sharing import open_page
 from tests.test_app_today import POLLOCK
 from views import navigation
+from views import recipes as recipes_view
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
 
@@ -159,6 +160,52 @@ def test_a_gymer_who_logged_it_rates_it_and_is_told_what_the_coach_sees(
 def _today():
     """Return today's Berlin date, the diary's day."""
     return metrics.berlin_day()
+
+
+SECOND = "Second pollock bake"
+
+
+def _focused_page(monkeypatch, value: str) -> AppTest:
+    """Open the gymer's Recipes page as a link with a recipe parameter does."""
+    at = start(monkeypatch, user=signed_in())
+    at.query_params[recipes_view.FOCUS_PARAM] = value
+    return open_page(at, navigation.RECIPES)
+
+
+def _expanders(at: AppTest) -> list[tuple[str, bool]]:
+    """Return the page's recipe expanders as (label, open on load)."""
+    return [(item.label, item.proto.expanded) for item in at.expander]
+
+
+def test_a_link_opens_its_recipe_alone_and_show_all_brings_the_list_back(monkeypatch, coached):
+    """A link from an answered food request (T11.21) shows that recipe only, open."""
+    with db.connect() as conn:
+        _recipe(conn, name=SECOND)
+    at = _focused_page(monkeypatch, str(coached["recipe"]))
+    assert _expanders(at) == [(NAME, True)]
+    at = button(at, "Show all recipes").click().run(timeout=30)
+    assert sorted(_expanders(at)) == [(NAME, False), (SECOND, False)]
+    assert recipes_view.FOCUS_PARAM not in at.query_params
+
+
+@pytest.mark.parametrize("value", ["999999", "abc", "1²", ""])
+def test_an_unknown_recipe_parameter_shows_the_whole_list(monkeypatch, coached, value):
+    """An ID that is not one of the gymer's coach's recipes, or not a number, changes nothing."""
+    with db.connect() as conn:
+        _recipe(conn, name=SECOND)
+    at = _focused_page(monkeypatch, value)
+    assert sorted(_expanders(at)) == [(NAME, False), (SECOND, False)]
+    assert not [item for item in at.button if item.label == "Show all recipes"]
+
+
+def test_another_coach_s_recipe_is_never_shown_by_its_id(monkeypatch, coached):
+    """The parameter only picks among the store's answer: a foreign recipe shows the own list."""
+    with db.connect() as conn:
+        users.create_user(conn, "coach-other-t1121", "coach", "Coach Other")
+        foreign = _recipe(conn, coach="coach-other-t1121", name="Foreign bake")
+    at = _focused_page(monkeypatch, str(foreign))
+    assert _expanders(at) == [(NAME, False)]
+    assert "Foreign bake" not in _page_text(at)
 
 
 def test_the_gymer_s_page_in_german(monkeypatch, coached):

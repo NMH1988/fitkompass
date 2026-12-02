@@ -181,16 +181,17 @@ def _answer(recipe: bool = True) -> int | None:
         return recipe_id
 
 
-def test_the_gymer_sees_the_recipe_and_a_link_to_recipes(monkeypatch):
-    """An answer names the coach's recipe and links to the Recipes page to log it."""
+def test_the_gymer_sees_the_recipe_and_a_link_to_that_recipe(monkeypatch):
+    """An answer names the coach's recipe and links to the Recipes page open on that recipe."""
     _coach()
     _ask_from_today(monkeypatch, MISSING)
-    _answer()
+    recipe_id = _answer()
     at = _today(monkeypatch)
     assert "Your coach added it as the recipe “Pollock pancake”. Log it from Recipes." in (
         _everything(at)
     )
-    assert "Open Recipes" in page_links(at)
+    [link] = [item.proto for item in at.get("page_link") if item.proto.label == "Open this recipe"]
+    assert link.query_string == f"recipe={recipe_id}"
 
 
 def test_a_deleted_recipe_shows_as_no_longer_available(monkeypatch):
@@ -392,12 +393,35 @@ def test_the_coach_closes_a_request_with_a_reason(monkeypatch):
     at = send.click().run(timeout=30)
     assert "Choose a recipe, or a reason to close the request." in _everything(at)
     assert _requests(ALEX)[0]["status"] == "open"
-    at.radio(key=f"food_answer_{request_id}_how").set_value("close")
+    at.radio(key=f"food_answer_{request_id}_how").set_value("close").run(timeout=30)
     at.selectbox(key=f"food_answer_{request_id}_reason").set_value("not_buildable")
     [send] = [item for item in at.button if item.label == "Send answer"]
     send.click().run(timeout=30)
     [request] = _requests(ALEX)
     assert (request["status"], request["reason"]) == ("closed_by_coach", "not_buildable")
+
+
+def _answer_fields(at: AppTest, request_id: int) -> set[str]:
+    """Return which of the answer's two pickers the page shows: recipe, reason or both."""
+    keys = {item.key for item in at.selectbox}
+    shown = {
+        "recipe": f"food_answer_{request_id}_recipe",
+        "reason": f"food_answer_{request_id}_reason",
+    }
+    return {field for field, key in shown.items() if key in keys}
+
+
+@pytest.mark.usefixtures("coach_world")
+def test_only_the_chosen_answer_s_picker_shows(monkeypatch):
+    """With a recipe, only the recipe picker shows; closing, only the reason picker."""
+    request_id = _alex_asks()
+    _coach_recipe()
+    at = _client_week(monkeypatch)
+    assert _answer_fields(at, request_id) == {"recipe"}
+    at = at.radio(key=f"food_answer_{request_id}_how").set_value("close").run(timeout=30)
+    assert _answer_fields(at, request_id) == {"reason"}
+    at = at.radio(key=f"food_answer_{request_id}_how").set_value("recipe").run(timeout=30)
+    assert _answer_fields(at, request_id) == {"recipe"}
 
 
 @pytest.mark.usefixtures("coach_world")
