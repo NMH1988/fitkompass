@@ -14,7 +14,7 @@ from typing import get_args
 import pytest
 from langchain_core.messages import AIMessage
 
-from src import chat, config, dashboard, guard, i18n
+from src import chat, config, dashboard, guard, i18n, preferences
 from src.agent.memory import Conversation
 from src.store import db, meal_plans, questions, records, reviews, suggestions, users
 from src.tools import coach_clients, registry
@@ -335,6 +335,14 @@ def test_only_the_paragraph_with_a_link_keeps_its_references():
     assert shown == "\n\n".join(["Max logged 3 days.", link, "Ask Max why.\r\n \r\nThen Max."])
 
 
+def test_a_reference_next_to_an_underscore_shows_the_name():
+    """An underscore is a word edge, as for a typed name: '_client-1_' and 'x_client-1' show it."""
+    shown = coach_clients.name_references(
+        "_client-1_ ate well; client-1 too; client-1_x and x_client-1", {"client-1": "Max"}, str
+    )
+    assert shown == "_Max_ ate well; Max too; Max_x and x_Max"
+
+
 def test_known_references_become_quoted_names_and_others_stay():
     """Whole references only, any case; an unknown one stays as written."""
     names = {"client-1": "Max_*", "client-2": "Bo"}
@@ -352,7 +360,15 @@ def index_path(tmp_path_factory):
     return build_fixture_index(tmp_path_factory.mktemp("index") / "chroma")
 
 
-def _turn(index_path, clients, *replies, question="Who logged fewer than 4 days this week?"):
+def _turn(
+    index_path,
+    clients,
+    *replies,
+    question="Who logged fewer than 4 days this week?",
+    coach=None,
+    conversation=None,
+    translator=None,
+):
     """Run one coach turn with a scripted model; return the result and the model."""
     model = ScriptedChatModel(replies=list(replies), search_first=False)
     result = chat_turn(
@@ -360,10 +376,11 @@ def _turn(index_path, clients, *replies, question="Who logged fewer than 4 days 
         guard.RateLimiter(),
         open_index=lambda: open_fixture_index(index_path),
         chat_model=lambda: model,
-        translation_model=lambda: ScriptedTranslator(),
+        translation_model=lambda: translator or ScriptedTranslator(),
         user=PROFILE,
-        conversation=Conversation(),
+        conversation=conversation or Conversation(),
         clients=clients,
+        coach=coach,
     )
     return result, model
 
@@ -385,25 +402,53 @@ def test_who_logged_fewer_than_4_days_is_answered_from_the_tool_results(relation
     ]
 
 
-def test_no_name_or_user_id_reaches_any_message_of_the_coach_s_chat(relationships, index_path):
-    """Every message the model got in a turn that read both tools holds no name and no ID."""
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How did my clients do this week?",
+        # T11.24: the coach types a client's display name; it reaches no model.
+        f"How did {CANARY_NAMES[world.SHARED]} do this week?",
+    ],
+)
+def test_no_name_or_user_id_reaches_any_message_of_the_coach_s_chat(
+    relationships, index_path, question
+):
+    """Every message the model got in two turns that read both tools holds no name and no ID."""
     clients = _clients()
-    result, model = _turn(
-        index_path,
-        clients,
-        tool_reply((LIST_TOOL, {})),
-        tool_reply((WEEK_TOOL, {"client": "client-1"})),
-        AIMessage("client-1 logged one day."),
-        question="How did my clients do this week?",
-    )
-    assert result.kind == "answer"
-    for call in model.calls:
+    with db.connect() as conn:
+        coach = preferences.load(conn, world.COACH_A)
+    conversation = Conversation()
+    translator = ScriptedTranslator()
+    models = []
+    for _ in range(2):
+        result, model = _turn(
+            index_path,
+            clients,
+            tool_reply((LIST_TOOL, {})),
+            tool_reply((WEEK_TOOL, {"client": "client-1"})),
+            AIMessage("client-1 logged one day."),
+            question=question,
+            coach=coach,
+            conversation=conversation,
+            translator=translator,
+        )
+        assert result.kind == "answer"
+        models.append(model)
+    for model in models:
+        # The system prompt, the history, the question, the tool calls and the tool results.
+        for call in model.calls:
+            for message in call:
+                _no_name_or_id(str(message.content))
+                _no_name_or_id(json.dumps(getattr(message, "tool_calls", [])))
+        # The tools were offered with their descriptions only: no name there either.
+        offered = json.dumps(model.call_kwargs[0]["tools"])
+        assert LIST_TOOL in offered and WEEK_TOOL in offered
+        _no_name_or_id(offered)
+    # The query translation model got the question of both turns, with no name either.
+    assert len(translator.calls) == 2
+    for call in translator.calls:
         for message in call:
             _no_name_or_id(str(message.content))
-    # The tools were offered with their descriptions only: no name there either.
-    offered = json.dumps(model.call_kwargs[0]["tools"])
-    assert LIST_TOOL in offered and WEEK_TOOL in offered
-    _no_name_or_id(offered)
 
 
 def test_a_guest_turn_is_not_offered_the_client_tools(index_path):

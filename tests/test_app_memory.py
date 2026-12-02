@@ -253,6 +253,9 @@ def test_the_coachs_notes_say_preferences_are_stored_and_sent(monkeypatch, langu
     # T9.17 (compliance run 1): the clients' figures, under a reference, go to the model too.
     assert "under a reference, never their names" in i18n.t("profile.note_coach", "en")
     assert "unter einer Referenz, nie mit ihrem Namen" in i18n.t("profile.note_coach", "de")
+    # T11.24 (compliance run 1): a typed name is sent as the reference only when it is read.
+    assert "a name it does not recognise" in i18n.t("profile.note_coach", "en")
+    assert "einen Namen, den sie nicht erkennt" in i18n.t("profile.note_coach", "de")
 
 
 # --- My data -------------------------------------------------------------------------------------

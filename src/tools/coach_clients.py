@@ -11,8 +11,10 @@ account): `list_my_clients` names each client by an opaque reference for this ch
 ...), kept in the coach's session (`ClientRefs`) with the user ID it stands for, and
 `get_client_week` maps a reference back through the session only. An unknown reference, a client
 whose relationship ended, or anyone else gets the same "not found"; the store still checks access.
-The coach's page shows the display name in place of a reference (`name_references()`). No review
-text, question or answer is in a result: only the week's metrics.
+The coach's page shows the display name in place of a reference (`name_references()`), and a
+client's name the coach types is read as the reference before any model gets the question
+(T11.24, `src/client_names.py`). No review text, question or answer is in a result: only the
+week's metrics.
 """
 
 import re
@@ -68,7 +70,9 @@ WEEK_MESSAGE = (
 
 # A client reference as the model may write it, any case. A preference that holds one is refused
 # (src/preferences.py), as a reference names a client and stands for another in the next chat.
-REFERENCE = re.compile(r"(?<![\w-])client-([1-9][0-9]*)(?![\w-])", re.IGNORECASE)
+# An underscore is an edge, as for a typed name (src/client_names.py), so "_client-1_" (a name
+# typed in Markdown italics, read as its reference) is still one.
+REFERENCE = re.compile(r"(?<![^\W_])(?<!-)client-([1-9][0-9]*)(?![^\W_])(?!-)", re.IGNORECASE)
 
 
 @dataclass
@@ -96,6 +100,11 @@ class ClientRefs:
     def names(self) -> dict[str, str]:
         """Return each reference with the display name the coach's page shows for it."""
         return {reference: name for reference, (_, name) in self.by_reference.items()}
+
+    def keep(self, other: ClientRefs) -> None:
+        """Take another copy's references as this chat's (a question's names read, T11.24)."""
+        self.by_reference.clear()
+        self.by_reference.update(other.by_reference)
 
     def clear(self) -> None:
         """Forget every reference (a new chat)."""
