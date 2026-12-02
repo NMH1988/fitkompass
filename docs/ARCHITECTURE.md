@@ -174,6 +174,7 @@ src/
   observability.py          the JSON log lines: formatter with an allowlist of fields, configure_logging() (T8.2)
   tracing.py                masked LangSmith tracing: off unless the flag and the key are set, mask() as the anonymizer (T9.8)
   export_pdf.py             session summary PDF, built in memory
+  eval_drafts.py            the draft entries' evaluation: the owner's fixture of synthetic messages (O22), the one-to-one scoring by code per kind, the results file with IDs and counts only and its comparison with the baseline (T11.12a)
   eval_questions.py         the evaluation questions' format and loader (T3.6, T6.1)
   eval_results.py           the evaluation's results file: records with IDs and counts only, found and cited rates, the comparison with the baseline (T8.4); each run's DeepEval scores and their summary (T9.10)
   eval_scoring.py           DeepEval's faithfulness and answer relevancy with the app's own client as the judge, its telemetry and .env reading off (T9.10; the eval extra, scripts only)
@@ -219,6 +220,8 @@ scripts/
   compare_retrieval.py      owner's live check: vector-only, keyword-only and hybrid hit rates (T3.3; run in T3.6)
   run_evaluation.py         owner's live check: the evaluation questions through the app's whole chat turn (T6.1); also writes the results file (T8.4)
   check_eval_baseline.py    compares a results file with data/eval_baseline.json (or `--baseline` data/eval_baseline_training.json, T9.20); exit 1 below the baseline minus the tolerance, 2 when it cannot compare (T8.4; needs no key)
+  run_draft_evaluation.py   owner's live check: the fixture's messages through T11.5's draft workflow and the demo plan's meals through T11.9's dish workflow, on a temporary store with synthetic users; precision, recall, values and times (T11.12a)
+  check_drafts_baseline.py  compares a draft evaluation's results file with data/eval_baseline_drafts.json; exit 1 below the baseline minus the tolerance, 2 when it cannot compare (T11.12a; needs no key)
 data/
   sources.json              manifest of approved sources (committed)
   usda_foods.csv            trimmed USDA table (committed, CC0)
@@ -227,6 +230,8 @@ data/
   eval_runs/                full reports of the evaluation run, each with its results .json beside it (gitignored: the report holds article text, T6.1)
   eval_baseline.json        the results of the owner's baseline run, committed: IDs and counts only (T8.4)
   eval_baseline_training.json  the training questions' baseline, same layout, with its own tolerance (T9.20)
+  eval_drafts.json          the draft evaluation's fixture: synthetic gymer messages and the entries each should yield (O22; loaded by src/eval_drafts.py, T11.12a)
+  eval_baseline_drafts.json the draft and dish evaluation's baseline, committed: IDs, counts, rates and times only (T11.12a)
   raw/                      downloaded article XML (gitignored)
   store/                    the SQLite store of signed-in users' data (gitignored, T9.6)
 chroma/                     vector index (gitignored, rebuilt by the script)

@@ -224,6 +224,14 @@ NEW_NAMES = frozenset(
         "VIDEO_LINK_DROPPED_PARAMS",
         "VIDEO_REDIRECT_PATH",
         "VIDEO_COUNTED_FETCH_SITES",
+        # T11.12a: the draft entries' evaluation.
+        "DRAFT_EVAL_FIXTURE_PATH",
+        "DRAFT_EVAL_BASELINE_PATH",
+        "DRAFT_EVAL_SCHEMA_VERSION",
+        "DRAFT_EVAL_TOLERANCE",
+        "DRAFT_EVAL_GRAMS_TOLERANCE",
+        "DRAFT_EVAL_KG_TOLERANCE",
+        "DRAFT_EVAL_DISH_LANGUAGE",
     }
 )
 
