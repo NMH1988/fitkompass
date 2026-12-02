@@ -361,6 +361,74 @@ def test_summaries_are_per_recipe_and_only_the_coach_s_own(store_conn, world):
     assert ratings.rating_summaries(store_conn, OTHER_COACH) == {}
 
 
+# --- The clients' view of the same figures (T11.29) ---------------------------------------------
+
+
+def _client_views(conn) -> list[dict]:
+    """Return what each of the coach's four clients reads of the ratings."""
+    return [ratings.client_rating_summaries(conn, client) for client in CLIENTS]
+
+
+def test_every_client_reads_the_coach_s_figures_from_the_minimum(store_conn, world):
+    """Below the minimum every client gets {}; from it, each gets exactly what the coach gets."""
+    recipe_id = _save(store_conn)
+    _rated(store_conn, recipe_id, 3, 4)
+    assert _client_views(store_conn) == [{}] * len(CLIENTS)
+    _rated(store_conn, recipe_id, 3, 4, 5)
+    coach_view = ratings.rating_summaries(store_conn, COACH)
+    assert coach_view == {recipe_id: (4.0, 3)}
+    # The fourth client has not rated and still reads the same figures.
+    assert _client_views(store_conn) == [coach_view] * len(CLIENTS)
+
+
+def test_the_clients_view_counts_only_sharing_raters_like_the_coach_s(store_conn, world):
+    """A rater who turns nutrition off drops out of every client's view; turning it on, back in."""
+    recipe_id = _save(store_conn)
+    _rated(store_conn, recipe_id, 3, 4, 5)
+    users.set_consent(store_conn, CLIENTS[2], world[CLIENTS[2]], "nutrition", False)
+    assert _client_views(store_conn) == [{}] * len(CLIENTS)
+    users.set_consent(store_conn, CLIENTS[2], world[CLIENTS[2]], "nutrition", True)
+    assert _client_views(store_conn) == [{recipe_id: (4.0, 3)}] * len(CLIENTS)
+
+
+def test_the_clients_view_counts_only_each_client_s_newest_rating(store_conn, world):
+    """A second rating replaces the first in the clients' view too."""
+    recipe_id = _save(store_conn)
+    _rated(store_conn, recipe_id, 2, 4, 5)
+    ratings.rate_recipe(store_conn, CLIENTS[0], recipe_id, 5)
+    assert ratings.client_rating_summaries(store_conn, CLIENTS[3]) == {
+        recipe_id: (pytest.approx(14 / 3), 3)
+    }
+
+
+def test_another_coach_s_recipes_are_never_in_a_client_s_view(store_conn, world):
+    """A recipe of another coach, rated by enough of that coach's clients, stays out."""
+    own = _save(store_conn)
+    _rated(store_conn, own, 5, 5, 5)
+    other = recipes.save_recipe(
+        store_conn, OTHER_COACH, None, name="Rice bowl", steps="Cook.", ingredients=[OATS]
+    )
+    for index in range(3):
+        client = f"gym-s{index}"
+        users.create_user(store_conn, client, "gymer", client)
+        relationship = users.start_relationship(store_conn, OTHER_COACH, client)
+        users.set_consent(store_conn, client, relationship, "nutrition", True)
+        _log(store_conn, client, other)
+        ratings.rate_recipe(store_conn, client, other, 1)
+    assert ratings.client_rating_summaries(store_conn, CLIENTS[0]) == {own: (5.0, 3)}
+    assert ratings.client_rating_summaries(store_conn, "gym-s0") == {other: (1.0, 3)}
+
+
+def test_a_gymer_with_no_current_coach_reads_nothing(store_conn, world):
+    """An ended relationship, or none at all, gives {} even with the coach's figures shown."""
+    recipe_id = _save(store_conn)
+    _rated(store_conn, recipe_id, 3, 4, 5)
+    users.end_relationship(store_conn, CLIENTS[3], world[CLIENTS[3]])
+    assert ratings.client_rating_summaries(store_conn, CLIENTS[3]) == {}
+    users.create_user(store_conn, "gym-alone", "gymer", "Alone")
+    assert ratings.client_rating_summaries(store_conn, "gym-alone") == {}
+
+
 @pytest.mark.parametrize("stars", [0, 6, 2.5, "5", True, None])
 def test_a_rating_outside_one_to_five_stars_is_refused(store_conn, world, stars):
     """Stars must be a whole number from 1 to 5; nothing is written."""
