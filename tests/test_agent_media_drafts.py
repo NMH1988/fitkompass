@@ -161,10 +161,63 @@ def test_a_transcript_the_guard_refuses_makes_no_draft_and_no_further_call(gymer
 
 @pytest.mark.parametrize("reply", ["   ", "NONE", " none. ", '"NONE"'])
 def test_an_empty_reading_or_none_ends_the_run_with_no_second_call(gymer, reply):
-    """A model that reads nothing (or answers the instructions' NONE) drafts nothing."""
+    """A photo read as nothing (or the instructions' NONE) drafts nothing."""
     first, draft = _media_model(reply), _draft_model(ONE_FOOD)
     _, result = _start(first, draft)
     assert result.outcome == "nothing" and draft.calls == []
+
+
+@pytest.mark.parametrize("reply", ["   ", "NONE", " none. ", '"NONE"'])
+def test_a_voice_note_read_as_none_ends_with_no_speech_and_no_second_call(gymer, reply):
+    """A voice note read as NONE (an empty reply too) gets its own outcome, not `nothing`."""
+    first, draft = _media_model(reply), _draft_model(ONE_FOOD)
+    _, result = _start(first, draft, kind="voice")
+    assert result.outcome == "no_speech" and len(first.calls) == 1 and draft.calls == []
+
+
+@pytest.mark.parametrize("kind", ["photo", "voice"])
+def test_an_empty_file_ends_with_nothing_and_no_call(gymer, kind):
+    """An empty file reaches no model and keeps `nothing`, a voice note's included."""
+    first, draft = _media_model(DESCRIPTION), _draft_model(ONE_FOOD)
+    _, result = _start(first, draft, kind=kind, file=b"")
+    assert result.outcome == "nothing" and first.calls == [] and draft.calls == []
+
+
+def test_speech_the_guard_passes_with_no_entry_ends_with_nothing(gymer):
+    """A transcript off food, a weight or a workout reaches the draft model; no entry ends it."""
+    first, draft = (
+        _media_model("CANARY-DESC I slept well and the weather was nice."),
+        _draft_model(_reply()),
+    )
+    drafter, result = _start(first, draft, kind="voice")
+    assert result.outcome == "nothing" and len(draft.calls) == 1
+    assert drafter.pending() is None and result.counts.get("dropped", 0) == 0
+
+
+def test_a_transcript_over_the_limit_is_refused_by_the_guard_with_no_second_call(gymer):
+    """A reply longer than the limit the instruction states is refused, never drafted."""
+    stream = io.StringIO()
+    observability.configure_logging(stream=stream)
+    text = ("I ate oats for breakfast. " * 200)[: config.MEDIA_TEXT_MAX_CHARS + 1]
+    first, draft = _media_model(text), _draft_model(ONE_FOOD)
+    _, result = _start(first, draft, kind="voice")
+    assert result.outcome == "refused" and result.counts["refused"] == 1
+    assert draft.calls == []
+    lines = [json.loads(line) for line in stream.getvalue().splitlines()]
+    assert [line.get("reason") for line in lines if line["event"] == "guard_rejected"] == [
+        "too_long"
+    ]
+
+
+def test_a_voice_note_whose_entries_are_all_dropped_ends_with_nothing(gymer):
+    """Entries the code checks refuse give no card: `nothing`, with the dropped count kept."""
+    reply = _reply(
+        weight={"value": 900.0, "unit": "kg"},
+        workout=[{"exercise_id": "teleport", "sets": 3, "reps": 5, "weight": 10.0, "unit": "kg"}],
+    )
+    first, draft = _media_model(DESCRIPTION), _draft_model(reply)
+    _, result = _start(first, draft, kind="voice")
+    assert result.outcome == "nothing" and result.counts["dropped"] == 2
 
 
 def test_a_reading_that_only_mentions_none_is_drafted(gymer):

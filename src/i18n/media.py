@@ -84,6 +84,7 @@ EN: dict[str, str] = {
     "media.voice_unreadable": "This recording could not be read. Nothing was sent.",
     "media.voice_empty": "This recording is empty. Nothing was sent.",
     "media.nothing": "The AI found no food, weight or workout to draft in this file.",
+    "media.no_speech": "The AI heard no speech it could write down in this recording.",
     "media.refused": (
         "The safety check left out what the AI read in this file: nothing was drafted and nothing "
         "more was sent to the AI."
@@ -194,6 +195,9 @@ DE: dict[str, str] = {
     "media.nothing": (
         "Die KI hat in dieser Datei kein Essen, kein Gewicht und kein Training zum Entwerfen "
         "gefunden."
+    ),
+    "media.no_speech": (
+        "Die KI hat in dieser Aufnahme keine Sprache gehört, die sie aufschreiben konnte."
     ),
     "media.refused": (
         "Die Sicherheitsprüfung hat aussortiert, was die KI in dieser Datei gelesen hat: Es wurde "

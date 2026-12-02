@@ -451,3 +451,34 @@ def test_the_owner_s_instructions_name_the_code_s_limit_and_none(path):
     text = path.read_text(encoding="utf-8")
     assert str(config.MEDIA_TEXT_MAX_CHARS) in text
     assert media.NOTHING_REPLY in text and media.is_nothing(media.NOTHING_REPLY)
+
+
+# The only lines of the voice instruction that name NONE, as the owner approved them (O27, T11.23):
+# NONE for no intelligible speech or a transcript over the limit, never for speech off the topic.
+VOICE_NONE_LINES = (
+    "10. Keep the entire output concise and below 2000 characters. If the transcription cannot "
+    "fit within this limit, return exactly: NONE",
+    "11. If the recording holds no intelligible speech, return exactly: NONE",
+    "10. If the recording contains only silence, background noise, or no intelligible speech, "
+    "return exactly: NONE",
+    "- Do not explain why something is unclear or why NONE was returned.",
+)
+
+
+def test_the_voice_instruction_names_none_only_for_no_speech_or_too_long():
+    """Every line naming NONE is an approved one, so a "nothing relevant" rule cannot come back."""
+    lines = config.VOICE_PROMPT_PATH.read_text(encoding="utf-8").splitlines()
+    named = tuple(line.strip() for line in lines if media.NOTHING_REPLY in line.upper())
+    assert named == VOICE_NONE_LINES
+    assert str(config.MEDIA_TEXT_MAX_CHARS) in named[0]
+
+
+def test_the_voice_instruction_transcribes_every_topic_and_the_speaker_s_own_health():
+    """Speech off food, a weight or a workout, an injury included, is transcribed for the guard."""
+    text = config.VOICE_PROMPT_PATH.read_text(encoding="utf-8")
+    assert "Transcribe all audible spoken content regardless of topic." in text
+    assert (
+        "Words the speaker says about their own health, pain or an injury are transcribed "
+        "verbatim like any other words" in text
+    )
+    assert "relevant content" not in text

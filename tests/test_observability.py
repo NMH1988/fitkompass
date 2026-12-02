@@ -1703,7 +1703,7 @@ def test_no_dish_record_holds_a_dish_a_food_a_gram_or_a_user(store_conn, caplog,
 
 
 def test_no_media_draft_record_holds_the_file_its_text_a_value_or_a_user(store_conn, caplog):
-    """A photo run and decision, a refused transcript and a failed call: no canary is logged."""
+    """A photo run and decision, refused, silent and off-topic voice notes, an error: no canary."""
     from src import llm, media
     from src.store import ai_consents, drafts
     from src.store.access import NotFound
@@ -1735,13 +1735,24 @@ def test_no_media_draft_record_holds_the_file_its_text_a_value_or_a_user(store_c
     failed = media_tests._media_model(llm.LLMTimeoutError(diagnostic="timeout"))
     _, result = media_tests._start(failed, media_tests._draft_model())
     assert result.outcome == "error"
+    silent = media_tests._media_model("NONE")
+    _, result = media_tests._start(silent, media_tests._draft_model(), kind="voice")
+    assert result.outcome == "no_speech"
+    off_topic = media_tests._media_model("CANARY-DESC I slept 87.3 minutes longer today")
+    _, result = media_tests._start(
+        off_topic, media_tests._draft_model(media_tests._reply()), kind="voice"
+    )
+    assert result.outcome == "nothing"
     try:
         drafts.save_entries(store_conn, "CANARY-COACH-NONE", foods=[])
     except NotFound:
         pass
     lines = _lines(stream)
     events = [line["event"] for line in lines]
-    assert events.count("media_draft") == 5 and "guard_rejected" in events
+    assert events.count("media_draft") == 7 and "guard_rejected" in events
+    # The log tells a voice note with no speech from speech with nothing to draft (T11.23).
+    codes = [line.get("code") for line in lines if line["event"] == "media_draft"]
+    assert codes[-2:] == ["no_speech", "nothing"]
     assert "llm_error" in events
     for line in lines:
         assert set(line) <= {"ts", "level", "logger", "event"} | observability.ALLOWED_FIELDS
