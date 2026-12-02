@@ -230,6 +230,8 @@ data/
   eval_runs/                full reports of the evaluation run, each with its results .json beside it (gitignored: the report holds article text, T6.1)
   eval_baseline.json        the results of the owner's baseline run, committed: IDs and counts only (T8.4)
   eval_baseline_training.json  the training questions' baseline, same layout, with its own tolerance (T9.20)
+  eval_drafts.json          the draft evaluation's fixture: synthetic gymer messages and the entries each should yield (O22; loaded by src/eval_drafts.py, T11.12a)
+  eval_baseline_drafts.json the draft and dish evaluation's baseline, committed: IDs, counts, rates and times only (T11.12a)
   raw/                      downloaded article XML (gitignored)
   store/                    the SQLite store of signed-in users' data (gitignored, T9.6)
 chroma/                     vector index (gitignored, rebuilt by the script)

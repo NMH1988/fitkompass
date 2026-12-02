@@ -69,7 +69,8 @@ DRAFT_EVAL_SCHEMA_VERSION = 1
 # average, rounded up) gives 0 here: the baseline run's three askings (2026-12-02, e5ac0b6) gave
 # the same rates, so it sets a floor instead. 0.05 lets the food rates (51 of 60 expected entries
 # found) lose about one more entry per asking (0.85 to 0.80) and the dishes about one in 35, while
-# one missed body weight (of 12) or exercise (of 33) per asking still fails.
+# a single missed body weight (of 12) fails, and a missed exercise (of 33) fails once it is missed
+# in every asking (one missed in a single asking, 32 of 33, still passes).
 DRAFT_EVAL_TOLERANCE = 0.05
 # A drafted food's grams are right within this share of the grams the fixture expects: a count
 # turned into grams from USDA's portions (T11.20) may use another portion of the same food.
