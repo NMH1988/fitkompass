@@ -712,7 +712,7 @@ class TurnDeps:
 
 @dataclass(frozen=True)
 class TurnCallbacks:
-    """What the caller is told while a turn runs: each step, the answer so far, the chunks found."""
+    """What the caller is told while a turn runs: steps, the answer so far, chunks, tool calls."""
 
     # on_step(step) is called as each step starts; on_text(text) as the answer streams in.
     on_step: Callable[[Step], None] | None = None
@@ -720,6 +720,11 @@ class TurnCallbacks:
     # on_chunks(chunks) gets each search's newly labelled chunks, in [S#] order, so all its calls
     # together give the turn's chunks in label order; only the evaluation run uses it (T6.1, T9.3).
     on_chunks: Callable[[Sequence[RetrievedChunk]], None] | None = None
+    # on_tool_calls(calls) gets each model reply's tool calls as {"name", "args"} dicts, before any
+    # of them runs or is refused (args None for a call that was not valid JSON). Only the
+    # evaluation of the coach's chat uses it (T11.12c): a refused call leaves no tool run, and a
+    # tool run keeps no arguments. The app passes none, and nothing it gets is logged or traced.
+    on_tool_calls: Callable[[Sequence[Mapping[str, Any]]], None] | None = None
 
 
 def _no_thread_open(_reference: str) -> bool:
@@ -814,6 +819,7 @@ def run_turn(
             keyword_index=deps.keyword_index,
             language=language,
             on_chunks=keep_chunks,
+            on_tool_calls=callbacks.on_tool_calls,
             search_log=search_log,
             turn_id=turn_id,
             coach=deps.coach,

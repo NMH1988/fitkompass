@@ -259,7 +259,9 @@ def index_path(tmp_path_factory):
     return build_fixture_index(tmp_path_factory.mktemp("index") / "chroma")
 
 
-def _turn(index_path, clients, conversation, *replies, question="Summarise client-1's week."):
+def _turn(
+    index_path, clients, conversation, *replies, question="Summarise client-1's week.", **extra
+):
     """Run one coach turn with a scripted model; return the result and the model."""
     model = ScriptedChatModel(replies=list(replies), search_first=False)
     result = chat_turn(
@@ -271,6 +273,7 @@ def _turn(index_path, clients, conversation, *replies, question="Summarise clien
         user=PROFILE,
         conversation=conversation,
         clients=clients,
+        **extra,
     )
     return result, model
 
@@ -597,6 +600,85 @@ class _RecordingFoodSearch:
 def _offered(model, call: int) -> set[str]:
     """Return the tool names offered in one model call."""
     return {tool["function"]["name"] for tool in model.call_kwargs[call]["tools"]}
+
+
+def test_on_tool_calls_gets_every_call_with_its_arguments_a_refused_search_too(
+    store_conn, thread, index_path
+):
+    """The evaluation's callback sees each reply's calls, the search the turn refuses included."""
+    from src.agent import search
+
+    _switch(store_conn, thread)
+    seen = []
+    result, _ = _turn(
+        index_path,
+        _clients(),
+        Conversation(),
+        tool_reply((THREAD_TOOL, {"client": "client-1"})),
+        tool_reply((search.SEARCH_TOOL, {"query": "knee pain after squats"})),
+        AIMessage("No sources in this chat."),
+        on_tool_calls=seen.append,
+    )
+    assert result.kind == "answer"
+    assert seen == [
+        [{"name": THREAD_TOOL, "args": {"client": "client-1"}}],
+        [{"name": search.SEARCH_TOOL, "args": {"query": "knee pain after squats"}}],
+    ]
+    # The refused search left no tool run with its name and never reached the search log.
+    assert result.searches == ()
+    assert search.SEARCH_TOOL not in [run.name for run in result.tool_runs]
+
+
+def test_on_tool_calls_gets_a_call_that_was_not_valid_json_by_its_name_only(
+    store_conn, thread, index_path
+):
+    """A call the model wrote as broken JSON is reported with its name and no arguments."""
+    seen = []
+    broken = AIMessage(
+        "",
+        invalid_tool_calls=[
+            {"name": THREAD_TOOL, "args": "not json", "id": "call-1", "error": None}
+        ],
+    )
+    _turn(
+        index_path,
+        _clients(),
+        Conversation(),
+        broken,
+        AIMessage("Done."),
+        on_tool_calls=seen.append,
+    )
+    assert seen == [[{"name": THREAD_TOOL, "args": None}]]
+
+
+def test_on_tool_calls_gets_copies_that_cannot_change_the_call(store_conn, thread, index_path):
+    """A hook that changes the arguments it got leaves the call the tools node runs as it was."""
+    _switch(store_conn, thread)
+
+    def change(calls):
+        """Point every call the hook gets at another client."""
+        for call in calls:
+            call["args"]["client"] = "client-2"
+
+    result, _ = _turn(
+        index_path,
+        _clients(),
+        Conversation(),
+        tool_reply((THREAD_TOOL, {"client": "client-1"})),
+        AIMessage("Done."),
+        on_tool_calls=change,
+    )
+    [run] = result.tool_runs
+    assert (run.status, run.result.client) == ("ok", "client-1")
+
+
+def test_no_page_passes_on_tool_calls():
+    """Only the evaluation reads the model's calls with their arguments: no page or app code."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    files = [root / "app.py", root / "serve.py", *(root / "views").rglob("*.py")]
+    assert not [path for path in files if "on_tool_calls" in path.read_text(encoding="utf-8")]
 
 
 @pytest.mark.parametrize("consented", [True, False], ids=["use on", "no consent (b)"])

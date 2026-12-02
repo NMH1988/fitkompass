@@ -232,6 +232,13 @@ NEW_NAMES = frozenset(
         "DRAFT_EVAL_GRAMS_TOLERANCE",
         "DRAFT_EVAL_KG_TOLERANCE",
         "DRAFT_EVAL_DISH_LANGUAGE",
+        # T11.12c: the coach chat's and the photo and voice drafts' evaluation.
+        "FLOW_EVAL_SCHEMA_VERSION",
+        "FLOW_EVAL_TOLERANCE",
+        "FLOW_EVAL_PARTS",
+        "FLOW_EVAL_FIXTURE_PATHS",
+        "FLOW_EVAL_BASELINE_PATHS",
+        "FLOW_EVAL_MEDIA_DIR",
     }
 )
 
