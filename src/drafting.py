@@ -10,10 +10,11 @@ kg, and keeps only exercises of the list and numbers within the workout log's ra
 dropped and counted. A card's nutrients are worked out from the table's values, never from the
 model's text. The one piece of the model's own text a card shows is a food's name as the model
 wrote it (`asked`), to the gymer who wrote the message only: on one line, at most
-`config.FOOD_MAX_NAME_CHARS` characters, escaped for Markdown on the page, never stored or logged,
-and masked in a trace. `decided_entries()` turns the gymer's decisions on a message's cards
-(approve, edit, reject) into the store's entries with the diary's own checks, so an approved entry
-is stored as a hand-logged one is.
+`config.FOOD_MAX_NAME_CHARS` characters, escaped for Markdown on the page, never logged, masked
+in a trace, and stored only when the gymer edits and sends it as a request for a food (T11.21).
+`decided_entries()` turns the gymer's decisions on a message's cards (approve, edit, reject)
+into the store's entries with the diary's own checks, so an approved entry is stored as a
+hand-logged one is.
 
 The consent this flow needs is (a), `PURPOSE` (`docs/PRD.md`, "Consents"); its text's version is
 worked out from the English and German texts the gymer reads, so a changed text asks again.
@@ -221,8 +222,8 @@ def _food_card(entry: FoodEntry, day: date, table: Sequence[Food]) -> dict | Non
             grams = None if counted is None else counted.grams
     return {
         "kind": "food",
-        # The food as the model named it, on one line, shown beside the USDA match (never stored
-        # or logged; masked in a trace).
+        # The food as the model named it, on one line, shown beside the USDA match (never logged;
+        # masked in a trace; stored only if the gymer sends it as a request for a food).
         "asked": " ".join(entry.food.split()),
         "food_name": name,
         "grams": grams,

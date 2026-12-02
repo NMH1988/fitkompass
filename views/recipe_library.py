@@ -320,6 +320,14 @@ def _recipe(
             st.rerun()
 
 
+def page_ref() -> st.Page:
+    """Return the coach's Recipe library as st.navigation registers it, for links (T11.21)."""
+    # A link finds the page by its url_path (Streamlit hashes it), so a new st.Page works.
+    return st.Page(
+        page, title=t("page.recipe_library"), icon=":material/cooking:", url_path=URL_PATH
+    )
+
+
 def page() -> None:
     """Show the coach's Recipe library: their recipes with ratings, and the draft."""
     with header.main_column():

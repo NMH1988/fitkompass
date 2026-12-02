@@ -14,7 +14,7 @@ from src import account as accounts
 from src import config, diary, metrics, units
 from src.store import records
 from src.tools.food import food_names, table_wide_source
-from views import account, header, media_drafts, my_data, suggestions, tables
+from views import account, food_requests, header, media_drafts, my_data, suggestions, tables
 from views.text import label_of, lang, t
 
 URL_PATH = "today"
@@ -276,6 +276,9 @@ def page() -> None:
         # The foods the gymer's coach suggests, each logged in one click (T9.34).
         suggestions.gymer_section(user, day, _write)
         _food_form(user, day, names)
+        # A food the table lacks: ask the coach to add it, and the answers (T11.21).
+        food_requests.show_flash()
+        food_requests.gymer_section(user)
         # A photo or a voice note to draft entries the gymer approves, with consent (c) (T11.10).
         media_drafts.section(user, day)
         try:

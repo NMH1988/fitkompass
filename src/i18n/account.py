@@ -75,8 +75,9 @@ EN: dict[str, str] = {
     "my_data.intro_gymer": (
         "Everything the app stores about you: your account and your records below; your coach "
         "relationships, sharing choices, the foods your coaches suggested to you, the meal plans "
-        "your coaches set for you, your ratings of your coach's recipes, your questions to the "
-        "coach with the answers, your messages "
+        "your coaches set for you, your ratings of your coach's recipes, the foods you asked "
+        "your coach to add with their answers, your questions to the coach with the answers, "
+        "your messages "
         "with your coaches (both sides' messages, with the mark on a reply your coach sent from "
         "an AI draft), your consents to send your messages, photos "
         "and voice notes or a meal of your coach's plan to an AI model (with when you gave and "
@@ -96,7 +97,9 @@ EN: dict[str, str] = {
         "too, with the mark on a reply you sent from an AI draft), and your notification read "
         "mark (when you last marked your notifications as read); they are in the export. The "
         "foods you suggest to a client and the meal plans you set for them are stored as the "
-        "client's data: your export holds when you saved each list and plan. Your recipes, with "
+        "client's data: your export holds when you saved each list and plan. The foods a client "
+        "asked you to add, with your answers, are the client's data too: your export holds those "
+        "asked while the client shares nutrition with you now. Your recipes, with "
         "every version, food and video link and how many times each video button was clicked, "
         "are in the export; your clients' ratings of them are theirs, so only the average shows "
         "on your Recipe library. Nothing else of your chats with the AI is stored."
@@ -152,7 +155,8 @@ EN: dict[str, str] = {
     "my_data.delete_all_note": (
         "Deletes your account and every row about you, and every message thread you are a side "
         "of, for both sides; a coach's recipes go with every client's rating of them and the "
-        "click counts of their videos, while the meals clients logged from them stay. Clicks on "
+        "click counts of their videos, while the meals clients logged from them stay; a coach's "
+        "delete also removes their clients' requests for a food and the answers. Clicks on "
         "a coach's video buttons hold no name, so they stay in that coach's count. Then signs you "
         "out. This cannot be undone."
     ),
@@ -164,8 +168,8 @@ EN: dict[str, str] = {
     # T9.16: what a weekly review sends, as the gymer agrees to it by ticking a scope.
     "scope_help.nutrition": (
         "Food log, daily targets, the foods your coach suggests (and how much you log from them "
-        "while you share), the meal plan your coach sets for you and the weekly reviews your "
-        "coach approves. When your coach "
+        "while you share), the meal plan your coach sets for you, the foods you ask your coach to "
+        "add and the weekly reviews your coach approves. When your coach "
         "starts a weekly review, this week's figures (averages and totals, not your name or "
         "foods) go to an AI model through OpenRouter, which drafts the review"
     ),
@@ -201,7 +205,8 @@ EN: dict[str, str] = {
         "times until one of you deletes their data. Your coach is also told when you ask a "
         "question under a weekly review, while they may read it. Your export records it as a "
         "read of your questions when your coach opens their Notifications page, not when the "
-        "sidebar count or a pop-up tells them."
+        "sidebar count or a pop-up tells them. The same holds when you ask them to add a food, "
+        "while you share nutrition with them."
     ),
     "sharing.accept": "Accept the invitation",
     "sharing.accepted": "You are now connected with your coach.",
@@ -325,7 +330,8 @@ DE: dict[str, str] = {
         "Alles, was die App über Sie speichert: Ihr Konto und unten Ihre Einträge; Ihre Coach- "
         "Beziehungen, Ihre Freigaben, die Lebensmittel, die Ihre Coachs Ihnen vorgeschlagen haben, "
         "die Ernährungspläne, die Ihre Coachs für Sie festgelegt haben, Ihre Bewertungen der "
-        "Rezepte Ihres Coachs, Ihre Fragen an den Coach "
+        "Rezepte Ihres Coachs, die Lebensmittel, um die Sie Ihren Coach gebeten haben, mit den "
+        "Antworten, Ihre Fragen an den Coach "
         "mit den Antworten, Ihre Nachrichten mit Ihren Coachs (die beider Seiten, mit der "
         "Kennzeichnung einer Antwort, die Ihr Coach aus einem KI-Entwurf gesendet hat), Ihre "
         "Einwilligungen, Ihre Nachrichten, Fotos und Sprachnachrichten oder eine Mahlzeit aus dem "
@@ -349,10 +355,13 @@ DE: dict[str, str] = {
         "als gelesen markiert haben); sie stehen im Export. Die Lebensmittel, die Sie "
         "einem Klienten vorschlagen, und die Ernährungspläne, die Sie für ihn festlegen, werden "
         "als Daten des Klienten gespeichert: Ihr Export enthält, wann Sie jede Liste und jeden "
-        "Plan gespeichert haben. Ihre Rezepte mit jeder Fassung, jedem Lebensmittel und "
-        "Videolink und wie oft jede Video-Schaltfläche angeklickt wurde, stehen im Export; die "
-        "Bewertungen Ihrer Klienten gehören ihnen, daher zeigt Ihre Rezeptsammlung nur den "
-        "Durchschnitt. Sonst wird von Ihren Chats mit der KI nichts gespeichert."
+        "Plan gespeichert haben. Die Lebensmittel, um die ein Klient Sie gebeten hat, mit Ihren "
+        "Antworten, sind ebenfalls Daten des Klienten: Ihr Export enthält die, um die ein Klient "
+        "gebeten hat, während er jetzt Ernährung mit Ihnen teilt. Ihre Rezepte mit jeder "
+        "Fassung, jedem Lebensmittel und Videolink und wie oft jede Video-Schaltfläche "
+        "angeklickt wurde, stehen im Export; die Bewertungen Ihrer Klienten gehören ihnen, "
+        "daher zeigt Ihre Rezeptsammlung nur den Durchschnitt. Sonst wird von Ihren Chats mit "
+        "der KI nichts gespeichert."
     ),
     "my_data.account": "**Konto:** {name} · {role} · angelegt am {created}",
     "my_data.count": "{count} gespeichert",
@@ -407,9 +416,10 @@ DE: dict[str, str] = {
         "Löscht Ihr Konto, jede Zeile über Sie und jeden Nachrichtenverlauf, an dem Sie beteiligt "
         "sind, für beide Seiten; die Rezepte eines Coachs gehen mit allen Bewertungen der "
         "Klienten und den Klickzahlen ihrer Videos, die Mahlzeiten, die Klienten damit erfasst "
-        "haben, bleiben. Klicks auf die Video-Schaltflächen eines Coachs enthalten keinen Namen "
-        "und bleiben daher in der Zählung dieses Coachs. Danach werden Sie abgemeldet. "
-        "Das kann nicht rückgängig gemacht werden."
+        "haben, bleiben; das Löschen eines Coachs entfernt auch die Anfragen seiner Klienten "
+        "nach Lebensmitteln und die Antworten. Klicks auf die Video-Schaltflächen eines Coachs "
+        "enthalten keinen Namen und bleiben daher in der Zählung dieses Coachs. Danach werden "
+        "Sie abgemeldet. Das kann nicht rückgängig gemacht werden."
     ),
     "my_data.confirm_delete_all": "Ja, mein Konto und alle meine Daten löschen",
     "my_data.delete_all_button": "Alles löschen",
@@ -419,7 +429,8 @@ DE: dict[str, str] = {
     "scope_help.nutrition": (
         "Ernährungstagebuch, Tagesziele, die Lebensmittel, die Ihr Coach vorschlägt (und wie viel "
         "Sie davon erfassen, solange Sie teilen), der Ernährungsplan, den Ihr Coach für Sie "
-        "festlegt, und die Wochenberichte, die Ihr Coach freigibt. "
+        "festlegt, die Lebensmittel, um die Sie Ihren Coach bitten, und die Wochenberichte, die "
+        "Ihr Coach freigibt. "
         "Wenn Ihr "
         "Coach einen Wochenbericht startet, gehen die Zahlen dieser Woche (Durchschnitte und "
         "Summen, nicht Ihr Name oder Ihre Lebensmittel) über OpenRouter an ein KI-Modell, das "
@@ -458,7 +469,8 @@ DE: dict[str, str] = {
         "wird auch benachrichtigt, wenn Sie eine Frage zu einem Wochenbericht stellen, solange er "
         "sie lesen darf. Ihr Export verzeichnet es als Zugriff auf Ihre Fragen, wenn Ihr Coach "
         "seine Benachrichtigungsseite öffnet, nicht wenn die Anzeige in der Seitenleiste oder ein "
-        "Hinweisfenster es ihm mitteilt."
+        "Hinweisfenster es ihm mitteilt. Dasselbe gilt, wenn Sie ihn bitten, ein Lebensmittel "
+        "hinzuzufügen, solange Sie Ernährung mit ihm teilen."
     ),
     "sharing.accept": "Einladung annehmen",
     "sharing.accepted": "Sie sind jetzt mit Ihrem Coach verbunden.",

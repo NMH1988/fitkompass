@@ -37,6 +37,12 @@ URL_PATH = "recipes"
 FLASH_KEY = "recipes_flash"
 
 
+def page_ref() -> st.Page:
+    """Return the gymer's Recipes page as st.navigation registers it, for links to it (T11.21)."""
+    # A link finds the page by its url_path (Streamlit hashes it), so a new st.Page works.
+    return st.Page(page, title=t("page.recipes"), icon=":material/cooking:", url_path=URL_PATH)
+
+
 def portions() -> list[float]:
     """Return the portion factors the page offers, from the range in config by its step."""
     return recipe_service.portion_factors()
