@@ -1042,6 +1042,34 @@ def test_a_bad_message_is_refused_by_name_and_nothing_is_written(store_conn, rel
     assert _message_count(store_conn) == 0
 
 
+def test_a_coach_s_message_from_an_ai_draft_keeps_the_flag(store_conn, relationships):
+    """The coach's message sent from an approved draft is flagged; one typed alone is not."""
+    thread = relationships[world.SHARED]
+    messages.send_message(store_conn, world.COACH_A, thread, "Typed.")
+    messages.send_message(store_conn, world.COACH_A, thread, TEXT, from_ai_draft=True)
+    found = messages.list_messages(store_conn, world.SHARED, thread)
+    assert [(m["text"], m["from_ai_draft"]) for m in found] == [("Typed.", 0), (TEXT, 1)]
+
+
+def test_the_client_cannot_send_a_flagged_message(store_conn, relationships):
+    """The flag is the coach's only: from the client it is NotFound and writes nothing."""
+    with pytest.raises(access.NotFound, match="^not found$"):
+        messages.send_message(
+            store_conn, world.SHARED, relationships[world.SHARED], TEXT, from_ai_draft=True
+        )
+    assert _message_count(store_conn) == 0
+
+
+@pytest.mark.parametrize("bad", [1, "yes", None])
+def test_the_flag_must_be_a_boolean(store_conn, relationships, bad):
+    """Anything but True or False is refused by name before anything is written."""
+    with pytest.raises(values.StoreValueError, match="from_ai_draft"):
+        messages.send_message(
+            store_conn, world.COACH_A, relationships[world.SHARED], TEXT, from_ai_draft=bad
+        )
+    assert _message_count(store_conn) == 0
+
+
 def test_a_message_is_never_changed_in_place(store_conn, relationships):
     """The table's trigger refuses an UPDATE, so a sent message stays as it was sent."""
     messages.send_message(store_conn, world.SHARED, relationships[world.SHARED], TEXT)

@@ -82,6 +82,10 @@ EVENTS = frozenset(
         # outcome code, the note's code (why no model was asked) and counts (recipes offered,
         # model calls, dishes kept and dropped, entries logged); never a dish, a food or a value.
         "dish_suggestions",
+        # A run or a decision of a coach's reply draft (T11.6b): its outcome code, the failed
+        # check's code and counts (messages read, left out by the guard); never a message, the
+        # coach's note, the draft, a name or a user.
+        "reply_draft",
         LOG_FAILED_EVENT,
     }
 )
@@ -122,6 +126,7 @@ ALLOWED_FIELDS = frozenset(
         "prompt_drafts",
         "prompt_media",
         "prompt_dishes",
+        "prompt_reply",
         # The weekly review (T9.16): how many drafts were asked for, and the failed checks' codes.
         "attempts",
         "checks",

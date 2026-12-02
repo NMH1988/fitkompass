@@ -61,9 +61,17 @@ class FakeSocket {
 }
 
 /** Return a client wired to fakes, and the handles a test drives it with. */
-function harness() {
-  const world = { now: 1_000_000, timers: [], sockets: [], renewals: 0, snapshot: null };
+function harness(extra = {}) {
+  const world = {
+    now: 1_000_000,
+    timers: [],
+    sockets: [],
+    renewals: 0,
+    snapshot: null,
+    snapshots: [],
+  };
   world.client = createClient({
+    ...extra,
     openSocket: (url) => {
       const socket = new FakeSocket(url);
       world.sockets.push(socket);
@@ -83,6 +91,7 @@ function harness() {
     },
     onChange: (snapshot) => {
       world.snapshot = snapshot;
+      world.snapshots.push(snapshot);
     },
   });
   /** Move the clock forward, running every timer that falls due on the way, in order. */
@@ -385,4 +394,115 @@ test("a renewal on a live socket waits longer before asking again", () => {
   assert.equal(world.renewals, 1);
   world.advance(1);
   assert.equal(world.renewals, 2);
+});
+
+// --- An approved AI reply draft (T11.6b) ----------------------------------------------------------
+
+/** Hand the client a run's data with an approved draft to send, as the page does once. */
+function runWithDraft(world, token, outgoing) {
+  world.client.update({
+    messages: [],
+    socket: { ...SETTINGS, token },
+    socket_url: "ws://localhost:8501/realtime/ws",
+    outgoing,
+  });
+}
+
+test("a message's AI draft flag is kept for the label; any other value is no flag", () => {
+  const world = harness();
+  world.run("token-a", [
+    { ...message(1), ai_draft: true },
+    { ...message(2), ai_draft: "true" },
+    message(3),
+  ]);
+  assert.deepEqual(
+    world.snapshot.messages.map((item) => item.ai_draft),
+    [true, false, false],
+  );
+});
+
+test("an approved draft is sent as an ordinary send frame once the socket is live", () => {
+  const world = harness();
+  runWithDraft(world, "token-a", { id: "d1", text: "Approved reply", expires_in: 120 });
+  assert.equal(world.last().sent.length, 0);
+  accept(world);
+  assert.deepEqual(world.last().sent.at(-1), { type: "send", text: "Approved reply" });
+  // Only the type and the text: nothing the browser sends names the flag.
+  assert.deepEqual(Object.keys(world.last().sent.at(-1)).sort(), ["text", "type"]);
+});
+
+test("an approved draft goes once per ID, also when a later run hands it again", () => {
+  const world = harness();
+  world.run("token-a");
+  accept(world);
+  runWithDraft(world, "token-a", { id: "d1", text: "Approved reply", expires_in: 120 });
+  runWithDraft(world, "token-b", { id: "d1", text: "Approved reply", expires_in: 120 });
+  const sends = world.last().sent.filter((frame) => frame.type === "send");
+  assert.equal(sends.length, 1);
+});
+
+test("an approved draft not sent in time is dropped, never sent and never put in the box", () => {
+  const world = harness();
+  runWithDraft(world, "token-a", { id: "d1", text: "Approved reply", expires_in: 120 });
+  world.advance(120_000);
+  assert.equal(world.snapshot.notice, "draft_not_sent");
+  assert.equal(world.snapshot.lastSent, null);
+  accept(world);
+  assert.equal(world.last().sent.filter((frame) => frame.type === "send").length, 0);
+});
+
+test("a refused approved draft is not given back to the box; a typed message still is", () => {
+  const world = harness();
+  world.run("token-a");
+  accept(world);
+  runWithDraft(world, "token-a", { id: "d1", text: "Approved reply", expires_in: 120 });
+  world.last().push({ type: "error", code: "not_sent" });
+  assert.equal(world.snapshot.notice, "draft_not_sent");
+  world.client.send("typed by hand", 100);
+  world.last().push({ type: "error", code: "not_sent" });
+  assert.equal(world.snapshot.notice, "not_sent");
+  assert.equal(world.snapshot.lastSent, "typed by hand");
+});
+
+test("a draft ID handled by an earlier client of the page is not sent again", () => {
+  const shared = new Set();
+  const first = harness({ handled: shared });
+  runWithDraft(first, "token-a", { id: "d1", text: "Approved reply", expires_in: 120 });
+  accept(first);
+  const again = harness({ handled: shared });
+  runWithDraft(again, "token-a", { id: "d1", text: "Approved reply", expires_in: 120 });
+  accept(again);
+  assert.equal(again.last().sent.filter((frame) => frame.type === "send").length, 0);
+});
+
+test("a malformed draft in the data is ignored", () => {
+  const world = harness();
+  world.run("token-a");
+  accept(world);
+  for (const bad of [{ id: 1, text: "x" }, { id: "d", text: 5 }, "text", null]) {
+    runWithDraft(world, "token-a", bad);
+  }
+  assert.equal(world.last().sent.filter((frame) => frame.type === "send").length, 0);
+});
+
+test("a fixed text offered for the box comes once per ID and is never sent", () => {
+  const world = harness();
+  world.run("token-a");
+  accept(world);
+  const offer = (token) =>
+    world.client.update({
+      messages: [],
+      socket: { ...SETTINGS, token },
+      socket_url: "ws://localhost:8501/realtime/ws",
+      prefill: { id: "p1", text: "I'm sorry to hear it hurts." },
+    });
+  world.snapshots.length = 0;
+  offer("token-b");
+  const drawn = world.snapshots.filter((snapshot) => snapshot.prefill !== null);
+  assert.equal(drawn.length, 1);
+  assert.equal(drawn[0].prefill, "I'm sorry to hear it hurts.");
+  world.snapshots.length = 0;
+  offer("token-c"); // the same ID again: not offered a second time
+  assert.ok(world.snapshots.every((snapshot) => snapshot.prefill === null));
+  assert.ok(world.last().sent.every((frame) => frame.type !== "send"));
 });
