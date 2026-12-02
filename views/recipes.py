@@ -209,7 +209,7 @@ def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
 
 
 def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None) -> None:
-    """Show the gymer's star rating of a recipe they logged, and what the coach sees of it."""
+    """Show the gymer's rating of a recipe they logged, and who sees it in the average."""
     if not may_rate:
         st.caption(t("recipes.rate_after_log"))
         return

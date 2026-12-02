@@ -715,24 +715,34 @@ def test_a_gymer_who_has_not_rated_sees_the_coach_s_figures_and_what_they_are(
     assert note in _page_text(at)
 
 
-def test_a_gymer_who_rated_sees_the_figures_with_their_rating_counted(monkeypatch, coached):
+GYMER_LABELS = [
+    ("en", f"{NAME} · ★★★★☆ 4.3 · 3 ratings"),
+    ("de", f"{NAME} · ★★★★☆ 4,3 · 3 Bewertungen"),
+]
+
+
+@pytest.mark.parametrize(("language", "label"), GYMER_LABELS)
+def test_a_gymer_who_rated_sees_the_figures_with_their_rating_counted(
+    monkeypatch, coached, language, label
+):
     """The gymer's 5 and two others' 4 and 4: 4.3 from 3; their own stars stay inside."""
     _rated_by(coached["recipe"], 4, 4, coach=COACH)
     _rate_own(5)
-    at = _recipes_page(monkeypatch)
-    assert _labels(at) == [f"{NAME} · ★★★★☆ 4.3 · 3 ratings"]
+    at = _recipes_page(monkeypatch, language)
+    assert _labels(at) == [label]
     assert at.feedback(key=f"recipe_rating_{coached['recipe']}").value == 4
 
 
+@pytest.mark.parametrize(("language", "label"), GYMER_LABELS)
 def test_a_gymer_who_does_not_share_nutrition_sees_the_label_without_their_rating(
-    monkeypatch, coached
+    monkeypatch, coached, language, label
 ):
     """Not sharing, the gymer's 1 is not counted: 4.3 from 3, not 3.5 from 4."""
     with db.connect() as conn:
         users.set_consent(conn, USER_ID, coached["relationship"], "nutrition", False)
     _rated_by(coached["recipe"], 4, 4, 5, coach=COACH)
     _rate_own(1)
-    assert _labels(_recipes_page(monkeypatch)) == [f"{NAME} · ★★★★☆ 4.3 · 3 ratings"]
+    assert _labels(_recipes_page(monkeypatch, language)) == [label]
 
 
 @pytest.mark.parametrize("language", ["en", "de"])

@@ -3,8 +3,9 @@
 A coach saves recipes (an edit is a new version that keeps the recipe's ID), deletes one with its
 versions, foods and ratings, and keeps the limits in config. A current client logs a recipe scaled
 by a factor, each food marked `from_recipe`; an edit keeps the mark only for the same food. A client
-who logged it rates it, the newest rating counting; the coach sees only the average and the count of
-clients who share nutrition, from `config.RATING_MIN_RATERS`. Who may do what is tested in
+who logged it rates it, the newest rating counting; the coach, and from T11.29 the coach's current
+clients, see only the average and the count of clients who share nutrition, from
+`config.RATING_MIN_RATERS`. Who may do what is tested in
 tests/test_store_access.py; here, what each does, the export and the delete.
 """
 
