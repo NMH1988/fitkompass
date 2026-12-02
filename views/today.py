@@ -110,15 +110,21 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
 
 
 def _day_list(day: date, items: list[dict]) -> None:
-    """Show the day's entries by meal, each meal's kcal and the day's totals."""
+    """Show the day's entries by meal, one line per food, each meal's kcal and the day's totals."""
     st.subheader(t("today.day_title", day=day.isoformat()))
     if not items:
         st.caption(t("today.nothing_logged"))
         return
     for meal, meal_items in tables.meal_groups(items):
+        # The totals are summed from the entries themselves, never from the grouped lines.
         st.markdown(tables.meal_total_line(meal, meal_items, lang()))
         # A USDA name is shown as a table cell, never read as Markdown (docs/SECURITY.md).
-        st.dataframe(tables.diary_table(meal_items, lang()), hide_index=True)
+        st.dataframe(tables.grouped_diary_table(meal_items, lang()), hide_index=True)
+        # The entries of the same food in this meal, one line each, under the food's grouped line.
+        for group in tables.food_groups(meal_items):
+            if len(group) > 1:
+                with st.expander(tables.food_group_label(group, lang())):
+                    st.dataframe(tables.diary_table(group, lang()), hide_index=True)
     st.markdown(tables.day_total_line(metrics.day_totals(items), lang()))
 
 
