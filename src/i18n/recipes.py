@@ -32,7 +32,8 @@ EN: dict[str, str] = {
         "Your own recipes: a name, foods from the USDA table with grams, and the steps in your own "
         "words. The clients you are connected with now see them and log one in a click; a client "
         f"who logged a recipe can rate it from 1 to 5 stars. You see a recipe's average only once "
-        f"at least {_MIN} clients who share nutrition with you have rated it, and never who rated. "
+        f"at least {_MIN} clients who share nutrition with you have rated it, and never who rated; "
+        "your clients see the same average and number of ratings beside the recipe's name. "
         "Recipes are stored in this app's data file on this computer and are not sent to the AI. "
         "Every client you are connected with sees every recipe: do not name a client or write "
         "about anyone's health in it."
@@ -79,8 +80,11 @@ EN: dict[str, str] = {
     "recipes.rating_line": "Rated {average} of 5 by {count} clients.",
     "recipes.rating_not_enough": "Not enough ratings yet.",
     "recipes.rating_note_coach": (
-        f"Only ratings of clients who share nutrition with you count, from {_MIN} of them."
+        f"Only ratings of clients who share nutrition with you count, from {_MIN} of them. Your "
+        "clients see the same average and number of ratings beside the recipe's name."
     ),
+    # A recipe's average beside its name, on both pages (T11.29).
+    "recipes.stars_label": "{name} · {stars} {average} · {count} ratings",
     # The coach's own video link and its click count (T11.11).
     "recipes.video_link": "Video link (optional)",
     "recipes.video_link_help": (
@@ -118,6 +122,11 @@ EN: dict[str, str] = {
         "amounts, or choose a "
         "portion: each food goes into your diary for the day and meal you pick, marked as from "
         "this recipe. After you have logged a recipe you can rate it."
+    ),
+    "recipes.stars_note": (
+        "The stars beside a recipe's name are the average of the newest ratings of your coach's "
+        f"clients who share nutrition with your coach, shown once at least {_MIN} of them have "
+        "rated it."
     ),
     "recipes.gymer_not_checked": (
         "These are your coach's recipes, not the app's. The app does not check them for allergens "
@@ -157,10 +166,12 @@ EN: dict[str, str] = {
     "recipes.rated": "Rating saved.",
     "recipes.rate_after_log": "Log this recipe to rate it.",
     "recipes.rating_counts_note": (
-        "Your coach sees only the average and the number of ratings, never yours alone, and only "
-        "while you share nutrition with them. With few clients your coach may still work out "
-        "your rating, for example from how the average changes after you rate. Your rating is "
-        "deleted if your coach deletes the recipe or their account."
+        "Your coach and your coach's other clients see only the average and the number of "
+        f"ratings beside the recipe's name, never your rating alone, from {_MIN} ratings, and "
+        "your rating counts only while you share nutrition with your coach. With few ratings "
+        "your coach or another client may still work out your rating, for example from how the "
+        "average changes after you rate. Your rating is deleted if your coach deletes the recipe "
+        "or their account."
     ),
     # Errors (the codes of diary.DiaryError).
     "recipes.twice": "That food is already in the recipe; change its grams instead.",
@@ -197,7 +208,9 @@ DE: dict[str, str] = {
         "sind, sehen sie und erfassen eines mit einem Klick; wer ein Rezept erfasst hat, kann es "
         f"mit 1 bis 5 Sternen bewerten. Den Durchschnitt eines Rezepts sehen Sie erst, wenn "
         f"mindestens {_MIN} Klienten, die ihre Ernährung mit Ihnen teilen, es bewertet haben, und "
-        "nie, wer bewertet hat. Rezepte werden in der Datendatei dieser App auf diesem Computer "
+        "nie, wer bewertet hat; Ihre Klienten sehen denselben Durchschnitt und dieselbe Anzahl "
+        "der Bewertungen neben dem Namen des Rezepts. Rezepte werden in der Datendatei dieser "
+        "App auf diesem Computer "
         "gespeichert und nicht an die KI gesendet. Jeder Klient, mit dem Sie verbunden sind, sieht "
         "jedes Rezept: Nennen Sie darin keinen Klienten und schreiben Sie nichts über die "
         "Gesundheit von jemandem."
@@ -246,8 +259,10 @@ DE: dict[str, str] = {
     "recipes.rating_not_enough": "Noch nicht genug Bewertungen.",
     "recipes.rating_note_coach": (
         f"Es zählen nur Bewertungen von Klienten, die ihre Ernährung mit Ihnen teilen, ab {_MIN} "
-        "von ihnen."
+        "von ihnen. Ihre Klienten sehen denselben Durchschnitt und dieselbe Anzahl der "
+        "Bewertungen neben dem Namen des Rezepts."
     ),
+    "recipes.stars_label": "{name} · {stars} {average} · {count} Bewertungen",
     "recipes.video_link": "Videolink (optional)",
     "recipes.video_link_help": (
         "Ein Link zu Ihrem eigenen Video dieses Rezepts, beginnend mit https://: ein YouTube-"
@@ -286,6 +301,11 @@ DE: dict[str, str] = {
         "seinen eigenen Mengen oder wählen Sie eine Portion: Jedes Lebensmittel kommt für den Tag "
         "und die Mahlzeit, die Sie wählen, in Ihr Tagebuch, als aus diesem Rezept markiert. Wenn "
         "Sie ein Rezept erfasst haben, können Sie es bewerten."
+    ),
+    "recipes.stars_note": (
+        "Die Sterne neben dem Namen eines Rezepts sind der Durchschnitt der neuesten Bewertungen "
+        "der Klienten Ihres Coachs, die ihre Ernährung mit Ihrem Coach teilen, angezeigt, sobald "
+        f"mindestens {_MIN} von ihnen es bewertet haben."
     ),
     "recipes.gymer_not_checked": (
         "Das sind die Rezepte Ihres Coachs, nicht der App. Die App prüft sie nicht auf Allergene "
@@ -328,10 +348,11 @@ DE: dict[str, str] = {
     "recipes.rated": "Bewertung gespeichert.",
     "recipes.rate_after_log": "Erfassen Sie dieses Rezept, um es zu bewerten.",
     "recipes.rating_counts_note": (
-        "Ihr Coach sieht nur den Durchschnitt und die Anzahl der Bewertungen, nie Ihre einzelne "
-        "Bewertung, "
-        "und nur, solange Sie Ihre Ernährung mit Ihrem Coach teilen. Bei wenigen Klienten kann er "
-        "Ihre Bewertung trotzdem erschließen, zum Beispiel daraus, wie sich der Durchschnitt nach "
+        "Ihr Coach und die anderen Klienten Ihres Coachs sehen nur den Durchschnitt und die "
+        "Anzahl der Bewertungen neben dem Namen des Rezepts, nie Ihre einzelne Bewertung, ab "
+        f"{_MIN} Bewertungen, und Ihre Bewertung zählt nur, solange Sie Ihre Ernährung mit Ihrem "
+        "Coach teilen. Bei wenigen Bewertungen können Ihr Coach oder ein anderer Klient Ihre "
+        "Bewertung trotzdem erschließen, zum Beispiel daraus, wie sich der Durchschnitt nach "
         "Ihrer Bewertung ändert. Ihre Bewertung wird gelöscht, wenn Ihr Coach das Rezept oder "
         "das eigene Konto löscht."
     ),

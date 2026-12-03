@@ -10,7 +10,7 @@ from datetime import timedelta
 
 import pytest
 
-from src import config, diary, metrics
+from src import config, diary, i18n, metrics
 from src import recipes as recipe_service
 from src.store import ratings, records, users
 from src.store import recipes as store_recipes
@@ -325,3 +325,43 @@ def test_a_link_that_is_no_video_page_is_refused_with_or_without_its_share_id(li
 def test_the_form_s_missing_list_names_each_need_in_order(name, steps, rows, video, missing):
     """A draft's needs, in the form's order: a name, the steps, a food, a valid link or none."""
     assert recipe_service.missing_for_save(name, steps, rows, video) == missing
+
+
+# --- The figure and the stars beside a recipe's name (T11.29) -----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("average", "figure", "stars"),
+    [
+        (1.0, 1.0, "★☆☆☆☆"),
+        (1.44, 1.4, "★☆☆☆☆"),
+        (1.45, 1.5, "★★☆☆☆"),  # round(1.45, 1) gives 1.4
+        (29 / 20, 1.5, "★★☆☆☆"),
+        (89 / 20, 4.5, "★★★★★"),
+        (49 / 11, 4.5, "★★★★★"),  # 4.4545...: the stars follow the shown 4.5, not the average
+        (4.44, 4.4, "★★★★☆"),
+        (14 / 3, 4.7, "★★★★★"),
+        (5.0, 5.0, "★★★★★"),
+    ],
+)
+def test_the_figure_rounds_half_up_and_the_stars_follow_it(average, figure, stars):
+    """One decimal, a half rounding up; five stars, filled for the figure rounded half up."""
+    shown = recipe_service.shown_average(average)
+    assert type(shown) is float and shown == figure
+    assert recipe_service.star_text(shown) == stars
+    assert len(recipe_service.star_text(shown)) == recipe_service.STAR_COUNT == 5
+
+
+@pytest.mark.parametrize(
+    ("average", "language", "text"),
+    [
+        (1.0, "en", "1"),
+        (5.0, "en", "5"),
+        (4.3, "en", "4.3"),
+        (4.3, "de", "4,3"),
+        (13 / 3, "de", "4,3"),
+    ],
+)
+def test_the_shown_figure_is_written_like_the_coach_s_line(average, language, text):
+    """Through i18n.plain(): a whole figure with no decimal, the language's decimal mark."""
+    assert i18n.plain(recipe_service.shown_average(average), language) == text

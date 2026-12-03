@@ -4,16 +4,18 @@ A rating is the gymer's data. A gymer rates a recipe only while its coach is the
 connected with now and after they logged its dish (a meal item of theirs marked `from_recipe` with
 it); every other case, a recipe that is gone included, is the same `NotFound` with nothing written
 (`rate_recipe()`). A new rating is a new row, as the store never changes one in place, and the
-newest per client counts. A gymer reads only their own (`own_rating()`).
+newest per client counts. A gymer reads only their own single rating (`own_rating()`).
 
-The coach never sees who rated or a single rating: `rating_summaries()` gives, for each of the
-coach's own recipes, the average and the count of the newest ratings of clients who share nutrition
-with the coach now (read from the `open_shares` view, so the count cannot tell the coach that a
-client who does not share logged the dish), and only once at least `config.RATING_MIN_RATERS` of
-them have rated; below that, nothing, not even the count. This read is built from gymers' rows but
-holds no single person's value, so it is not audited (T11.8, a recorded exception to auditing
-every coach read). With few clients a coach may still work out a rating from
-how the average moves, a known limit (`docs/SECURITY.md`).
+No one sees who rated or another person's single rating: `rating_summaries()` gives, for each of
+the coach's own recipes, the average and the count of the newest ratings of clients who share
+nutrition with the coach now (read from the `open_shares` view, so the count cannot tell the coach
+that a client who does not share logged the dish), and only once at least
+`config.RATING_MIN_RATERS` of them have rated; below that, nothing, not even the count.
+`client_rating_summaries()` gives each client connected with the coach now the same figures, from
+the same query and minimum (T11.29), so the two never differ. These reads are built from gymers'
+rows but hold no single person's value, so they are not audited (a recorded exception to auditing
+every read). With few clients the coach or a client may still work out a rating from how the
+average moves, a known limit (`docs/SECURITY.md`).
 """
 
 import sqlite3
@@ -95,16 +97,36 @@ def own_rating(conn: sqlite3.Connection, user_id: str, recipe_id: int) -> int | 
     return None if found is None else found["stars"]
 
 
-def rating_summaries(conn: sqlite3.Connection, coach_id: str) -> dict[int, tuple[float, int]]:
-    """Return {recipe ID: (average, raters)} of the coach's recipes rated by enough clients."""
-    # A recipe with fewer counted raters than config.RATING_MIN_RATERS is left out, with its count.
-    coach_id = _checked_user(coach_id)
-    with transaction(conn):
-        if role_of(conn, coach_id) != "coach":
-            raise NotFound
-        rows = conn.execute(_SUMMARIES, (coach_id,)).fetchall()
+def _summaries_of(conn: sqlite3.Connection, coach_id: str) -> dict[int, tuple[float, int]]:
+    """Return {recipe ID: (average, raters)} of a coach's recipes rated by enough clients."""
+    # Runs inside the caller's transaction. A recipe with fewer counted raters than
+    # config.RATING_MIN_RATERS is left out, with its count.
+    rows = conn.execute(_SUMMARIES, (coach_id,)).fetchall()
     return {
         row["recipe_id"]: (row["average"], row["raters"])
         for row in rows
         if row["raters"] >= config.RATING_MIN_RATERS
     }
+
+
+def rating_summaries(conn: sqlite3.Connection, coach_id: str) -> dict[int, tuple[float, int]]:
+    """Return {recipe ID: (average, raters)} of the coach's recipes rated by enough clients."""
+    coach_id = _checked_user(coach_id)
+    with transaction(conn):
+        if role_of(conn, coach_id) != "coach":
+            raise NotFound
+        return _summaries_of(conn, coach_id)
+
+
+def client_rating_summaries(
+    conn: sqlite3.Connection, client_id: str
+) -> dict[int, tuple[float, int]]:
+    """Return a gymer the {recipe ID: (average, raters)} their current coach sees, or {}."""
+    # The coach is the one list_recipes() finds for the gymer, and the figures are the coach's own
+    # (the same query and minimum), so a client and their coach always see the same.
+    client_id = _checked_user(client_id)
+    with transaction(conn):
+        if role_of(conn, client_id) != "gymer":
+            raise NotFound
+        coach_id = recipes._current_coach(conn, client_id)
+        return {} if coach_id is None else _summaries_of(conn, coach_id)

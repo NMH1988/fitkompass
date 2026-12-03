@@ -294,14 +294,42 @@ def test_back_and_close_log_nothing(monkeypatch, prompt, fake_model):
     assert "Suggest dishes" in [item.label for item in at.button]
 
 
-def test_a_logged_recipe_is_marked_and_offers_a_rating(monkeypatch, prompt, fake_model):
-    """The coach's recipe goes through its own path (marked) and the stars are offered."""
+@pytest.mark.parametrize(
+    ("language", "press", "pick", "log", "rate", "note"),
+    [
+        (
+            "en",
+            "Suggest dishes",
+            "Pick this dish",
+            "Log it",
+            "How did you like your coach's recipe?",
+            "Your coach and your coach's other clients see only the average and the number of "
+            "ratings beside the recipe's name",
+        ),
+        (
+            "de",
+            "Gerichte vorschlagen",
+            "Dieses Gericht wählen",
+            "Eintragen",
+            "Wie hat Ihnen das Rezept Ihres Coachs geschmeckt?",
+            "Ihr Coach und die anderen Klienten Ihres Coachs sehen nur den Durchschnitt und die "
+            "Anzahl der Bewertungen neben dem Namen des Rezepts",
+        ),
+    ],
+)
+def test_a_logged_recipe_is_marked_and_offers_a_rating(
+    monkeypatch, prompt, fake_model, language, press, pick, log, rate, note
+):
+    """The recipe goes through its own path (marked); the stars and the reworded note show."""
     recipe_id = _recipe()
-    at = _press(_meal_plan_page(monkeypatch))
-    button(at, "Pick this dish").click().run(timeout=30)
-    button(at, "Log it").click().run(timeout=30)
+    at = _press(_meal_plan_page(monkeypatch, language), label=press)
+    button(at, pick).click().run(timeout=30)
+    button(at, log).click().run(timeout=30)
     assert _logged() == [(PECANS, 150.0, recipe_id)]
-    assert "How did you like your coach's recipe?" in _page_text(at)
+    text = _page_text(at)
+    assert rate in text
+    # T11.29: the note beside the rating names the coach's other clients as readers too.
+    assert note in text
     assert fake_model.calls == []
 
 
