@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-03 · T11.34 Plan: a search box to find a recipe on both recipe pages · NMH1988/fitkompass#PR (closes NMH1988/fitkompass#102)](progress/2026-12-03-T11.34.md)
 - [2026-12-02 · T11.30 Plan: the food matcher's plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#86 (closes NMH1988/fitkompass#85)](progress/2026-12-02-T11.30.md)
 - [2026-12-02 · T11.18 Entries of the same food grouped by meal on Today · NMH1988/fitkompass#94 (closes NMH1988/fitkompass#42)](progress/2026-12-02-T11.18.md)
 - [2026-12-01 · T11.12c Plan: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code · NMH1988/fitkompass#77 (closes NMH1988/fitkompass#76)](progress/2026-12-01-T11.12c.md)
