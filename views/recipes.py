@@ -38,8 +38,8 @@ URL_PATH = "recipes"
 # key).
 FLASH_KEY = "recipes_flash"
 # The IDs of the recipes the gymer rated in this session, whose expanders stay open: a rating can
-# change the label, and Streamlit gives an expander with a new label a new identity, which starts
-# closed. Kept, not popped, so the label and `expanded` stay the same on the runs after it.
+# change the label, and the browser draws an expander whose label changed afresh from `expanded`,
+# so it would close. Kept, not popped, so the label and `expanded` stay the same on later runs.
 OPEN_KEY = "recipes_open"
 
 

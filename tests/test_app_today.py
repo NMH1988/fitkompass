@@ -148,9 +148,15 @@ def test_an_empty_day_says_nothing_is_logged(gymer):
     assert "Nothing logged on this day." in texts(gymer)
 
 
+def _picker(at: AppTest):
+    """Return the change-or-delete picker, whose key counts the session's writes."""
+    [picker] = [box for box in at.selectbox if (box.key or "").startswith("today_entry_")]
+    return picker
+
+
 def _pick(at: AppTest, record_id: int) -> AppTest:
     """Pick an entry in the change-or-delete picker."""
-    return at.selectbox(key="today_entry").set_value(record_id).run(timeout=30)
+    return _picker(at).set_value(record_id).run(timeout=30)
 
 
 def test_an_entry_is_edited_into_a_new_row(monkeypatch):
@@ -319,7 +325,7 @@ def test_a_bad_edit_keeps_the_picked_entry(monkeypatch):
     at.segmented_control(key=f"today_edit_meal_{old}").set_value(None)
     at = button(at, "Save changes").click().run(timeout=30)
     assert "Choose a meal" in texts(at)
-    assert at.selectbox(key="today_entry").value == old
+    assert _picker(at).value == old
     assert [meal["meal"] for meal in _meals()] == ["lunch"]
 
 
@@ -360,3 +366,114 @@ def test_the_food_picker_filters_by_substring(gymer):
     """With ~11,600 names, the picker filters by substring: fuzzy made typing slow (T11.20)."""
     assert filters_by_substring(gymer.selectbox(key="today_food"))
     assert config.FOOD_PICKER_FILTER_MODE == "contains"
+
+
+# --- Entries of the same food grouped by meal (T11.18) --------------------------------------------
+
+
+def _food_cells(at: AppTest) -> list[list[str]]:
+    """Return the Food column of each of the page's tables, in page order."""
+    return [list(table.value["Food"]) for table in at.dataframe]
+
+
+def _grouped(at: AppTest) -> list:
+    """Return the page's expanders of grouped foods (all but the change-or-delete one)."""
+    return [item for item in at.expander if item.label.endswith(" entries")]
+
+
+def test_a_food_logged_twice_in_a_meal_is_one_line_that_opens_to_each_entry(monkeypatch):
+    """Lunch's two pollock entries: one summed line, its entries under it; totals as before."""
+    store_account("gymer", profile=PROFILE)
+    _log(100.0, "lunch")
+    _log(80.0, "dinner")
+    _log(50.0, "lunch")
+    at = open_today(start(monkeypatch, user=signed_in()))
+    food = _food(POLLOCK)
+    lunch = at.dataframe[0].value
+    assert list(lunch["Food"]) == [f"{POLLOCK} (2 entries)"]
+    assert list(lunch["Amount (g)"]) == ["150"]
+    assert list(lunch["kcal"]) == [str(round(food.kcal + food.kcal * 0.5))]
+    [group] = _grouped(at)
+    assert group.label == f"{POLLOCK} · 150 g · 2 entries"
+    assert list(group.dataframe[0].value["Amount (g)"]) == ["100", "50"]
+    # Dinner's one entry is a line as before, with nothing to open.
+    assert _food_cells(at)[-1] == [POLLOCK]
+    page = texts(at)
+    assert f"**Lunch** · {round(food.kcal + food.kcal * 0.5)} kcal" in page
+    assert f"**Day total:** {round(food.kcal + food.kcal * 0.8 + food.kcal * 0.5)} kcal" in page
+
+
+def test_a_single_entry_has_no_grouped_line(gymer):
+    """A food logged once shows as one plain line and opens nothing."""
+    at = _add(gymer, grams=150.0)
+    assert _food_cells(at) == [[POLLOCK]]
+    assert _grouped(at) == []
+
+
+def test_one_entry_in_a_group_is_edited_and_the_other_stays(monkeypatch):
+    """Change one of two entries: only that row is replaced; the line sums the new grams."""
+    store_account("gymer", profile=PROFILE)
+    kept = _log(100.0, "lunch")
+    changed = _log(50.0, "lunch")
+    at = _pick(open_today(start(monkeypatch, user=signed_in())), changed)
+    at.number_input(key=f"today_edit_grams_{changed}").set_value(30.0)
+    at = button(at, "Save changes").click().run(timeout=30)
+    meals = _meals()
+    assert [(meal["id"], meal["grams"]) for meal in meals][0] == (kept, 100.0)
+    assert [meal["grams"] for meal in meals] == [100.0, 30.0]
+    assert _food_cells(at) == [[f"{POLLOCK} (2 entries)"], [POLLOCK, POLLOCK]]
+    assert list(at.dataframe[0].value["Amount (g)"]) == ["130"]
+
+
+def test_one_entry_in_a_group_is_deleted_and_the_line_is_single_again(monkeypatch):
+    """Delete one of two entries: the other row stays as it was, shown as a plain line."""
+    store_account("gymer", profile=PROFILE)
+    kept = _log(100.0, "lunch")
+    deleted = _log(50.0, "lunch")
+    at = _pick(open_today(start(monkeypatch, user=signed_in())), deleted)
+    at = button(at, "Delete entry").click().run(timeout=30)
+    assert [(meal["id"], meal["grams"]) for meal in _meals()] == [(kept, 100.0)]
+    assert _food_cells(at) == [[POLLOCK]]
+    assert _grouped(at) == []
+    assert "Entry deleted." in [str(item.value) for item in at.success]
+
+
+def test_the_grouped_line_speaks_german(monkeypatch):
+    """The grouped line and its label in German."""
+    store_account("gymer", profile=PROFILE)
+    _log(100.0, "lunch")
+    _log(50.5, "lunch")
+    at = open_today(start(monkeypatch, user=signed_in(), language="de"))
+    assert list(at.dataframe[0].value["Lebensmittel"]) == [f"{POLLOCK} (2 Einträge)"]
+    assert [item.label for item in at.expander if "Einträge" in item.label] == [
+        f"{POLLOCK} · 150,5 g · 2 Einträge"
+    ]
+
+
+def _edit_box(at: AppTest):
+    """Return the "Change or delete an entry" expander as the browser receives it."""
+    [box] = [item for item in at.expander if item.label == "Change or delete an entry"]
+    return box.proto
+
+
+def test_after_a_write_the_edit_stays_open_and_the_next_pick_shows_its_fields(monkeypatch):
+    """Save keeps the edit expander open with a new, empty picker; a pick shows its form."""
+    store_account("gymer", profile=PROFILE)
+    first = _log(100.0, "breakfast")
+    second = _log(50.0, "breakfast")
+    at = start(monkeypatch, user=signed_in())
+    at.session_state["today_edit_open"] = True
+    at = _pick(open_today(at), second)
+    # Keyed and open: its identity is its key, not its place below the lines that change.
+    assert _edit_box(at).id.endswith("-today_edit_open") and _edit_box(at).expanded
+    before = _picker(at).key
+    at.number_input(key=f"today_edit_grams_{second}").set_value(30.0)
+    at = button(at, "Save changes").click().run(timeout=30)
+    assert _edit_box(at).id.endswith("-today_edit_open") and _edit_box(at).expanded
+    assert _picker(at).key != before
+    assert _picker(at).value is None
+    # The grouped line above changed (130 g now); the next pick shows its fields at once.
+    assert list(at.dataframe[0].value["Amount (g)"]) == ["130"]
+    at = _pick(at, first)
+    assert at.number_input(key=f"today_edit_grams_{first}").value == 100.0
+    assert _edit_box(at).expanded

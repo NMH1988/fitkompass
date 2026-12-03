@@ -751,7 +751,7 @@ def _expanded(at: AppTest) -> list[bool]:
 
 
 def test_a_rated_recipe_stays_open_when_its_label_changes(monkeypatch, coached):
-    """A rating changes the label, so a new expander for Streamlit: it stays open after each."""
+    """A rating changes the label, which the browser redraws closed: it stays open after each."""
     _rated_by(coached["recipe"], 4, 4, coach=COACH)
     with db.connect() as conn:
         recipe_service.log_recipe(
