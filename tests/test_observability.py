@@ -999,6 +999,7 @@ def _store_scenario(conn, codes: list[str]) -> list[Exception]:
     ratings.own_rating(conn, "CANARY-GYM", recipe)
     ratings.can_rate(conn, "CANARY-GYM", recipe)
     ratings.rating_summaries(conn, "CANARY-COACH")
+    ratings.client_rating_summaries(conn, "CANARY-GYM")
     gone = recipes.save_recipe(
         conn, "CANARY-COACH", None, name="CANARY-RECIPE gone", steps="CANARY-STEPS gone",
         ingredients=[canary_food],

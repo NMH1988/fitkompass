@@ -231,6 +231,13 @@ def test_delete_everything_says_the_threads_go_for_both_sides(
         ("gymer", "de", "Ihre Bewertungen der Rezepte Ihres Coachs"),
         ("coach", "en", "how many times each video button was clicked, are in the export"),
         ("coach", "de", "wie oft jede Video-Schaltfläche angeklickt wurde, stehen im Export"),
+        # T11.29: the coach's clients see the same average beside the recipe's name.
+        ("coach", "en", "and your clients see the same average beside the recipe's name."),
+        (
+            "coach",
+            "de",
+            "und Ihre Klienten sehen denselben Durchschnitt neben dem Namen des Rezepts.",
+        ),
         ("gymer", "en", "counted without your name or the time, so they are not in your export"),
         ("gymer", "de", "ohne Ihren Namen und ohne Uhrzeit gezählt; sie stehen daher nicht"),
     ],

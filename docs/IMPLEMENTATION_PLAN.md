@@ -241,7 +241,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.26](tickets/T11.26.md) | NMH1988/fitkompass#65 | (P2) A logo of our own and a brick-orange theme | M | none | - | done |
 | [T11.27](tickets/T11.27.md) | NMH1988/fitkompass#67 | (P2) The logo comes alive: motion for the AI's work, success and errors | M | T11.26 | - | todo |
 | [T11.28](tickets/T11.28.md) | NMH1988/fitkompass#72 | (P1) Canary checks that a random time or ID cannot fail by chance | S | none | - | done |
-| [T11.29](tickets/T11.29.md) | NMH1988/fitkompass#78 | (P2) A recipe's average as stars beside its name, for the coach and the clients | S | T11.8, T11.9 (order only) | - | todo |
+| [T11.29](tickets/T11.29.md) | NMH1988/fitkompass#78 | (P2) A recipe's average as stars beside its name, for the coach and the clients | S | T11.8, T11.9 (order only) | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
