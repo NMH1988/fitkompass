@@ -228,7 +228,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.11](tickets/T11.11.md) | NMH1988/fitkompass#18 | (P1) The coach's own video link and a click counter | S | T11.4a, T11.8 | 12-11 | done |
 | [T11.12](tickets/T11.12.md) | none | Evaluation and user tests of the Capstone flows | M | T11.5, T11.9, O22, O23 | - | dropped (split into T11.12a and T11.12b, owner's choice, 2026-11-30) |
 | [T11.12a](tickets/T11.12a.md) | NMH1988/fitkompass#19 | Evaluation, part 1: the draft and dish workflows measured by code, with a baseline | M | T11.5, T11.9, O22 | 12-13 | done |
-| [T11.30](tickets/T11.30.md) | NMH1988/fitkompass#84 | (P1) The food matcher: the plain food for rice, whole wheat bread, an apple and a banana | S | T11.12a, T11.22 (order only) | 12-13 | in review |
+| [T11.30](tickets/T11.30.md) | NMH1988/fitkompass#84 | (P1) The food matcher: the plain food for rice, whole wheat bread, an apple and a banana | S | T11.12a, T11.22 (order only) | 12-13 | done |
 | [T11.12b](tickets/T11.12b.md) | NMH1988/fitkompass#87 | Evaluation, part 2: user tests of the coach and gymer flows | S | T11.12a (order only), O22, O23 | 12-14 | todo |
 | [T11.12c](tickets/T11.12c.md) | NMH1988/fitkompass#76 | (P1) Evaluation, part 3: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code | M | T11.12a, T11.6a, T11.10, T11.14 (part C only), T11.23 (order only), T11.30 (order only), O22, O28 | 12-13 | todo |
 | [T11.13](tickets/T11.13.md) | NMH1988/fitkompass#20 | The report, the README paragraph, the presentation and the showcase entry | M | all, O23, O24 | 12-15 | todo |
