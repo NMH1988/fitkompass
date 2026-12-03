@@ -43,8 +43,8 @@ def translation_model():
 
 @st.cache_resource(show_spinner=False)
 def review_model():
-    """Build the weekly review model's client once per app process (T9.16)."""
-    return llm.build_chat_model(config.REVIEW_MODEL, config.REVIEW_MAX_TOKENS)
+    """Build the weekly review model's client once per app process (T9.16), pinned (T11.14)."""
+    return coach_thread.build_review_model()
 
 
 @st.cache_resource(show_spinner=False)

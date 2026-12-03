@@ -154,6 +154,11 @@ WRITES = {
     "reviews.prepare_review",
     # T9.16: removes the coach's own pending review of a run that failed after saving it.
     "reviews.discard_pending",
+    # T11.14: inside end_relationship()'s transaction, the pair's pending reviews that hold a
+    # statement drawn from the client's messages (tests/test_store_reviews.py).
+    "reviews.discard_reported_pending",
+    # T11.14: the gymer's own approved review holding a statement drawn from their messages.
+    "reviews.delete_own_review",
     # T9.25: the gymer's question and the coach's answer, each under a review the coach may read
     # (NotFound otherwise, nothing written; tests/test_store_questions.py); an answer is audited.
     "questions.ask_question",
@@ -194,6 +199,8 @@ INTERNALS = {
     *(f"values.{name}" for name in ("text", "user_id", "utc_text", "whole_number")),
     "values.prompt_version",
     "values.video_link",
+    # T11.14: whether a review text holds a client_reported statement (no store access).
+    "reviews.holds_reports",
 }
 
 
@@ -225,6 +232,10 @@ THREAD_FUNCTIONS = {
     "messages.list_messages",
     "messages.thread_for_coach_ai",
     "messages.is_open_for_coach_ai",
+    # T11.14: the client's own messages only, for the weekly review, under the same checks.
+    "messages.client_messages_for_coach_ai",
+    # T11.14: the same check as is_open_for_coach_ai(), inside a store write's own transaction.
+    "messages.ai_use_is_on",
 }
 
 # The coach's recipe library and the clients' ratings (T11.8): a recipe is the coach's own content,
@@ -1073,6 +1084,40 @@ def test_the_flag_must_be_a_boolean(store_conn, relationships, bad):
     assert _message_count(store_conn) == 0
 
 
+def test_a_message_sent_at_a_given_time_keeps_it_as_utc(store_conn, relationships):
+    """The demo seed's time (T11.14) is stored as UTC text; without one the clock's is."""
+    thread = relationships[world.SHARED]
+    moment = datetime(2026, 11, 23, 8, 0, tzinfo=UTC)
+    messages.send_message(store_conn, world.SHARED, thread, TEXT, sent_at=moment)
+    messages.send_message(store_conn, world.SHARED, thread, "Now.")
+    first, second = messages.list_messages(store_conn, world.SHARED, thread)
+    assert first["created_at"] == "2026-11-23T08:00:00+00:00"
+    assert second["created_at"] > first["created_at"]
+
+
+def test_a_naive_sent_at_is_refused_and_nothing_is_written(store_conn, relationships):
+    """A time with no zone could be any zone, so it is refused before the write."""
+    thread = relationships[world.SHARED]
+    with pytest.raises(values.StoreValueError, match="moment"):
+        messages.send_message(store_conn, world.SHARED, thread, TEXT, sent_at=datetime(2026, 1, 1))
+    assert _message_count(store_conn) == 0
+
+
+def test_the_chat_socket_never_passes_a_sent_time():
+    """Only the demo seed sets a message's time; a live message always gets the server's."""
+    source = (config.PROJECT_ROOT / "src" / "realtime" / "app.py").read_text(encoding="utf-8")
+    assert "send_message(" in source and "sent_at" not in source
+    # No other caller in the app passes one either: only the seed and the store name it.
+    allowed = {Path("src/demo.py"), Path("src/store/messages.py")}
+    found = [
+        path.relative_to(config.PROJECT_ROOT)
+        for folder in ("src", "views")
+        for path in (config.PROJECT_ROOT / folder).rglob("*.py")
+        if "sent_at" in path.read_text(encoding="utf-8")
+    ]
+    assert found and set(found) <= allowed, found
+
+
 def test_a_message_is_never_changed_in_place(store_conn, relationships):
     """The table's trigger refuses an UPDATE, so a sent message stays as it was sent."""
     messages.send_message(store_conn, world.SHARED, relationships[world.SHARED], TEXT)
@@ -1364,3 +1409,82 @@ def test_an_ended_relationship_and_a_new_coach_get_no_ai_read(store_conn, relati
         _ai_read(store_conn, world.COACH_A, world.SHARED)
     _give_chat(store_conn, world.SHARED, new)
     assert [m["text"] for m in _ai_read(store_conn, world.COACH_A, world.SHARED)] == [TEXT]
+
+
+# --- The weekly review reads the client's own messages (T11.14) ---------------------------------
+
+
+def _client_read(conn, coach, gymer, use="review", version=AI_VERSION, limit=50):
+    """Read the week's messages of the client only, as the weekly review's AI."""
+    return messages.client_messages_for_coach_ai(
+        conn, coach, gymer, use, version, start=WEEK[0], end=WEEK[1], limit=limit
+    )
+
+
+def test_the_review_reads_only_the_clients_own_messages_of_the_week(store_conn, relationships):
+    """The coach's messages never come back; the window and the limit hold; no audit row."""
+    thread = relationships[world.SHARED]
+    _give_chat(store_conn, world.SHARED, thread, "review")
+    _sent(store_conn, thread, world.SHARED, "before the week", "2026-11-22T22:59:59+00:00")
+    _sent(store_conn, thread, world.SHARED, "m1", "2026-11-23T08:00:00+00:00")
+    _sent(store_conn, thread, world.COACH_A, "CANARY-COACH advice", "2026-11-24T08:00:00+00:00")
+    _sent(store_conn, thread, world.SHARED, "m3", "2026-11-25T08:00:00+00:00")
+    _sent(store_conn, thread, world.SHARED, "m4", "2026-11-29T22:59:59+00:00")
+    _sent(store_conn, thread, world.SHARED, "after the week", "2026-11-30T00:00:00+00:00")
+    found = _client_read(store_conn, world.COACH_A, world.SHARED)
+    assert [(m["sender_id"], m["text"]) for m in found] == [
+        (world.SHARED, "m1"),
+        (world.SHARED, "m3"),
+        (world.SHARED, "m4"),
+    ]
+    # The limit counts the client's messages only, the newest kept.
+    newest = _client_read(store_conn, world.COACH_A, world.SHARED, limit=2)
+    assert [m["text"] for m in newest] == ["m3", "m4"]
+    assert _audit_rows(store_conn) == []
+
+
+CLIENT_READ_REFUSED = {
+    **AI_REFUSED,
+    "the chat use on, not review": dict(use_given="chat"),
+}
+
+
+@pytest.mark.parametrize("case", CLIENT_READ_REFUSED)
+def test_every_refused_client_read_is_the_same_not_found(store_conn, relationships, case):
+    """No review use, another use, an older text, a stranger or a bad value: one NotFound."""
+    options = CLIENT_READ_REFUSED[case]
+    thread = relationships[world.SHARED]
+    if options.get("give", True):
+        _give_chat(
+            store_conn,
+            world.SHARED,
+            thread,
+            options.get("use_given", "review"),
+            options.get("version_given", AI_VERSION),
+        )
+    _sent(store_conn, thread, world.SHARED, TEXT, "2026-11-24T08:00:00+00:00")
+    with pytest.raises(access.NotFound, match="^not found$"):
+        _client_read(
+            store_conn,
+            options.get("coach", world.COACH_A),
+            options.get("gymer", world.SHARED),
+            options.get("use", "review"),
+        )
+    assert _audit_rows(store_conn) == []
+
+
+def test_an_ended_relationship_or_a_withdrawn_use_reads_no_client_message(
+    store_conn, relationships
+):
+    """Withdrawing the review use, or ending the coaching, refuses the next read."""
+    thread = relationships[world.SHARED]
+    _give_chat(store_conn, world.SHARED, thread, "review")
+    _sent(store_conn, thread, world.SHARED, TEXT, "2026-11-24T08:00:00+00:00")
+    assert [m["text"] for m in _client_read(store_conn, world.COACH_A, world.SHARED)] == [TEXT]
+    ai_consents.withdraw(store_conn, world.SHARED, "coach_thread", thread, "review")
+    with pytest.raises(access.NotFound):
+        _client_read(store_conn, world.COACH_A, world.SHARED)
+    _give_chat(store_conn, world.SHARED, thread, "review")
+    users.end_relationship(store_conn, world.SHARED, thread)
+    with pytest.raises(access.NotFound):
+        _client_read(store_conn, world.COACH_A, world.SHARED)

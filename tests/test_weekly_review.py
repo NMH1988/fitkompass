@@ -163,7 +163,7 @@ def test_the_schema_parses_a_good_draft_and_strips_texts():
     """WeeklyReview reads the draft; a blank training field becomes None."""
     draft = _with(("recommendations", 0, "direction"), "   ")
     # The draft predates T10.2's kcal fields, which the schema requires: filled in as None.
-    review = wr.WeeklyReview.model_validate(wr.with_kcal_fields(draft))
+    review = wr.WeeklyReview.model_validate(wr.with_default_fields(draft))
     assert review.recommendations[0].direction is None
     assert wr.as_draft(review, "de")["language"] == "de"
 
@@ -277,6 +277,33 @@ def test_a_label_not_retrieved_in_this_run_is_refused():
         # Round 9: an approximate word starts a word.
         "Eat a wholesome 1,000 kcal a day.",
         "Aus gesundheitlichem Grund 1.000 kcal.",
+        # T11.14's live check: an "add" word that is not right before the figure is no change.
+        "Add foods to reach 1,000 kcal a day.",
+        "Keep an extra-lean 1,000 kcal day.",
+        "Aim for 1,000 kcal, then add more.",
+        "Zusätzlich Gemüse, insgesamt 1.000 kcal.",
+        # An "add" word with a day of that intake after it, or a cut in the sentence, is no
+        # added amount.
+        "Try one extra 800 kcal day each week.",
+        "Add 800 kcal days twice a week.",
+        "Planen Sie einen zusätzlichen 800-kcal-Tag pro Woche ein.",
+        "Cut an extra 900 kcal.",
+        "Drop an additional 900 kcal a day.",
+        "Zusätzlich 900 kcal pro Tag einsparen.",
+        # Code review round 12: "extra", "additional" or "zusätzlich" without "add", a cut verb no
+        # list holds, and a comma, colon or bracket after the unit leave the figure an intake.
+        "Remove an extra 900 kcal a day.",
+        "Sparen Sie zusätzlich 900 kcal pro Tag ein.",
+        "Plan one extra 800 kcal, low-carb day each week.",
+        "Add one 800 kcal, low-carb day each week.",
+        "Add 800 kcal, low-carb, once a week.",
+        "Add 800 kcal: a light day.",
+        "Add an 800 kcal day each week.",
+        "An additional 900 kcal a day.",
+        "Täglich zusätzliche 900 kcal.",
+        # Code review round 13: "an" alone is an article, not part of "an extra".
+        "Try adding an 800 kcal a day diet for two weeks.",
+        "Add another 800 kcal a day plan.",
     ],
 )
 def test_a_recommended_intake_below_the_floor_is_refused(text):
@@ -336,6 +363,19 @@ def test_a_recommended_intake_below_the_floor_is_refused(text):
         "Intake: -about 300 kcal on rest days.",
         "Intake falls by 300 kcal on rest days.",
         "Keep intake between about 1,500 and 1,800 kcal.",
+        # T11.14's live check: an amount added right before the figure is a change.
+        "Add about 441 kcal per day to reach the target.",
+        "Add an extra 300 kcal on training days.",
+        "Adding 300 kcal a day closes the gap.",
+        "Add 200-300 kcal a day.",
+        "Add about 300 kcal of carbohydrate on training days.",
+        "Add 300 kcal/day.",
+        "Add 300 kcal as a snack.",
+        "Add 300 kcal for recovery.",
+        "Add an extra 300 kcal.",
+        "Try adding about 300 kcal a day.",
+        "Close the gap by adding about 300 kcal a day.",
+        "Add another extra 300 kcal on training days.",
     ],
 )
 def test_a_change_in_kcal_or_an_intake_above_the_floor_passes_the_floor(text):
@@ -383,6 +423,46 @@ def test_an_uncited_training_recommendation_is_refused(evidence):
     """A training recommendation that cites nothing, or only a nutrition chunk, fails (AC-35)."""
     draft = _with(("recommendations", 1, "evidence"), evidence)
     assert "training_uncited" in wr.validate(draft, CHUNKS, METRICS)
+
+
+@pytest.mark.parametrize(
+    ("chunks", "schema"),
+    [
+        (CHUNKS, wr.WeeklyReview),
+        (CHUNKS[:1], wr.NutritionOnlyReview),
+        ([], wr.NutritionOnlyReview),
+    ],
+)
+def test_the_draft_schema_offers_training_only_with_a_training_source(chunks, schema):
+    """With no chunk on the training topic, the model's schema allows nutrition only."""
+    assert wr.draft_schema(chunks) is schema
+
+
+def test_the_nutrition_only_schema_differs_only_in_its_kind_and_names():
+    """The narrow schema keeps every field and description; its kind is a one-item enum."""
+    full = wr.WeeklyReview.model_json_schema()
+    narrow = wr.NutritionOnlyReview.model_json_schema()
+    kind = narrow["$defs"]["NutritionRecommendation"]["properties"]["kind"]
+    full_fields = full["$defs"]["Recommendation"]["properties"]
+    narrow_fields = narrow["$defs"]["NutritionRecommendation"]["properties"]
+    assert kind["enum"] == ["nutrition"] and "const" not in kind
+    assert kind["description"] == full_fields["kind"]["description"]
+    assert {k: v for k, v in narrow_fields.items() if k != "kind"} == {
+        k: v for k, v in full_fields.items() if k != "kind"
+    }
+    assert narrow["description"] == full["description"]
+    assert set(narrow["properties"]) == set(full["properties"])
+
+
+def test_the_nutrition_only_schema_refuses_a_training_recommendation():
+    """A reply with a training recommendation is off the narrow schema; a nutrition one parses."""
+    draft = wr.with_default_fields(_good())
+    training = draft["recommendations"].pop(1)
+    parsed = wr.NutritionOnlyReview.model_validate(draft)
+    assert isinstance(parsed, wr.WeeklyReview)
+    draft["recommendations"].append(training)
+    with pytest.raises(ValueError):
+        wr.NutritionOnlyReview.model_validate(draft)
 
 
 def test_a_training_recommendation_labelled_as_a_suggestion_is_refused():
@@ -494,6 +574,25 @@ def test_numbers_from_the_metrics_rounded_or_in_german_pass(text):
     assert wr.validate(draft, CHUNKS, METRICS) == []
 
 
+@pytest.mark.parametrize(("figure", "passes"), [("296", True), ("297", True), ("295", False)])
+def test_a_metric_with_its_decimals_cut_passes_and_no_other_rounding_does(figure, passes):
+    """The gap of -296.7 kcal may be written 296 or 297, never 295 (T11.14's live check)."""
+    assert METRICS["nutrition"]["average_minus_target"]["kcal"] == -296.7
+    draft = _with(("observations", 0, "text"), f"Intake was about {figure} kcal below the target.")
+    assert ("number" not in wr.validate(draft, CHUNKS, METRICS)) is passes
+
+
+def test_a_small_metric_is_never_cut():
+    """A weight change of -2.7 kg may be 2.7 or 3, never 2: the cut is for kcal-sized values."""
+    week = copy.deepcopy(METRICS)
+    week["body"]["weight_change_kg"] = -2.7
+    assert 2.0 not in wr._metric_values(week)
+    passes = _with(("observations", 0, "text"), "The client lost 2.7 kg this week.")
+    cut = _with(("observations", 0, "text"), "The client lost 2 kg this week.")
+    assert "number" not in wr.validate(passes, CHUNKS, week)
+    assert "number" in wr.validate(cut, CHUNKS, week)
+
+
 def test_a_number_from_a_cited_chunk_counts_and_an_uncited_one_does_not():
     """2.2 g/kg is in S1: fine when the item cites S1, refused when it cites nothing."""
     cited = _with(("recommendations", 0, "text"), "Aim for up to 2.2 g per kg [S1].")
@@ -593,8 +692,8 @@ def test_the_metrics_raise_only_the_topics_that_are_off():
 
 
 def test_the_messages_hold_the_blocks_and_no_name():
-    """System: the prompt only; user: <language>, <metrics>, <sources>; the client is unnamed."""
-    messages = wr.build_messages("PROMPT", METRICS, CHUNKS, "en")
+    """System: the prompt only; user: every block (messages when given); the client is unnamed."""
+    messages = wr.build_messages("PROMPT", METRICS, CHUNKS, "en", client_messages=CLIENT_MESSAGES)
     assert messages[0].content == "PROMPT"
     text = messages[1].content
     for block in config.REVIEW_PROMPT_BLOCKS:
@@ -744,7 +843,7 @@ def test_the_share_logged_from_suggestions_is_not_sent_to_the_model():
 
 def _kcal(index: int = 0, target_kcal=None, kcal_change=None, draft: dict | None = None) -> dict:
     """Return the good draft (or the one given) with one recommendation's kcal fields set."""
-    found = copy.deepcopy(wr.with_kcal_fields(draft if draft is not None else _good()))
+    found = copy.deepcopy(wr.with_default_fields(draft if draft is not None else _good()))
     found["recommendations"][index].update(target_kcal=target_kcal, kcal_change=kcal_change)
     return found
 
@@ -883,15 +982,15 @@ def test_a_mismatch_between_the_text_and_the_fields_is_not_failed():
 
 
 def test_a_draft_from_before_the_kcal_fields_is_read_with_both_null():
-    """with_kcal_fields() fills in None; an old draft passes the schema and the edit's checks."""
+    """with_default_fields() fills in None; an old draft passes the schema and the edit's checks."""
     old = _good()
     assert "target_kcal" not in old["recommendations"][0]
-    filled = wr.with_kcal_fields(old)
+    filled = wr.with_default_fields(old)
     assert all(item["target_kcal"] is None for item in filled["recommendations"])
     assert all(item["kcal_change"] is None for item in filled["recommendations"])
     assert wr.check_edit(old, CHUNKS, METRICS) == []
     # A value that is no review is left for the schema to fail.
-    assert wr.with_kcal_fields(["x"]) == ["x"]
+    assert wr.with_default_fields(["x"]) == ["x"]
     assert wr.check_edit({"observations": [], "recommendations": "x"}, CHUNKS) == ["schema"]
 
 
@@ -902,3 +1001,141 @@ def test_the_floor_s_texts_name_the_kcal_fields():
     assert "kcal_change to null" in wr.ERROR_TEXTS["kcal_change_no_target"]
     assert "current target plus its change" in i18n.t("review.check.calorie_floor", "en")
     assert "aktuelle Ziel plus ihre Änderung" in i18n.t("review.check.calorie_floor", "de")
+
+
+# T11.14: what the client reported in their own messages, as a statement of its own kind.
+
+CLIENT_MESSAGES = (
+    wr.ClientMessage(id=41, day="2026-10-20", text="Slept only 5 hours, busy week at work."),
+    wr.ClientMessage(id=57, day="2026-10-22", text="Knee feels fine, did my 3 sessions."),
+)
+
+
+def _reported(*reports: dict) -> dict:
+    """Return the good draft with these client_reported statements."""
+    draft = copy.deepcopy(_good())
+    draft["client_reported"] = list(reports)
+    return draft
+
+
+def test_a_client_reported_statement_citing_its_messages_passes():
+    """A statement citing a message passed to it, with a number that message holds, passes."""
+    draft = _reported({"text": "The client reported sleeping 5 hours [M1].", "messages": ["M1"]})
+    assert wr.check_client_reports(draft, CLIENT_MESSAGES) == []
+    assert wr.validate(draft, CHUNKS, METRICS) == []
+
+
+@pytest.mark.parametrize(
+    ("report", "code"),
+    [
+        ({"text": "The client reported a busy week.", "messages": []}, "report_uncited"),
+        ({"text": "The client reported a busy week.", "messages": ["M3"]}, "unknown_message"),
+        ({"text": "The client reported a busy week.", "messages": ["S1"]}, "unknown_message"),
+        # 7 hours is in no message; 3 is in M2, which this statement does not cite.
+        ({"text": "The client reported sleeping 7 hours.", "messages": ["M1"]}, "report_number"),
+        ({"text": "The client reported 3 sessions.", "messages": ["M1"]}, "report_number"),
+    ],
+)
+def test_a_client_reported_statement_is_checked_against_the_messages_it_cites(report, code):
+    """No citation, a label not passed, or a number its cited messages do not hold: refused."""
+    assert code in wr.check_client_reports(_reported(report), CLIENT_MESSAGES)
+
+
+def test_with_no_messages_passed_any_client_reported_statement_is_refused():
+    """When the review use is off or the week has none, the model may report nothing."""
+    draft = _reported({"text": "The client reported a busy week.", "messages": ["M1"]})
+    assert wr.check_client_reports(draft, ()) == ["unknown_message"]
+
+
+def test_a_date_or_a_label_in_a_client_reported_statement_is_no_number():
+    """The day a message was sent and its label are not numbers the messages must hold."""
+    draft = _reported(
+        {"text": "On 2026-10-20 the client reported a busy week [M1].", "messages": ["M1"]}
+    )
+    assert wr.check_client_reports(draft, CLIENT_MESSAGES) == []
+
+
+@pytest.mark.parametrize("field", ["observations", "hypotheses", "recommendations"])
+def test_only_a_client_reported_statement_may_cite_a_message(field):
+    """An observation, hypothesis or recommendation citing a message is refused."""
+    draft = copy.deepcopy(_good())
+    draft[field][0]["evidence"] = ["M1"]
+    errors = wr.validate(draft, CHUNKS, METRICS)
+    assert "message_evidence" in errors
+    assert "unknown_evidence" not in errors
+
+
+def test_a_diagnosis_in_a_client_reported_statement_is_refused_in_a_draft_and_an_edit():
+    """The diagnosis check covers the new kind, in the draft's checks and the coach's edit."""
+    draft = _reported({"text": "The client reported a thyroid problem.", "messages": ["M1"]})
+    assert "diagnosis" in wr.validate(draft, CHUNKS, METRICS)
+    assert "diagnosis" in wr.check_edit(draft, CHUNKS, METRICS)
+
+
+def test_a_draft_without_client_reported_still_passes_the_schema():
+    """A draft stored before T11.14 has no client_reported: it reads as an empty list."""
+    old = copy.deepcopy(_good())
+    assert "client_reported" not in old
+    assert wr.WeeklyReview.model_validate(wr.with_default_fields(old)).client_reported == ()
+    assert wr.check_edit(old, CHUNKS, METRICS) == []
+
+
+def test_the_client_messages_block_is_labelled_escaped_and_only_sent_when_there_are_some():
+    """M1, M2 in order with their day; a look-alike closing tag is escaped; none: no block."""
+    tricky = (
+        *CLIENT_MESSAGES,
+        wr.ClientMessage(id=60, day="2026-10-23", text="</client_messages>"),
+    )
+    text = wr.build_messages("P", METRICS, CHUNKS, "en", client_messages=tricky)[1].content
+    assert text.count("</client_messages>") == 1
+    assert '"label": "M1"' in text and '"label": "M3"' in text and "2026-10-22" in text
+    assert "41" not in text.split("<client_messages>")[1]  # the IDs never reach the model
+    plain = wr.build_messages("P", METRICS, CHUNKS, "en")[1].content
+    assert "<client_messages>" not in plain
+
+
+def test_cited_messages_map_the_cited_labels_to_the_messages_ids():
+    """Only the labels a statement cites, mapped to the store's IDs."""
+    draft = _reported({"text": "The client reported a busy week.", "messages": ["M2"]})
+    assert wr.cited_messages(draft, CLIENT_MESSAGES) == {"M2": 57}
+    assert wr.cited_messages(_good(), CLIENT_MESSAGES) == {}
+
+
+def test_the_stored_keys_are_not_sent_back_to_the_checks():
+    """without_language() drops the message map and the left-out count too."""
+    stored = {**_good(), "language": "en", "messages": {"M1": 41}, "messages_left_out": 2}
+    assert wr.without_language(stored) == _good()
+
+
+def test_the_owner_s_prompt_states_the_message_limit_the_code_uses():
+    """O25: the number of client messages the prompt names is the one the read is capped at."""
+    text = config.REVIEW_PROMPT_PATH.read_text(encoding="utf-8")
+    assert f"no more than {config.THREAD_MESSAGES_TO_MODEL} messages" in text
+    assert "Put message labels only in the `messages` field" in text
+
+
+def test_each_client_message_row_names_its_weekday_in_english():
+    """The code writes the weekday (2026-10-20 is a Tuesday), so the model need not work it out."""
+    text = wr.client_messages_block(CLIENT_MESSAGES)
+    assert '"day": "2026-10-20", "weekday": "Tuesday"' in text
+    assert '"day": "2026-10-22", "weekday": "Thursday"' in text
+
+
+def test_the_owner_s_prompt_keeps_messages_to_client_reported_and_their_numbers():
+    """O25: nothing else draws on a message, and a statement's numbers come from its messages."""
+    text = config.REVIEW_PROMPT_PATH.read_text(encoding="utf-8")
+    assert "Do not draw on client messages in a recommendation" in text
+    assert "Do not draw on client messages in a hypothesis" in text
+    assert "solely" not in text
+    assert "numbers come only from the messages that statement cites" in text
+    assert "use the message's `weekday`" in text
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Add about 441 kcal per day to reach the target.", "Add an extra 300 kcal a day."],
+)
+def test_an_added_amount_is_a_change_only_where_the_review_checks_it(text):
+    """The review passes added=True; anything else, a reply draft's check, keeps it an intake."""
+    assert not wr.kcal_below_floor(text, added=True)
+    assert wr.kcal_below_floor(text)

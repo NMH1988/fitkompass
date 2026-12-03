@@ -787,6 +787,30 @@ def test_a_weekly_review_and_its_decision_are_masked_and_carry_their_turn_id(sto
     assert weeks and all(week == config.TRACE_MASK for week in weeks)
 
 
+def test_a_weekly_review_reading_the_clients_messages_is_masked(store_conn, traced):
+    """T11.14: the messages sent, a statement drawn from one and their IDs reach no trace."""
+    from tests import test_agent_review_messages as messages_tests
+
+    relationships = world.build(store_conn)
+    messages_tests._give_review(store_conn, relationships)
+    messages_tests._week_of_messages(store_conn, relationships)
+    quoting = {"text": f"The client reported: {messages_tests.QUOTED} [M1]", "messages": ["M1"]}
+    model = review_tests._model(review_tests._draft(client_reported=[quoting]))
+    started = review_tests._start(review_tests._context(model))
+    assert started.outcome == "pending"
+    # The model did receive the messages, so the trace had them to mask.
+    assert any("CANARY-QUOTED" in str(m.content) for call in model.calls for m in call)
+    runs = traced.runs()
+    traced.sent.clear()
+    [row] = review_tests.reviews.list_reviews(store_conn, world.COACH_A, world.SHARED)
+    review_tests.review.decide_review(
+        review_tests._context(), world.COACH_A, row["id"], row["thread_id"], "approve"
+    )
+    searched = _searched(runs + traced.runs())
+    for canary in (*REVIEW_CANARIES, "client_messages", "slept 5 hours"):
+        assert canary not in searched, canary
+
+
 DRAFT_CANARIES = (
     "CANARY",
     "ASKED-oats",

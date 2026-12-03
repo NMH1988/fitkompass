@@ -3,11 +3,12 @@
 import io
 import logging
 import sqlite3
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
-from src import account, config, demo, observability, recipes
+from src import account, config, demo, guard, observability, recipes
 from src.profile import UserProfile
 from src.store import db, messages, records, users
 from src.store import meal_plans as store_meal_plans
@@ -317,9 +318,39 @@ def test_the_demo_coach_and_sam_have_a_short_conversation(store_conn):
     sam, kim, coach = demo.SHARING_GYMER.id, demo.OTHER_GYMER.id, demo.COACH.id
     [thread] = users.list_relationships(store_conn, sam)
     rows = messages.list_messages(store_conn, coach, thread["id"])
-    assert [(row["sender_id"], row["text"]) for row in rows] == list(demo.MESSAGES)
+    last_week = [(sam, text) for _day, _hour, text in demo.LAST_WEEK_MESSAGES]
+    assert [(row["sender_id"], row["text"]) for row in rows] == last_week + list(demo.MESSAGES)
     assert {sender for sender, _text in demo.MESSAGES} == {coach, sam}
     assert users.list_relationships(store_conn, kim) == []
+
+
+@pytest.mark.parametrize("days_ago", range(7))
+def test_sams_last_week_messages_fall_in_last_week_on_any_weekday(
+    store_conn, monkeypatch, days_ago
+):
+    """Sam's T11.14 messages are dated in last week's Berlin days, the newest thread rows last."""
+    today = account.today() - timedelta(days=days_ago)
+    monkeypatch.setattr(demo.account, "today", lambda: today)
+    demo.seed(store_conn)
+    sam, coach = demo.SHARING_GYMER.id, demo.COACH.id
+    last_monday = today - timedelta(days=today.weekday() + 7)
+    [thread] = users.list_relationships(store_conn, sam)
+    rows = messages.list_messages(store_conn, coach, thread["id"])[: len(demo.LAST_WEEK_MESSAGES)]
+    berlin = ZoneInfo(config.TIME_ZONE)
+    for row, (day, hour, _text) in zip(rows, demo.LAST_WEEK_MESSAGES, strict=True):
+        sent = datetime.fromisoformat(row["created_at"]).astimezone(berlin)
+        assert (sent.date(), sent.hour) == (last_monday + timedelta(days=day), hour)
+    times = [row["created_at"] for row in messages.list_messages(store_conn, coach, thread["id"])]
+    assert times == sorted(times)
+
+
+def test_the_guards_leave_out_only_sams_knee_message():
+    """The review shows one left-out message (the knee) and reads the other two (T11.14)."""
+    allowed = [
+        guard.check_text(text, max_chars=config.MESSAGE_MAX_CHARS).allowed
+        for _day, _hour, text in demo.LAST_WEEK_MESSAGES
+    ]
+    assert allowed == [True, False, True]
 
 
 @pytest.mark.parametrize("days_ago", range(7))

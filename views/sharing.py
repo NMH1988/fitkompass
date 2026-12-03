@@ -16,6 +16,7 @@ import streamlit as st
 
 from src import account as accounts
 from src import chat, config, sharing
+from src.agent import review_threads
 from src.store import invitations, users
 from src.store.access import SCOPES, NotFound
 from views import account, header, pages
@@ -144,12 +145,19 @@ def _end(user: dict, relationship: dict) -> None:
         return
     try:
         with accounts.open_store(account.store_path()) as conn:
-            users.end_relationship(conn, user["id"], relationship["id"])
+            threads = users.end_relationship(conn, user["id"], relationship["id"])
     except accounts.StoreUnavailable:
         st.error(t("account.store_unavailable"), icon=":material/error:")
         return
     except NotFound:
-        pass  # ended already, e.g. by the coach: the page shows it as it is now
+        threads = []  # ended already, e.g. by the coach: the page shows it as it is now
+    try:
+        # The run threads of the pending reviews that drew on the client's messages, discarded with
+        # them (T11.14). The relationship has ended either way; a thread the file could not lose
+        # now stays until either side's data is deleted, found by its metadata.
+        review_threads.delete_ids(account.store_path(), threads)
+    except accounts.StoreUnavailable:
+        pass
     st.session_state.pop(CONFIRM_END_KEY, None)
     _done("sharing.ended")
 
