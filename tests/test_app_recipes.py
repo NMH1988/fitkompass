@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src import config, diary, metrics
+from src import chat, config, diary, i18n, metrics
 from src import recipes as recipe_service
 from src.realtime import server as realtime_server
 from src.store import db, ratings, records, users, video_clicks
@@ -132,8 +132,12 @@ def test_logging_needs_a_meal(monkeypatch, coached):
 @pytest.mark.parametrize(
     ("language", "note"),
     [
-        ("en", "With few clients your coach may still work out your rating"),
-        ("de", "Bei wenigen Klienten kann er Ihre Bewertung trotzdem erschließen"),
+        ("en", "With few ratings your coach or another client may still work out your rating"),
+        (
+            "de",
+            "Bei wenigen Bewertungen können Ihr Coach oder ein anderer Klient Ihre Bewertung "
+            "trotzdem erschließen",
+        ),
     ],
 )
 def test_a_gymer_who_logged_it_rates_it_and_is_told_what_the_coach_sees(
@@ -371,13 +375,13 @@ def test_delete_asks_first_then_removes_the_recipe(monkeypatch):
     assert _own_recipes() == []
 
 
-def _rated_by(recipe_id: int, *stars: int, sharing: bool = True) -> None:
-    """Make one client of the canary coach per star count, who logged and rated the recipe."""
+def _rated_by(recipe_id: int, *stars: int, sharing: bool = True, coach: str = USER_ID) -> None:
+    """Make one client of the coach (the canary) per star count, who logged and rated the recipe."""
     with db.connect() as conn:
         for index, count in enumerate(stars):
             client = f"gym-rater-{index}"
             users.create_user(conn, client, "gymer", f"Rater {index}")
-            relationship = users.start_relationship(conn, USER_ID, client)
+            relationship = users.start_relationship(conn, coach, client)
             users.set_consent(conn, client, relationship, "nutrition", sharing)
             records.add_recipe_items(
                 conn, client, recipe_id, consumed_on=_today(), meal="lunch", factor=1.0
@@ -622,3 +626,234 @@ def test_a_refused_save_keeps_the_draft_open_with_everything_typed(monkeypatch):
     (draft,) = [item for item in at.expander if item.label == "New recipe"]
     assert draft.proto.expanded is True
     assert _own_recipes() == []
+
+
+# --- A recipe's average as stars beside its name (T11.29) ---------------------------------------
+
+
+def _labels(at: AppTest, name: str = NAME) -> list[str]:
+    """Return the labels of the page's expanders that start with a recipe's (escaped) name."""
+    start_of = chat.escape_markdown(name)
+    return [item.label for item in at.expander if item.label.startswith(start_of)]
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize(
+    ("language", "label", "line"),
+    [
+        ("en", f"{NAME} · ★★★★☆ 4.3 · 3 ratings", "Rated 4.3 of 5 by 3 clients."),
+        ("de", f"{NAME} · ★★★★☆ 4,3 · 3 Bewertungen", "Von 3 Klienten mit 4,3 von 5 Sternen"),
+    ],
+)
+def test_the_coach_s_label_shows_the_stars_the_figure_and_the_count(
+    monkeypatch, language, label, line
+):
+    """Three sharing raters (4, 4, 5): the label holds the stars and figure, the line stays."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, USER_ID)
+    _rated_by(recipe_id, 4, 4, 5)
+    at = _library(monkeypatch, language)
+    assert _labels(at) == [label]
+    assert line in _page_text(at)
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_below_the_minimum_the_coach_s_label_is_the_name_alone(monkeypatch, language):
+    """Two raters: no star and no count in the label."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, USER_ID)
+    _rated_by(recipe_id, 4, 5)
+    assert _labels(_library(monkeypatch, language)) == [NAME]
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_the_coach_s_line_and_label_round_the_same_way(monkeypatch):
+    """At 29/20 (1.45) both show 1.5, rounded half up; Python's round() would give 1.4."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, USER_ID)
+    monkeypatch.setattr(ratings, "rating_summaries", lambda conn, coach: {recipe_id: (1.45, 20)})
+    at = _library(monkeypatch)
+    assert _labels(at) == [f"{NAME} · ★★☆☆☆ 1.5 · 20 ratings"]
+    assert "Rated 1.5 of 5 by 20 clients." in _page_text(at)
+
+
+def _rate_own(stars: int) -> None:
+    """Log the coach's recipe for the canary gymer and rate it."""
+    with db.connect() as conn:
+        [recipe] = store_recipes.list_recipes(conn, USER_ID)
+        recipe_service.log_recipe(
+            conn, USER_ID, recipe["id"], factor=1.0, meal="lunch", day=_today()
+        )
+        ratings.rate_recipe(conn, USER_ID, recipe["id"], stars)
+
+
+@pytest.mark.parametrize(
+    ("language", "label", "note"),
+    [
+        (
+            "en",
+            f"{NAME} · ★★★★☆ 4.3 · 3 ratings",
+            "The stars beside a recipe's name are the average of the newest ratings of your "
+            "coach's clients who share nutrition with your coach, shown once at least 3",
+        ),
+        (
+            "de",
+            f"{NAME} · ★★★★☆ 4,3 · 3 Bewertungen",
+            "Die Sterne neben dem Namen eines Rezepts sind der Durchschnitt der neuesten "
+            "Bewertungen der Klienten Ihres Coachs, die ihre Ernährung mit Ihrem Coach teilen",
+        ),
+    ],
+)
+def test_a_gymer_who_has_not_rated_sees_the_coach_s_figures_and_what_they_are(
+    monkeypatch, coached, language, label, note
+):
+    """Three other clients rated (4, 4, 5): the same label as the coach's, and the caption."""
+    _rated_by(coached["recipe"], 4, 4, 5, coach=COACH)
+    at = _recipes_page(monkeypatch, language)
+    assert _labels(at) == [label]
+    assert note in _page_text(at)
+
+
+GYMER_LABELS = [
+    ("en", f"{NAME} · ★★★★☆ 4.3 · 3 ratings"),
+    ("de", f"{NAME} · ★★★★☆ 4,3 · 3 Bewertungen"),
+]
+
+
+@pytest.mark.parametrize(("language", "label"), GYMER_LABELS)
+def test_a_gymer_who_rated_sees_the_figures_with_their_rating_counted(
+    monkeypatch, coached, language, label
+):
+    """The gymer's 5 and two others' 4 and 4: 4.3 from 3; their own stars stay inside."""
+    _rated_by(coached["recipe"], 4, 4, coach=COACH)
+    _rate_own(5)
+    at = _recipes_page(monkeypatch, language)
+    assert _labels(at) == [label]
+    assert at.feedback(key=f"recipe_rating_{coached['recipe']}").value == 4
+
+
+@pytest.mark.parametrize(("language", "label"), GYMER_LABELS)
+def test_a_gymer_who_does_not_share_nutrition_sees_the_label_without_their_rating(
+    monkeypatch, coached, language, label
+):
+    """Not sharing, the gymer's 1 is not counted: 4.3 from 3, not 3.5 from 4."""
+    with db.connect() as conn:
+        users.set_consent(conn, USER_ID, coached["relationship"], "nutrition", False)
+    _rated_by(coached["recipe"], 4, 4, 5, coach=COACH)
+    _rate_own(1)
+    assert _labels(_recipes_page(monkeypatch, language)) == [label]
+
+
+def _expanded(at: AppTest) -> list[bool]:
+    """Return whether each of the recipe's expanders on the page starts open."""
+    return [item.proto.expanded for item in at.expander if item.label.startswith(NAME)]
+
+
+def test_a_rated_recipe_stays_open_when_its_label_changes(monkeypatch, coached):
+    """A rating changes the label, which the browser redraws closed: it stays open after each."""
+    _rated_by(coached["recipe"], 4, 4, coach=COACH)
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    at = _recipes_page(monkeypatch)
+    assert _expanded(at) == [False]
+    stars = at.feedback(key=f"recipe_rating_{coached['recipe']}")
+    at = stars.set_value(4).run(timeout=30)
+    assert _labels(at) == [f"{NAME} · ★★★★☆ 4.3 · 3 ratings"]
+    assert _expanded(at) == [True]
+    at = at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(0).run(timeout=30)
+    assert _labels(at) == [f"{NAME} · ★★★☆☆ 3 · 3 ratings"]
+    assert _expanded(at) == [True]
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_below_the_minimum_the_gymer_s_label_is_the_name_alone(monkeypatch, coached, language):
+    """Two raters: the name only, on the gymer's page too."""
+    _rated_by(coached["recipe"], 4, 5, coach=COACH)
+    assert _labels(_recipes_page(monkeypatch, language)) == [NAME]
+
+
+@pytest.mark.parametrize("page", ["gymer", "coach"])
+def test_a_name_holding_markdown_stays_escaped_in_the_label(monkeypatch, page):
+    """A name with emphasis and a link shows its characters; the stars come from the store."""
+    name = "**Best** [bowl](https://example.invalid/x) _ever_"
+    if page == "gymer":
+        store_account("gymer", profile=PROFILE)
+        with db.connect() as conn:
+            users.create_user(conn, COACH, "coach", "Coach Kai")
+            relationship = users.start_relationship(conn, COACH, USER_ID)
+            users.set_consent(conn, USER_ID, relationship, "nutrition", True)
+            recipe_id = _recipe(conn, COACH, name)
+        _rated_by(recipe_id, 4, 4, 5, coach=COACH)
+        at = _recipes_page(monkeypatch)
+    else:
+        store_account("coach", name="Coach Kai")
+        with db.connect() as conn:
+            recipe_id = _recipe(conn, USER_ID, name)
+        _rated_by(recipe_id, 4, 4, 5)
+        at = _library(monkeypatch)
+    escaped = chat.escape_markdown(name)
+    assert escaped != name
+    assert _labels(at, name) == [f"{escaped} · ★★★★☆ 4.3 · 3 ratings"]
+
+
+@pytest.mark.parametrize(
+    ("language", "phrases"),
+    [
+        (
+            "en",
+            (
+                "Your coach and your coach's other clients see only the average and the number of "
+                "ratings beside the recipe's name, never your rating alone, from 3 ratings",
+                "your rating counts only while you share nutrition with your coach",
+            ),
+        ),
+        (
+            "de",
+            (
+                "Ihr Coach und die anderen Klienten Ihres Coachs sehen nur den Durchschnitt und "
+                "die Anzahl der Bewertungen neben dem Namen des Rezepts",
+                "Ihre Bewertung zählt nur, solange Sie Ihre Ernährung mit Ihrem Coach teilen",
+            ),
+        ),
+    ],
+)
+def test_the_gymer_s_rating_note_names_the_other_clients(monkeypatch, coached, language, phrases):
+    """After a log, the note says the coach's other clients see the average too, from 3."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    text = _page_text(_recipes_page(monkeypatch, language))
+    assert all(phrase in text for phrase in phrases)
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize(
+    ("language", "intro", "note"),
+    [
+        (
+            "en",
+            "your clients see the same average and number of ratings beside the recipe's name.",
+            "Your clients see the same average and number of ratings beside the recipe's name.",
+        ),
+        (
+            "de",
+            "Ihre Klienten sehen denselben Durchschnitt und dieselbe Anzahl der Bewertungen neben "
+            "dem Namen des Rezepts.",
+            "Ihre Klienten sehen denselben Durchschnitt und dieselbe Anzahl der Bewertungen neben "
+            "dem Namen des Rezepts.",
+        ),
+    ],
+)
+def test_the_coach_is_told_the_clients_see_the_same_figures(monkeypatch, language, intro, note):
+    """The intro and the rating note under the recipes say the clients see the same average."""
+    with db.connect() as conn:
+        _recipe(conn, USER_ID)
+    at = _library(monkeypatch, language)
+    captions = [str(item.value) for item in at.caption]
+    intro_key, note_key = "recipes.coach_intro", "recipes.rating_note_coach"
+    assert any(intro in text and text == i18n.t(intro_key, language) for text in captions)
+    assert any(note in text and text == i18n.t(note_key, language) for text in captions)
