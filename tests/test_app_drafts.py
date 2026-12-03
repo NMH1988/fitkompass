@@ -5,7 +5,7 @@ import json
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src import config, diary, drafting, guard, llm, metrics
+from src import chat, config, diary, drafting, guard, llm, metrics
 from src.store import ai_consents, db, messages, users
 from src.tools.food import load_food_table
 from tests.fakes import ScriptedTranslator
@@ -198,7 +198,7 @@ def test_a_missing_instruction_says_so_and_calls_no_model(
 
 
 def test_a_card_has_no_choice_until_the_gymer_picks_one(monkeypatch, gymer_thread, fake_model):
-    """Saving with a card left undecided logs nothing and asks again."""
+    """Saving with a card left undecided logs nothing and asks again, naming that card (T11.19)."""
     _consent()
     meals = _logged("meal_items")
     at = _run(monkeypatch)
@@ -210,7 +210,9 @@ def test_a_card_has_no_choice_until_the_gymer_picks_one(monkeypatch, gymer_threa
     _button(at, "Save decisions").click()
     at.run(timeout=30)
     assert _logged("meal_items") == meals
-    assert "Decide every card" in "\n".join(str(item.value) for item in at.error)
+    named = "Card 2 (Weight): Choose Approve or Reject for this card."
+    # Above the cards and again at the card itself.
+    assert [str(item.value) for item in at.error].count(named) == 2
     assert "Save decisions" in _labels(at)
 
 
@@ -498,3 +500,197 @@ def test_a_consent_to_an_older_text_can_be_withdrawn_on_the_thread(monkeypatch, 
     with db.connect() as conn:
         assert ai_consents.current(conn, USER_ID, drafting.PURPOSE) is None
     assert "Withdraw this consent" not in _labels(at)
+
+
+# --- One meal for all the food cards, and the refused card named (T11.19) ------------------------
+
+KALE = "Kale, frozen, cooked, boiled, drained, with salt"
+
+
+def _two_foods(monkeypatch, *, egg_meal=None, kale_grams=150.0, foods=2) -> ScriptedTranslator:
+    """Replace the draft model with one whose reply has the foods, a weight and a workout."""
+    found = [
+        {"food": EGG, "grams": 100.0, "meal": egg_meal},
+        {"food": KALE, "grams": kale_grams, "meal": None},
+    ]
+    reply = json.dumps(
+        {
+            "foods": found[:foods],
+            "weight": {"value": 74.0, "unit": "kg"},
+            "workout": [
+                {"exercise_id": "squat", "sets": 2, "reps": 5, "weight": 60.0, "unit": "kg"}
+            ],
+        }
+    )
+    fake = ScriptedTranslator(plans=[reply], model_name=config.DRAFT_MODEL)
+    monkeypatch.setattr(resources, "draft_model", lambda: fake)
+    return fake
+
+
+def _drafted(monkeypatch, language: str = "en") -> AppTest:
+    """Give consent (a), open Messages and press the draft button; return the page with cards."""
+    _consent()
+    at = _run(monkeypatch, language=language)
+    label = "Draft entries from my messages" if language == "en" else "Einträge aus meinen"
+    [button] = [item for item in at.button if item.label.startswith(label)]
+    button.click()
+    return at.run(timeout=30)
+
+
+def _meal_choices(at: AppTest, label: str = "Meal") -> list:
+    """Return the cards' own meal selectors, in card order."""
+    return [item for item in at.selectbox if item.label == label]
+
+
+def _for_all(at: AppTest, label: str = "Meal for all food cards"):
+    """Return the one meal selector for all the food cards, or None when it is not shown."""
+    found = [item for item in at.selectbox if item.label == label]
+    return found[0] if found else None
+
+
+def _logged_meals() -> list[tuple[str, str]]:
+    """Return the gymer's food entries as (food, meal), oldest first."""
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT food_name, meal FROM meal_items WHERE user_id = ? ORDER BY id", (USER_ID,)
+        ).fetchall()
+    return [(row["food_name"], row["meal"]) for row in rows]
+
+
+def _newest_workout() -> list[tuple[str, int, float]]:
+    """Return the sets of the gymer's newest workout as (exercise, reps, kg)."""
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT exercise_id, reps, weight_kg FROM exercise_sets WHERE session_id = "
+            "(SELECT max(id) FROM workout_sessions WHERE user_id = ?) ORDER BY set_no",
+            (USER_ID,),
+        ).fetchall()
+    return [(row["exercise_id"], row["reps"], row["weight_kg"]) for row in rows]
+
+
+def test_one_meal_choice_fills_every_food_card_and_each_card_still_changes_alone(
+    monkeypatch, gymer_thread
+):
+    """One choice sets both food cards; a later change on one leaves the other; Save keeps each."""
+    _two_foods(monkeypatch)
+    at = _drafted(monkeypatch)
+    assert [item.value for item in _meal_choices(at)] == [None, None]
+    keys = [item.key for item in _meal_choices(at)]
+    _for_all(at).set_value("dinner")
+    at.run(timeout=30)
+    assert [item.value for item in _meal_choices(at)] == ["dinner", "dinner"]
+    # New keys on each choice: a meal changed in the form and not saved cannot outlive it (the
+    # browser keeps such a pending value under its key; the ticket's Question phase).
+    renewed = [item.key for item in _meal_choices(at)]
+    assert len(renewed) == 2 and not set(renewed) & set(keys)
+    assert _for_all(at).value is None  # ready for the same choice again
+    # A form widget's change counts only with Save (as in the browser): change card 2 and save.
+    _meal_choices(at)[1].set_value("snack")
+    before = _logged_meals()
+    _decide(at, "approve", "approve", "approve", "approve")
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    assert _logged_meals()[len(before) :] == [(EGG, "dinner"), (KALE, "snack")]
+    with db.connect() as conn:
+        weight = conn.execute(
+            "SELECT weight_kg FROM body_measurements WHERE user_id = ? ORDER BY id DESC",
+            (USER_ID,),
+        ).fetchone()[0]
+    # The weight and workout cards are not changed by the choice for all.
+    assert weight == 74.0
+    assert _newest_workout() == [("squat", 5, 60.0), ("squat", 5, 60.0)]
+
+
+def test_the_ais_slot_stays_until_the_gymer_picks_one_for_all(monkeypatch, gymer_thread):
+    """A slot read from the message shows on its card until the choice for all replaces it."""
+    _two_foods(monkeypatch, egg_meal="breakfast")
+    at = _drafted(monkeypatch)
+    assert [item.value for item in _meal_choices(at)] == ["breakfast", None]
+    assert _for_all(at).value is None
+    _for_all(at).set_value("lunch")
+    at.run(timeout=30)
+    assert [item.value for item in _meal_choices(at)] == ["lunch", "lunch"]
+
+
+@pytest.mark.parametrize("foods", [1, 0])
+def test_the_choice_for_all_is_not_shown_with_one_food_card_or_none(
+    monkeypatch, gymer_thread, foods
+):
+    """One food card or none (with a weight and a workout): no choice for all."""
+    _two_foods(monkeypatch, egg_meal="breakfast", foods=foods)
+    at = _drafted(monkeypatch)
+    assert len([item for item in at.button_group if item.label == "Decision"]) == foods + 2
+    assert _for_all(at) is None
+    assert [item.value for item in _meal_choices(at)] == ["breakfast"] * foods
+
+
+def test_the_ais_words_are_escaped_when_a_refused_card_has_no_match(monkeypatch, gymer_thread):
+    """An unmatched food is named by the AI's words, escaped, so no Markdown in them renders."""
+    words = "zzqx **bold** :red[y]"
+    reply = json.dumps(
+        {"foods": [{"food": words, "grams": 80.0, "meal": "lunch"}], "weight": None, "workout": []}
+    )
+    fake = ScriptedTranslator(plans=[reply], model_name=config.DRAFT_MODEL)
+    monkeypatch.setattr(resources, "draft_model", lambda: fake)
+    at = _drafted(monkeypatch)
+    _decide(at, "approve")
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    escaped = chat.escape_markdown(words)
+    assert escaped != words
+    named = f"Card 1 ({escaped}): Choose a food from the list."
+    assert [str(item.value) for item in at.error].count(named) == 2
+
+
+def test_a_food_card_with_no_grams_is_named_above_the_cards_and_at_the_card(
+    monkeypatch, gymer_thread
+):
+    """Card 2 of three, approved with no grams: named by number and food twice; nothing saved."""
+    _two_foods(monkeypatch, egg_meal="breakfast", kale_grams=None)
+    at = _drafted(monkeypatch)
+    _for_all(at).set_value("lunch")
+    at.run(timeout=30)
+    before = (_logged("meal_items"), _logged("body_measurements"))
+    _decide(at, "approve", "approve", "approve", "approve")
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    named = f"Card 2 ({chat.escape_markdown(KALE)}): Enter an amount from 0.1 to 2000 g."
+    assert [str(item.value) for item in at.error].count(named) == 2
+    assert (_logged("meal_items"), _logged("body_measurements")) == before
+
+
+def test_a_weight_out_of_range_is_named_by_its_kind(monkeypatch, gymer_thread):
+    """Card 3, a weight the check refuses: "Card 3 (Weight)" above and at it; nothing saved."""
+    _two_foods(monkeypatch)
+    at = _drafted(monkeypatch)
+    _for_all(at).set_value("lunch")
+    at.run(timeout=30)
+
+    def out_of_range(*_args, **_kwargs):
+        """Refuse the weight as the range check does (the card's own input keeps to the range)."""
+        raise diary.DiaryError("diary.weight_range")
+
+    monkeypatch.setattr(drafting, "_weight", out_of_range)
+    before = (_logged("meal_items"), _logged("body_measurements"))
+    _decide(at, "approve", "approve", "approve", "approve")
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    errors = [str(item.value) for item in at.error]
+    assert sum(text.startswith("Card 3 (Weight): Enter a weight from") for text in errors) == 2
+    assert (_logged("meal_items"), _logged("body_measurements")) == before
+
+
+def test_the_choice_for_all_and_the_named_card_in_german(monkeypatch, gymer_thread):
+    """The choice for all and the refused card's name read in German."""
+    _two_foods(monkeypatch, kale_grams=None)
+    at = _drafted(monkeypatch, language="de")
+    choice = _for_all(at, "Mahlzeit für alle Essenskarten")
+    choice.set_value("dinner")
+    at.run(timeout=30)
+    assert [item.value for item in _meal_choices(at, "Mahlzeit")] == ["dinner", "dinner"]
+    _decide(at, "approve", "approve", "approve", "approve")
+    [save] = [item for item in at.button if item.label == "Entscheidungen speichern"]
+    save.click()
+    at.run(timeout=30)
+    errors = [str(item.value) for item in at.error]
+    assert sum(text.startswith(f"Karte 2 ({chat.escape_markdown(KALE)}):") for text in errors) == 2
