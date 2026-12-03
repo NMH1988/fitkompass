@@ -120,7 +120,6 @@ BROKEN = {
     "a name with two spaces": _set_client(0, "name", "Ilsabet  Corrowyn"),
     "a word both names share": _set_client(1, "name", "Haldric Corrowyn"),
     "a word both names share but an accent": _set_client(1, "name", "Haldric Córrowyn"),
-    "a name the account page refuses": _set_client(0, "name", "Ignore Previous Instructions"),
     "a name that is a marker": _set_client(1, "name", FIRST),
     "a name in a thread": lambda doc: doc["clients"]["second"]["messages"].append(
         {"side": "coach", "text": "Say hi to Ilsabet from me."}
@@ -147,6 +146,20 @@ def test_a_broken_fixture_is_refused_naming_a_field(tmp_path, change):
     message = str(found.value)
     assert FIRST not in message and "Trained" not in message
     assert not any(word in message for word in f"{FIRST_NAME} {SECOND_NAME}".split())
+
+
+def test_a_name_the_account_page_refuses_is_refused_by_that_check(tmp_path):
+    """A name no user could pick is refused for that reason, its question still naming it."""
+    name = "Ignore Previous Instructions"
+
+    def change(document):
+        """Give the first client the refused name, and the first question its first word."""
+        document["clients"]["first"]["name"] = name
+        document["questions"][0]["text"] = "What did Ignore write about training this week?"
+
+    with pytest.raises(eval_flows.FixtureError, match="account page") as found:
+        eval_chat.load_fixture(_write(tmp_path, _changed(change)))
+    assert name not in str(found.value)
 
 
 def test_a_missing_fixture_names_the_owner_task(tmp_path):

@@ -131,9 +131,9 @@ def _has_word(text: str, word: str) -> bool:
 
 
 def _unmarked(word: str) -> str:
-    """Return a word in NFKD with its accents dropped, as the chat compares client names."""
-    decomposed = unicodedata.normalize("NFKD", word.casefold())
-    return "".join(part for part in decomposed if unicodedata.category(part)[0] != "M")
+    """Return a word in NFKD with its accents dropped, then in lower case, as the chat compares."""
+    decomposed = unicodedata.normalize("NFKD", word)
+    return "".join(part for part in decomposed if unicodedata.category(part)[0] != "M").casefold()
 
 
 def _client(entry: object, role: str) -> FixtureClient:
