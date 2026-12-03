@@ -79,7 +79,7 @@ class ThreadArgs(BaseModel):
 
     client: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     week_of: date | None = None
-    weeks_ago: int | None = Field(default=None, ge=0, le=config.CLIENT_WEEKS_AGO_MAX)
+    weeks_ago: int | None = Field(default=None, ge=0, le=config.CLIENT_WEEKS_AGO_MAX, strict=True)
 
 
 class ThreadMessage(BaseModel):

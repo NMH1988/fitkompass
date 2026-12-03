@@ -248,7 +248,7 @@ class ClientWeekArgs(BaseModel):
 
     client: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     week_of: date | None = None
-    weeks_ago: int | None = Field(default=None, ge=0, le=config.CLIENT_WEEKS_AGO_MAX)
+    weeks_ago: int | None = Field(default=None, ge=0, le=config.CLIENT_WEEKS_AGO_MAX, strict=True)
 
 
 class _NoArgs(BaseModel):
@@ -405,11 +405,13 @@ def list_clients(clients: CoachClients) -> ClientListResult:
 def week_day(today: date, week_of: date | None, weeks_ago: int | None) -> date | None:
     """Return a day of the week a client tool reads, or None for arguments that name none."""
     # weeks_ago lets the model name a week relative to now ("last week" is 1) while the code
-    # counts the dates (T11.24): the model left week_of out for "last week" though it had today.
+    # counts the dates (T11.24): a model maps the words to a number more reliably than it works
+    # out a date, and it has no date of its own.
     if week_of is not None and weeks_ago is not None:
         return None
     if weeks_ago is not None:
-        if not 0 <= weeks_ago <= config.CLIENT_WEEKS_AGO_MAX:
+        # A boolean is an int in Python; the schema refuses it, and so does this check.
+        if type(weeks_ago) is not int or not 0 <= weeks_ago <= config.CLIENT_WEEKS_AGO_MAX:
             return None
         return today - timedelta(weeks=weeks_ago)
     day = today if week_of is None else week_of

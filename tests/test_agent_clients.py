@@ -198,7 +198,12 @@ def test_another_week_by_a_day_in_it(relationships):
 
 
 @pytest.mark.parametrize(
-    ("weeks_ago", "monday"), [(0, date(2026, 10, 26)), (1, date(2026, 10, 19))]
+    ("weeks_ago", "monday"),
+    [
+        (0, date(2026, 10, 26)),
+        (1, date(2026, 10, 19)),
+        (config.CLIENT_WEEKS_AGO_MAX, date(2025, 10, 27)),  # the furthest week back
+    ],
 )
 def test_another_week_by_how_many_weeks_ago(relationships, weeks_ago, monday):
     """weeks_ago counts whole weeks back from this one, so "last week" (1) needs no date."""
@@ -270,6 +275,9 @@ def test_a_scope_revoked_during_the_chat_is_left_out(relationships):
         {"client": "client-1", "weeks_ago": -1},
         {"client": "client-1", "weeks_ago": config.CLIENT_WEEKS_AGO_MAX + 1},
         {"client": "client-1", "weeks_ago": "last"},
+        {"client": "client-1", "weeks_ago": "1"},  # JSON numbers only
+        {"client": "client-1", "weeks_ago": True},  # never a boolean read as 1
+        {"client": "client-1", "weeks_ago": 1.0},
         {"client": "client-1", "weeks_ago": 1, "week_of": "2026-10-21"},  # never both
     ],
 )

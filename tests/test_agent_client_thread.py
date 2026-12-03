@@ -239,7 +239,18 @@ def test_only_the_newest_messages_up_to_the_limit_are_sent(store_conn, thread, m
     assert [m["text"] for m in json.loads(message.content)["messages"]] == [COACH_LINE]
 
 
-@pytest.mark.parametrize("args", [{}, {"client": ""}, {"client": "client-1", "extra": 1}])
+@pytest.mark.parametrize(
+    "args",
+    [
+        {},
+        {"client": ""},
+        {"client": "client-1", "extra": 1},
+        {"client": "client-1", "weeks_ago": -1},
+        {"client": "client-1", "weeks_ago": config.CLIENT_WEEKS_AGO_MAX + 1},
+        {"client": "client-1", "weeks_ago": "1"},
+        {"client": "client-1", "weeks_ago": True},
+    ],
+)
 def test_invalid_arguments_get_the_fixed_message(store_conn, thread, args):
     """A call that fails the schema is refused with the fixed text, never repeated back."""
     _switch(store_conn, thread)
