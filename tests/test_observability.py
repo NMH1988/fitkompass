@@ -19,6 +19,7 @@ from streamlit.testing.v1 import AppTest
 from src import chat, config, guard, llm, observability
 from src.agent.memory import Conversation
 from src.chat import TurnResult
+from src.client_names import ClientName
 from src.preferences import PREFERENCE_TOOL, CoachMemory
 from src.profile import UserProfile
 from src.rag.store import IndexNotReadyError
@@ -309,6 +310,7 @@ def _canary_turn(
     coach=None,
     conversation=None,
     food_api=None,
+    clients=None,
 ):
     """Run one turn with the canary profile (a coach's turn with `coach`) and return its result."""
     return chat_turn(
@@ -322,6 +324,7 @@ def _canary_turn(
         coach=coach,
         conversation=conversation,
         food_api=food_api,
+        clients=clients,
     )
 
 
@@ -373,6 +376,35 @@ CANARY_COACH = CoachMemory(
     client_names=("CANARYCLIENT Max",),
     preferences=("CANARY-MEM answer in bullet points",),
 )
+# T11.24: the same coach with the client's user ID, so a name the coach types is read as the
+# chat's reference.
+CANARY_COACH_CLIENTS = CoachMemory(
+    coach_id="CANARY-COACH",
+    client_names=("CANARYCLIENT Max",),
+    preferences=("CANARY-MEM answer in bullet points",),
+    clients=(ClientName("CANARY-GYM-ID", "CANARYCLIENT Max"),),
+)
+
+
+def _names_turn(index, text: str):
+    """Run a coach's turn whose question names the canary client (T11.24)."""
+    clients = coach_clients.CoachClients(
+        coach_id="CANARY-COACH",
+        open_store=contextlib.nullcontext,
+        refs=coach_clients.ClientRefs(),
+    )
+    result = _canary_turn(
+        text,
+        index,
+        _answer_model(),
+        _rewrites_translator(),
+        coach=CANARY_COACH_CLIENTS,
+        conversation=Conversation(),
+        clients=clients,
+    )
+    # The name was read (or the question refused for its length), so the check has its subject.
+    assert result.names_read or result.code == "guard.too_long_names"
+    return result
 
 
 def _proposing_model(text: str) -> ScriptedChatModel:
@@ -549,6 +581,14 @@ CANARY_ENDINGS = {
         _rewrites_translator(),
         coach=CANARY_COACH,
         conversation=_paused_conversation(),
+    ),
+    # T11.24: the coach types a client's name, read as the chat's reference; and a question that
+    # the reference makes too long, refused.
+    "client name read": lambda index: _names_turn(
+        index, "CANARY-Q How much protein should CANARYCLIENT Max and Max eat?"
+    ),
+    "client names too long": lambda index: _names_turn(
+        index, "Max CANARY-Q " + "x" * (config.MAX_INPUT_CHARS - 13)
     ),
     # T10.1: the answer repeats an injected instruction, so the chat's memory does not keep it.
     "memory answer dropped": lambda index: _canary_turn(

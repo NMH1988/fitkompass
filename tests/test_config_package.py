@@ -195,6 +195,10 @@ NEW_NAMES = frozenset(
         "REPLY_KCAL_DECREASE_PATTERN",
         "REPLY_PROMPT_PATH",
         "REPLY_PROMPT_MISSING_MESSAGE",
+        # T11.24: a client's name the coach types, read as the chat's reference.
+        "CLIENT_NAME_MIN_LETTERS",
+        # ...and a week the coach names relative to now, counted in code (weeks_ago).
+        "CLIENT_WEEKS_AGO_MAX",
         # T11.10: a photo or a voice note to draft log entries.
         "PHOTO_MODEL",
         "VOICE_MODEL",

@@ -11,8 +11,10 @@ account): `list_my_clients` names each client by an opaque reference for this ch
 ...), kept in the coach's session (`ClientRefs`) with the user ID it stands for, and
 `get_client_week` maps a reference back through the session only. An unknown reference, a client
 whose relationship ended, or anyone else gets the same "not found"; the store still checks access.
-The coach's page shows the display name in place of a reference (`name_references()`). No review
-text, question or answer is in a result: only the week's metrics.
+The coach's page shows the display name in place of a reference (`name_references()`), and a
+client's name the coach types is read as the reference before any model gets the question
+(T11.24, `src/client_names.py`). No review text, question or answer is in a result: only the
+week's metrics.
 """
 
 import re
@@ -20,7 +22,7 @@ import sqlite3
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from langchain_core.tools import StructuredTool
@@ -51,10 +53,16 @@ WEEK_DESCRIPTION = (
     "daily target and the difference from it), body (the latest weight and the change from the "
     "week before) and training (sessions, sets, volume in kg and each exercise's sets, reps, "
     "volume and top weight). A day with nothing logged is 'not logged', never a day without "
-    "eating. Takes the client's reference from list_my_clients in this chat and, optionally, "
-    "week_of: any day of the week wanted (YYYY-MM-DD, not after today; this week if left out). An "
-    "unknown reference, or a client who is no longer active, gives 'not found'. The result also "
-    "gives today's date (`today`), as a day of the current week after it has not happened yet."
+    "eating. Takes the client's reference (e.g. 'client-1') exactly as written in this chat: in "
+    "the coach's question, where the app writes a client's reference in place of a name it "
+    "recognises, or in list_my_clients' result. A reference already in the question is this "
+    "chat's own: pass it directly, without calling list_my_clients first. Never guess a reference "
+    "or pass a name. Optionally, one of: weeks_ago, for a week named relative to now (1 for "
+    "last week or letzte Woche, 2 for two weeks ago; never work out a date for it), or "
+    "week_of, for a week named by a date: any day of it (YYYY-MM-DD, not after today); never "
+    "both, and neither for this week. An unknown reference, or a client who is no longer "
+    "active, gives 'not found'. The result also gives today's date (`today`), as a day of the "
+    "current week after it has not happened yet."
 )
 LIST_MESSAGE = (
     "Your active clients this week, by reference. A null value is a scope the client does not "
@@ -68,7 +76,9 @@ WEEK_MESSAGE = (
 
 # A client reference as the model may write it, any case. A preference that holds one is refused
 # (src/preferences.py), as a reference names a client and stands for another in the next chat.
-REFERENCE = re.compile(r"(?<![\w-])client-([1-9][0-9]*)(?![\w-])", re.IGNORECASE)
+# An underscore is an edge, as for a typed name (src/client_names.py), so "_client-1_" (a name
+# typed in Markdown italics, read as its reference) is still one.
+REFERENCE = re.compile(r"(?<![^\W_])(?<!-)client-([1-9][0-9]*)(?![^\W_])(?!-)", re.IGNORECASE)
 
 
 @dataclass
@@ -96,6 +106,11 @@ class ClientRefs:
     def names(self) -> dict[str, str]:
         """Return each reference with the display name the coach's page shows for it."""
         return {reference: name for reference, (_, name) in self.by_reference.items()}
+
+    def keep(self, other: ClientRefs) -> None:
+        """Take another copy's references as this chat's (a question's names read, T11.24)."""
+        self.by_reference.clear()
+        self.by_reference.update(other.by_reference)
 
     def clear(self) -> None:
         """Forget every reference (a new chat)."""
@@ -233,6 +248,7 @@ class ClientWeekArgs(BaseModel):
 
     client: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     week_of: date | None = None
+    weeks_ago: int | None = Field(default=None, ge=0, le=config.CLIENT_WEEKS_AGO_MAX, strict=True)
 
 
 class _NoArgs(BaseModel):
@@ -386,16 +402,35 @@ def list_clients(clients: CoachClients) -> ClientListResult:
     )
 
 
+def week_day(today: date, week_of: date | None, weeks_ago: int | None) -> date | None:
+    """Return a day of the week a client tool reads, or None for arguments that name none."""
+    # weeks_ago lets the model name a week relative to now ("last week" is 1) while the code
+    # counts the dates (T11.24): a model maps the words to a number more reliably than it works
+    # out a date, and it has no date of its own.
+    if week_of is not None and weeks_ago is not None:
+        return None
+    if weeks_ago is not None:
+        # A boolean is an int in Python; the schema refuses it, and so does this check.
+        if type(weeks_ago) is not int or not 0 <= weeks_ago <= config.CLIENT_WEEKS_AGO_MAX:
+            return None
+        return today - timedelta(weeks=weeks_ago)
+    day = today if week_of is None else week_of
+    return None if day > today else day
+
+
 def client_week(
-    clients: CoachClients, client: str, week_of: date | None = None
+    clients: CoachClients,
+    client: str,
+    week_of: date | None = None,
+    weeks_ago: int | None = None,
 ) -> ClientWeekResult | ClientNotice:
     """Return one client's week by reference; the same "not found" for anyone not readable."""
     user_id = clients.refs.user_id(client)
     if user_id is None:
         return _not_found()
     today = clients.today()
-    day = today if week_of is None else week_of
-    if day > today:
+    day = week_day(today, week_of, weeks_ago)
+    if day is None:
         return ClientNotice(status="invalid", message=config.INVALID_CLIENT_WEEK_MESSAGE)
     try:
         with clients.open_store() as conn:
@@ -432,9 +467,9 @@ def build_tools(
         """Return the coach's active clients this week, by reference."""
         return list_clients(clients)
 
-    def get_client_week(client: str, week_of: date | None = None):
+    def get_client_week(client: str, week_of: date | None = None, weeks_ago: int | None = None):
         """Return one client's week by reference, or "not found"."""
-        return client_week(clients, client, week_of)
+        return client_week(clients, client, week_of, weeks_ago)
 
     return {
         LIST_TOOL: StructuredTool.from_function(

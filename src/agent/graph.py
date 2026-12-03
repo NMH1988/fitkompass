@@ -19,6 +19,10 @@ further model call (AC-2; T9.3). In a coach's chat (T9.7) a `remember_preference
 either; a turn that proposed (or was refused) and then gave no answer with a basis ends with a fixed
 line about the proposal (kind `memory`) instead, unless its searches found nothing.
 
+In a coach's chat, the guard node also reads each client's name the coach typed as the chat's
+reference (T11.24, `read_client_names()`), after the guard passed the cleaned text and before any
+model gets it; a question the references make too long is refused with a fixed message.
+
 In a coach's chat, a client's thread (`get_client_thread`, T11.6a) reaches the model only while the
 relationship is active and the client's consent (b) has its `chat` use on, checked again before
 every model call (`visible_messages()`): when either fails, the earlier questions and answers marked
@@ -61,7 +65,18 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 
-from src import chat, config, guard, guardrails, i18n, llm, preferences, tracing, usage
+from src import (
+    chat,
+    client_names,
+    config,
+    guard,
+    guardrails,
+    i18n,
+    llm,
+    preferences,
+    tracing,
+    usage,
+)
 from src.agent import search
 from src.agent.search import SearchLog, TurnPlan
 from src.chat import Step, TurnResult
@@ -71,6 +86,7 @@ from src.rag.query_translation import Domain
 from src.rag.retriever import RetrievedChunk
 from src.rag.sources import Source
 from src.tools import client_thread, coach_clients, registry
+from src.tools.coach_clients import ClientRefs
 from src.tools.registry import ToolRun
 from src.usage import UsageRecorder
 
@@ -82,6 +98,8 @@ logger = logging.getLogger(__name__)
 MAX_STEPS = 3 * config.MAX_TOOL_ROUNDS + 5
 # The fixed message's key when finish() replaces an answer that reads as a program (T10.5).
 PROGRAM_CODE = "answer.program"
+# The fixed message's key when a question gets too long once client names are read (T11.24).
+TOO_LONG_NAMES_CODE = "guard.too_long_names"
 
 
 class TurnInput(TypedDict):
@@ -202,6 +220,11 @@ class TurnContext:
     # earlier turns it is given. While it holds any, the knowledge base search and the USDA API
     # are off, as consent (b) names neither's services (the caller's food tool reads it too).
     thread_calls: set[str] = field(default_factory=set)
+    # A coach's chat (T11.24): the chat's client references, which a client's name the coach types
+    # in the question is read as, and the names read, for the page's lines. Kept here, never in
+    # state, so no trace holds them. None for a guest, or when the store could not be read.
+    refs: ClientRefs | None = None
+    names_read: list[client_names.NameRead] = field(default_factory=list)
     # The turn's prompts, read by run_turn() before the graph runs so the run's metadata carries
     # their versions (T10.4), or the error reading them raised (a PromptMissingError, or a bug),
     # which the prepare node raises after the guard. None: the prepare node reads them itself (a
@@ -395,13 +418,35 @@ def visible_messages(state: TurnState, context: TurnContext) -> list[AnyMessage]
 # --- Nodes -----------------------------------------------------------------------------------
 
 
+def read_client_names(question: str, context: TurnContext) -> dict[str, Any]:
+    """Read each client's name the coach typed as the chat's reference; refuse it if too long."""
+    # After the guard and the domain guardrails passed the cleaned text, and before any model gets
+    # it (T11.24). The guard is not run again: the only change is a reference made of "client-" and
+    # digits in place of a name. With no coach's session (a guest, or a store that could not be
+    # read) nothing is read and the question goes as typed.
+    if context.coach is None or context.refs is None:
+        return {"question": question}
+    mapped = client_names.read_names(question, context.coach.clients, context.refs)
+    if len(mapped.text) > config.MAX_INPUT_CHARS:
+        # A short name replaced by a longer reference: no reference is kept and no model is asked.
+        logger.warning(
+            "guard_rejected",
+            extra={"turn_id": context.turn_id, "reason": "too_long", "code": TOO_LONG_NAMES_CODE},
+        )
+        result = TurnResult("rejected", guard.TOO_LONG_NAMES_MESSAGE, code=TOO_LONG_NAMES_CODE)
+        return {"result": result}
+    context.refs.keep(mapped.refs)
+    context.names_read.extend(mapped.read)
+    return {"question": mapped.text}
+
+
 def guard_node(state: TurnState, runtime: Runtime[TurnContext]) -> dict[str, Any]:
     """Check the input before anything else; a rejected one ends the turn with its message."""
     context = runtime.context
     context.on_step(Step.CHECK)
     decision = guard.check_message(state["text"], context.limiter)
     if decision.allowed:
-        return {"question": decision.text}
+        return read_client_names(decision.text, context)
     reason = decision.reason.value if decision.reason is not None else None
     logger.warning(
         "guard_rejected",
