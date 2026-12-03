@@ -20,12 +20,14 @@ Every part runs on a store of its own in a temporary folder, with synthetic user
 `tracing.untraced()`, so nothing is traced even when the app's tracing flag is on; the folder is
 deleted at the end.
 
-- **chat** (part A): a coach and two clients, both with their thread of the fixture sent now (so
-  it is in this week's thread); only the first client's consent (b) has its `chat` use on. Each
-  question runs alone through the app's chat turn (`chat.run_turn()`, the coach's pinned model, the
-  index, no USDA API), in a new chat with its own client references, timed from the question to
-  the answer. The model's calls are read with their arguments through `TurnCallbacks.on_tool_calls`
-  and each `client-N` resolved through that turn's references.
+- **chat** (part A): a coach and two clients with the fixture's made-up names, both with their
+  thread of the fixture sent now (so it is in this week's thread); only the first client's consent
+  (b) has its `chat` use on. Each question runs alone through the app's chat turn
+  (`chat.run_turn()`, the coach's pinned model, the index, no USDA API), in a new chat with its own
+  client references, timed from the question to the answer; the chat reads the client's name the
+  question types as its reference before any model gets it, as for a coach. The model's calls are
+  read with their arguments through `TurnCallbacks.on_tool_calls` and each `client-N` resolved
+  through that turn's references.
 - **media** (part B): a gymer with a saved profile and consent (c). Each file of the media folder
   (never committed; by default the gitignored `config.FLOW_EVAL_MEDIA_DIR`) is cleaned exactly as
   the page cleans it (`media.clean_photo()`, `media.clean_voice()`), so no metadata or tag leaves
@@ -135,7 +137,8 @@ def build_chat_world(conn, fixture: eval_chat.ChatFixture) -> dict[str, int]:
     # The first client joins first, so the chat's list gives them client-1.
     for role in eval_chat.ROLES:
         client = CLIENT_IDS[role]
-        users.create_user(conn, client, "gymer", f"Eval client {role}")
+        # The fixture's made-up name, which the chat reads in a question as the client (T11.24).
+        users.create_user(conn, client, "gymer", fixture.clients[role].name)
         account.save_profile(conn, client, PROFILE, with_weight=True)
         code = invitations.create_invitation(conn, COACH_ID).code
         relationships[role] = invitations.accept_invitation(

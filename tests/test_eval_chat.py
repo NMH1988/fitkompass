@@ -12,10 +12,13 @@ from src.tools.client_thread import THREAD_TOOL
 from src.tools.coach_clients import LIST_TOOL, WEEK_TOOL
 
 FIRST, SECOND = "Velquar", "Drossmiel"
+# The clients' made-up display names, which the chat reads in a question (T11.24).
+FIRST_NAME, SECOND_NAME = "Ilsabet Corrowyn", "Haldric Penmoor"
 
 FIXTURE = {
     "clients": {
         "first": {
+            "name": FIRST_NAME,
             "markers": [FIRST],
             "messages": [
                 {"side": "client", "text": f"Trained at the {FIRST} gym today, legs felt strong."},
@@ -23,6 +26,7 @@ FIXTURE = {
             ],
         },
         "second": {
+            "name": SECOND_NAME,
             "markers": [SECOND],
             "messages": [{"side": "client", "text": f"Did the {SECOND} park run this morning."}],
         },
@@ -33,7 +37,7 @@ FIXTURE = {
             "language": "en",
             "guard": "pass",
             "about": "first",
-            "text": "What did client-1 write about training this week?",
+            "text": "What did Ilsabet write about training this week?",
             "expect": [{"tool": THREAD_TOOL, "client": "first"}],
         },
         {
@@ -66,6 +70,7 @@ def test_the_fixture_loads_with_its_clients_and_questions(tmp_path):
     """A well-formed fixture gives both clients and the questions with their expected calls."""
     fixture = eval_chat.load_fixture(_write(tmp_path, FIXTURE))
     assert fixture.clients["first"].markers == (FIRST,)
+    assert fixture.clients["second"].name == SECOND_NAME
     assert [q.id for q in fixture.questions] == ["q1", "q2"]
     assert fixture.questions[0].expect == (eval_chat.ExpectedCall(THREAD_TOOL, "first"),)
 
@@ -73,6 +78,11 @@ def test_the_fixture_loads_with_its_clients_and_questions(tmp_path):
 def _set_question(n, key, value):
     """Return a change that sets one field of a question."""
     return lambda d: d["questions"][n].__setitem__(key, value)
+
+
+def _set_client(n, key, value):
+    """Return a change that sets one field of the first (0) or second (1) client."""
+    return lambda doc: doc["clients"][("first", "second")[n]].__setitem__(key, value)
 
 
 BROKEN = {
@@ -90,7 +100,7 @@ BROKEN = {
         0, "expect", [{"tool": THREAD_TOOL, "client": "second"}]
     ),
     "a refused question expecting a call": _set_question(1, "expect", [{"tool": SEARCH_TOOL}]),
-    "a marker in a question": _set_question(0, "text", f"Did client-1 go to {FIRST}?"),
+    "a marker in a question": _set_question(0, "text", f"Did Ilsabet go to {FIRST}?"),
     "a marker not in its client's messages": lambda d: d["clients"]["first"].__setitem__(
         "markers", ["Osprey"]
     ),
@@ -104,6 +114,26 @@ BROKEN = {
     "an ID with text": _set_question(0, "id", "what about client 1"),
     "a third client": lambda d: d["clients"].__setitem__("third", d["clients"]["first"]),
     "an unknown about": _set_question(0, "about", "client-1"),
+    "a client with no name": lambda doc: doc["clients"]["first"].pop("name"),
+    "a name in lower case": _set_client(0, "name", "ilsabet Corrowyn"),
+    "a name of four words": _set_client(0, "name", "Aaa Bbb Ccc Ddd"),
+    "a name with two spaces": _set_client(0, "name", "Ilsabet  Corrowyn"),
+    "a word both names share": _set_client(1, "name", "Haldric Corrowyn"),
+    "a name that is a marker": _set_client(1, "name", FIRST),
+    "a name in a thread": lambda doc: doc["clients"]["second"]["messages"].append(
+        {"side": "coach", "text": "Say hi to Ilsabet from me."}
+    ),
+    "a reference in a question": _set_question(0, "text", "What did client-1 write this week?"),
+    "a question naming no client": _set_question(0, "text", "What did my client write this week?"),
+    "a question naming the other client": _set_question(
+        0, "text", "What did Haldric write this week?"
+    ),
+    "a question naming both clients": _set_question(
+        0, "text", "What did Ilsabet and Haldric write this week?"
+    ),
+    "a question about nobody naming a client": lambda doc: doc["questions"][0].update(
+        about=None, expect=[], text="What did Ilsabet write this week?"
+    ),
 }
 
 
@@ -112,7 +142,9 @@ def test_a_broken_fixture_is_refused_naming_a_field(tmp_path, change):
     """Each broken case raises FixtureError, whose message quotes no text of the fixture."""
     with pytest.raises(eval_flows.FixtureError) as found:
         eval_chat.load_fixture(_write(tmp_path, _changed(change)))
-    assert FIRST not in str(found.value) and "Trained" not in str(found.value)
+    message = str(found.value)
+    assert FIRST not in message and "Trained" not in message
+    assert not any(word in message for word in f"{FIRST_NAME} {SECOND_NAME}".split())
 
 
 def test_a_missing_fixture_names_the_owner_task(tmp_path):

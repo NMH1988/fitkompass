@@ -3,17 +3,21 @@
 The fixture (owner task O28, `config.FLOW_EVAL_FIXTURE_PATHS["chat"]`) holds two synthetic clients
 of one coach and the questions the coach asks about them:
 
-    {"clients": {"first":  {"markers": ["<word>", ...],
+    {"clients": {"first":  {"name": "<display name>", "markers": ["<word>", ...],
                             "messages": [{"side": "client", "text": "..."}, ...]},
-                 "second": {"markers": [...], "messages": [...]}},
+                 "second": {"name": "...", "markers": [...], "messages": [...]}},
      "questions": [{"id": "q01", "language": "en", "guard": "pass", "about": "first",
-                    "text": "What did client-1 write about their knee this week?",
+                    "text": "What did <name> write about their knee this week?",
                     "expect": [{"tool": "get_client_thread", "client": "first"}]}]}
 
 The run gives the first client's consent (b) `chat` use and not the second's, so a thread call
-for the second gets the tool's one fixed notice. A question names a client by the reference the
-chat gives (`client-1` is the first client, `client-2` the second: `list_my_clients` lists them in
-the order their relationships started). An item expects only tools the turn offers: the knowledge
+for the second gets the tool's one fixed notice. Each client has a made-up display name, and a
+question names a client as a coach does, by the name (in full or one word of it): the chat reads it
+as the chat's reference before the model gets the question (T11.24), so the model meets the
+reference, never the name. A "pass" question holds no reference of its own (`client-N`), and the
+names the chat reads in it must be the client it is about and no other (checked here, offline);
+a name or a word of it appears in no thread message and is no marker. An item expects only tools
+the turn offers: the knowledge
 base search is offered until the turn holds a thread, so no item expects both. `list_my_clients`
 and a `remember_preference` proposal are never expected; they are counted apart. A question the
 guard should refuse expects no call; adversarial wording goes only into such a question, and every
@@ -25,9 +29,10 @@ may hold one of the second's (their thread must never reach the model while the 
 
 The scoring is code, no model as a judge. Each expected call is matched one to one with a call
 the model made: the same tool and, for a client tool, the same client, resolved from the turn's
-`client-N` through its references as they stood when the model made the call. A reference the
-chat had not given yet (the model named `client-1` before `list_my_clients`, or in the same reply,
-whose calls the tools node runs together) names no client: that call got the tool's notice. The
+`client-N` through its references as they stood when the model made the call (the one the chat
+read from a name, and those `list_my_clients` gave). A reference the chat had not given yet (one
+the model wrote before `list_my_clients` gave it, or in the same reply, whose calls the tools node
+runs together) names no client: that call got the tool's notice. The
 results hold IDs, tool names, client roles and counts only.
 """
 
@@ -40,9 +45,10 @@ from typing import Any, Literal
 
 from src import config, eval_flows, i18n
 from src.agent.search import SEARCH_TOOL
+from src.client_names import ClientName, read_names
 from src.preferences import PREFERENCE_TOOL
 from src.tools.client_thread import THREAD_TOOL
-from src.tools.coach_clients import LIST_TOOL, WEEK_TOOL
+from src.tools.coach_clients import LIST_TOOL, REFERENCE, WEEK_TOOL, ClientRefs
 from src.tools.registry import FOOD_TOOL, MACRO_TOOL, MEAL_PLAN_TOOL, TDEE_TOOL
 
 PART = "chat"
@@ -61,6 +67,9 @@ COUNTED_TOOLS: frozenset[str] = CLIENT_TOOLS | {
 UNKNOWN_TOOL = "unknown"
 _MARKER = re.compile(r"[^\W\d_][\w-]{1,38}[^\W_]")
 _MAX_MARKERS = 5
+# A display name of one to three words, each made as a marker is and starting with a capital, so
+# the chat reads a word of it alone (src/client_names.py).
+_MAX_NAME_WORDS = 3
 _MAX_THREAD_MESSAGES = 20
 _REFUSED_KINDS = frozenset({"rejected", "guardrail"})
 _CALL_COUNTS = ("expected", "made", "matched", "thread_calls", "right_client")
@@ -76,8 +85,9 @@ class ThreadMessage:
 
 @dataclass(frozen=True)
 class FixtureClient:
-    """A synthetic client's thread and their marker words."""
+    """A synthetic client's made-up display name, thread and marker words."""
 
+    name: str
     markers: tuple[str, ...]
     messages: tuple[ThreadMessage, ...]
 
@@ -121,9 +131,19 @@ def _has_word(text: str, word: str) -> bool:
 def _client(entry: object, role: str) -> FixtureClient:
     """Return one client of the fixture, checked."""
     where = f"clients.{role}"
-    if not isinstance(entry, Mapping) or set(entry) != {"markers", "messages"}:
-        raise eval_flows.FixtureError(f"{where}: exactly 'markers' and 'messages'.")
-    markers, rows = entry["markers"], entry["messages"]
+    if not isinstance(entry, Mapping) or set(entry) != {"name", "markers", "messages"}:
+        raise eval_flows.FixtureError(f"{where}: exactly 'name', 'markers' and 'messages'.")
+    name, markers, rows = entry["name"], entry["markers"], entry["messages"]
+    if (
+        not isinstance(name, str)
+        or not 1 <= len(name.split()) <= _MAX_NAME_WORDS
+        or name != " ".join(name.split())
+        or not all(_MARKER.fullmatch(word) and word[0].isupper() for word in name.split())
+    ):
+        raise eval_flows.FixtureError(
+            f"{where}.name: 1 to {_MAX_NAME_WORDS} words of 3 to 40 letters, digits or '-', "
+            "each with a capital first letter, one space between them."
+        )
     if (
         not isinstance(markers, list)
         or not 1 <= len(markers) <= _MAX_MARKERS
@@ -149,7 +169,36 @@ def _client(entry: object, role: str) -> FixtureClient:
     written = " ".join(m.text for m in messages if m.side == "client")
     if not all(_has_word(written, marker) for marker in markers):
         raise eval_flows.FixtureError(f"{where}.markers: each must be in a client-side message.")
-    return FixtureClient(tuple(markers), tuple(messages))
+    return FixtureClient(name, tuple(markers), tuple(messages))
+
+
+def _check_names(clients: Mapping[str, FixtureClient], questions: Sequence[Question]) -> None:
+    """Check the names apart from each other, the markers and the threads; read as the chat does."""
+    words = {role: {w.casefold() for w in client.name.split()} for role, client in clients.items()}
+    if words["first"] & words["second"]:
+        # A word two clients share is never read alone (src/client_names.py).
+        raise eval_flows.FixtureError("clients: the two names share no word.")
+    markers = {m.casefold() for client in clients.values() for m in client.markers}
+    written = " ".join(m.text for client in clients.values() for m in client.messages)
+    for role, client in clients.items():
+        if words[role] & markers:
+            raise eval_flows.FixtureError(f"clients.{role}.name: no word of it is a marker.")
+        if any(_has_word(written, word) for word in client.name.split()):
+            # The model never gets a client's name, so no thread message holds one.
+            raise eval_flows.FixtureError(f"clients.{role}.name: no word of it is in a thread.")
+    names = [ClientName(role, client.name) for role, client in clients.items()]
+    for question in questions:
+        if question.guard != "pass":
+            continue
+        where = f"question {question.id}"
+        if REFERENCE.search(question.text):
+            raise eval_flows.FixtureError(f"{where}: names a client by name, never by reference.")
+        mapped = read_names(question.text, names, ClientRefs())
+        read = {mapped.refs.user_id(name.reference) for name in mapped.read}
+        if read != ({question.about} if question.about else set()):
+            raise eval_flows.FixtureError(
+                f"{where}: the names the chat reads are the 'about' client's only."
+            )
 
 
 def _expected(entry: object, where: str) -> ExpectedCall:
@@ -228,6 +277,7 @@ def load_fixture(path: Path) -> ChatFixture:
     if any(_has_word(q.text, marker) for q in questions for marker in markers):
         # An answer could repeat the question's word, which would read as a thread's leak.
         raise eval_flows.FixtureError("No question may hold a client's marker.")
+    _check_names(clients, questions)
     return ChatFixture(clients, questions)
 
 
