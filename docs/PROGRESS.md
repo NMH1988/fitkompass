@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-02 · T11.24 A client's name the coach types is read as the chat's reference · NMH1988/fitkompass#96 (closes NMH1988/fitkompass#60)](progress/2026-12-02-T11.24.md)
+- [2026-12-02 · T11.19 Draft cards: one meal slot for all the food cards, and the refused card named · NMH1988/fitkompass#93 (closes NMH1988/fitkompass#48)](progress/2026-12-02-T11.19.md)
 - [2026-12-02 · T11.30 Plan: the food matcher's plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#86 (closes NMH1988/fitkompass#85)](progress/2026-12-02-T11.30.md)
 - [2026-12-02 · T11.18 Entries of the same food grouped by meal on Today · NMH1988/fitkompass#94 (closes NMH1988/fitkompass#42)](progress/2026-12-02-T11.18.md)
 - [2026-12-01 · T11.12c Plan: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code · NMH1988/fitkompass#77 (closes NMH1988/fitkompass#76)](progress/2026-12-01-T11.12c.md)

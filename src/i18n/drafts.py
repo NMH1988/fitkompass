@@ -74,6 +74,16 @@ EN: dict[str, str] = {
         "food eaten once."
     ),
     "drafts.meal_placeholder": "Not named: pick one",
+    # One choice for every food card of a run (T11.19); a card's own Meal changes it alone after.
+    "drafts.meal_all": "Meal for all food cards",
+    "drafts.meal_all_placeholder": "Pick one for all",
+    "drafts.meal_all_help": (
+        "Sets the meal of every food card below at once, then empties again, ready for another "
+        "choice. A card's own Meal still changes that card alone afterwards."
+    ),
+    # A refused save, named by the card's place and the name in its heading (T11.19).
+    "drafts.card_error": "Card {number} ({name}): {error}",
+    "drafts.card_undecided": "Choose Approve or Reject for this card.",
     "drafts.progress": "Message {position} of {total} in this run",
     "drafts.skipped": (
         "{count} passed over (no entry found, left out by the safety check, or handled elsewhere)"
@@ -190,6 +200,14 @@ DE: dict[str, str] = {
         "wenn es dasselbe, nur einmal gegessene Lebensmittel ist."
     ),
     "drafts.meal_placeholder": "Nicht genannt: bitte wählen",
+    "drafts.meal_all": "Mahlzeit für alle Essenskarten",
+    "drafts.meal_all_placeholder": "Für alle wählen",
+    "drafts.meal_all_help": (
+        "Setzt die Mahlzeit aller Essenskarten unten auf einmal; danach ist die Auswahl wieder "
+        "leer. Die eigene Mahlzeit einer Karte ändert danach weiterhin nur diese Karte."
+    ),
+    "drafts.card_error": "Karte {number} ({name}): {error}",
+    "drafts.card_undecided": "Wählen Sie für diese Karte Bestätigen oder Ablehnen.",
     "drafts.progress": "Nachricht {position} von {total} in diesem Durchgang",
     "drafts.skipped": (
         "{count} übersprungen (kein Eintrag gefunden, von der Sicherheitsprüfung ausgelassen "

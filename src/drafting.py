@@ -52,6 +52,19 @@ class DraftError(ValueError):
         self.code = code
 
 
+class CardRefused(DraftError):
+    """A decision refused because of one card; `index` is that card's place (0 = the first)."""
+
+    def __init__(self, code: str, index: int) -> None:
+        """Keep the message's key and the card's place, so the page names the card."""
+        super().__init__(code)
+        self.index = index
+
+
+# Refusals that are not about the card being checked: no card is named for them.
+_NOT_A_CARD = frozenset({"diary.food_table"})
+
+
 class FoodEntry(BaseModel):
     """A food the client says they ate, as the message names it."""
 
@@ -408,18 +421,24 @@ def decided_entries(
     ):
         raise DraftError("drafts.decision_invalid")
     foods, weights, workouts = [], [], []
-    for card, decision in zip(cards, decisions, strict=True):
-        if not isinstance(decision, Mapping) or decision.get("action") not in ACTIONS:
-            raise DraftError("drafts.decision_invalid")
-        if decision["action"] == "reject":
-            continue
-        chosen = card if decision["action"] == "approve" else decision.get("card")
-        if not isinstance(chosen, Mapping) or chosen.get("kind") != card["kind"]:
-            raise DraftError("drafts.decision_invalid")
-        if card["kind"] == "food":
-            foods.append(_food(chosen, today, table))
-        elif card["kind"] == "weight":
-            weights.append(_weight(chosen, today))
-        else:
-            workouts.append(_workout(chosen, today))
+    for index, (card, decision) in enumerate(zip(cards, decisions, strict=True)):
+        try:
+            if not isinstance(decision, Mapping) or decision.get("action") not in ACTIONS:
+                raise DraftError("drafts.decision_invalid")
+            if decision["action"] == "reject":
+                continue
+            chosen = card if decision["action"] == "approve" else decision.get("card")
+            if not isinstance(chosen, Mapping) or chosen.get("kind") != card["kind"]:
+                raise DraftError("drafts.decision_invalid")
+            if card["kind"] == "food":
+                foods.append(_food(chosen, today, table))
+            elif card["kind"] == "weight":
+                weights.append(_weight(chosen, today))
+            else:
+                workouts.append(_workout(chosen, today))
+        except (DraftError, diary.DiaryError) as exc:
+            # The first refused card is named, so the gymer knows where to look.
+            if exc.code in _NOT_A_CARD:
+                raise
+            raise CardRefused(exc.code, index) from exc
     return foods, weights, workouts
