@@ -304,6 +304,19 @@ def test_display_names_that_are_everyday_words(names, text, expected):
     assert _read(text, *map(_client, names)) == expected
 
 
+@pytest.mark.parametrize(
+    ("name", "text", "expected"),
+    [
+        ("Rei Tan", "Wie viel Reis isst Sam?", "Wie viel client-1 isst client-2?"),
+        ("Mai Le", "Isst Sam Mais?", "Isst client-1 client-2?"),
+        ("Mark Lee", "Sam says the Marks are fine.", "client-1 says the client-2 are fine."),
+    ],
+)
+def test_a_word_with_an_s_is_read_as_a_genitive_even_when_it_is_a_noun(name, text, expected):
+    """A known limit: a client's word plus "s" is read as that client, food nouns included."""
+    assert _read(text, _client(name), SAM) == expected
+
+
 def test_a_display_name_of_two_everyday_words_is_read_without_case():
     """A known limit: 'Leg Day' is a full display name, so 'my leg day plan' reads it."""
     assert _read("my leg day plan", _client("Leg Day")) == "my client-1 plan"
