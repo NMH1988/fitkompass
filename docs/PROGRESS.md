@@ -22,6 +22,9 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-02 · T11.31 Plan: the weekly review's wording, no metric field names and no proposed target that repeats the current one; T11.32, every kcal cut refused in a coach's reply draft · PR number added when it opens (closes NMH1988/fitkompass#107)](progress/2026-12-02-T11.31.md)
+- [2026-12-02 · T11.19 Draft cards: one meal slot for all the food cards, and the refused card named · NMH1988/fitkompass#93 (closes NMH1988/fitkompass#48)](progress/2026-12-02-T11.19.md)
+- [2026-12-02 · T11.30 Plan: the food matcher's plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#86 (closes NMH1988/fitkompass#85)](progress/2026-12-02-T11.30.md)
+- [2026-12-02 · T11.18 Entries of the same food grouped by meal on Today · NMH1988/fitkompass#94 (closes NMH1988/fitkompass#42)](progress/2026-12-02-T11.18.md)
 - [2026-12-01 · T11.12c Plan: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code · NMH1988/fitkompass#77 (closes NMH1988/fitkompass#76)](progress/2026-12-01-T11.12c.md)
 - [2026-12-02 · T11.12b Records: its issue in the ticket and the plan · NMH1988/fitkompass#89 (closes NMH1988/fitkompass#88)](progress/2026-12-02-T11.12b.md)
 - [2026-11-30 · T11.23 A voice note's speech always reaches the guard, with NONE only for no speech · NMH1988/fitkompass#70 (closes NMH1988/fitkompass#54)](progress/2026-11-30-T11.23.md)
