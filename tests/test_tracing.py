@@ -19,12 +19,12 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_core.tracers.langchain import wait_for_all_tracers
 from langsmith import utils as ls_utils
 
-from src import coach_thread, config, llm, observability, tracing
+from src import coach_thread, config, llm, observability, preferences, tracing
 from src.agent import search
 from src.agent.memory import Conversation
 from src.config import tracing_requested as real_tracing_requested
 from src.preferences import PreferenceCheck
-from src.store import ai_consents
+from src.store import ai_consents, db
 from src.tools import client_thread, coach_clients, registry
 from tests import store_world as world
 from tests import test_agent_clients as clients_tests
@@ -1070,6 +1070,37 @@ def test_a_coach_s_client_tools_are_masked_in_a_trace(
     if not masked:
         # The check itself: with the mask off, the search finds every value both results hold.
         assert found == [pattern.pattern for pattern in CLIENT_VALUES]
+        return
+    assert found == []
+    for canary in CLIENT_CANARIES:
+        assert canary not in searched, canary
+
+
+@pytest.mark.parametrize("masked", [True, False])
+def test_a_client_s_name_the_coach_types_and_its_mapping_never_reach_a_trace(
+    relationships, index_path, traced, monkeypatch, masked
+):
+    """T11.24: the typed name, and the question as mapped to the reference, leave no trace."""
+    if not masked:
+        # The check itself: with the mask switched off, the same search finds both.
+        monkeypatch.setattr(tracing, "_mask_value", lambda value, key: value)
+    name = clients_tests.CANARY_NAMES[world.SHARED]
+    with db.connect() as conn:
+        coach = preferences.load(conn, world.COACH_A)
+    result, _ = clients_tests._turn(
+        index_path,
+        clients_tests._clients(),
+        tool_reply((coach_clients.WEEK_TOOL, {"client": "client-1"})),
+        AIMessage("client-1 logged one day."),
+        question=f"How did {name} do this week?",
+        coach=coach,
+    )
+    assert result.kind == "answer"
+    assert [read.reference for read in result.names_read] == ["client-1"]
+    searched = _searched(traced.runs())
+    found = [text for text in (name, "How did client-1 do this week?") if text in searched]
+    if not masked:
+        assert len(found) == 2
         return
     assert found == []
     for canary in CLIENT_CANARIES:

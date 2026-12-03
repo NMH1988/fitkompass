@@ -25,6 +25,7 @@ from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src import config, guard
+from src.client_names import ClientName
 from src.prompt_data import escape_prompt_data
 from src.store import records, users
 from src.tools.coach_clients import REFERENCE
@@ -71,6 +72,9 @@ class CoachMemory:
     client_names: tuple[str, ...] = ()
     # The newest saved preferences (at most config.MEMORY_PREFERENCES_IN_PROMPT), oldest first.
     preferences: tuple[str, ...] = ()
+    # The same clients with their user IDs, one entry per relationship, for reading a name the
+    # coach types as the chat's reference (T11.24); never sent to a model.
+    clients: tuple[ClientName, ...] = ()
 
 
 @dataclass
@@ -179,9 +183,14 @@ def load(conn: sqlite3.Connection, coach_id: str) -> CoachMemory:
     """Read a coach's client names and newest preferences for one chat turn."""
     saved = records.list_preferences(conn, coach_id, coach_id)
     newest = saved[-config.MEMORY_PREFERENCES_IN_PROMPT :] if saved else []
+    clients = tuple(
+        ClientName(row["other_id"], row["other_name"])
+        for row in users.list_relationships(conn, coach_id)
+    )
     return CoachMemory(
         coach_id=coach_id,
-        client_names=client_names(conn, coach_id),
+        client_names=tuple(dict.fromkeys(client.name for client in clients)),
+        clients=clients,
         preferences=tuple(row["text"] for row in newest),
     )
 

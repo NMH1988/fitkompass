@@ -25,6 +25,12 @@ EMPTY_MESSAGE = "Please type a question first."
 TOO_LONG_MESSAGE = (
     f"Your message is too long. Please keep it to at most {config.MAX_INPUT_CHARS} characters."
 )
+# A coach's question that the guard passed but that is too long once each client's name in it is
+# read as the chat's longer reference (T11.24).
+TOO_LONG_NAMES_MESSAGE = (
+    "Your message is too long once client names are read as the chat's references. Please keep "
+    f"it to at most {config.MAX_INPUT_CHARS} characters."
+)
 # Worded so a nutrition question caught by mistake is told how to get through, not accused.
 INJECTION_MESSAGE = (
     "Your message looks like it tries to change how the assistant works, so it was not sent. "
