@@ -16,9 +16,9 @@ the relationship itself and is not audited (T9.12).
 import sqlite3
 from typing import Literal, get_args
 
-from src.store import values
+from src.store import reviews, values
 from src.store.access import SCOPES, NotFound, Scope, role_of
-from src.store.db import transaction
+from src.store.db import checkpoint, transaction
 
 Role = Literal["coach", "gymer"]
 ROLES: tuple[str, ...] = get_args(Role)
@@ -205,8 +205,11 @@ def set_scopes(
             _set(conn, relationship_id, scope, shared)
 
 
-def end_relationship(conn: sqlite3.Connection, actor_id: str, relationship_id: int) -> None:
-    """End a relationship (either side may) and revoke every scope it shared."""
+def end_relationship(conn: sqlite3.Connection, actor_id: str, relationship_id: int) -> list[str]:
+    """End a relationship (either side may), revoke its scopes; return review threads to delete."""
+    # In the same transaction, the coach's pending reviews of the client that hold statements drawn
+    # from the client's messages go (T11.14): they can never be decided now (AC-22). The caller
+    # deletes their run threads (src/agent/review_threads.py), which hold the same draft.
     with transaction(conn):
         row = _relationship(conn, relationship_id)
         if actor_id not in (row["coach_id"], row["client_id"]):
@@ -214,3 +217,7 @@ def end_relationship(conn: sqlite3.Connection, actor_id: str, relationship_id: i
         now = values.utc_text()
         conn.execute(_REVOKE_ALL, (now, relationship_id))
         conn.execute(_END, (now, relationship_id))
+        threads = reviews.discard_reported_pending(conn, row["coach_id"], row["client_id"])
+    if threads:
+        checkpoint(conn)
+    return threads

@@ -42,6 +42,8 @@ GOOD = json.dumps(
         "observations": [{"text": "The client logged 3 of 7 days.", "evidence": []}],
         "hypotheses": [{"text": "Weekends may be harder to log.", "evidence": []}],
         "recommendations": [NUTRITION],
+        # Strict mode sends every field; empty when no message reached the model (T11.14).
+        "client_reported": [],
     }
 )
 
@@ -572,3 +574,297 @@ def test_a_gymer_reads_an_approved_review_s_kcal_fields(monkeypatch, language, l
         reviews.decide_review(conn, "coach-kai", found, "approve")
     at = open_page(start(monkeypatch, user=signed_in(), language=language), navigation.MY_WEEK)
     assert line in page_text(at)
+
+
+# --- The client's messages in the draft (T11.14) -------------------------------------------------
+
+REPORTED = {"text": "The client reported sleeping 5 hours in a busy week.", "messages": ["M1"]}
+WITH_REPORT = json.dumps({**json.loads(GOOD), "client_reported": [REPORTED]})
+NO_MESSAGES = {
+    "en": "This draft holds no statement from the client's messages.",
+    "de": "Dieser Entwurf enthält keine Aussage aus den Nachrichten des Klienten.",
+}
+
+
+def _alex_thread(conn) -> int:
+    """Return the canary coach's relationship with Alex."""
+    row = conn.execute(
+        "SELECT id FROM coach_clients WHERE coach_id = ? AND client_id = ?", (USER_ID, ALEX)
+    ).fetchone()
+    return row["id"]
+
+
+def _give_review_use(conn) -> None:
+    """Switch Alex's review use of consent (b) on under its current text."""
+    from src import coach_thread
+    from src.store import ai_consents
+
+    ai_consents.give(
+        conn,
+        ALEX,
+        coach_thread.PURPOSE,
+        coach_thread.use_version("review"),
+        _alex_thread(conn),
+        "review",
+    )
+
+
+def _alex_says(conn, text: str, when: str = "2026-10-27T08:00:00+00:00") -> None:
+    """Store a message from Alex in the review's week."""
+    conn.execute(
+        "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
+        (_alex_thread(conn), ALEX, text, when),
+    )
+
+
+def _left_out_warnings(at: AppTest) -> list[str]:
+    """Return the main area's warnings about client messages left out by the checks."""
+    words = ("left out by the app's checks", "von den Prüfungen der App ausgelassen")
+    return [
+        str(item.value)
+        for item in at.main.warning
+        if any(word in str(item.value) for word in words)
+    ]
+
+
+def _captions(at: AppTest) -> str:
+    """Return the main area's captions as one text."""
+    return "\n".join(str(item.value) for item in at.main.caption)
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize("case", ["use off", "no message"])
+def test_the_coach_sees_the_same_neutral_line_whether_the_use_is_off_or_there_was_no_message(
+    monkeypatch, coach_world, language, case
+):
+    """One line in both cases, so the page never says which choice the client made."""
+    with db.connect() as conn:
+        if case == "use off":
+            _alex_says(conn, "Slept only 5 hours this week.")
+        else:
+            _give_review_use(conn)
+    at = _drafted(monkeypatch, GOOD, language=language)
+    assert NO_MESSAGES[language] in _captions(at)
+    assert not _left_out_warnings(at)
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_a_reported_statement_is_shown_under_its_own_heading_with_the_left_out_count(
+    monkeypatch, coach_world, language
+):
+    """The statement sits under "From the client's messages"; the refused message is counted."""
+    with db.connect() as conn:
+        _give_review_use(conn)
+        _alex_says(conn, "Slept only 5 hours, busy week at work.")
+        _alex_says(conn, "I think I tore a ligament in my knee, it really hurts")
+    at = _drafted(monkeypatch, WITH_REPORT, language=language)
+    page = page_text(at)
+    heading = {"en": "From the client's messages", "de": "Aus den Nachrichten des Klienten"}
+    assert f"**{heading[language]}**" in page
+    assert tables.one_line(REPORTED["text"]) in page
+    assert NO_MESSAGES[language] not in _captions(at)
+    [warning] = _left_out_warnings(at)
+    assert warning.startswith("1 ")
+    # One message is named in the singular.
+    singular = {"en": "messages was left out", "de": "1 Nachricht des Klienten wurde"}
+    assert singular[language] in warning
+    assert "tore a ligament" not in page
+
+
+@pytest.mark.parametrize(("count", "key"), [(1, "_one"), (2, ""), (5, "")])
+def test_the_left_out_warning_is_singular_for_one_message_only(count, key):
+    """One message gets the singular text, more get the plural one with their count."""
+    for lang in ("en", "de"):
+        text = i18n.t(f"review.messages_left_out{key}", lang, count=count)
+        assert text.startswith(f"{count} ")
+    assert "were" in i18n.t("review.messages_left_out", "en", count=2)
+
+
+def test_the_edit_form_shows_a_reported_statement_and_the_coach_may_remove_it(
+    monkeypatch, coach_world
+):
+    """An emptied statement drops out of the edit; the approved review keeps the rest."""
+    with db.connect() as conn:
+        _give_review_use(conn)
+        _alex_says(conn, "Slept only 5 hours, busy week at work.")
+    at = _drafted(monkeypatch, WITH_REPORT)
+    _button(at, "Edit").click()
+    at.run(timeout=30)
+    [row] = _stored()
+    key = view._edit_key({"id": row["id"]}, "client_reported", 0, "text")
+    assert at.text_area(key=key).value == REPORTED["text"]
+    at.text_area(key=key).set_value("")
+    [save] = [item for item in at.main.button if item.label == "Approve my edit"]
+    save.click()
+    at.run(timeout=30)
+    [approved] = [item for item in _stored() if item["status"] == "APPROVED"]
+    final = json.loads(approved["final"])
+    assert final["client_reported"] == [] and final["messages"] == {}
+
+
+def _gymer_review(with_report: bool, profile: bool = True) -> int:
+    """Store the signed-in gymer's coach and one approved review, with a report or without."""
+    from src import coach_thread
+    from src.store import ai_consents
+
+    if profile:
+        store_account("gymer", profile=PROFILE)
+    else:
+        store_account("gymer")
+    with db.connect() as conn:
+        users.create_user(conn, "coach-kai", "coach", "Coach Kai")
+        thread = _pair(conn, "coach-kai", USER_ID, ("nutrition",))
+        version = coach_thread.use_version("review")
+        ai_consents.give(conn, USER_ID, coach_thread.PURPOSE, version, thread, "review")
+        draft = json.loads(WITH_REPORT if with_report else GOOD)
+        found = reviews.save_review(
+            conn,
+            "coach-kai",
+            USER_ID,
+            period_start=MONDAY,
+            metrics={},
+            data_quality={},
+            draft={**draft, "language": "en", "sources": {}, "messages": {"M1": 1}},
+            model_version=config.REVIEW_MODEL,
+            prompt_version="0123456789ab",
+        )
+        reviews.decide_review(conn, "coach-kai", found, "approve", review_use_version=version)
+    return found
+
+
+@pytest.mark.parametrize(
+    ("language", "heading", "button"),
+    [
+        ("en", "From the client's messages", "Delete review"),
+        ("de", "Aus den Nachrichten des Klienten", "Bericht löschen"),
+    ],
+)
+def test_the_gymer_reads_a_reported_statement_labelled_and_may_delete_the_review(
+    monkeypatch, language, heading, button
+):
+    """The label in both languages; the delete needs the box ticked, then the review is gone."""
+    _gymer_review(with_report=True)
+    at = open_page(start(monkeypatch, user=signed_in(), language=language), navigation.MY_WEEK)
+    page = page_text(at)
+    assert f"**{heading}**" in page and tables.one_line(REPORTED["text"]) in page
+    # The note says the coach may draft the week again, and how to keep the messages out of it.
+    switch_off = {
+        "en": "switch off the weekly review use on the Messages page",
+        "de": "die Nutzung für Wochenberichte auf der Seite Nachrichten aus",
+    }[language]
+    assert switch_off in page
+    [delete] = [item for item in at.main.button if item.label == button]
+    assert delete.disabled
+    [box] = at.main.checkbox
+    box.check().run(timeout=30)
+    [delete] = [item for item in at.main.button if item.label == button]
+    delete.click().run(timeout=30)
+    assert _stored() == []
+    done = {"en": "The review was deleted.", "de": "Der Bericht wurde gelöscht."}[language]
+    assert done in page_text(at)
+
+
+def test_a_review_without_a_reported_statement_offers_no_delete(monkeypatch):
+    """My week stays read-only for a review that drew on no message."""
+    _gymer_review(with_report=False)
+    at = open_page(start(monkeypatch, user=signed_in()), navigation.MY_WEEK)
+    assert "Delete review" not in _labels(at)
+    assert "From the client's messages" not in page_text(at)
+
+
+def test_a_gymer_without_a_profile_still_reads_and_deletes_a_review_with_statements(monkeypatch):
+    """Consent (b) says such a review is read and deleted on My week: no profile is needed."""
+    _gymer_review(with_report=True, profile=False)
+    at = open_page(start(monkeypatch, user=signed_in()), navigation.MY_WEEK)
+    page = page_text(at)
+    assert "From the client's messages" in page and tables.one_line(REPORTED["text"]) in page
+    # Only the statements: the observations and recommendations wait for a profile (T11.7).
+    assert "The client logged 3 of 7 days." not in page and "Recommendations" not in page
+    [box] = at.main.checkbox
+    box.check().run(timeout=30)
+    [delete] = [item for item in at.main.button if item.label == "Delete review"]
+    delete.click().run(timeout=30)
+    assert _stored() == []
+    assert "The review was deleted." in page_text(at)
+
+
+def test_a_gymer_without_a_profile_sees_no_review_without_statements(monkeypatch):
+    """Only the reviews the consent text promises are shown before a profile is saved."""
+    _gymer_review(with_report=False, profile=False)
+    at = open_page(start(monkeypatch, user=signed_in()), navigation.MY_WEEK)
+    assert "Delete review" not in _labels(at)
+    assert "The client logged 3 of 7 days." not in page_text(at)
+
+
+@pytest.mark.parametrize(
+    ("language", "clause"),
+    [
+        ("en", "if the client allows it, from the client's own messages of that week"),
+        ("de", "wenn der Klient es erlaubt, aus seinen eigenen Nachrichten dieser Woche"),
+    ],
+)
+def test_the_coachs_review_intro_says_the_draft_may_read_the_clients_messages(
+    monkeypatch, coach_world, language, clause
+):
+    """The intro names the messages as an input, neutrally, whatever this client chose."""
+    _model(monkeypatch, GOOD)
+    at = _week(monkeypatch, language=language)
+    assert clause in _captions(at)
+
+
+def test_a_gymer_without_a_profile_never_sees_the_review_s_kcal_target(monkeypatch):
+    """A coach's target in a recommendation stays behind T11.7's profile gate."""
+    from src import coach_thread
+    from src.store import ai_consents
+
+    store_account("gymer")
+    with db.connect() as conn:
+        users.create_user(conn, "coach-kai", "coach", "Coach Kai")
+        thread = _pair(conn, "coach-kai", USER_ID, ("nutrition",))
+        version = coach_thread.use_version("review")
+        ai_consents.give(conn, USER_ID, coach_thread.PURPOSE, version, thread, "review")
+        draft = {
+            **json.loads(WITH_REPORT),
+            "recommendations": [{**NUTRITION, "target_kcal": 1777}],
+        }
+        found = reviews.save_review(
+            conn,
+            "coach-kai",
+            USER_ID,
+            period_start=MONDAY,
+            metrics={},
+            data_quality={},
+            draft={**draft, "language": "en", "sources": {}, "messages": {"M1": 1}},
+            model_version=config.REVIEW_MODEL,
+            prompt_version="0123456789ab",
+        )
+        reviews.decide_review(conn, "coach-kai", found, "approve", review_use_version=version)
+    at = open_page(start(monkeypatch, user=signed_in()), navigation.MY_WEEK)
+    page = page_text(at)
+    assert tables.one_line(REPORTED["text"]) in page
+    assert "1,777" not in page and "1777" not in page
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize("ended", [False, True])
+def test_a_gymer_without_a_profile_reads_the_review_s_questions_with_no_ask_box(
+    monkeypatch, language, ended
+):
+    """Read-only questions; the profile note only while the review is open, else "closed"."""
+    from src.store import questions as store_questions
+
+    found = _gymer_review(with_report=True, profile=False)
+    with db.connect() as conn:
+        store_questions.ask_question(conn, USER_ID, found, "CANARY-Q why so few days?")
+        store_questions.answer_question(conn, "coach-kai", found, "CANARY-A log every meal")
+        if ended:
+            [relationship] = conn.execute("SELECT id FROM coach_clients").fetchall()
+            users.end_relationship(conn, USER_ID, relationship[0])
+    at = open_page(start(monkeypatch, user=signed_in(), language=language), navigation.MY_WEEK)
+    page = page_text(at)
+    # The thread draws each text with st.text, as plain text.
+    plain = [str(item.value) for item in at.main.text]
+    assert "CANARY-Q why so few days?" in plain and "CANARY-A log every meal" in plain
+    assert (i18n.t("questions.profile_first", language) in page) is not ended
+    assert (i18n.t("questions.closed", language) in page) is ended
+    assert not [item for item in at.main.button if item.label == i18n.t("questions.ask", language)]

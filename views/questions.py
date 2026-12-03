@@ -107,8 +107,16 @@ def _ask(user_id: str, review_id: int) -> None:
     _written(review_id, "questions.sent")
 
 
-def gymer_thread(user: dict, review: dict, rows: list[dict], askable: frozenset[int]) -> None:
+def gymer_thread(
+    user: dict,
+    review: dict,
+    rows: list[dict],
+    askable: frozenset[int],
+    profile_saved: bool = True,
+) -> None:
     """Show the thread under one approved review on My week, with the box when the gymer may ask."""
+    # profile_saved=False (T11.14's no-profile path): every line stays as it is, and where the
+    # box would be drawn a note says a profile comes first, as only then may the gymer ask.
     st.markdown(f"**{t('questions.heading')}**")
     _show_rows(rows, "gymer")
     _show_flash(review["id"])
@@ -121,6 +129,9 @@ def gymer_thread(user: dict, review: dict, rows: list[dict], askable: frozenset[
         return
     if kinds.count("question") >= config.REVIEW_THREAD_MAX_QUESTIONS:
         st.caption(t("questions.used_up", max=config.REVIEW_THREAD_MAX_QUESTIONS))
+        return
+    if not profile_saved:
+        st.caption(f":material/person: {t('questions.profile_first')}")
         return
     with st.form(f"questions_ask_{review['id']}", clear_on_submit=True):
         st.text_area(

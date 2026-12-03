@@ -2,10 +2,13 @@
 
 One thread per review run. A run that waits for the coach's decision keeps its state here, so the
 review survives a restart; the state holds the client's week as aggregates, the evidence chunks and
-the draft (never a name or a chat message). Every checkpoint carries the coach's and the client's
-IDs as metadata, so deleting a user's data deletes every thread about them or by them, a run that
-crashed before its review was saved included (AC-34). A run's thread is deleted as soon as the run
-ends (no review, a refusal, or the coach's decision), so only pending reviews keep one.
+the draft (never a name), and from T11.14 the IDs of the client's messages the draft step sent and
+the count left out: a message's text only as the draft words or quotes it in a "client reported"
+statement. The start writes only the state it stops with, so an earlier attempt's draft is never
+kept (`review.start_review()`). Every checkpoint carries the coach's and the client's
+IDs as metadata, so deleting a user's data deletes every thread about them or by them, the one of a
+run that failed and whose own delete failed too included (AC-34). A run's thread is deleted as soon
+as the run ends (no review, a refusal, or the coach's decision), so only pending reviews keep one.
 
 The file is prepared like the store's (owner-only on POSIX), opened per unit of work with
 `secure_delete` on, and checkpointed out of its write-ahead log after a delete, so deleted state is
@@ -93,6 +96,15 @@ def delete_threads(saver: SqliteSaver, thread_ids: Iterable[str]) -> None:
     for thread_id in thread_ids:
         saver.delete_thread(thread_id)
     saver.conn.execute(_CHECKPOINT_WAL)
+
+
+def delete_ids(store_path: Path, thread_ids: Iterable[str]) -> None:
+    """Delete the given threads, e.g. those of the reviews discarded at a relationship's end."""
+    found = list(thread_ids)
+    if not found:
+        return
+    with open_saver(store_path) as saver:
+        delete_threads(saver, found)
 
 
 def delete_for_user(store_path: Path, user_id: str, thread_ids: Iterable[str] = ()) -> None:

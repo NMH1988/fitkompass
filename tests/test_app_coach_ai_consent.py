@@ -69,9 +69,10 @@ def test_the_chat_use_names_the_coach_and_recipients_and_switches_in_one_click(
     assert not _chat_on(thread)
     _buttons(at, switch_on)[0].click()
     at.run(timeout=30)
-    assert _chat_on(thread) and not _use_on(thread, "reply")
-    # The chat use is on, the reply use (T11.6b) still off: one of each button.
-    assert len(_buttons(at, switch_off)) == 1 and len(_buttons(at, switch_on)) == 1
+    assert _chat_on(thread) and not _use_on(thread, "reply") and not _use_on(thread, "review")
+    # The chat use is on, the reply (T11.6b) and review (T11.14) uses still off: switching one use
+    # leaves the others as they are.
+    assert len(_buttons(at, switch_off)) == 1 and len(_buttons(at, switch_on)) == 2
     _buttons(at, switch_off)[0].click()
     at.run(timeout=30)
     assert not _chat_on(thread)
@@ -264,3 +265,59 @@ def test_a_coach_name_that_looks_like_a_web_address_is_no_link(monkeypatch):
     shown = "\n".join(str(item.value) for item in [*at.markdown, *at.caption])
     assert "attacker" in shown
     assert "www.attacker" not in shown
+
+
+@pytest.mark.parametrize(
+    ("language", "title", "said"),
+    [
+        (
+            "en",
+            "Coach Ola's weekly review drafts read your own messages.",
+            (
+                "Coach Ola's messages are not",
+                "marked as from your messages",
+                "which Coach Ola also reads while you share your nutrition with them",
+                "also after you switch this off or your coaching ends",
+                "you can delete such a review there",
+                "keeps those statements in its saved draft until Coach Ola decides",
+            ),
+        ),
+        (
+            "de",
+            "Die Wochenbericht-Entwürfe von Coach Ola lesen Ihre eigenen Nachrichten.",
+            (
+                "die Nachrichten von Coach Ola nicht",
+                "gekennzeichnet als aus Ihren Nachrichten",
+                "die Coach Ola auch liest, solange Sie Ihre Ernährung mit Coach Ola teilen",
+                "auch nachdem Sie dies ausschalten oder Ihr Coaching endet",
+                "Bericht dort löschen",
+                "bis Coach Ola entscheidet",
+            ),
+        ),
+    ],
+)
+def test_the_review_use_is_asked_on_its_own_and_starts_off(
+    monkeypatch, thread, language, title, said
+):
+    """T11.14: its own text and switch; the chat use already on stays on, under its own text."""
+    with db.connect() as conn:
+        ai_consents.give(
+            conn, USER_ID, "coach_thread", coach_thread.use_version("chat"), thread, "chat"
+        )
+    at = _run(monkeypatch, language=language)
+    page = texts(at)
+    assert title in page
+    for words in said:
+        assert words in page, words
+    assert _use_on(thread, "chat") and not _use_on(thread, "review")
+    switch_on = {"en": "Switch on", "de": "Einschalten"}[language]
+    # The switches on are the reply use's (T11.6b) and then the review use's.
+    [_, button] = _buttons(at, switch_on)
+    button.click()
+    at.run(timeout=30)
+    assert _use_on(thread, "review") and _use_on(thread, "chat")
+
+
+def test_the_review_use_has_a_version_of_its_own():
+    """Adding the review use left the chat use's version, and so its switches, as they were."""
+    assert coach_thread.use_version("review") != coach_thread.use_version("chat")

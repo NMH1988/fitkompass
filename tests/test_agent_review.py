@@ -13,9 +13,11 @@ from pathlib import Path
 
 import httpx2
 import openai
+import pydantic
 import pytest
 
 from src import account, chat, config, llm, observability
+from src import weekly_review as wr
 from src.agent import review, review_threads
 from src.rag.retriever import RetrievedChunk, chunk_key
 from src.rag.store import IndexNotReadyError
@@ -60,6 +62,8 @@ def _draft(**changes) -> str:
                 "kcal_change": None,
             }
         ],
+        # Strict mode sends this too; empty when no message reached the model (T11.14).
+        "client_reported": [],
     }
     body.update(changes)
     return json.dumps(body)
@@ -76,7 +80,10 @@ def relationships(store_conn):
 
 def _model(*replies) -> ScriptedTranslator:
     """Return a fake review model that gives the replies in order and records each request."""
-    return ScriptedTranslator(plans=list(replies), model_name=config.REVIEW_MODEL)
+    # A reply the schema refuses raises the SDK's ValidationError, as the real client does.
+    return ScriptedTranslator(
+        plans=list(replies), model_name=config.REVIEW_MODEL, raw_validation_errors=True
+    )
 
 
 def _context(model=None, **changes) -> review.ReviewContext:
@@ -334,6 +341,90 @@ def test_two_failed_drafts_end_the_run_with_no_review(store_conn, relationships,
     assert _stored(store_conn) == [] and _threads() == set()
 
 
+LONG_TEXT = "CANARY-LONG " + "x" * config.REVIEW_TEXT_MAX_CHARS
+_NUTRITION = json.loads(_draft())["recommendations"][0]
+_OBSERVATION = {"text": "The client logged 1 of 7 days.", "evidence": []}
+
+
+@pytest.mark.parametrize(
+    ("reply", "code"),
+    [
+        (_draft(observations=[{"text": LONG_TEXT, "evidence": []}]), "too_long"),
+        (
+            _draft(recommendations=[{**_NUTRITION, "source_range": "x" * 201}]),
+            "field_too_long",
+        ),
+        (
+            _draft(recommendations=[{**_NUTRITION, "population": "x" * 201}]),
+            "field_too_long",
+        ),
+        (_draft(observations=[{"text": "   ", "evidence": []}]), "too_long"),
+        (
+            _draft(
+                recommendations=[
+                    {**_NUTRITION, "evidence": ["S1"] * (config.REVIEW_MAX_CHUNKS + 1)}
+                ]
+            ),
+            "too_many_labels",
+        ),
+        (_draft(recommendations=[{**_NUTRITION, "target_kcal": 0}]), "schema"),
+        (_draft(observations=[_OBSERVATION] * (config.REVIEW_MAX_ITEMS + 1)), "too_many"),
+        (llm.ReplyCutOffError(diagnostic="x"), "cut_off"),
+        ("not json", "schema"),
+    ],
+    ids=[
+        "text-too-long",
+        "source-range-too-long",
+        "population-too-long",
+        "blank-text",
+        "too-many-labels",
+        "kcal-out-of-range",
+        "too-many-items",
+        "cut-off",
+        "not-json",
+    ],
+)
+def test_a_reply_the_schema_refuses_is_retried_with_its_cause(
+    store_conn, relationships, reply, code
+):
+    """The retry and the result name why the reply gave no draft; the reply is never sent back."""
+    model = _model(reply, _draft())
+    assert _start(_context(model)).outcome == "pending"
+    second = model.calls[1][1].content
+    assert wr.ERROR_TEXTS[code] in second and "CANARY-LONG" not in second
+
+
+def test_a_too_long_text_and_a_too_long_field_are_told_apart():
+    """An item's text and a training field have their own codes, as their limits differ."""
+    reply = json.loads(
+        _draft(
+            observations=[{"text": LONG_TEXT, "evidence": []}],
+            recommendations=[
+                {**_NUTRITION, "direction": "x" * (config.REVIEW_FIELD_MAX_CHARS + 1)}
+            ],
+        )
+    )
+    with pytest.raises(pydantic.ValidationError) as raised:
+        wr.WeeklyReview.model_validate(reply)
+    assert wr.reply_errors(raised.value) == ["too_long", "field_too_long"]
+    assert f"{config.REVIEW_TEXT_MAX_CHARS} characters" in wr.ERROR_TEXTS["too_long"]
+    assert f"{config.REVIEW_FIELD_MAX_CHARS} characters" in wr.ERROR_TEXTS["field_too_long"]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _draft(observations=[{"text": LONG_TEXT, "evidence": []}]),
+        llm.ReplyCutOffError(diagnostic="x"),
+    ],
+)
+def test_two_replies_refused_by_the_schema_report_their_cause(store_conn, relationships, reply):
+    """A run that ends on such replies reports the cause's code, not only "schema"."""
+    result = _start(_context(_model(reply, reply)))
+    assert result.outcome == "invalid" and result.errors
+    assert "schema" not in result.errors and set(result.errors) <= {"too_long", "cut_off"}
+
+
 @pytest.mark.parametrize(
     "error",
     [llm.LLMTimeoutError(diagnostic="x"), llm.ServiceUnavailableError(503, diagnostic="x")],
@@ -580,10 +671,28 @@ def test_cited_evidence_is_stored_with_the_review(store_conn, relationships, mon
     }
     model = _model(_draft(recommendations=[training]))
     assert _start(_context(model)).outcome == "pending"
+    # A training source was found, so the model may write a training recommendation.
+    assert model.schemas == [wr.WeeklyReview]
     assert "[S1] Made-up training review" in model.calls[0][1].content
     assert _pending(store_conn)["evidence_refs"] == [
         {"source_id": "24", "chunk_id": chunk_key(chunk)}
     ]
+
+
+def test_with_no_training_source_every_draft_may_recommend_nutrition_only(
+    store_conn, relationships, monkeypatch
+):
+    """A protein source about resistance training is no training source: both drafts narrow."""
+    # Found in the owner's live check of T11.14: with no training shared, the model read a protein
+    # source on resistance training as a training source, and its training recommendation failed
+    # the checks on both drafts. Now the schema offers no training kind, on the retry too.
+    meta = {**_training_chunk().metadata, "source_id": "25", "topics": ["protein"]}
+    protein = RetrievedChunk("Made-up text: protein intake with resistance training.", meta, 0.3)
+    monkeypatch.setattr(review, "_search", lambda context, topics: [protein])
+    model = _model(DIAGNOSIS, _draft())  # the first draft fails a check, so the run retries
+    assert _start(_context(model)).outcome == "pending"
+    assert model.schemas == [wr.NutritionOnlyReview, wr.NutritionOnlyReview]
+    assert "[S1]" in model.calls[0][1].content
 
 
 def test_a_citation_of_a_chunk_not_retrieved_is_refused(store_conn, relationships):

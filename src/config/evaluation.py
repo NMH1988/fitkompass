@@ -66,11 +66,11 @@ EVAL_EXPERIMENT_FLUSH_SECONDS = 60
 DRAFT_EVAL_SCHEMA_VERSION = 1
 # How far a rate (precision or recall of a kind, the dishes' pass rate) may fall below the
 # baseline's before the check fails. T8.4's rule (the largest distance of one asking from the
-# average, rounded up) gives 0 here: the baseline run's three askings (2026-12-02, e5ac0b6) gave
-# the same rates, so it sets a floor instead. 0.05 lets the food rates (51 of 60 expected entries
-# found) lose about one more entry per asking (0.85 to 0.80) and the dishes about one in 35, while
-# a single missed body weight (of 12) fails, and so do two missed exercises (31 of 33; one, 32 of
-# 33, still passes): the rates add up all three askings.
+# average, rounded up) gives 0 here: the baseline run's three askings (2026-12-03, 95b80ac, after
+# T11.30's matcher fix) gave the same rates, all 1.00, so it sets a floor instead. 0.05 lets the
+# food rates (60 expected entries) lose three entries (57 of 60) and the dishes about one in 34,
+# while a fourth missed food fails, as does a single missed body weight (of 12) and two missed
+# exercises (31 of 33; one, 32 of 33, still passes): the rates add up all three askings.
 DRAFT_EVAL_TOLERANCE = 0.05
 # A drafted food's grams are right within this share of the grams the fixture expects: a count
 # turned into grams from USDA's portions (T11.20) may use another portion of the same food.

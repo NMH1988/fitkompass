@@ -68,8 +68,41 @@ VARIANT_WORDS = frozenset(
         "turkey",
     }
 )
+# Words that mark a kind of the food itself (a cultivar, a ripeness, a shape) or what was left out
+# of it: "cooked white rice" found glutinous rice, "whole wheat bread" a pita, "apple" a Fuji apple
+# (with no USDA portions) and "banana" an overripe one (T11.30). Unlike VARIANT_WORDS, they count
+# only among the names of the food (after the head rule in _rank()), so the food's one kind still
+# beats another food that names it: a table whose only banana is "Bananas, ripe and slightly ripe,
+# raw" matches it for "banana", not "Peppers, banana ...". "Ripe" alone is not one, as a bare
+# "plantain" means the ripe one. Normalised, as the names are (tests/test_food_lookup.py checks
+# it): "glutinous" is "glutinou" and "delicious" (red or golden) "deliciou".
+KIND_WORDS = frozenset(
+    {
+        "glutinou",
+        "pita",
+        "overripe",
+        "underripe",
+        "slightly",
+        "fuji",
+        "gala",
+        "honeycrisp",
+        "granny",
+        "deliciou",
+        "without",
+    }
+)
 # The part of an FNDDS name, normalised, that marks its generic food ("Milk, NFS").
 GENERIC_PART = "nfs"
+# What follows the head of an FNDDS generic food, in the order preferred: "Milk, NFS", then the
+# generic ready-to-eat food, then the generic cooked food, for a food FNDDS names only that way
+# (T11.30). A bare "rice" is then cooked rice, as a gymer who writes "rice" ate it, not one variety
+# of it raw; and a bare "cereal" the breakfast cereal eaten as it comes ("Cereal, ready-to-eat,
+# NFS"), not FNDDS's cooked cereal, a porridge with a sixth of its energy.
+GENERIC_TAILS: tuple[tuple[str, ...], ...] = (
+    (GENERIC_PART,),
+    ("ready to eat", GENERIC_PART),
+    ("cooked", GENERIC_PART),
+)
 
 
 class FoodTableError(RuntimeError):
@@ -386,14 +419,18 @@ def _rank(query: str, foods: Sequence[Food]) -> list[_Ranked]:
     #    nothing, suggests the egg names before the boiled kale;
     # 3. a name scoring at least the match threshold before one that does not;
     # 4. FNDDS's generic food ("Milk, NFS", not further specified) when the query is exactly its
-    #    head, so a bare "milk" or "beef" gets the generic food, not one variant of it (T11.20);
+    #    head, so a bare "milk" or "beef" gets the generic food, not one variant of it (T11.20),
+    #    then its generic ready-to-eat and cooked foods ("Cereal, ready-to-eat, NFS" for "cereal",
+    #    "Rice, cooked, NFS" for "rice", GENERIC_TAILS; T11.30);
     # 5. the plain food before a processed form or a variant the query does not name (FORM_WORDS,
     #    VARIANT_WORDS): "Nuts, almonds" before "Flour, almond" and "Almond butter" for
     #    "almonds", "Egg, whole" before "Egg, yolk" for "eggs";
     # 6. a name whose head (before the first comma) is made only of query words, since USDA names
     #    lead with the food itself: for "white rice", "Rice, white" is rice, "Flour, rice" flour;
-    # 7. the higher token_set_ratio (how fully the query words appear in the name);
-    # 8. the higher score, then the more preferred data type (Foundation Foods, SR Legacy, then
+    # 7. the plain food before a kind of it the query does not name (KIND_WORDS, T11.30): "Bananas,
+    #    raw" before "Bananas, overripe, raw" and "Apple, raw" before "Apples, fuji, ..., raw";
+    # 8. the higher token_set_ratio (how fully the query words appear in the name);
+    # 9. the higher score, then the more preferred data type (Foundation Foods, SR Legacy, then
     #    Survey (FNDDS); config.USDA_DATA_TYPES), then the shorter, plainer name.
     names = _normalised_names(foods)
     hits = process.extract(
@@ -412,18 +449,22 @@ def _rank(query: str, foods: Sequence[Food]) -> list[_Ranked]:
 
     def order(
         item: tuple[tuple[str, float, int], bool],
-    ) -> tuple[bool, bool, bool, bool, bool, bool, int, float, int, int]:
+    ) -> tuple[bool, bool, bool, int, bool, bool, bool, int, float, int, int]:
         """Sort key for one hit: the preferences listed above, in turn."""
         (name, score, index), names_food = item
         parts = [_normalise(part) for part in foods[index].description.split(",")]
         head = set(parts[0].split())
+        tail = tuple(parts[1:])
         return (
             not is_match(score, names_food),
             not names_food,
             score < config.FOOD_MATCH_MIN_SCORE,
-            not (parts[0] == query and parts[1:] == [GENERIC_PART]),
+            GENERIC_TAILS.index(tail)
+            if parts[0] == query and tail in GENERIC_TAILS
+            else len(GENERIC_TAILS),
             bool((set(name.split()) & (FORM_WORDS | VARIANT_WORDS)) - query_words),
             not head <= query_words,
+            bool((set(name.split()) & KIND_WORDS) - query_words),
             -round(fuzz.token_set_ratio(query, name)),
             -score,
             DATA_TYPE_RANK[foods[index].data_type],
