@@ -197,6 +197,17 @@ def test_another_week_by_a_day_in_it(relationships):
     assert all(not day.logged for day in run.result.nutrition.days)
 
 
+@pytest.mark.parametrize(
+    ("weeks_ago", "monday"), [(0, date(2026, 10, 26)), (1, date(2026, 10, 19))]
+)
+def test_another_week_by_how_many_weeks_ago(relationships, weeks_ago, monday):
+    """weeks_ago counts whole weeks back from this one, so "last week" (1) needs no date."""
+    clients = _clients()
+    _call(clients, LIST_TOOL)
+    _, run = _call(clients, WEEK_TOOL, {"client": "client-1", "weeks_ago": weeks_ago})
+    assert run.result.week_start == monday
+
+
 # Every client the coach may not read in this chat gives the same "not found" (AC-21).
 NOT_READABLE = {
     "an unknown reference": ("client-9", None),
@@ -256,6 +267,10 @@ def test_a_scope_revoked_during_the_chat_is_left_out(relationships):
         {"client": "c" * (coach_clients.REFERENCE_MAX_CHARS + 1)},
         {"client": "client-1", "week_of": "not a day"},
         {"client": "client-1", "week_of": "2026-10-29"},  # after today
+        {"client": "client-1", "weeks_ago": -1},
+        {"client": "client-1", "weeks_ago": config.CLIENT_WEEKS_AGO_MAX + 1},
+        {"client": "client-1", "weeks_ago": "last"},
+        {"client": "client-1", "weeks_ago": 1, "week_of": "2026-10-21"},  # never both
     ],
 )
 def test_invalid_arguments_get_the_fixed_message(relationships, args):
@@ -470,6 +485,7 @@ def test_the_owner_s_coach_part_names_the_client_tools_and_fields():
         f"`{WEEK_TOOL}`",
         "client-1",
         "`week_of`",
+        "`weeks_ago`",
         "`follow_up_reasons`",
         "`few_logged_days`",
         "`no_session`",
@@ -497,7 +513,7 @@ def test_the_owner_s_coach_part_names_the_client_tools_and_fields():
     # The result fields and statuses it explains are the tools' own.
     assert set(coach_clients.ClientListResult.model_fields) >= {"follow_up_min_logged_days"}
     assert set(coach_clients.ClientSummary.model_fields) >= {"follow_up_reasons"}
-    assert set(coach_clients.ClientWeekArgs.model_fields) == {"client", "week_of"}
+    assert set(coach_clients.ClientWeekArgs.model_fields) == {"client", "week_of", "weeks_ago"}
     assert "today" in coach_clients.ClientListResult.model_fields
     assert "today" in coach_clients.ClientWeekResult.model_fields
     assert {"latest_weight_kg", "latest_weight_on", "weight_change_kg"} == set(

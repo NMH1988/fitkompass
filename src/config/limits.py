@@ -61,6 +61,9 @@ DIARY_STEP_GRAMS = 10.0
 # training. The coach's target form: the largest values its fields take (a typing guard for the
 # form only; the store keeps the calorie floor, CALORIE_FLOOR_KCAL, whoever sets a target).
 FOLLOW_UP_MIN_LOGGED_DAYS = 4
+# The client tools' weeks_ago (T11.24): the week that many weeks before this one, so the model
+# names a week relative to now ("last week" is 1) and the code counts the dates; at most a year.
+CLIENT_WEEKS_AGO_MAX = 52
 TARGET_INPUT_MAX_KCAL = 10000
 TARGET_INPUT_MAX_GRAMS = 1000
 # The foods a coach suggests to a client (T9.34): at most this many items in one list, each with

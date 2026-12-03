@@ -22,7 +22,7 @@ import sqlite3
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from langchain_core.tools import StructuredTool
@@ -57,10 +57,12 @@ WEEK_DESCRIPTION = (
     "the coach's question, where the app writes a client's reference in place of a name it "
     "recognises, or in list_my_clients' result. A reference already in the question is this "
     "chat's own: pass it directly, without calling list_my_clients first. Never guess a reference "
-    "or pass a name. Optionally, week_of: any day of the week wanted (YYYY-MM-DD, not after "
-    "today); leave it out for this week, which needs no date. An unknown reference, or a client "
-    "who is no longer active, gives 'not found'. The result also gives today's date (`today`), "
-    "as a day of the current week after it has not happened yet."
+    "or pass a name. Optionally, one of: weeks_ago, for a week named relative to now (1 for "
+    "last week or letzte Woche, 2 for two weeks ago; never work out a date for it), or "
+    "week_of, for a week named by a date: any day of it (YYYY-MM-DD, not after today); never "
+    "both, and neither for this week. An unknown reference, or a client who is no longer "
+    "active, gives 'not found'. The result also gives today's date (`today`), as a day of the "
+    "current week after it has not happened yet."
 )
 LIST_MESSAGE = (
     "Your active clients this week, by reference. A null value is a scope the client does not "
@@ -246,6 +248,7 @@ class ClientWeekArgs(BaseModel):
 
     client: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     week_of: date | None = None
+    weeks_ago: int | None = Field(default=None, ge=0, le=config.CLIENT_WEEKS_AGO_MAX)
 
 
 class _NoArgs(BaseModel):
@@ -399,16 +402,33 @@ def list_clients(clients: CoachClients) -> ClientListResult:
     )
 
 
+def week_day(today: date, week_of: date | None, weeks_ago: int | None) -> date | None:
+    """Return a day of the week a client tool reads, or None for arguments that name none."""
+    # weeks_ago lets the model name a week relative to now ("last week" is 1) while the code
+    # counts the dates (T11.24): the model left week_of out for "last week" though it had today.
+    if week_of is not None and weeks_ago is not None:
+        return None
+    if weeks_ago is not None:
+        if not 0 <= weeks_ago <= config.CLIENT_WEEKS_AGO_MAX:
+            return None
+        return today - timedelta(weeks=weeks_ago)
+    day = today if week_of is None else week_of
+    return None if day > today else day
+
+
 def client_week(
-    clients: CoachClients, client: str, week_of: date | None = None
+    clients: CoachClients,
+    client: str,
+    week_of: date | None = None,
+    weeks_ago: int | None = None,
 ) -> ClientWeekResult | ClientNotice:
     """Return one client's week by reference; the same "not found" for anyone not readable."""
     user_id = clients.refs.user_id(client)
     if user_id is None:
         return _not_found()
     today = clients.today()
-    day = today if week_of is None else week_of
-    if day > today:
+    day = week_day(today, week_of, weeks_ago)
+    if day is None:
         return ClientNotice(status="invalid", message=config.INVALID_CLIENT_WEEK_MESSAGE)
     try:
         with clients.open_store() as conn:
@@ -445,9 +465,9 @@ def build_tools(
         """Return the coach's active clients this week, by reference."""
         return list_clients(clients)
 
-    def get_client_week(client: str, week_of: date | None = None):
+    def get_client_week(client: str, week_of: date | None = None, weeks_ago: int | None = None):
         """Return one client's week by reference, or "not found"."""
-        return client_week(clients, client, week_of)
+        return client_week(clients, client, week_of, weeks_ago)
 
     return {
         LIST_TOOL: StructuredTool.from_function(
