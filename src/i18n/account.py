@@ -99,7 +99,8 @@ EN: dict[str, str] = {
         "client's data: your export holds when you saved each list and plan. Your recipes, with "
         "every version, food and video link and how many times each video button was clicked, "
         "are in the export; your clients' ratings of them are theirs, so only the average shows "
-        "on your Recipe library. Nothing else of your chats with the AI is stored."
+        "on your Recipe library, and your clients see the same average beside the recipe's name. "
+        "Nothing else of your chats with the AI is stored."
     ),
     "my_data.account": "**Account:** {name} · {role} · created {created}",
     "my_data.count": "{count} stored",
@@ -165,9 +166,11 @@ EN: dict[str, str] = {
     "scope_help.nutrition": (
         "Food log, daily targets, the foods your coach suggests (and how much you log from them "
         "while you share), the meal plan your coach sets for you and the weekly reviews your "
-        "coach approves. When your coach "
-        "starts a weekly review, this week's figures (averages and totals, not your name or "
-        "foods) go to an AI model through OpenRouter, which drafts the review"
+        "coach approves. While you share nutrition, your ratings of your coach's recipes count in "
+        "the average your coach and your coach's other clients see, and turning nutrition sharing "
+        "off or on changes the count they see. When your coach starts a weekly review, this "
+        "week's figures (averages and totals, not your name or foods) go to an AI model through "
+        "OpenRouter, which drafts the review"
     ),
     "scope_help.training": (
         "Workouts. While shared, a weekly review your coach starts also sends this week's "
@@ -352,7 +355,8 @@ DE: dict[str, str] = {
         "Plan gespeichert haben. Ihre Rezepte mit jeder Fassung, jedem Lebensmittel und "
         "Videolink und wie oft jede Video-Schaltfläche angeklickt wurde, stehen im Export; die "
         "Bewertungen Ihrer Klienten gehören ihnen, daher zeigt Ihre Rezeptsammlung nur den "
-        "Durchschnitt. Sonst wird von Ihren Chats mit der KI nichts gespeichert."
+        "Durchschnitt, und Ihre Klienten sehen denselben Durchschnitt neben dem Namen des "
+        "Rezepts. Sonst wird von Ihren Chats mit der KI nichts gespeichert."
     ),
     "my_data.account": "**Konto:** {name} · {role} · angelegt am {created}",
     "my_data.count": "{count} gespeichert",
@@ -419,9 +423,11 @@ DE: dict[str, str] = {
     "scope_help.nutrition": (
         "Ernährungstagebuch, Tagesziele, die Lebensmittel, die Ihr Coach vorschlägt (und wie viel "
         "Sie davon erfassen, solange Sie teilen), der Ernährungsplan, den Ihr Coach für Sie "
-        "festlegt, und die Wochenberichte, die Ihr Coach freigibt. "
-        "Wenn Ihr "
-        "Coach einen Wochenbericht startet, gehen die Zahlen dieser Woche (Durchschnitte und "
+        "festlegt, und die Wochenberichte, die Ihr Coach freigibt. Solange Sie Ihre Ernährung "
+        "teilen, zählen Ihre Bewertungen der Rezepte Ihres Coachs im Durchschnitt, den Ihr Coach "
+        "und die anderen Klienten Ihres Coachs sehen, und wenn Sie das Teilen der Ernährung aus- "
+        "oder einschalten, ändert sich die Anzahl, die sie sehen. Wenn Ihr Coach einen "
+        "Wochenbericht startet, gehen die Zahlen dieser Woche (Durchschnitte und "
         "Summen, nicht Ihr Name oder Ihre Lebensmittel) über OpenRouter an ein KI-Modell, das "
         "den Bericht entwirft"
     ),
