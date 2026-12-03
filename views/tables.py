@@ -932,22 +932,76 @@ def meal_groups(items: Sequence[dict]) -> list[tuple[str, list[dict]]]:
     ]
 
 
-def diary_table(items: Sequence[dict], lang: Language) -> dict[str, list[str]]:
-    """Return a meal's food entries as columns by translated name, for st.dataframe."""
-    names = tuple(i18n.t(f"today.col.{name}", lang) for name in DIARY_COLUMNS)
-    rows = [
-        [
-            item["food_name"],
-            _grams(item["grams"], lang),
-            i18n.number(round(item["kcal"]), lang),
-            _grams(item["protein_g"], lang),
-            _grams(item["carbohydrate_g"], lang),
-            _grams(item["fat_g"], lang),
-            "–" if item["fiber_g"] is None else _grams(item["fiber_g"], lang),
-        ]
-        for item in items
+def food_groups(items: Sequence[dict]) -> list[list[dict]]:
+    """Return a meal's entries grouped by USDA food, in the order each food was first logged."""
+    # The ID and the name together: a later USDA release may rename a food, and a line shows one
+    # name, so entries stored under two names stay two lines.
+    groups: dict[tuple[int, str], list[dict]] = {}
+    for item in items:
+        groups.setdefault((item["fdc_id"], item["food_name"]), []).append(item)
+    return list(groups.values())
+
+
+def _sum(group: Sequence[dict], field: str) -> float:
+    """Return the sum of one stored value over a group's entries."""
+    return sum(item[field] for item in group)
+
+
+def _group_fiber(group: Sequence[dict], lang: Language) -> str:
+    """Return a group's fiber: a dash when no entry has one, "or more" when only some do."""
+    known = [item["fiber_g"] for item in group if item["fiber_g"] is not None]
+    if not known:
+        return "–"
+    if len(known) < len(group):
+        return i18n.t("today.fiber_at_least", lang, value=_grams(sum(known), lang))
+    return _grams(sum(known), lang)
+
+
+def _diary_row(food: str, group: Sequence[dict], lang: Language) -> list[str]:
+    """Return one table row: the food's cell, then the group's summed grams and nutrients."""
+    return [
+        food,
+        _grams(_sum(group, "grams"), lang),
+        i18n.number(round(_sum(group, "kcal")), lang),
+        _grams(_sum(group, "protein_g"), lang),
+        _grams(_sum(group, "carbohydrate_g"), lang),
+        _grams(_sum(group, "fat_g"), lang),
+        _group_fiber(group, lang),
     ]
+
+
+def _diary_columns(rows: list[list[str]], lang: Language) -> dict[str, list[str]]:
+    """Return diary rows as columns by translated name, for st.dataframe."""
+    names = tuple(i18n.t(f"today.col.{name}", lang) for name in DIARY_COLUMNS)
     return columns(names, rows)
+
+
+def diary_table(items: Sequence[dict], lang: Language) -> dict[str, list[str]]:
+    """Return food entries one row each, as columns by translated name, for st.dataframe."""
+    return _diary_columns([_diary_row(item["food_name"], [item], lang) for item in items], lang)
+
+
+def grouped_diary_table(items: Sequence[dict], lang: Language) -> dict[str, list[str]]:
+    """Return a meal's table with one row per USDA food, its entries summed, for st.dataframe."""
+    rows = []
+    for group in food_groups(items):
+        food = group[0]["food_name"]
+        if len(group) > 1:
+            food = i18n.t("today.grouped_food", lang, food=food, count=len(group))
+        rows.append(_diary_row(food, group, lang))
+    return _diary_columns(rows, lang)
+
+
+def food_group_label(group: Sequence[dict], lang: Language) -> str:
+    """Return a grouped food's label on one line: the escaped name, summed grams, entry count."""
+    return " · ".join(
+        (
+            # A USDA name read as Markdown by the expander's label: escaped, with no link.
+            one_line(group[0]["food_name"]),
+            i18n.t("my_data.grams", lang, value=_grams(_sum(group, "grams"), lang)),
+            i18n.t("today.entries", lang, count=len(group)),
+        )
+    )
 
 
 def intake_fiber(fiber_g: float, complete: bool, lang: Language) -> str:
