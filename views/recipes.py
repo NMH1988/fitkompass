@@ -5,12 +5,14 @@ The gymer reads the recipes of the coach they are connected with now, once they 
 the portion the gymer chooses, its totals and the coach's steps (Markdown with images and links as
 plain text, `src/recipes.steps_markdown()`), and logs to the day and meal the gymer picks: one diary
 entry per food, marked as from the recipe, which the store checks. A gymer who logged a recipe rates
-it from 1 to 5 stars; the page says what the coach sees of it. A recipe with the coach's own video
-link has a button naming its site (T11.11): under `streamlit run serve.py` it goes through the
-counting redirect by a relative path, and its help says the coach sees the count; without the
-redirect it opens the link directly, uncounted. Every read and write goes through the store with the
-session's own user ID (`views/account.py`), and nothing here reaches a model. The display helpers
-here are shared with the coach's Recipe library.
+it from 1 to 5 stars and reads back only their own single rating; beside each recipe's name every
+client sees the average and count the coach sees (T11.29, from the store's figures, from the
+minimum number of raters), and the page says who sees what of a rating. A recipe with the coach's
+own video link has a button naming its site (T11.11): under `streamlit run serve.py` it goes
+through the counting redirect by a relative path, and its help says the coach sees the count;
+without the redirect it opens the link directly, uncounted. Every read and write goes through the
+store with the session's own user ID (`views/account.py`), and nothing here reaches a model. The
+display helpers here are shared with the coach's Recipe library.
 """
 
 import sqlite3
@@ -29,12 +31,16 @@ from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.tools.food import source_for
 from views import account, header, suggestions, tables
-from views.text import label_of, lang, t
+from views.text import label_of, lang, n, plain, t
 
 URL_PATH = "recipes"
 # The outcome of the gymer's last log or rating, shown once on the next run: ("saved" | "error",
 # key).
 FLASH_KEY = "recipes_flash"
+# The IDs of the recipes the gymer rated in this session, whose expanders stay open: a rating can
+# change the label, and the browser draws an expander whose label changed afresh from `expanded`,
+# so it would close. Kept, not popped, so the label and `expanded` stay the same on later runs.
+OPEN_KEY = "recipes_open"
 
 
 def portions() -> list[float]:
@@ -108,6 +114,23 @@ def title(recipe: dict) -> str:
     return chat.escape_markdown(recipe["name"])
 
 
+def label(recipe: dict, summary: tuple[float, int] | None) -> str:
+    """Return a recipe's expander label: its escaped name, then its stars, figure and count."""
+    # The stars and numbers come only from the store's figures, never from text a person typed;
+    # below the minimum (no summary) the label is the name alone.
+    if summary is None:
+        return title(recipe)
+    average, count = summary
+    shown = recipe_service.shown_average(average)
+    return t(
+        "recipes.stars_label",
+        name=title(recipe),
+        stars=recipe_service.star_text(shown),
+        average=plain(shown),
+        count=n(count),
+    )
+
+
 def _flash(outcome: str, key: str) -> NoReturn:
     """Keep the outcome of the gymer's action for the next run, and rerun (never returns)."""
     st.session_state[FLASH_KEY] = (outcome, key)
@@ -140,8 +163,8 @@ def _write(user: dict, action: Callable[[sqlite3.Connection, str], object], done
     _flash("saved", done)
 
 
-def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict] | None:
-    """Return the recipes, their coach's name, whether there is a coach and the gymer's ratings."""
+def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict, dict] | None:
+    """Return the recipes, coach's name, whether there is a coach, own ratings and the averages."""
     with accounts.open_store(account.store_path()) as conn:
         if not accounts.has_profile_entries(conn, user_id):
             return None  # the recipes show only after the 18+ check on My profile
@@ -157,7 +180,9 @@ def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict] | None:
             )
             for recipe in found
         }
-    return found, name, has_coach, rated
+        # The average and count the coach sees, for every current client (T11.29).
+        summaries = ratings.client_rating_summaries(conn, user_id)
+    return found, name, has_coach, rated, summaries
 
 
 def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
@@ -188,7 +213,7 @@ def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
 
 
 def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None) -> None:
-    """Show the gymer's star rating of a recipe they logged, and what the coach sees of it."""
+    """Show the gymer's rating of a recipe they logged, and who sees it in the average."""
     if not may_rate:
         st.caption(t("recipes.rate_after_log"))
         return
@@ -199,6 +224,7 @@ def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None) -> None:
     st.caption(t("recipes.rating_counts_note"))
     if picked is not None and picked + 1 != own:
         stars = picked + 1
+        st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
         _write(
             user,
             lambda conn, user_id: recipe_service.rate_recipe(conn, user_id, recipe["id"], stars),
@@ -226,7 +252,7 @@ def page() -> None:
         if found is None:
             st.info(t("recipes.profile_first"), icon=":material/person:")
             return
-        recipes, coach_name, has_coach, rated = found
+        recipes, coach_name, has_coach, rated, summaries = found
         if not has_coach:
             st.caption(t("recipes.no_coach"))
             return
@@ -236,6 +262,7 @@ def page() -> None:
         # A display name is checked when it is chosen; escaped all the same (the other side's).
         st.markdown(t("recipes.gymer_intro", coach=chat.escape_markdown(coach_name)))
         st.info(t("recipes.gymer_not_checked"), icon=":material/info:")
+        st.caption(f":material/star: {t('recipes.stars_note')}")
         today = metrics.berlin_day()
         day_column, meal_column = st.columns([1, 2], vertical_alignment="bottom")
         day = day_column.date_input(
@@ -253,8 +280,13 @@ def page() -> None:
             key="recipes_meal",
             width="stretch",
         )
+        kept_open = st.session_state.get(OPEN_KEY, frozenset())
         for recipe in recipes:
-            with st.expander(title(recipe), icon=":material/menu_book:"):
+            with st.expander(
+                label(recipe, summaries.get(recipe["id"])),
+                expanded=recipe["id"] in kept_open,
+                icon=":material/menu_book:",
+            ):
                 _log_form(user, recipe, day, meal)
                 show_steps(recipe["steps"])
                 video_button(recipe, coach=False)
