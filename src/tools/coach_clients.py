@@ -55,12 +55,12 @@ WEEK_DESCRIPTION = (
     "volume and top weight). A day with nothing logged is 'not logged', never a day without "
     "eating. Takes the client's reference (e.g. 'client-1') exactly as written in this chat: in "
     "the coach's question, where the app writes a client's reference in place of a name it "
-    "recognises, or in list_my_clients' result. A reference already in the question is valid: "
-    "pass it directly, without calling list_my_clients first. Never guess a reference or pass a "
-    "name. Optionally, week_of: any day of the week wanted (YYYY-MM-DD, not after today); leave "
-    "it out for this week, which needs no date. An unknown reference, or a client who is no "
-    "longer active, gives 'not found'. The result also "
-    "gives today's date (`today`), as a day of the current week after it has not happened yet."
+    "recognises, or in list_my_clients' result. A reference already in the question is this "
+    "chat's own: pass it directly, without calling list_my_clients first. Never guess a reference "
+    "or pass a name. Optionally, week_of: any day of the week wanted (YYYY-MM-DD, not after "
+    "today); leave it out for this week, which needs no date. An unknown reference, or a client "
+    "who is no longer active, gives 'not found'. The result also gives today's date (`today`), "
+    "as a day of the current week after it has not happened yet."
 )
 LIST_MESSAGE = (
     "Your active clients this week, by reference. A null value is a scope the client does not "
