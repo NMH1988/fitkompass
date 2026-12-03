@@ -87,22 +87,26 @@ def send_message(
     text: str,
     *,
     from_ai_draft: bool = False,
+    sent_at: datetime | None = None,
 ) -> int:
     """Store a message from a side of an active relationship; return its ID, else NotFound."""
     # The text is checked before the transaction, so a bad one writes nothing (its error names the
     # field only). The side check, the end check and the insert are one transaction. The AI draft
     # flag (T11.6b) is the coach's only: a reply draft is the coach's, so the flag from the client
-    # is the same NotFound and writes nothing.
+    # is the same NotFound and writes nothing. `sent_at` is for the demo seed's messages of the
+    # finished week a coach reviews (T11.14); the chat socket never passes it, so every live
+    # message carries the server's own time.
     checked = values.text(text, "text", config.MESSAGE_MAX_CHARS)
     if not isinstance(from_ai_draft, bool):
         raise values.StoreValueError("from_ai_draft", "must be true or false")
+    sent = values.utc_text(sent_at)
     with transaction(conn):
         relationship = _thread_side(conn, sender_id, relationship_id)
         if relationship["ended_at"] is not None:
             raise NotFound  # read-only after the end: the same answer as a foreign thread
         if from_ai_draft and relationship["coach_id"] != sender_id:
             raise NotFound
-        row = (relationship_id, sender_id, checked, values.utc_text(), int(from_ai_draft))
+        row = (relationship_id, sender_id, checked, sent, int(from_ai_draft))
         return conn.execute(_INSERT, row).lastrowid
 
 

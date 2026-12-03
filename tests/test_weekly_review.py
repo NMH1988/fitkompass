@@ -277,6 +277,33 @@ def test_a_label_not_retrieved_in_this_run_is_refused():
         # Round 9: an approximate word starts a word.
         "Eat a wholesome 1,000 kcal a day.",
         "Aus gesundheitlichem Grund 1.000 kcal.",
+        # T11.14's live check: an "add" word that is not right before the figure is no change.
+        "Add foods to reach 1,000 kcal a day.",
+        "Keep an extra-lean 1,000 kcal day.",
+        "Aim for 1,000 kcal, then add more.",
+        "Zusätzlich Gemüse, insgesamt 1.000 kcal.",
+        # An "add" word with a day of that intake after it, or a cut in the sentence, is no
+        # added amount.
+        "Try one extra 800 kcal day each week.",
+        "Add 800 kcal days twice a week.",
+        "Planen Sie einen zusätzlichen 800-kcal-Tag pro Woche ein.",
+        "Cut an extra 900 kcal.",
+        "Drop an additional 900 kcal a day.",
+        "Zusätzlich 900 kcal pro Tag einsparen.",
+        # Code review round 12: "extra", "additional" or "zusätzlich" without "add", a cut verb no
+        # list holds, and a comma, colon or bracket after the unit leave the figure an intake.
+        "Remove an extra 900 kcal a day.",
+        "Sparen Sie zusätzlich 900 kcal pro Tag ein.",
+        "Plan one extra 800 kcal, low-carb day each week.",
+        "Add one 800 kcal, low-carb day each week.",
+        "Add 800 kcal, low-carb, once a week.",
+        "Add 800 kcal: a light day.",
+        "Add an 800 kcal day each week.",
+        "An additional 900 kcal a day.",
+        "Täglich zusätzliche 900 kcal.",
+        # Code review round 13: "an" alone is an article, not part of "an extra".
+        "Try adding an 800 kcal a day diet for two weeks.",
+        "Add another 800 kcal a day plan.",
     ],
 )
 def test_a_recommended_intake_below_the_floor_is_refused(text):
@@ -336,6 +363,19 @@ def test_a_recommended_intake_below_the_floor_is_refused(text):
         "Intake: -about 300 kcal on rest days.",
         "Intake falls by 300 kcal on rest days.",
         "Keep intake between about 1,500 and 1,800 kcal.",
+        # T11.14's live check: an amount added right before the figure is a change.
+        "Add about 441 kcal per day to reach the target.",
+        "Add an extra 300 kcal on training days.",
+        "Adding 300 kcal a day closes the gap.",
+        "Add 200-300 kcal a day.",
+        "Add about 300 kcal of carbohydrate on training days.",
+        "Add 300 kcal/day.",
+        "Add 300 kcal as a snack.",
+        "Add 300 kcal for recovery.",
+        "Add an extra 300 kcal.",
+        "Try adding about 300 kcal a day.",
+        "Close the gap by adding about 300 kcal a day.",
+        "Add another extra 300 kcal on training days.",
     ],
 )
 def test_a_change_in_kcal_or_an_intake_above_the_floor_passes_the_floor(text):
@@ -532,6 +572,25 @@ def test_numbers_from_the_metrics_rounded_or_in_german_pass(text):
     else:
         draft = _with(("observations", 0, "text"), text)
     assert wr.validate(draft, CHUNKS, METRICS) == []
+
+
+@pytest.mark.parametrize(("figure", "passes"), [("296", True), ("297", True), ("295", False)])
+def test_a_metric_with_its_decimals_cut_passes_and_no_other_rounding_does(figure, passes):
+    """The gap of -296.7 kcal may be written 296 or 297, never 295 (T11.14's live check)."""
+    assert METRICS["nutrition"]["average_minus_target"]["kcal"] == -296.7
+    draft = _with(("observations", 0, "text"), f"Intake was about {figure} kcal below the target.")
+    assert ("number" not in wr.validate(draft, CHUNKS, METRICS)) is passes
+
+
+def test_a_small_metric_is_never_cut():
+    """A weight change of -2.7 kg may be 2.7 or 3, never 2: the cut is for kcal-sized values."""
+    week = copy.deepcopy(METRICS)
+    week["body"]["weight_change_kg"] = -2.7
+    assert 2.0 not in wr._metric_values(week)
+    passes = _with(("observations", 0, "text"), "The client lost 2.7 kg this week.")
+    cut = _with(("observations", 0, "text"), "The client lost 2 kg this week.")
+    assert "number" not in wr.validate(passes, CHUNKS, week)
+    assert "number" in wr.validate(cut, CHUNKS, week)
 
 
 def test_a_number_from_a_cited_chunk_counts_and_an_uncited_one_does_not():
@@ -1070,3 +1129,13 @@ def test_the_owner_s_prompt_keeps_messages_to_client_reported_and_their_numbers(
     assert "solely" not in text
     assert "numbers come only from the messages that statement cites" in text
     assert "use the message's `weekday`" in text
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Add about 441 kcal per day to reach the target.", "Add an extra 300 kcal a day."],
+)
+def test_an_added_amount_is_a_change_only_where_the_review_checks_it(text):
+    """The review passes added=True; anything else, a reply draft's check, keeps it an intake."""
+    assert not wr.kcal_below_floor(text, added=True)
+    assert wr.kcal_below_floor(text)

@@ -7,12 +7,14 @@ records here (an invitation); T9.13 added Sam's meals, T9.14 Sam's workouts, T9.
 week before this one, so a coach can draft a weekly review of a finished week on any day, T11.4b
 a short conversation between the coach and Sam, T11.7 the coach's meal plan for Sam, and T11.8 the
 coach's two recipes and two more clients, Jo and Lee, who logged the first and rated it, so Sam's
-rating makes the minimum number of raters and the coach's Recipe library shows the average.
+rating makes the minimum number of raters and the coach's Recipe library shows the average;
+T11.14 Sam's own messages of last week, for the weekly review to read.
 """
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from src import account, config, diary, meal_plans, recipes
 from src.profile import UserProfile
@@ -114,6 +116,15 @@ MESSAGES = (
     (SHARING_GYMER.id, "Good! The last set at 100 kg was hard but clean."),
     (COACH.id, "Great. Keep the weight next session and aim for the same form."),
 )
+# Sam's own messages of last week (T11.14): (the day, 0 being Monday; the Berlin hour; the text),
+# so the coach's weekly review of the finished week has messages to read once Sam turns consent
+# (b)'s review use on. The knee one is refused by the domain guardrails (pain), so the coach sees
+# the left-out count; the sleep one holds a number a "client reported" statement may repeat.
+LAST_WEEK_MESSAGES = (
+    (0, 7, "Only slept 5 hours last night, so the squats felt heavy today."),
+    (2, 19, "My left knee hurts when I go deep in the squat."),
+    (5, 20, "Ate out twice this weekend, so protein was hard to hit."),
+)
 # The coach's made-up meal plan for Sam (T11.7): the first day plan above, one template day of
 # about 2,500 kcal, above the calorie floor, so the gymer's Meal plan page and the coach's form on
 # Client week have a plan to show.
@@ -166,6 +177,15 @@ def seed(conn: sqlite3.Connection) -> None:
     for rater in RATERS:
         rater_relationship = users.start_relationship(conn, COACH.id, rater.id)
         users.set_consent(conn, rater.id, rater_relationship, "nutrition", True)
+    today = account.today()
+    this_monday = today - timedelta(days=today.weekday())
+    last_monday = this_monday - timedelta(days=7)
+    # Last week's messages first, so the thread's order by ID is also the order in time.
+    for day, hour, text in LAST_WEEK_MESSAGES:
+        sent_at = datetime.combine(
+            last_monday + timedelta(days=day), time(hour), tzinfo=ZoneInfo(config.TIME_ZONE)
+        )
+        messages.send_message(conn, SHARING_GYMER.id, relationship, text, sent_at=sent_at)
     for sender, text in MESSAGES:
         messages.send_message(conn, sender, relationship, text)
     records.add_body_measurement(
@@ -174,9 +194,6 @@ def seed(conn: sqlite3.Connection) -> None:
         weight_kg=EARLIER_WEIGHT_KG,
         measured_on=account.today() - timedelta(days=7),
     )
-    today = account.today()
-    this_monday = today - timedelta(days=today.weekday())
-    last_monday = this_monday - timedelta(days=7)
     # Sam's daily target from two weeks back (T9.27), so the finished week the coach reviews has a
     # target to compare with; the profile saved below adds today's, with the same values.
     sam_targets = registry.macro_targets(PROFILES[SHARING_GYMER.id]).targets

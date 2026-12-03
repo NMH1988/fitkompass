@@ -1081,6 +1081,40 @@ def test_the_flag_must_be_a_boolean(store_conn, relationships, bad):
     assert _message_count(store_conn) == 0
 
 
+def test_a_message_sent_at_a_given_time_keeps_it_as_utc(store_conn, relationships):
+    """The demo seed's time (T11.14) is stored as UTC text; without one the clock's is."""
+    thread = relationships[world.SHARED]
+    moment = datetime(2026, 11, 23, 8, 0, tzinfo=UTC)
+    messages.send_message(store_conn, world.SHARED, thread, TEXT, sent_at=moment)
+    messages.send_message(store_conn, world.SHARED, thread, "Now.")
+    first, second = messages.list_messages(store_conn, world.SHARED, thread)
+    assert first["created_at"] == "2026-11-23T08:00:00+00:00"
+    assert second["created_at"] > first["created_at"]
+
+
+def test_a_naive_sent_at_is_refused_and_nothing_is_written(store_conn, relationships):
+    """A time with no zone could be any zone, so it is refused before the write."""
+    thread = relationships[world.SHARED]
+    with pytest.raises(values.StoreValueError, match="moment"):
+        messages.send_message(store_conn, world.SHARED, thread, TEXT, sent_at=datetime(2026, 1, 1))
+    assert _message_count(store_conn) == 0
+
+
+def test_the_chat_socket_never_passes_a_sent_time():
+    """Only the demo seed sets a message's time; a live message always gets the server's."""
+    source = (config.PROJECT_ROOT / "src" / "realtime" / "app.py").read_text(encoding="utf-8")
+    assert "send_message(" in source and "sent_at" not in source
+    # No other caller in the app passes one either: only the seed and the store name it.
+    allowed = {Path("src/demo.py"), Path("src/store/messages.py")}
+    found = [
+        path.relative_to(config.PROJECT_ROOT)
+        for folder in ("src", "views")
+        for path in (config.PROJECT_ROOT / folder).rglob("*.py")
+        if "sent_at" in path.read_text(encoding="utf-8")
+    ]
+    assert found and set(found) <= allowed, found
+
+
 def test_a_message_is_never_changed_in_place(store_conn, relationships):
     """The table's trigger refuses an UPDATE, so a sent message stays as it was sent."""
     messages.send_message(store_conn, world.SHARED, relationships[world.SHARED], TEXT)

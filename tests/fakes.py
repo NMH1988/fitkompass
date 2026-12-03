@@ -220,6 +220,8 @@ class ScriptedTranslator(BaseChatModel):
     structured_kwargs: list[dict[str, Any]] = Field(default_factory=list)
     # The schema each structured call was given (the weekly review's narrows by sources, T11.14).
     schemas: list[Any] = Field(default_factory=list)
+    # True raises a reply's ValidationError as the SDK does, inside the caller's mapped_errors().
+    raw_validation_errors: bool = False
     model_name: str = config.QUERY_TRANSLATION_MODEL
     # The token use each reply reports (T5.1); None reports none.
     usage: UsageMetadata | None = None
@@ -255,7 +257,10 @@ class ScriptedTranslator(BaseChatModel):
             except pydantic.ValidationError:
                 # The real client's SDK rejects a reply off the schema inside the call, before
                 # include_raw's fallback, so it raises either way; this is what
-                # llm.mapped_errors() makes of it.
+                # llm.mapped_errors() makes of it, or, with raw_validation_errors, the SDK's own
+                # error as a caller inside mapped_errors() sees it first (the weekly review).
+                if self.raw_validation_errors:
+                    raise
                 raise llm.InvalidReplyError(diagnostic="ValidationError in the fake") from None
             if include_raw:
                 return {"raw": raw, "parsed": parsed, "parsing_error": None}

@@ -239,7 +239,8 @@ def _message_lines(draft: dict) -> None:
         st.caption(f":material/chat_bubble_outline: {t('review.no_messages')}")
     left_out = draft.get("messages_left_out")
     if isinstance(left_out, int) and not isinstance(left_out, bool) and left_out > 0:
-        st.warning(t("review.messages_left_out", count=left_out), icon=":material/visibility_off:")
+        key = "review.messages_left_out_one" if left_out == 1 else "review.messages_left_out"
+        st.warning(t(key, count=left_out), icon=":material/visibility_off:")
 
 
 def _pending(user: dict, row: dict) -> None:

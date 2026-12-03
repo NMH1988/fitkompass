@@ -154,6 +154,46 @@ REVIEW_KCAL_CHANGE_VERBS: tuple[str, ...] = (
 # The zu-infinitives of the separable German verbs, as whole words only: "anzupassende" is an
 # adjective.
 REVIEW_KCAL_CHANGE_WORDS: tuple[str, ...] = ("anzupassen", "zurückzufahren", "herabzusetzen")
+# An amount added to the intake, read as a change by the weekly review only (a reply draft keeps
+# it an intake), needs the verb itself right before the figure (after an approximate word, and
+# "extra" or "additional", maybe after "an" or "another", if any): "add about 441 kcal", "add an
+# extra 300 kcal". "Extra", "additional" or "zusätzlich" alone are not enough, as the verb
+# that goes with them may be a cut no list holds ("remove an extra 900 kcal", "sparen Sie
+# zusätzlich 900 kcal ein"); German has no such verb before the figure, so a German addition is
+# written as a change ("um 300 kcal erhöhen", "300 kcal mehr"). The words are whole words, so
+# "added" in "1,000 kcal with added sugar" is not one.
+REVIEW_KCAL_ADDED_BEFORE: tuple[str, ...] = ("add", "adding")
+REVIEW_KCAL_ADDED_FILLERS: tuple[str, ...] = ("extra", "additional")
+# Counted only before a filler: alone, "an" is an article ("adding an 800 kcal a day diet").
+REVIEW_KCAL_ADDED_ARTICLES: tuple[str, ...] = ("an", "another")
+# And it is an amount added only when the sentence names no decrease (REPLY_KCAL_DECREASE_PATTERN)
+# and the figure's unit ends the sentence (".", "!", "?", ";" or the end of the text) or is
+# followed by one of these words: how often, where or as what the amount goes. Anything else
+# ("an extra 800 kcal day", "800 kcal, low-carb day", "800-kcal-Tag") leaves the figure an intake,
+# which fails safe; so does an addition in a sentence that names a deficit (a known limit).
+REVIEW_KCAL_ADDED_AFTER: tuple[str, ...] = (
+    "a",
+    "per",
+    "each",
+    "every",
+    "daily",
+    "on",
+    "to",
+    "from",
+    "at",
+    "in",
+    "with",
+    "of",
+    "for",
+    "over",
+    "through",
+    "as",
+    "/day",
+    "/d",
+)
+# A metric is also allowed with its decimals cut ("about 440 kcal" for 440.8) only from this
+# size up: below it the cut changes a value too much ("lost 1 kg" for a change of 1.8 kg).
+REVIEW_TRUNCATED_METRIC_MIN = 100
 REVIEW_KCAL_SIGNS: tuple[str, ...] = ("+", "-", "−", "±")
 REVIEW_KCAL_APPROXIMATE: tuple[str, ...] = (
     "about",

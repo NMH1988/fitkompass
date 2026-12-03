@@ -665,7 +665,19 @@ def test_a_reported_statement_is_shown_under_its_own_heading_with_the_left_out_c
     assert NO_MESSAGES[language] not in _captions(at)
     [warning] = _left_out_warnings(at)
     assert warning.startswith("1 ")
+    # One message is named in the singular.
+    singular = {"en": "messages was left out", "de": "1 Nachricht des Klienten wurde"}
+    assert singular[language] in warning
     assert "tore a ligament" not in page
+
+
+@pytest.mark.parametrize(("count", "key"), [(1, "_one"), (2, ""), (5, "")])
+def test_the_left_out_warning_is_singular_for_one_message_only(count, key):
+    """One message gets the singular text, more get the plural one with their count."""
+    for lang in ("en", "de"):
+        text = i18n.t(f"review.messages_left_out{key}", lang, count=count)
+        assert text.startswith(f"{count} ")
+    assert "were" in i18n.t("review.messages_left_out", "en", count=2)
 
 
 def test_the_edit_form_shows_a_reported_statement_and_the_coach_may_remove_it(

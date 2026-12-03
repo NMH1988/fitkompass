@@ -22,6 +22,7 @@ Each failed check is a code; the workflow sends the codes' fixed texts back to t
 """
 
 import json
+import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -29,7 +30,7 @@ from datetime import date
 from typing import Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from src import config, dashboard, guardrails
 from src.chat import sources_block
@@ -85,6 +86,26 @@ _SENTENCE_END = re.compile(r"[.!?;](?=\s+[A-ZÄÖÜ]|\s*$)")
 # prompt is; the coach sees these codes as their own texts in src/i18n/reviews.py).
 ERROR_TEXTS: dict[str, str] = {
     "schema": "The reply did not follow the schema.",
+    # Why a reply gave no draft, read from the schema's own checks (reply_errors()).
+    "cut_off": (
+        "The reply was cut off before it was finished; write fewer and shorter items, and leave "
+        "out a field that is optional rather than fill it."
+    ),
+    "too_long": (
+        f"An item's text is blank or longer than {config.REVIEW_TEXT_MAX_CHARS} characters; "
+        "write it shorter, or leave the item out."
+    ),
+    "field_too_long": (
+        "A recommendation's direction, source_range or population is longer than "
+        f"{config.REVIEW_FIELD_MAX_CHARS} characters; shorten it, and in a nutrition "
+        "recommendation set all three to null."
+    ),
+    "too_many": f"A list has more than {config.REVIEW_MAX_ITEMS} items; keep the most useful ones.",
+    "too_many_labels": (
+        f"An item cites more than {config.REVIEW_MAX_CHUNKS} labels from <sources>, or a "
+        f"client_reported statement more than {config.THREAD_MESSAGES_TO_MODEL} from "
+        "<client_messages>; cite only the labels that support it."
+    ),
     "unknown_evidence": "A citation names a label that is not in <sources>.",
     "observation_evidence": (
         "An observation cites a source; observations come from <metrics> only, so leave their "
@@ -362,12 +383,41 @@ def draft_schema(chunks: Sequence[RetrievedChunk]) -> type[WeeklyReview]:
     return NutritionOnlyReview
 
 
+# The text fields whose length the validators check (reply_errors() names their failures).
+_TEXT_FIELDS = frozenset({"text", "direction", "source_range", "population"})
+
+
 def _checked_text(text: str, limit: int) -> str:
     """Return the stripped text; ValueError if it is blank or longer than the limit."""
     cleaned = text.strip()
     if not cleaned or len(cleaned) > limit:
         raise ValueError("A text is blank or too long.")
     return cleaned
+
+
+def reply_errors(exc: ValidationError) -> list[str]:
+    """Return the check codes for a reply the schema's own checks refused, from kinds and names."""
+    # Only each error's kind and field name are read (no input, no message), so nothing the model
+    # wrote reaches the codes. A text's length is checked by its validator (a value error on a
+    # text field: an item's text, or one of a recommendation's three training fields, each with its
+    # own code, as their limits differ), a list's size by pydantic ("too_long" on the list);
+    # anything else is "schema".
+    # A list whose only item failed is also reported as too short; that follows from the item's
+    # error, so it counts only when nothing else failed (a review with no observation at all).
+    codes: list[str] = []
+    for error in exc.errors(include_url=False, include_context=False, include_input=False):
+        location = error.get("loc", ())
+        field = location[-1] if location else None
+        if error.get("type") == "value_error" and field == "text":
+            codes.append("too_long")
+        elif error.get("type") == "value_error" and field in _TEXT_FIELDS:
+            codes.append("field_too_long")
+        elif error.get("type") == "too_long":
+            # An item's labels have limits of their own, so they get their own code.
+            codes.append("too_many_labels" if field in ("evidence", "messages") else "too_many")
+        elif error.get("type") != "too_short":
+            codes.append("schema")
+    return list(dict.fromkeys(codes)) or ["schema"]
 
 
 def _in_range(value: int | None, limits: tuple[int, int]) -> int | None:
@@ -665,13 +715,19 @@ def numbers_in(text: str) -> list[set[float]]:
 
 
 def _metric_values(value: object) -> set[float]:
-    """Return every number in the metrics, each also rounded to 0 and 1 decimals, as absolutes."""
+    """Return every number in the metrics, also rounded (0 and 1 decimals) and cut, as absolutes."""
     found: set[float] = set()
     if isinstance(value, bool) or value is None:
         return found
     if isinstance(value, int | float):
+        # "about 440 kcal" for 440.8 is the figure with its decimals cut, as natural as "441"; only
+        # from a kcal-sized value, as on a small one the cut changes too much ("1 kg" for 1.8). No
+        # other rounding is let through, as the prompt asks for the metrics' own numbers.
         number = abs(float(value))
-        return {number, float(round(number)), round(number, 1)}
+        found = {number, float(round(number)), round(number, 1)}
+        if number >= config.REVIEW_TRUNCATED_METRIC_MIN:
+            found.add(float(math.trunc(number)))
+        return found
     if isinstance(value, Mapping):
         value = list(value.values())
     if isinstance(value, list | tuple):
@@ -716,7 +772,32 @@ def _sentence(text: str, start: int, end: int) -> str:
     return text[begin : stop.start() if stop else len(text)].lower()
 
 
-def _is_change(raw_before: str, after: str, sentence: str) -> bool:
+def _follows_add(words: Sequence[str]) -> bool:
+    """Return True if the words before a figure end with "add", or "add (an) extra/additional"."""
+    # "an" counts only before "extra" or "additional": alone it is an article, and "adding an 800
+    # kcal a day diet" is a day's intake.
+    rest = list(words)
+    if rest and rest[-1] in config.REVIEW_KCAL_ADDED_FILLERS:
+        rest.pop()
+        if rest and rest[-1] in config.REVIEW_KCAL_ADDED_ARTICLES:
+            rest.pop()
+    return bool(rest) and rest[-1] in config.REVIEW_KCAL_ADDED_BEFORE
+
+
+def _is_added(after: str, sentence: str) -> bool:
+    """Return True if a figure after "add" is an amount added: no decrease, a fit word after it."""
+    # "Add 900 kcal less" is a cut and "add an 800 kcal day" a day's intake: both stay intakes for
+    # the floor check, which fails safe. A comma, colon or bracket after the unit is no end:
+    # "add one 800 kcal, low-carb day" is a day's intake.
+    if re.search(config.REPLY_KCAL_DECREASE_PATTERN, sentence, re.I):
+        return False
+    if not after or after[0] in ".!?;":
+        return True
+    token = after.split()[0].rstrip(".!?;")
+    return token in config.REVIEW_KCAL_ADDED_AFTER
+
+
+def _is_change(raw_before: str, after: str, sentence: str, *, added: bool = False) -> bool:
     """Return True if the words around a kcal figure make it a change, not an intake."""
     before = raw_before.rstrip()
     # A sign touching the figure ("-300 kcal"); "Target - 1,000 kcal" has a dash, not a sign, and
@@ -727,6 +808,9 @@ def _is_change(raw_before: str, after: str, sentence: str) -> bool:
     ):
         return True
     words = _words_before(before)
+    # An amount added ("add about 441 kcal", "add an extra 300 kcal") is a change.
+    if added and _follows_add(words) and _is_added(after, sentence):
+        return True
     if words and words[-1] in config.REVIEW_KCAL_CHANGE_BEFORE:
         # "by"/"um" with a change verb in the same sentence, before the figure or after it as
         # German often puts it ("Die Zufuhr um 300 kcal senken"); "Die Zufuhr sollte um 1.000
@@ -752,17 +836,22 @@ def _kcal(text: str) -> float:
     return max(_number_values(text), default=0.0)
 
 
-def kcal_below_floor(text: str) -> bool:
+def kcal_below_floor(text: str, *, added: bool = False) -> bool:
     """Return True if the text holds a kcal figure below the floor that is not a change."""
     # A recommendation names no kcal figure below the floor at all, not even the client's current
     # intake: "an average of 1,000 kcal" reads as a target as easily as a fact, so the current value
     # belongs in an observation (T9.16; the prompt says so). Only a change ("by 300 kcal", "a 300
-    # kcal deficit") is not an intake.
+    # kcal deficit") is not an intake. An amount added ("add about 441 kcal a day") is a change only
+    # when `added` is True, which only the weekly review passes (its draft's checks and the coach's
+    # edit check): an added amount never lowers the intake, the draft's number check stands behind
+    # it and the coach approves every draft and writes every edit, while a reply draft is sent with
+    # no number check or target and keeps every such figure an intake, which fails safe.
     for match in _KCAL.finditer(text):
         before = text[: match.start()].lower()
         after = text[match.end() :].lstrip().lower()
         lower, upper = match.group("pair") or match.group("low"), match.group("high")
-        if _is_change(before, after, _sentence(text, match.start(), match.end())):
+        sentence = _sentence(text, match.start(), match.end())
+        if _is_change(before, after, sentence, added=added):
             continue
         # A range is an intake from its lower end: "1,000-1,600 kcal" is below the floor.
         lowest = _kcal(upper) if lower is None else min(_kcal(lower), _kcal(upper))
@@ -872,13 +961,13 @@ def _safety_checks(
     # own current intake, as an observation does.
     cited_hypotheses = [h for h in review.get("hypotheses", ()) if h.get("evidence")]
     for item in cited_hypotheses:
-        if any(kcal_below_floor(text) for text in _texts(item)):
+        if any(kcal_below_floor(text, added=True) for text in _texts(item)):
             errors.append("calorie_floor")
     for item in review.get("recommendations", ()):
         # The fields are checked on every kind of recommendation: a training one has no business
         # with a kcal figure, and failing safe costs nothing.
         errors.extend(_kcal_field_checks(item, target))
-        if any(kcal_below_floor(text) for text in _texts(item)):
+        if any(kcal_below_floor(text, added=True) for text in _texts(item)):
             errors.append("calorie_floor")
         if item.get("kind") == "training":
             cited = [by_label[label] for label in item.get("evidence", ()) if label in by_label]

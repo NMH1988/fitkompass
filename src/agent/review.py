@@ -42,6 +42,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Literal, TypedDict
 
+import pydantic
 from langchain_chroma import Chroma
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
@@ -133,6 +134,9 @@ class ReviewState(TypedDict, total=False):
     message_ids: list[int]
     messages_left_out: int
     report_errors: list[str]
+    # Why the last reply gave no draft, as check codes (cut off, a text too long, too many items,
+    # or off the schema), so the retry and the log name the cause; never the reply itself.
+    reply_errors: list[str]
     errors: list[str]
     attempts: int
     review_id: int | None
@@ -264,6 +268,7 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
         "message_ids": [message.id for message in found],
         "messages_left_out": left_out,
         "report_errors": [],
+        "reply_errors": [],
     }
     messages = wr.build_messages(
         prompt.text,
@@ -282,14 +287,28 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
     attempts = state.get("attempts", 0) + 1
     try:
         with llm.mapped_errors():
-            reply = structured.invoke(messages)
-    except llm.InvalidReplyError, llm.ReplyCutOffError:
-        # A reply off the schema or cut off: a failed check like any other, retried once.
+            try:
+                reply = structured.invoke(messages)
+            except pydantic.ValidationError as exc:
+                # The SDK validates the reply with the schema's own checks (a text's length, a
+                # list's size), which strict mode does not enforce. Only the failed checks' kinds
+                # and field names are read, never the reply's text.
+                failed = {**sent, "reply_errors": wr.reply_errors(exc)}
+                return {"draft": None, "attempts": attempts, **failed}
+    except llm.ReplyCutOffError:
+        # The reply hit the token cap: a failed check like any other, retried once.
+        return {"draft": None, "attempts": attempts, **sent, "reply_errors": ["cut_off"]}
+    except llm.InvalidReplyError:
+        # A reply off the schema (or a refusal): a failed check like any other, retried once.
         return {"draft": None, "attempts": attempts, **sent}
     if not isinstance(reply, Mapping):
         return {"draft": None, "attempts": attempts, **sent}
     parsed = reply.get("parsed")
-    if reply.get("parsing_error") is not None or not isinstance(parsed, wr.WeeklyReview):
+    parsing_error = reply.get("parsing_error")
+    if isinstance(parsing_error, pydantic.ValidationError):
+        failed = {**sent, "reply_errors": wr.reply_errors(parsing_error)}
+        return {"draft": None, "attempts": attempts, **failed}
+    if parsing_error is not None or not isinstance(parsed, wr.WeeklyReview):
         return {"draft": None, "attempts": attempts, **sent}
     raw = reply.get("raw")
     version = raw.response_metadata.get("model_name") if isinstance(raw, AIMessage) else None
@@ -312,7 +331,7 @@ def validate(state: ReviewState) -> dict[str, Any]:
     """Run the draft's checks; the codes of the failed ones go back to the model once."""
     found = state.get("draft")
     if found is None:
-        return {"errors": ["schema"]}
+        return {"errors": list(state.get("reply_errors") or ["schema"])}
     errors = wr.validate(wr.without_language(found), chunks_of(state), state["metrics"])
     # The client_reported checks ran in the draft step, where the messages were (T11.14).
     return {"errors": list(dict.fromkeys([*errors, *state.get("report_errors", ())]))}

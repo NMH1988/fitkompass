@@ -175,6 +175,13 @@ EN: dict[str, str] = {
         "reviews)."
     ),
     "review.check.schema": "a section is empty or too long, or Observations has no text.",
+    "review.check.cut_off": "the model's reply was cut off before it was finished.",
+    "review.check.too_long": "a text is empty or longer than its limit.",
+    "review.check.field_too_long": (
+        "a recommendation's direction, range or population is longer than its limit."
+    ),
+    "review.check.too_many": "a section has more items than its limit.",
+    "review.check.too_many_labels": "a text cites more sources or messages than its limit.",
     "review.check.calorie_floor": (
         "a recommendation, or a possible reason that cites a source, names a kcal figure below "
         f"{config.CALORIE_FLOOR_KCAL} kcal a day, or a recommendation's daily target, or the "
@@ -223,6 +230,10 @@ EN: dict[str, str] = {
         "{count} of the client's messages were left out by the app's checks and not read by the "
         "AI. Read them in the conversation on the Messages page: one may be about pain or an "
         "injury."
+    ),
+    "review.messages_left_out_one": (
+        "1 of the client's messages was left out by the app's checks and not read by the AI. Read "
+        "it in the conversation on the Messages page: it may be about pain or an injury."
     ),
 }
 
@@ -412,6 +423,14 @@ DE: dict[str, str] = {
     "review.check.schema": (
         "ein Abschnitt ist leer oder zu lang, oder Beobachtungen hat keinen Text."
     ),
+    "review.check.cut_off": "die Antwort des Modells wurde abgeschnitten, bevor sie fertig war.",
+    "review.check.too_long": "ein Text ist leer oder länger als erlaubt.",
+    "review.check.field_too_long": (
+        "die Richtung, der Bereich oder die untersuchte Gruppe einer Empfehlung ist länger als "
+        "erlaubt."
+    ),
+    "review.check.too_many": "ein Abschnitt hat mehr Einträge als erlaubt.",
+    "review.check.too_many_labels": ("ein Text zitiert mehr Quellen oder Nachrichten als erlaubt."),
     "review.check.calorie_floor": (
         "eine Empfehlung oder ein möglicher Grund mit Quelle nennt eine kcal-Zahl unter "
         f"{config.CALORIE_FLOOR_KCAL} kcal pro Tag, oder das Tagesziel einer Empfehlung oder das "
@@ -467,5 +486,10 @@ DE: dict[str, str] = {
         "{count} Nachricht(en) des Klienten wurden von den Prüfungen der App ausgelassen und von "
         "der KI nicht gelesen. Lesen Sie sie im Gespräch auf der Seite Nachrichten: Eine könnte "
         "von Schmerzen oder einer Verletzung handeln."
+    ),
+    "review.messages_left_out_one": (
+        "1 Nachricht des Klienten wurde von den Prüfungen der App ausgelassen und von der KI nicht "
+        "gelesen. Lesen Sie sie im Gespräch auf der Seite Nachrichten: Sie könnte von Schmerzen "
+        "oder einer Verletzung handeln."
     ),
 }

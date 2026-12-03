@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx2
 import openai
+import pydantic
 import pytest
 
 from src import account, chat, config, llm, observability
@@ -79,7 +80,10 @@ def relationships(store_conn):
 
 def _model(*replies) -> ScriptedTranslator:
     """Return a fake review model that gives the replies in order and records each request."""
-    return ScriptedTranslator(plans=list(replies), model_name=config.REVIEW_MODEL)
+    # A reply the schema refuses raises the SDK's ValidationError, as the real client does.
+    return ScriptedTranslator(
+        plans=list(replies), model_name=config.REVIEW_MODEL, raw_validation_errors=True
+    )
 
 
 def _context(model=None, **changes) -> review.ReviewContext:
@@ -335,6 +339,90 @@ def test_two_failed_drafts_end_the_run_with_no_review(store_conn, relationships,
     assert result.outcome == "invalid" and len(model.calls) == config.REVIEW_MAX_DRAFTS
     assert result.errors
     assert _stored(store_conn) == [] and _threads() == set()
+
+
+LONG_TEXT = "CANARY-LONG " + "x" * config.REVIEW_TEXT_MAX_CHARS
+_NUTRITION = json.loads(_draft())["recommendations"][0]
+_OBSERVATION = {"text": "The client logged 1 of 7 days.", "evidence": []}
+
+
+@pytest.mark.parametrize(
+    ("reply", "code"),
+    [
+        (_draft(observations=[{"text": LONG_TEXT, "evidence": []}]), "too_long"),
+        (
+            _draft(recommendations=[{**_NUTRITION, "source_range": "x" * 201}]),
+            "field_too_long",
+        ),
+        (
+            _draft(recommendations=[{**_NUTRITION, "population": "x" * 201}]),
+            "field_too_long",
+        ),
+        (_draft(observations=[{"text": "   ", "evidence": []}]), "too_long"),
+        (
+            _draft(
+                recommendations=[
+                    {**_NUTRITION, "evidence": ["S1"] * (config.REVIEW_MAX_CHUNKS + 1)}
+                ]
+            ),
+            "too_many_labels",
+        ),
+        (_draft(recommendations=[{**_NUTRITION, "target_kcal": 0}]), "schema"),
+        (_draft(observations=[_OBSERVATION] * (config.REVIEW_MAX_ITEMS + 1)), "too_many"),
+        (llm.ReplyCutOffError(diagnostic="x"), "cut_off"),
+        ("not json", "schema"),
+    ],
+    ids=[
+        "text-too-long",
+        "source-range-too-long",
+        "population-too-long",
+        "blank-text",
+        "too-many-labels",
+        "kcal-out-of-range",
+        "too-many-items",
+        "cut-off",
+        "not-json",
+    ],
+)
+def test_a_reply_the_schema_refuses_is_retried_with_its_cause(
+    store_conn, relationships, reply, code
+):
+    """The retry and the result name why the reply gave no draft; the reply is never sent back."""
+    model = _model(reply, _draft())
+    assert _start(_context(model)).outcome == "pending"
+    second = model.calls[1][1].content
+    assert wr.ERROR_TEXTS[code] in second and "CANARY-LONG" not in second
+
+
+def test_a_too_long_text_and_a_too_long_field_are_told_apart():
+    """An item's text and a training field have their own codes, as their limits differ."""
+    reply = json.loads(
+        _draft(
+            observations=[{"text": LONG_TEXT, "evidence": []}],
+            recommendations=[
+                {**_NUTRITION, "direction": "x" * (config.REVIEW_FIELD_MAX_CHARS + 1)}
+            ],
+        )
+    )
+    with pytest.raises(pydantic.ValidationError) as raised:
+        wr.WeeklyReview.model_validate(reply)
+    assert wr.reply_errors(raised.value) == ["too_long", "field_too_long"]
+    assert f"{config.REVIEW_TEXT_MAX_CHARS} characters" in wr.ERROR_TEXTS["too_long"]
+    assert f"{config.REVIEW_FIELD_MAX_CHARS} characters" in wr.ERROR_TEXTS["field_too_long"]
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _draft(observations=[{"text": LONG_TEXT, "evidence": []}]),
+        llm.ReplyCutOffError(diagnostic="x"),
+    ],
+)
+def test_two_replies_refused_by_the_schema_report_their_cause(store_conn, relationships, reply):
+    """A run that ends on such replies reports the cause's code, not only "schema"."""
+    result = _start(_context(_model(reply, reply)))
+    assert result.outcome == "invalid" and result.errors
+    assert "schema" not in result.errors and set(result.errors) <= {"too_long", "cut_off"}
 
 
 @pytest.mark.parametrize(
