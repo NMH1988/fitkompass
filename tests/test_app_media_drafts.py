@@ -8,7 +8,7 @@ from PIL import Image
 from starlette.formparsers import MultiPartParser
 from streamlit.testing.v1 import AppTest
 
-from src import config, media
+from src import chat, config, media
 from src.store import ai_consents, db
 from tests.fakes import ScriptedMediaModel, ScriptedTranslator, filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_account, texts
@@ -377,3 +377,49 @@ def test_a_food_named_by_count_shows_how_its_grams_were_worked_out(
     # The card's values credit FoodData Central and the egg's data type, as every page does.
     source = "USDA FoodData Central: SR Legacy (CC0)"
     assert any(source in caption for caption in captions)
+
+
+def test_a_photo_with_two_foods_gets_one_meal_for_all_and_a_refused_card_is_named(
+    monkeypatch, gymer
+):
+    """Two food cards (T11.19): one choice sets both; the one with no grams is named on Save."""
+    kale = "Kale, frozen, cooked, boiled, drained, with salt"
+    reply = json.dumps(
+        {
+            "foods": [
+                {"food": EGG, "grams": 100.0, "meal": None},
+                {"food": kale, "grams": None, "meal": None},
+            ],
+            "weight": None,
+            "workout": [],
+        }
+    )
+    first = ScriptedMediaModel(replies=[DESCRIPTION])
+    draft = ScriptedTranslator(plans=[reply], model_name=config.DRAFT_MODEL)
+    monkeypatch.setattr(resources, "media_model", lambda kind: first)
+    monkeypatch.setattr(resources, "draft_model", lambda: draft)
+    _consent()
+    at = _press_with(monkeypatch, _today(monkeypatch), "photo", _photo())
+    [for_all] = [item for item in at.selectbox if item.label == "Meal for all food cards"]
+    for_all.set_value("dinner")
+    at.run(timeout=30)
+    assert [item.value for item in at.selectbox if item.label == "Meal"] == ["dinner", "dinner"]
+    before = _meals()
+    for action in [item for item in at.button_group if item.label == "Decision"]:
+        action.set_value("approve")
+    [save] = [item for item in at.button if item.label == "Save decisions"]
+    save.click()
+    at.run(timeout=30)
+    named = f"Card 2 ({chat.escape_markdown(kale)}): Enter an amount from 0.1 to 2000 g."
+    assert [str(item.value) for item in at.error].count(named) == 2
+    assert _meals() == before
+    actions = [item for item in at.button_group if item.label == "Decision"]
+    actions[1].set_value("reject")
+    [save] = [item for item in at.button if item.label == "Save decisions"]
+    save.click()
+    at.run(timeout=30)
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT food_name, meal FROM meal_items WHERE user_id = ? ORDER BY id DESC", (USER_ID,)
+        ).fetchone()
+    assert (_meals(), row["food_name"], row["meal"]) == (before + 1, EGG, "dinner")
