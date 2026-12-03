@@ -73,6 +73,8 @@ class DraftState(TypedDict, total=False):
     decision: dict | None
     # The i18n key of why the last decision could not be logged; the card asks again.
     error: str | None
+    # The place of the card that refused it (0 = the first), or None when no one card did.
+    error_card: int | None
     # The outcome of the gymer's last step, set by save: logged now ("saved") or already handled
     # ("already"), and how many entries that step logged; cleared at each new decision.
     last: str | None
@@ -118,6 +120,8 @@ class RunResult:
     message_day: str | None = None
     cards: tuple[dict, ...] = ()
     error: str | None = None
+    # The place of the card the last decision was refused for (0 = the first), if one card was.
+    error_card: int | None = None
     # The last step's outcome in this run or decision ("saved" or "already") and its entries.
     last: str | None = None
     step_logged: int = 0
@@ -266,6 +270,7 @@ def extract(state: DraftState, runtime: Runtime[DraftContext]) -> dict[str, Any]
         "message": kept,
         "cards": cards,
         "error": None,
+        "error_card": None,
         "cards_found": state.get("cards_found", 0) + len(cards),
         "dropped": state.get("dropped", 0) + dropped,
     }
@@ -285,6 +290,7 @@ def decide(state: DraftState) -> dict[str, Any]:
             "message_day": drafting.message_day(message["created_at"]).isoformat(),
             "cards": state["cards"],
             "error": state.get("error"),
+            "error_card": state.get("error_card"),
         }
     )
     # A new decision: the earlier step's outcome is not this one's.
@@ -312,11 +318,13 @@ def save(state: DraftState, runtime: Runtime[DraftContext]) -> dict[str, Any]:
                 workouts=workouts,
                 created_at=state["message"]["created_at"],
             )
+    except drafting.CardRefused as exc:
+        return {"error": exc.code, "error_card": exc.index, "decision": None}
     except (drafting.DraftError, diary.DiaryError) as exc:
-        return {"error": exc.code, "decision": None}
+        return {"error": exc.code, "error_card": None, "decision": None}
     except values.StoreValueError:
         # A value the store's own checks refuse (a row the diary's checks let through).
-        return {"error": "drafts.entry_invalid", "decision": None}
+        return {"error": "drafts.entry_invalid", "error_card": None, "decision": None}
     except NotFound:
         return {"outcome": "not_found", "message": None, "cards": [], "decision": None}
     logged = len(foods) + len(weights) + len(workouts) if saved else 0
@@ -325,6 +333,7 @@ def save(state: DraftState, runtime: Runtime[DraftContext]) -> dict[str, Any]:
         "cards": [],
         "decision": None,
         "error": None,
+        "error_card": None,
         "last": "saved" if saved else "already",
         "step_logged": logged,
         "logged": state.get("logged", 0) + logged,
@@ -422,6 +431,7 @@ class Drafter:
                 message_day=found["message_day"],
                 cards=tuple(found["cards"]),
                 error=found.get("error"),
+                error_card=found.get("error_card"),
                 last=values.get("last"),
                 step_logged=values.get("step_logged", 0),
                 position=values.get("messages_read", 0),

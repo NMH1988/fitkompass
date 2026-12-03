@@ -764,6 +764,86 @@ def test_the_entry_label_names_meal_food_grams_and_kcal():
     assert label == "Dinner · Oats, rolled · 150 g · 570 kcal"
 
 
+def _entry(fdc_id: int, name: str, grams: float, fiber: float | None = 1.0) -> dict:
+    """Return a stored lunch entry whose values are the grams scaled by fixed factors."""
+    return {
+        "id": grams,
+        "meal": "lunch",
+        "fdc_id": fdc_id,
+        "food_name": name,
+        "grams": grams,
+        "kcal": grams * 3.8,
+        "protein_g": grams * 0.13,
+        "carbohydrate_g": grams * 0.68,
+        "fat_g": grams * 0.07,
+        "fiber_g": fiber,
+    }
+
+
+def test_food_groups_keep_each_foods_entries_in_the_order_first_logged():
+    """Entries group by USDA food and name; the food logged first comes first."""
+    oats, rice, oats_again = _entry(1, "Oats", 80), _entry(2, "Rice", 50), _entry(1, "Oats", 100)
+    renamed = _entry(1, "Oats, renamed", 30)
+    groups = tables.food_groups([oats, rice, oats_again, renamed])
+    assert groups == [[oats, oats_again], [rice], [renamed]]
+
+
+def test_a_food_logged_twice_in_a_meal_is_one_line_with_its_entries_summed():
+    """The grouped line sums grams, kcal and macros and names how many entries it holds."""
+    items = [_entry(1, "Oats", 80), _entry(2, "Rice", 50), _entry(1, "Oats", 100)]
+    table = tables.grouped_diary_table(items, "en")
+    assert table["Food"] == ["Oats (2 entries)", "Rice"]
+    assert table["Amount (g)"] == ["180", "50"]
+    assert table["kcal"] == ["684", "190"]
+    assert table["Protein (g)"] == ["23.4", "6.5"]
+    assert table["Carbohydrate (g)"] == ["122.4", "34"]
+    assert table["Fat (g)"] == ["12.6", "3.5"]
+    assert table["Fiber (g)"] == ["2", "1"]
+    german = tables.grouped_diary_table(items, "de")
+    assert german["Lebensmittel"][0] == "Oats (2 Einträge)"
+    assert german["Fett (g)"] == ["12,6", "3,5"]
+
+
+def test_a_food_with_one_entry_shows_as_before():
+    """A single entry's grouped row is the row the per-entry table gives."""
+    items = [_entry(1, "Oats", 80, fiber=None), _entry(2, "Rice", 50.25)]
+    assert tables.grouped_diary_table(items, "de") == tables.diary_table(items, "de")
+
+
+@pytest.mark.parametrize(
+    ("fibers", "cell"), [((None, None), "–"), ((2.0, None), "2 or more"), ((2.0, 1.5), "3.5")]
+)
+def test_a_groups_fiber_is_a_lower_bound_when_an_entry_has_none(fibers, cell):
+    """No entry with fiber is a dash; some is "or more"; all is their sum."""
+    items = [_entry(1, "Oats", 80, fiber=fibers[0]), _entry(1, "Oats", 100, fiber=fibers[1])]
+    assert tables.grouped_diary_table(items, "en")["Fiber (g)"] == [cell]
+
+
+def test_a_grouped_line_rounds_the_sum_not_each_entry():
+    """100.4 + 50.4 kcal: 151 on the line, as on the meal's total; the entries show 100 and 50."""
+    group = [_entry(1, "Oats", 80), _entry(1, "Oats", 100)]
+    group[0]["kcal"], group[1]["kcal"] = 100.4, 50.4
+    assert tables.grouped_diary_table(group, "en")["kcal"] == ["151"]
+    assert tables.diary_table(group, "en")["kcal"] == ["100", "50"]
+
+
+def test_the_group_label_names_the_food_its_grams_and_entries():
+    """The expander's label: "Oats · 180 g · 2 entries", in each language."""
+    group = [_entry(1, "Oats", 80), _entry(1, "Oats", 100.5)]
+    assert tables.food_group_label(group, "en") == "Oats · 180.5 g · 2 entries"
+    assert tables.food_group_label(group, "de") == "Oats · 180,5 g · 2 Einträge"
+
+
+def test_the_group_label_shows_a_name_with_markdown_as_written():
+    """A made-up name with a link, an image and bold adds no formatting or link to the label."""
+    name = "**Oats** [x](https://example.org) ![i](https://example.org/i.png) www.example.org"
+    label = tables.food_group_label([_entry(1, name, 80), _entry(1, name, 100)], "en")
+    assert "**" not in label.replace(r"\*", "")
+    assert "](" not in label.replace(r"\]", "").replace(r"\(", "")
+    assert "https:" not in label and "www." not in label
+    assert label.endswith(" · 180 g · 2 entries")
+
+
 def test_the_weights_line_is_in_the_users_units():
     """A day's weights are listed in kg or lb."""
     rows = [{"weight_kg": 80.0}, {"weight_kg": 79.5}]

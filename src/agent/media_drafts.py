@@ -82,6 +82,8 @@ class MediaState(TypedDict, total=False):
     decision: dict | None
     # The i18n key of why the last decision could not be logged; the cards ask again.
     error: str | None
+    # The place of the card that refused it (0 = the first), or None when no one card did.
+    error_card: int | None
     refused: int
     cards_found: int
     dropped: int
@@ -124,6 +126,8 @@ class RunResult:
     text: str | None = None
     cards: tuple[dict, ...] = ()
     error: str | None = None
+    # The place of the card the last decision was refused for (0 = the first), if one card was.
+    error_card: int | None = None
     # Entries logged by this decision.
     logged: int = 0
     counts: Mapping[str, int] = field(default_factory=dict)
@@ -215,6 +219,7 @@ def decide(state: MediaState) -> dict[str, Any]:
             "text": state.get("text"),
             "cards": state["cards"],
             "error": state.get("error"),
+            "error_card": state.get("error_card"),
         }
     )
     return {"decision": answer if isinstance(answer, Mapping) else {}}
@@ -231,11 +236,13 @@ def save(state: MediaState, runtime: Runtime[MediaContext]) -> dict[str, Any]:
             logged = drafts.save_entries(
                 conn, state["user_id"], foods=foods, weights=weights, workouts=workouts
             )
+    except drafting.CardRefused as exc:
+        return {"error": exc.code, "error_card": exc.index, "decision": None}
     except (drafting.DraftError, diary.DiaryError) as exc:
-        return {"error": exc.code, "decision": None}
+        return {"error": exc.code, "error_card": None, "decision": None}
     except values.StoreValueError:
         # A value the store's own checks refuse (a row the diary's checks let through).
-        return {"error": "drafts.entry_invalid", "decision": None}
+        return {"error": "drafts.entry_invalid", "error_card": None, "decision": None}
     except NotFound:
         return {"outcome": "not_found", "text": None, "cards": [], "decision": None}
     return {
@@ -243,6 +250,7 @@ def save(state: MediaState, runtime: Runtime[MediaContext]) -> dict[str, Any]:
         "cards": [],
         "decision": None,
         "error": None,
+        "error_card": None,
         "logged": logged,
         "outcome": "done",
     }
@@ -331,6 +339,7 @@ class MediaDrafter:
                 text=waiting.get("text"),
                 cards=tuple(waiting["cards"]),
                 error=waiting.get("error"),
+                error_card=waiting.get("error_card"),
                 counts=_counts(found),
             )
         return RunResult(

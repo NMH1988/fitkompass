@@ -300,6 +300,27 @@ def test_an_edited_card_is_checked_again_and_a_bad_edit_asks_again(gymer):
     assert grams == 120.0
 
 
+def test_a_refused_decision_returns_the_refused_cards_place(gymer):
+    """Of two food cards, the second with no grams: the code and its place (1); nothing logged."""
+    before = _meals(gymer)
+    two = _reply(
+        foods=[
+            {"food": OATS, "grams": 80.0, "meal": "breakfast"},
+            {"food": OATS, "grams": None, "meal": "breakfast"},
+        ]
+    )
+    first, draft = _media_model(DESCRIPTION), _draft_model(two)
+    drafter, result = _start(first, draft)
+    assert result.error_card is None
+    approve = [{"action": "approve"}, {"action": "approve"}]
+    bad = drafter.decide(_context(first, draft), approve)
+    assert bad.outcome == "pending" and bad.error == "diary.grams_range"
+    assert bad.error_card == 1
+    assert _meals(gymer) == before
+    good = drafter.decide(_context(first, draft), [{"action": "approve"}, {"action": "reject"}])
+    assert good.outcome == "done" and good.logged == 1 and good.error_card is None
+
+
 def test_a_model_error_ends_the_run_with_nothing_logged(gymer):
     """A failed first call is a fixed error outcome; nothing is logged or pending."""
     from src import llm
