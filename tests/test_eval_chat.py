@@ -120,6 +120,12 @@ BROKEN = {
     "a name with two spaces": _set_client(0, "name", "Ilsabet  Corrowyn"),
     "a word both names share": _set_client(1, "name", "Haldric Corrowyn"),
     "a word both names share but an accent": _set_client(1, "name", "Haldric Córrowyn"),
+    # With the iota subscript dropped before the case is lowered, as the chat folds names.
+    "a word both names share but a Greek mark": lambda doc: (
+        doc["clients"]["first"].__setitem__("name", "Xᾳbe Corrowyn"),
+        doc["clients"]["second"].__setitem__("name", "Xαbe Penmoor"),
+        doc["questions"][0].__setitem__("text", "What did Corrowyn write this week?"),
+    ),
     "a name that is a marker": _set_client(1, "name", FIRST),
     "a name in a thread": lambda doc: doc["clients"]["second"]["messages"].append(
         {"side": "coach", "text": "Say hi to Ilsabet from me."}

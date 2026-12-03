@@ -190,7 +190,7 @@ def _client(entry: object, role: str) -> FixtureClient:
 def _check_names(clients: Mapping[str, FixtureClient], questions: Sequence[Question]) -> None:
     """Check the names apart from each other, the markers and the threads; read as the chat does."""
     words = {role: {w.casefold() for w in client.name.split()} for role, client in clients.items()}
-    folded = {role: {_unmarked(w) for w in found} for role, found in words.items()}
+    folded = {role: {_unmarked(w) for w in client.name.split()} for role, client in clients.items()}
     if folded["first"] & folded["second"]:
         # A word two clients share is never read alone (src/client_names.py, which compares
         # the words with their accents dropped, so "Zoe" and "Zoë" are one).
