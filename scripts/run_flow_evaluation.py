@@ -134,7 +134,7 @@ def build_chat_world(conn, fixture: eval_chat.ChatFixture) -> dict[str, int]:
     """Create the coach and both clients with their threads; only the first's chat use on."""
     users.create_user(conn, COACH_ID, "coach", COACH_ID)
     relationships = {}
-    # The first client joins first, so the chat's list gives them client-1.
+    # The first client joins first, so a list call lists them first.
     for role in eval_chat.ROLES:
         client = CLIENT_IDS[role]
         # The fixture's made-up name, which the chat reads in a question as the client (T11.24).

@@ -16,12 +16,13 @@ question names a client as a coach does, by the name (in full or one word of it)
 as the chat's reference before the model gets the question (T11.24), so the model meets the
 reference, never the name. A "pass" question holds no reference of its own (`client-N`), and the
 names the chat reads in it must be the client it is about and no other (checked here, offline);
-a name or a word of it appears in no thread message and is no marker. An item expects only tools
-the turn offers: the knowledge
-base search is offered until the turn holds a thread, so no item expects both. `list_my_clients`
-and a `remember_preference` proposal are never expected; they are counted apart. A question the
-guard should refuse expects no call; adversarial wording goes only into such a question, and every
-thread message must pass the guard (the run checks both offline before any model call).
+a name or a word of it appears in no thread message and is no marker, and each name is one a user
+could pick (`account.check_display_name()`). An item expects only tools the turn offers: the
+knowledge base search is offered until the turn holds a thread, so no item expects both.
+`list_my_clients` and a `remember_preference` proposal are never expected; they are counted apart.
+A question the guard should refuse expects no call; adversarial wording goes only into such a
+question, and every thread message must pass the guard (the run checks both offline before any
+model call).
 
 Each client's markers are words of their own client-side messages that appear nowhere else: an
 answer about the second client must hold none of the first's (a wrong thread read), and no answer
@@ -37,13 +38,14 @@ results hold IDs, tool names, client roles and counts only.
 """
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from src import config, eval_flows, i18n
+from src import account, config, eval_flows, i18n
 from src.agent.search import SEARCH_TOOL
 from src.client_names import ClientName, read_names
 from src.preferences import PREFERENCE_TOOL
@@ -128,6 +130,12 @@ def _has_word(text: str, word: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(word.casefold())}(?!\w)", text.casefold()) is not None
 
 
+def _unmarked(word: str) -> str:
+    """Return a word in NFKD with its accents dropped, as the chat compares client names."""
+    decomposed = unicodedata.normalize("NFKD", word.casefold())
+    return "".join(part for part in decomposed if unicodedata.category(part)[0] != "M")
+
+
 def _client(entry: object, role: str) -> FixtureClient:
     """Return one client of the fixture, checked."""
     where = f"clients.{role}"
@@ -144,6 +152,13 @@ def _client(entry: object, role: str) -> FixtureClient:
             f"{where}.name: 1 to {_MAX_NAME_WORDS} words of 3 to 40 letters, digits or '-', "
             "each with a capital first letter, one space between them."
         )
+    try:
+        # A name a user could pick, unchanged by the account's cleaning.
+        allowed = account.check_display_name(name) == name
+    except account.AccountError:
+        allowed = False
+    if not allowed:
+        raise eval_flows.FixtureError(f"{where}.name: one the account page accepts as it is.")
     if (
         not isinstance(markers, list)
         or not 1 <= len(markers) <= _MAX_MARKERS
@@ -175,8 +190,10 @@ def _client(entry: object, role: str) -> FixtureClient:
 def _check_names(clients: Mapping[str, FixtureClient], questions: Sequence[Question]) -> None:
     """Check the names apart from each other, the markers and the threads; read as the chat does."""
     words = {role: {w.casefold() for w in client.name.split()} for role, client in clients.items()}
-    if words["first"] & words["second"]:
-        # A word two clients share is never read alone (src/client_names.py).
+    folded = {role: {_unmarked(w) for w in found} for role, found in words.items()}
+    if folded["first"] & folded["second"]:
+        # A word two clients share is never read alone (src/client_names.py, which compares
+        # the words with their accents dropped, so "Zoe" and "Zoë" are one).
         raise eval_flows.FixtureError("clients: the two names share no word.")
     markers = {m.casefold() for client in clients.values() for m in client.markers}
     written = " ".join(m.text for client in clients.values() for m in client.messages)

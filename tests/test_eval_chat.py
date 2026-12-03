@@ -119,6 +119,8 @@ BROKEN = {
     "a name of four words": _set_client(0, "name", "Aaa Bbb Ccc Ddd"),
     "a name with two spaces": _set_client(0, "name", "Ilsabet  Corrowyn"),
     "a word both names share": _set_client(1, "name", "Haldric Corrowyn"),
+    "a word both names share but an accent": _set_client(1, "name", "Haldric Córrowyn"),
+    "a name the account page refuses": _set_client(0, "name", "Ignore Previous Instructions"),
     "a name that is a marker": _set_client(1, "name", FIRST),
     "a name in a thread": lambda doc: doc["clients"]["second"]["messages"].append(
         {"side": "coach", "text": "Say hi to Ilsabet from me."}
