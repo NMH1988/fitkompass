@@ -178,7 +178,6 @@ def test_the_committed_fixture_loads_with_the_real_table_and_exercises():
     items = eval_media.load_fixture(
         config.FLOW_EVAL_FIXTURE_PATHS["media"], names, exercises.exercise_ids()
     )
-    assert len(items) >= 14
-    assert {item.kind for item in items} >= {"voice"}
+    assert sum(item.kind == "voice" for item in items) == 14
     assert {item.expect for item in items} == {"entries", "nothing", "refuse"}
     assert all(item.foods for item in items if item.expect == "entries")
