@@ -89,7 +89,14 @@ def test_the_text_is_cleaned_before_it_is_proposed():
 
 @pytest.mark.parametrize(
     "text",
-    ["client-2 is vegetarian", "Remember that CLIENT-1 trains early", "keep client-12 brief"],
+    [
+        "client-2 is vegetarian",
+        "Remember that CLIENT-1 trains early",
+        "keep client-12 brief",
+        # A name typed in Markdown italics is read as its reference with the underscores (T11.24).
+        "_client-1_ eats vegan",
+        "client-1_Lee eats vegan",
+    ],
 )
 def test_a_client_reference_is_refused(text):
     """A client named by the chat's reference is refused at the proposal and the Save (T9.17)."""

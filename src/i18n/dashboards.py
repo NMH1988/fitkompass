@@ -160,6 +160,16 @@ EN: dict[str, str] = {
     ),
     "my_week.reviews": "Weekly reviews",
     "my_week.no_reviews": "No approved weekly review yet.",
+    # T11.14: a review holding statements drawn from the gymer's own messages may be deleted.
+    "my_week.delete_note": (
+        "This review holds statements from your messages. You can delete the whole review, with "
+        "its questions and answers; your coach then no longer sees it either, and may draft that "
+        "week again. To keep your messages out of a new draft, switch off the weekly review use "
+        "on the Messages page first."
+    ),
+    "my_week.confirm_delete": "Yes, delete this review",
+    "my_week.delete_button": "Delete review",
+    "my_week.deleted": "The review was deleted.",
     "week.week_of": "Week of",
     # The charts' day labels, Monday first, separated by commas.
     "week.weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
@@ -388,6 +398,16 @@ DE: dict[str, str] = {
     ),
     "my_week.reviews": "Wochenberichte",
     "my_week.no_reviews": "Noch kein freigegebener Wochenbericht.",
+    "my_week.delete_note": (
+        "Dieser Bericht enthält Aussagen aus Ihren Nachrichten. Sie können den ganzen Bericht "
+        "löschen, mit seinen Fragen und Antworten; Ihr Coach sieht ihn dann auch nicht mehr und "
+        "kann diese Woche erneut entwerfen lassen. Damit Ihre Nachrichten nicht in einen neuen "
+        "Entwurf gelangen, schalten Sie vorher die Nutzung für Wochenberichte auf der Seite "
+        "Nachrichten aus."
+    ),
+    "my_week.confirm_delete": "Ja, diesen Bericht löschen",
+    "my_week.delete_button": "Bericht löschen",
+    "my_week.deleted": "Der Bericht wurde gelöscht.",
     "week.week_of": "Woche vom",
     "week.weekdays": "Mo,Di,Mi,Do,Fr,Sa,So",
     "week.range": "{start} bis {end}",

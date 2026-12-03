@@ -43,6 +43,7 @@ from langchain_core.runnables import Runnable
 from langchain_core.tools import StructuredTool
 
 from src import config, guard, i18n, llm, preferences, profile, tracing, usage
+from src.client_names import NameRead
 from src.prompt_data import escape_prompt_data
 from src.rag import hybrid, query_translation
 from src.rag.hybrid import KeywordIndex
@@ -167,6 +168,10 @@ class TurnResult:
     # (tracing.PROMPT_ANSWER_KEY, PROMPT_QUERY_KEY), set by run_turn() (T10.4); empty when the
     # prompts could not be read (a missing file, or a bug), and for a hand-made result.
     prompts: Mapping[str, str] = field(default_factory=dict)
+    # In a coach's chat (T11.24): each client's name the coach typed that the turn read as the
+    # chat's reference, for the page's lines. Set by run_turn() after the graph ran, so it is in
+    # no state, trace or log line; empty when nothing was read or the guard refused the question.
+    names_read: tuple[NameRead, ...] = ()
 
 
 # A citation is one bracket holding labels or ranges: [S1], [S1, S3], [S2; S4], [S1 and S2],
@@ -783,6 +788,8 @@ def run_turn(
 
     # The threads the turn holds (T11.6a): the graph fills it, the food tool reads it.
     thread_calls: set[str] = set()
+    # The client names the guard node read as references (T11.24): the graph fills it.
+    names_read: list[NameRead] = []
 
     def graph_turn() -> TurnResult:
         """Run the turn's graph: the guard first, the index and the models only if it passes."""
@@ -827,6 +834,9 @@ def run_turn(
                 if deps.clients is None
                 else partial(client_thread.is_open, deps.clients, turn_id=turn_id)
             ),
+            # A client's name the coach types is read as this chat's reference (T11.24).
+            refs=deps.clients.refs if deps.clients is not None else None,
+            names_read=names_read,
         )
 
         def turn_graph(
@@ -861,6 +871,8 @@ def run_turn(
             index_not_ready=index_not_ready,
             usage=tuple(recorder.calls),
             code=code,
+            # A name read before the error went into the question the models got (T11.24).
+            names_read=tuple(names_read),
         )
 
     def outcome() -> TurnResult:
@@ -896,7 +908,12 @@ def run_turn(
                 "turn_error", extra={"turn_id": turn_id, "diagnostic": llm.error_diagnostic(exc)}
             )
             return failed(config.TURN_ERROR_MESSAGE, "turn.error")
-        return replace(result, steps=tuple(steps), usage=tuple(recorder.calls))
+        return replace(
+            result,
+            steps=tuple(steps),
+            usage=tuple(recorder.calls),
+            names_read=tuple(names_read),
+        )
 
     result = replace(outcome(), turn_id=turn_id, prompts=versions)
     trace.searches = len(search_log.searches)

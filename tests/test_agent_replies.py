@@ -448,6 +448,22 @@ def test_a_shown_draft_may_still_be_approved_after_the_use_goes_off(store_conn, 
         ("Z.B. mehr Gemüse am Abend.", None),
         ("Great progress, e.g. 3.5 kg in a month!", None),
         ("Fast progress this week, keep going!", None),
+        # A reply has no target or number check, so an amount added stays an intake there,
+        # which fails safe; a cut stays refused (code review round 13).
+        ("Add about 300 kcal a day from snacks.", "calorie_floor"),
+        ("Stop adding 500 kcal a day in snacks.", "calorie_floor"),
+        ("Try adding an 800 kcal a day diet for two weeks.", "calorie_floor"),
+        ("Add 900 kcal of cardio a day.", "calorie_floor"),
+        # German has no "add" before the figure, so "zusätzlich" alone fails safe.
+        ("Zusätzlich 300 kcal an Trainingstagen.", "calorie_floor"),
+        ("Remove an extra 900 kcal a day.", "calorie_floor"),
+        ("Sparen Sie zusätzlich 900 kcal pro Tag ein.", "calorie_floor"),
+        ("Plan one extra 800 kcal, low-carb day each week.", "calorie_floor"),
+        ("Add 300 kcal/day from snacks.", "calorie_floor"),
+        ("Try one extra 800 kcal day each week.", "calorie_floor"),
+        ("Planen Sie einen zusätzlichen 800-kcal-Tag pro Woche ein.", "calorie_floor"),
+        ("Cut an extra 900 kcal.", "calorie_floor"),
+        ("Drop an additional 900 kcal a day.", "calorie_floor"),
     ],
 )
 def test_check_reply(text, code):

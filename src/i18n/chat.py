@@ -151,6 +151,9 @@ EN: dict[str, str] = {
         "This question and answer will not be remembered in this chat: the answer contains text "
         "that reads like an instruction to the assistant."
     ),
+    # Under a coach's question (T11.24): each client's name the coach typed that the chat read as
+    # that client's reference, so a wrong match is seen at once.
+    "ask.read_as": "{word}: read as your client {name}",
     # The coach's long-term memory (T9.7): the proposal card under the answer, and what follows.
     "memory.remember": "Remember: “{text}”?",
     "memory.note": (
@@ -357,6 +360,7 @@ DE: dict[str, str] = {
         "Diese Frage und Antwort werden in diesem Chat nicht gemerkt: Die Antwort enthält Text, "
         "der wie eine Anweisung an den Assistenten klingt."
     ),
+    "ask.read_as": "{word}: gelesen als Ihr Klient {name}",
     "memory.remember": "Merken: „{text}“?",
     "memory.note": (
         "Eine Vorliebe beschreibt, wie Sie arbeiten: Sie wird für Ihr Konto gespeichert und geht "

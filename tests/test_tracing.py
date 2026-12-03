@@ -19,12 +19,12 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_core.tracers.langchain import wait_for_all_tracers
 from langsmith import utils as ls_utils
 
-from src import coach_thread, config, llm, observability, tracing
+from src import coach_thread, config, llm, observability, preferences, tracing
 from src.agent import search
 from src.agent.memory import Conversation
 from src.config import tracing_requested as real_tracing_requested
 from src.preferences import PreferenceCheck
-from src.store import ai_consents
+from src.store import ai_consents, db
 from src.tools import client_thread, coach_clients, registry
 from tests import store_world as world
 from tests import test_agent_clients as clients_tests
@@ -787,6 +787,30 @@ def test_a_weekly_review_and_its_decision_are_masked_and_carry_their_turn_id(sto
     assert weeks and all(week == config.TRACE_MASK for week in weeks)
 
 
+def test_a_weekly_review_reading_the_clients_messages_is_masked(store_conn, traced):
+    """T11.14: the messages sent, a statement drawn from one and their IDs reach no trace."""
+    from tests import test_agent_review_messages as messages_tests
+
+    relationships = world.build(store_conn)
+    messages_tests._give_review(store_conn, relationships)
+    messages_tests._week_of_messages(store_conn, relationships)
+    quoting = {"text": f"The client reported: {messages_tests.QUOTED} [M1]", "messages": ["M1"]}
+    model = review_tests._model(review_tests._draft(client_reported=[quoting]))
+    started = review_tests._start(review_tests._context(model))
+    assert started.outcome == "pending"
+    # The model did receive the messages, so the trace had them to mask.
+    assert any("CANARY-QUOTED" in str(m.content) for call in model.calls for m in call)
+    runs = traced.runs()
+    traced.sent.clear()
+    [row] = review_tests.reviews.list_reviews(store_conn, world.COACH_A, world.SHARED)
+    review_tests.review.decide_review(
+        review_tests._context(), world.COACH_A, row["id"], row["thread_id"], "approve"
+    )
+    searched = _searched(runs + traced.runs())
+    for canary in (*REVIEW_CANARIES, "client_messages", "slept 5 hours"):
+        assert canary not in searched, canary
+
+
 DRAFT_CANARIES = (
     "CANARY",
     "ASKED-oats",
@@ -1070,6 +1094,37 @@ def test_a_coach_s_client_tools_are_masked_in_a_trace(
     if not masked:
         # The check itself: with the mask off, the search finds every value both results hold.
         assert found == [pattern.pattern for pattern in CLIENT_VALUES]
+        return
+    assert found == []
+    for canary in CLIENT_CANARIES:
+        assert canary not in searched, canary
+
+
+@pytest.mark.parametrize("masked", [True, False])
+def test_a_client_s_name_the_coach_types_and_its_mapping_never_reach_a_trace(
+    relationships, index_path, traced, monkeypatch, masked
+):
+    """T11.24: the typed name, and the question as mapped to the reference, leave no trace."""
+    if not masked:
+        # The check itself: with the mask switched off, the same search finds both.
+        monkeypatch.setattr(tracing, "_mask_value", lambda value, key: value)
+    name = clients_tests.CANARY_NAMES[world.SHARED]
+    with db.connect() as conn:
+        coach = preferences.load(conn, world.COACH_A)
+    result, _ = clients_tests._turn(
+        index_path,
+        clients_tests._clients(),
+        tool_reply((coach_clients.WEEK_TOOL, {"client": "client-1"})),
+        AIMessage("client-1 logged one day."),
+        question=f"How did {name} do this week?",
+        coach=coach,
+    )
+    assert result.kind == "answer"
+    assert [read.reference for read in result.names_read] == ["client-1"]
+    searched = _searched(traced.runs())
+    found = [text for text in (name, "How did client-1 do this week?") if text in searched]
+    if not masked:
+        assert len(found) == 2
         return
     assert found == []
     for canary in CLIENT_CANARIES:

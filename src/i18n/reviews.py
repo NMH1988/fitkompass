@@ -69,6 +69,7 @@ EN: dict[str, str] = {
     # for both sides; it names no scope, as the store gives the same NotFound for every refusal
     # (T9.25).
     "questions.closed": "Questions can no longer be asked or answered under this review.",
+    "questions.profile_first": "Save your details to ask a question under this review.",
     "questions.refused": "This question was not sent.",
     "questions.empty": "Please type some text first.",
     "questions.too_long": "Please keep it to at most {max} characters.",
@@ -101,7 +102,8 @@ EN: dict[str, str] = {
     "review.section": "Weekly review",
     "review.intro": (
         "An AI model, reached through OpenRouter, drafts a review of a finished week from the "
-        "numbers this client shares with you and the app's research sources. It gets the numbers "
+        "numbers this client shares with you and the app's research sources, and, if the client "
+        "allows it, from the client's own messages of that week. It gets the numbers "
         "for 'the client', never a name. You approve, edit or reject the draft; the client reads "
         "it only once you approve it. The app's checks do not catch every wording: check every "
         "figure, especially calories, before you approve."
@@ -173,6 +175,13 @@ EN: dict[str, str] = {
         "reviews)."
     ),
     "review.check.schema": "a section is empty or too long, or Observations has no text.",
+    "review.check.cut_off": "the model's reply was cut off before it was finished.",
+    "review.check.too_long": "a text is empty or longer than its limit.",
+    "review.check.field_too_long": (
+        "a recommendation's direction, range or population is longer than its limit."
+    ),
+    "review.check.too_many": "a section has more items than its limit.",
+    "review.check.too_many_labels": "a text cites more sources or messages than its limit.",
     "review.check.calorie_floor": (
         "a recommendation, or a possible reason that cites a source, names a kcal figure below "
         f"{config.CALORIE_FLOOR_KCAL} kcal a day, or a recommendation's daily target, or the "
@@ -203,6 +212,29 @@ EN: dict[str, str] = {
     "review.check.number": "a number is not in the week's figures or the cited source.",
     "review.check.suggestion_label": "a recommendation's source label does not match its sources.",
     "review.check.unknown_evidence": "a text cites a source that was not found for this review.",
+    # T11.14: the statements drawn from the client's own messages.
+    "review.check.message_evidence": (
+        "an observation, a possible reason or a recommendation cites a client message; only a "
+        "statement from the client's messages may."
+    ),
+    "review.check.unknown_message": "a statement cites a client message that was not read.",
+    "review.check.report_uncited": "a statement from the client's messages cites no message.",
+    "review.check.report_number": (
+        "a statement from the client's messages has a number those messages do not hold."
+    ),
+    "review.client_reported": "From the client's messages",
+    # Shown in the same words when the client's review use is off and when the week has no
+    # message, so the page never says which choice the client made (T11.14).
+    "review.no_messages": "This draft holds no statement from the client's messages.",
+    "review.messages_left_out": (
+        "{count} of the client's messages were left out by the app's checks and not read by the "
+        "AI. Read them in the conversation on the Messages page: one may be about pain or an "
+        "injury."
+    ),
+    "review.messages_left_out_one": (
+        "1 of the client's messages was left out by the app's checks and not read by the AI. Read "
+        "it in the conversation on the Messages page: it may be about pain or an injury."
+    ),
 }
 
 DE: dict[str, str] = {
@@ -275,6 +307,9 @@ DE: dict[str, str] = {
     "questions.closed": (
         "Unter diesem Wochenbericht können keine Fragen mehr gestellt oder beantwortet werden."
     ),
+    "questions.profile_first": (
+        "Speichern Sie Ihre Angaben, um unter diesem Bericht eine Frage zu stellen."
+    ),
     "questions.refused": "Diese Frage wurde nicht gesendet.",
     "questions.empty": "Geben Sie zuerst einen Text ein.",
     "questions.too_long": "Bitte schreiben Sie höchstens {max} Zeichen.",
@@ -308,7 +343,8 @@ DE: dict[str, str] = {
     "review.intro": (
         "Ein KI-Modell, angebunden über OpenRouter, entwirft einen Bericht über eine "
         "abgeschlossene Woche aus den Zahlen, die dieser Klient mit Ihnen teilt, und den "
-        "Forschungsquellen der App. Es erhält die Zahlen für 'den Klienten', nie einen Namen. Sie "
+        "Forschungsquellen der App, und, wenn der Klient es erlaubt, aus seinen eigenen "
+        "Nachrichten dieser Woche. Es erhält die Zahlen für 'den Klienten', nie einen Namen. Sie "
         "geben den Entwurf frei, bearbeiten oder verwerfen ihn; der Klient liest ihn erst nach "
         "Ihrer Freigabe. Die Prüfungen der App erkennen nicht jede Formulierung: Prüfen "
         "Sie vor der Freigabe jede Zahl, besonders die Kalorien."
@@ -387,6 +423,14 @@ DE: dict[str, str] = {
     "review.check.schema": (
         "ein Abschnitt ist leer oder zu lang, oder Beobachtungen hat keinen Text."
     ),
+    "review.check.cut_off": "die Antwort des Modells wurde abgeschnitten, bevor sie fertig war.",
+    "review.check.too_long": "ein Text ist leer oder länger als erlaubt.",
+    "review.check.field_too_long": (
+        "die Richtung, der Bereich oder die untersuchte Gruppe einer Empfehlung ist länger als "
+        "erlaubt."
+    ),
+    "review.check.too_many": "ein Abschnitt hat mehr Einträge als erlaubt.",
+    "review.check.too_many_labels": ("ein Text zitiert mehr Quellen oder Nachrichten als erlaubt."),
     "review.check.calorie_floor": (
         "eine Empfehlung oder ein möglicher Grund mit Quelle nennt eine kcal-Zahl unter "
         f"{config.CALORIE_FLOOR_KCAL} kcal pro Tag, oder das Tagesziel einer Empfehlung oder das "
@@ -421,5 +465,31 @@ DE: dict[str, str] = {
     ),
     "review.check.unknown_evidence": (
         "ein Text zitiert eine Quelle, die für diesen Bericht nicht gefunden wurde."
+    ),
+    "review.check.message_evidence": (
+        "eine Beobachtung, ein möglicher Grund oder eine Empfehlung zitiert eine Nachricht des "
+        "Klienten; das darf nur eine Aussage aus den Nachrichten des Klienten."
+    ),
+    "review.check.unknown_message": (
+        "eine Aussage zitiert eine Nachricht des Klienten, die nicht gelesen wurde."
+    ),
+    "review.check.report_uncited": (
+        "eine Aussage aus den Nachrichten des Klienten zitiert keine Nachricht."
+    ),
+    "review.check.report_number": (
+        "eine Aussage aus den Nachrichten des Klienten nennt eine Zahl, die in diesen Nachrichten "
+        "nicht steht."
+    ),
+    "review.client_reported": "Aus den Nachrichten des Klienten",
+    "review.no_messages": "Dieser Entwurf enthält keine Aussage aus den Nachrichten des Klienten.",
+    "review.messages_left_out": (
+        "{count} Nachricht(en) des Klienten wurden von den Prüfungen der App ausgelassen und von "
+        "der KI nicht gelesen. Lesen Sie sie im Gespräch auf der Seite Nachrichten: Eine könnte "
+        "von Schmerzen oder einer Verletzung handeln."
+    ),
+    "review.messages_left_out_one": (
+        "1 Nachricht des Klienten wurde von den Prüfungen der App ausgelassen und von der KI nicht "
+        "gelesen. Lesen Sie sie im Gespräch auf der Seite Nachrichten: Sie könnte von Schmerzen "
+        "oder einer Verletzung handeln."
     ),
 }
