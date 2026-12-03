@@ -241,9 +241,10 @@ THREAD_FUNCTIONS = {
 # The coach's recipe library and the clients' ratings (T11.8): a recipe is the coach's own content,
 # written and deleted only by its coach and read by the coach's current clients, checked by the
 # relationship itself (no scope) and not audited; a meal logged from it and a rating need the
-# gymer's current coach to be the recipe's; the coach reads only an average and a count of clients
-# who share nutrition, from a minimum, not audited (owner's choices, 2026-11-19). Tested at the end
-# of this file, and in tests/test_store_recipes.py.
+# gymer's current coach to be the recipe's; the coach, and from T11.29 the coach's current clients,
+# read only an average and a count of clients who share nutrition, from a minimum, not audited
+# (owner's choices, 2026-11-19 and 2026-12-01). Tested at the end of this file, and in
+# tests/test_store_recipes.py.
 RECIPE_FUNCTIONS = {
     "recipes.save_recipe",
     "recipes.delete_recipe",
@@ -253,6 +254,8 @@ RECIPE_FUNCTIONS = {
     "ratings.can_rate",
     "ratings.own_rating",
     "ratings.rating_summaries",
+    # T11.29: the coach's current clients read the same average and count, not audited.
+    "ratings.client_rating_summaries",
     # T11.11: the coach's video link's redirect (no user: anyone who reaches the local server, a
     # known limit) and the coach's read of their own recipes' counts (not audited); tested in
     # tests/test_store_video_clicks.py.
@@ -1292,6 +1295,13 @@ def test_only_a_coach_reads_rating_summaries(store_conn, relationships, actor):
     """A gymer, a missing user or a value that is not an ID gets NotFound."""
     with pytest.raises(access.NotFound):
         ratings.rating_summaries(store_conn, actor)
+
+
+@pytest.mark.parametrize("actor", [world.COACH_A, world.MISSING, None, 7])
+def test_only_a_gymer_reads_the_clients_rating_summaries(store_conn, relationships, actor):
+    """A coach, a missing user or a value that is not an ID gets NotFound (T11.29)."""
+    with pytest.raises(access.NotFound):
+        ratings.client_rating_summaries(store_conn, actor)
 
 
 # --- The coach's AI reads a thread (T11.6a) -----------------------------------------------------

@@ -5,13 +5,14 @@ images and links as plain text) and rows of a USDA food with grams, added and ta
 saving; Save looks every food up again in the USDA table, so the stored nutrients never come from
 the session. An edit saves a new version that keeps the recipe's ratings; Delete asks first, and
 removes the recipe with its ratings while the meals clients logged from it stay. Each recipe shows
-its average and count only once enough clients who share nutrition have rated it
-(`config.RATING_MIN_RATERS`), never who rated. A recipe may hold a link to the coach's own video
-(YouTube or Vimeo, https, checked when the coach leaves the field and again when it is saved;
-T11.11); the form marks its required fields and says what is still missing before Save; the coach
-sees how many times clients' video buttons were clicked, and their own button opens the video
-directly, uncounted. Every read and write goes through the store with the session's own user ID
-(`views/account.py`), and nothing here reaches a model.
+its average and count, as stars beside its name and in a line inside it, only once enough clients
+who share nutrition have rated it (`config.RATING_MIN_RATERS`), never who rated; the coach's
+current clients see the same figures beside the name on their Recipes page (T11.29). A recipe may
+hold a link to the coach's own video (YouTube or Vimeo, https, checked when the coach leaves the
+field and again when it is saved; T11.11); the form marks its required fields and says what is
+still missing before Save; the coach sees how many times clients' video buttons were clicked, and
+their own button opens the video directly, uncounted. Every read and write goes through the store
+with the session's own user ID (`views/account.py`), and nothing here reaches a model.
 """
 
 from typing import NoReturn
@@ -282,14 +283,16 @@ def _rating_line(summary: tuple[float, int] | None) -> str:
     if summary is None:
         return t("recipes.rating_not_enough")
     average, count = summary
-    return t("recipes.rating_line", average=plain(round(average, 1)), count=n(count))
+    # The same figure as the label's (T11.29), so the two never differ by a rounding.
+    shown = recipe_service.shown_average(average)
+    return t("recipes.rating_line", average=plain(shown), count=n(count))
 
 
 def _recipe(
     user: dict, recipe: dict, summary: tuple[float, int] | None, clicks: int | None
 ) -> None:
     """Show one of the coach's recipes with its rating, video clicks, Edit and Delete buttons."""
-    with st.expander(recipes.title(recipe), icon=":material/menu_book:"):
+    with st.expander(recipes.label(recipe, summary), icon=":material/menu_book:"):
         st.caption(f":material/star: {_rating_line(summary)}")
         if recipe["video_url"] is not None:
             st.caption(f":material/ads_click: {t('recipes.video_clicks', count=n(clicks or 0))}")
