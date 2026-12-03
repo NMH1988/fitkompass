@@ -53,9 +53,13 @@ WEEK_DESCRIPTION = (
     "daily target and the difference from it), body (the latest weight and the change from the "
     "week before) and training (sessions, sets, volume in kg and each exercise's sets, reps, "
     "volume and top weight). A day with nothing logged is 'not logged', never a day without "
-    "eating. Takes the client's reference from list_my_clients in this chat and, optionally, "
-    "week_of: any day of the week wanted (YYYY-MM-DD, not after today; this week if left out). An "
-    "unknown reference, or a client who is no longer active, gives 'not found'. The result also "
+    "eating. Takes the client's reference (e.g. 'client-1') exactly as written in this chat: in "
+    "the coach's question, where the app writes a client's reference in place of a name it "
+    "recognises, or in list_my_clients' result. A reference already in the question is valid: "
+    "pass it directly, without calling list_my_clients first. Never guess a reference or pass a "
+    "name. Optionally, week_of: any day of the week wanted (YYYY-MM-DD, not after today); leave "
+    "it out for this week, which needs no date. An unknown reference, or a client who is no "
+    "longer active, gives 'not found'. The result also "
     "gives today's date (`today`), as a day of the current week after it has not happened yet."
 )
 LIST_MESSAGE = (
