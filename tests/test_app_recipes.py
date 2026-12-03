@@ -188,7 +188,7 @@ def test_a_link_opens_its_recipe_alone_and_show_all_brings_the_list_back(monkeyp
     assert recipes_view.FOCUS_PARAM not in at.query_params
 
 
-@pytest.mark.parametrize("value", ["999999", "abc", "1²", ""])
+@pytest.mark.parametrize("value", ["999999", "abc", "1²", "", "9" * 5000])
 def test_an_unknown_recipe_parameter_shows_the_whole_list(monkeypatch, coached, value):
     """An ID that is not one of the gymer's coach's recipes, or not a number, changes nothing."""
     with db.connect() as conn:

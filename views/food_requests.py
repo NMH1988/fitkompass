@@ -216,7 +216,7 @@ def _answer(user: dict, request_id: int, recipe_id: int | None, reason: str | No
 
 
 @st.fragment
-def _answer_form(user: dict, request: dict, own: list[dict]) -> None:
+def _answer_choice(user: dict, request: dict, own: list[dict]) -> None:
     """Show the coach's answer to one open request: one of their recipes, or a closing reason."""
     # Not a form: only the field of the answer chosen shows, which needs a rerun when the choice
     # changes. A fragment reruns this answer alone, not the page's audited reads.
@@ -298,7 +298,7 @@ def coach_section(user: dict, client_id: str) -> None:
     for request in waiting:
         with st.container(border=True):
             _coach_row(request)
-            _answer_form(user, request, own)
+            _answer_choice(user, request, own)
     if waiting:
         st.page_link(
             recipe_library.page_ref(),

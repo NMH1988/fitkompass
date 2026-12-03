@@ -56,10 +56,9 @@ def focus_params(recipe_id: int) -> dict[str, str]:
 
 def _focused(found: list[dict]) -> list[dict]:
     """Return the one recipe the page's link names, if it is among the gymer's; else nothing."""
+    # Compared as text, never converted: any value, however long or odd, just matches no recipe.
     value = st.query_params.get(FOCUS_PARAM, "")
-    if not (value.isascii() and value.isdigit()):
-        return []
-    return [recipe for recipe in found if recipe["id"] == int(value)]
+    return [recipe for recipe in found if str(recipe["id"]) == value]
 
 
 def portions() -> list[float]:
