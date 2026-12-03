@@ -167,3 +167,18 @@ def test_a_file_the_cleaning_refused_keeps_its_code(tmp_path):
     )
     assert record["error"] == "media.photo_unreadable"
     assert eval_media.summarise([record])["errors"] == 1
+
+
+def test_the_committed_fixture_loads_with_the_real_table_and_exercises():
+    """The owner's fixture (O28) still loads, so a rebuilt USDA table cannot break it unseen."""
+    from src import config, exercises
+    from src.tools.food import load_food_table
+
+    names = [food.description for food in load_food_table()]
+    items = eval_media.load_fixture(
+        config.FLOW_EVAL_FIXTURE_PATHS["media"], names, exercises.exercise_ids()
+    )
+    assert len(items) >= 14
+    assert {item.kind for item in items} >= {"voice"}
+    assert {item.expect for item in items} == {"entries", "nothing", "refuse"}
+    assert all(item.foods for item in items if item.expect == "entries")
