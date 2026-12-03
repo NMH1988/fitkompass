@@ -22,6 +22,9 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-02 · T11.31 Plan: the weekly review's wording, no metric field names and no proposed target that repeats the current one, no client set count; T11.32, every kcal cut refused in a coach's reply draft · NMH1988/fitkompass#108 (closes NMH1988/fitkompass#107)](progress/2026-12-02-T11.31.md)
+- [2026-12-03 · T11.34 Plan: a search box to find a recipe on both recipe pages · NMH1988/fitkompass#103 (closes NMH1988/fitkompass#102)](progress/2026-12-03-T11.34.md)
+- [2026-12-03 · T11.33 Plan: Today points to the Recipes page for a dish from the coach's recipes · NMH1988/fitkompass#100 (closes NMH1988/fitkompass#99)](progress/2026-12-03-T11.33.md)
+- [2026-12-02 · T11.29 A recipe's average as stars beside its name, for the coach and the clients · NMH1988/fitkompass#90 (closes NMH1988/fitkompass#78)](progress/2026-12-02-T11.29.md)
 - [2026-12-02 · T11.19 Draft cards: one meal slot for all the food cards, and the refused card named · NMH1988/fitkompass#93 (closes NMH1988/fitkompass#48)](progress/2026-12-02-T11.19.md)
 - [2026-12-02 · T11.30 Plan: the food matcher's plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#86 (closes NMH1988/fitkompass#85)](progress/2026-12-02-T11.30.md)
 - [2026-12-02 · T11.18 Entries of the same food grouped by meal on Today · NMH1988/fitkompass#94 (closes NMH1988/fitkompass#42)](progress/2026-12-02-T11.18.md)
