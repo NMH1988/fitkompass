@@ -219,6 +219,17 @@ def test_an_earlier_week_is_read_and_a_later_one_refused(store_conn, thread):
     assert run.status == "invalid"
 
 
+def test_last_week_is_read_by_weeks_ago_and_both_arguments_refused(store_conn, thread):
+    """weeks_ago 1 reads last week, as week_of does; weeks_ago with week_of is the invalid call."""
+    _switch(store_conn, thread)
+    _sent(store_conn, thread, world.SHARED, "last week's message", "2026-10-20T10:00:00+00:00")
+    message, _ = _call(_clients(), {"client": "client-1", "weeks_ago": 1})
+    assert [m["text"] for m in json.loads(message.content)["messages"]] == ["last week's message"]
+    both = {"client": "client-1", "weeks_ago": 1, "week_of": "2026-10-21"}
+    _, run = _call(_clients(), both)
+    assert run.status == "invalid"
+
+
 def test_only_the_newest_messages_up_to_the_limit_are_sent(store_conn, thread, monkeypatch):
     """At most THREAD_MESSAGES_TO_MODEL messages, the newest, oldest first."""
     # The limit is named in the use's text, so the consent is given to that text.
@@ -228,7 +239,18 @@ def test_only_the_newest_messages_up_to_the_limit_are_sent(store_conn, thread, m
     assert [m["text"] for m in json.loads(message.content)["messages"]] == [COACH_LINE]
 
 
-@pytest.mark.parametrize("args", [{}, {"client": ""}, {"client": "client-1", "extra": 1}])
+@pytest.mark.parametrize(
+    "args",
+    [
+        {},
+        {"client": ""},
+        {"client": "client-1", "extra": 1},
+        {"client": "client-1", "weeks_ago": -1},
+        {"client": "client-1", "weeks_ago": config.CLIENT_WEEKS_AGO_MAX + 1},
+        {"client": "client-1", "weeks_ago": "1"},
+        {"client": "client-1", "weeks_ago": True},
+    ],
+)
 def test_invalid_arguments_get_the_fixed_message(store_conn, thread, args):
     """A call that fails the schema is refused with the fixed text, never repeated back."""
     _switch(store_conn, thread)
@@ -854,6 +876,7 @@ def test_the_owner_s_coach_part_names_the_thread_tool_and_its_fields():
     expected = [
         f"`{THREAD_TOOL}`",
         "`week_of`",
+        "`weeks_ago`",
         "`side`",
         "`today`",
         "`week_start`",
@@ -867,7 +890,7 @@ def test_the_owner_s_coach_part_names_the_thread_tool_and_its_fields():
     # The fields it explains are the result's own, and the tool takes the arguments it names.
     fields = set(client_thread.ThreadResult.model_fields)
     assert {"today", "week_start", "week_end", "older_not_shown"} <= fields
-    assert set(client_thread.ThreadArgs.model_fields) == {"client", "week_of"}
+    assert set(client_thread.ThreadArgs.model_fields) == {"client", "week_of", "weeks_ago"}
     assert "side" in client_thread.ThreadMessage.model_fields
     assert client_thread.not_available().status == "not_found"
 
