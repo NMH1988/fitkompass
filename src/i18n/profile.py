@@ -135,8 +135,10 @@ EN: dict[str, str] = {
         "questions and answers go to the AI model with each new question. Food names from a "
         "question may also go to USDA's FoodData Central API (US), when this copy of the app has "
         "its key. When you ask about your clients, the figures they share go to the AI model "
-        "through OpenRouter, under a reference, never their names. Use made-up data only: "
-        "do not enter real health data."
+        "through OpenRouter, under a reference, never their names. A client's name you type in a "
+        "question is sent as their reference when the app recognises it (the line under your "
+        "question shows it); a name it does not recognise, such as a nickname or a name two "
+        "clients share, goes as typed. Use made-up data only: do not enter real health data."
     ),
     "profile.my_data_link": "See, export or delete it in My data",
     "profile.saved_on_save": "Saved to your account when you press Save (My data lists it).",
@@ -297,7 +299,10 @@ DE: dict[str, str] = {
         "Lebensmittelnamen aus einer Frage können außerdem an die FoodData Central API des USDA "
         "(USA) gehen, wenn diese Kopie der App ihren Schlüssel hat. Wenn Sie nach Ihren Klienten "
         "fragen, gehen die Zahlen, die sie teilen, über OpenRouter an das KI-Modell, unter einer "
-        "Referenz, nie mit ihrem Namen. "
+        "Referenz, nie mit ihrem Namen. Den Namen eines Klienten, den Sie in einer Frage "
+        "eingeben, sendet die App als seine Referenz, wenn sie ihn erkennt (die Zeile unter Ihrer "
+        "Frage zeigt es); einen Namen, den sie nicht erkennt, etwa einen Spitznamen oder einen "
+        "Namen, den zwei Klienten teilen, sendet sie wie eingegeben. "
         "Verwenden Sie nur erfundene Daten: Geben Sie keine echten Gesundheitsdaten ein."
     ),
     "profile.my_data_link": "Unter Meine Daten ansehen, exportieren oder löschen",

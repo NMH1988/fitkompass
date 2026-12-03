@@ -12,6 +12,12 @@ A coach's chat also reads the coach's clients (T9.17): the model names a client 
 reference (`client-1`), kept in the session with the user ID and display name it stands for, and
 this page shows the display name in its place, in the answer as it streams, in the answer and in
 the tool results; the conversation's memory keeps the reference. "New chat" forgets them.
+
+A client's name the coach types in a question is read as that client's reference before any model
+gets the question (T11.24, `src/client_names.py`): the page still shows the question as typed, and
+under it, one line per word it read, naming the client it was read as. The lines are kept with the
+question's message, so they stay after a rerun and follow the language; "New chat" forgets them
+with the references.
 """
 
 import streamlit as st
@@ -175,6 +181,22 @@ def show_result(result: turns.TurnResult, turn: int) -> None:
             tool_results.show_tool_runs(result.tool_runs, turn, names)
 
 
+def names_read(result: turns.TurnResult) -> list[tuple[str, str]]:
+    """Return each word the turn read as a client, with the display name the page shows for it."""
+    refs = client_refs()
+    names = refs.names() if refs is not None else {}
+    return [
+        (read.word, names[read.reference]) for read in result.names_read if read.reference in names
+    ]
+
+
+def show_names_read(read: list[tuple[str, str]]) -> None:
+    """Show one line per word the chat read as a client, written by the page, never the model."""
+    # The coach's own word and a user's display name, each escaped on one line with links broken.
+    for word, name in read:
+        st.caption(t("ask.read_as", word=tables.one_line(word), name=tables.one_line(name)))
+
+
 def show_note(code: str) -> None:
     """Show the fixed line that follows the coach's answer to a proposal, in the language now."""
     if code == "memory.saved":
@@ -193,8 +215,10 @@ def show_message(message: dict, turn: int) -> None:
         return
     if message["role"] == "user":
         with st.chat_message("user"):
-            # Plain text: the user's own words are shown as typed, not read as Markdown.
+            # Plain text: the user's own words are shown as typed, not read as Markdown. A coach's
+            # question keeps the names typed; the model got the chat's references (T11.24).
             st.text(message["text"])
+            show_names_read(message.get("read", []))
         return
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         show_steps(message["result"])
@@ -340,8 +364,9 @@ def pending_proposal() -> str | None:
     return st.session_state["conversation"].pending()
 
 
-def run_turn(question: str, turn: int) -> None:
+def run_turn(question: str, turn: int, asked: dict | None = None) -> None:
     """Run one chat turn: steps in a status box, the answer as it streams in, then the result."""
+    # asked: the question's message in the history, which keeps the names the turn read (T11.24).
     status = st.status(f":shimmer[{step_label(turns.Step.CHECK)}]", type="compact")
     # Below the status: the answer while it streams, replaced by the full result at the end.
     answer_slot = st.empty()
@@ -410,6 +435,9 @@ def run_turn(question: str, turn: int) -> None:
     status.update(label=status_label(result), state=state)
     with answer_slot.container():
         show_result(result, turn)
+    if asked is not None:
+        # Kept with the question, so its lines stay after a rerun and follow the language.
+        asked["read"] = names_read(result)
     # In the history before the price read: a click during that network call reruns the script,
     # which would otherwise drop the answer from the chat.
     message = {"role": "assistant", "result": result, "usage": None}
@@ -454,11 +482,17 @@ def tab() -> None:
     question = st.chat_input(t("ask.placeholder"), key="chat_input", disabled=pending is not None)
     if question:
         invitation.empty()
-        history.append({"role": "user", "text": question})
+        asked = {"role": "user", "text": question}
+        history.append(asked)
         with box:
-            show_message(history[-1], len(history) - 1)
+            with st.chat_message("user"):
+                st.text(question)
+                # Filled once the turn has read the names, under the question (T11.24).
+                read_slot = st.empty()
             with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
-                run_turn(question, len(history))
+                run_turn(question, len(history), asked)
+            with read_slot.container():
+                show_names_read(asked.get("read", []))
         if pending_proposal() is not None:
             # Drawn again at once, so the chat input is locked while the card waits (the turn's
             # result and its cost are in the history already, and the input was drawn before it).
