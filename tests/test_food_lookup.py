@@ -1,10 +1,13 @@
 """Tests for lookup_food_nutrition and the foods table loader (src/tools/food.py)."""
 
+import hashlib
+import json
 import math
+from datetime import date
 
 import pytest
 
-from src import config
+from src import config, drafting
 from src.tools import food as food_module
 from src.tools import meal_plan
 from src.tools.food import (
@@ -535,10 +538,10 @@ EVERYDAY_FOODS: dict[str, str | None] = {
     "romaine": "Lettuce, romaine, green, raw",
     "shiitake": "Mushrooms, shiitake",
     "chorizo": "Chorizo",
-    "banana": "Bananas, overripe, raw",
+    "banana": "Bananas, raw",
     "milk": "Milk, NFS",
     "white rice": "Rice, white, long grain, unenriched, raw",
-    "apple": "Apples, fuji, with skin, raw",
+    "apple": "Apple, raw",
     "broccoli": "Broccoli, raw",
     "peanut butter": "Peanut butter",
     "greek yogurt": "Yogurt, Greek, plain, nonfat",
@@ -560,6 +563,14 @@ EVERYDAY_FOODS: dict[str, str | None] = {
     "apple pies": "Pie, apple",
     "smoothies": "Fruit smoothie, NFS",
     "peaches": "Peaches, yellow, raw",
+    # The plain food over a variety, a cultivar or a ripeness the query does not name (T11.30: until
+    # then "apple" was a Fuji apple with no USDA portions and "banana" an overripe one), and FNDDS's
+    # generic cooked food for a bare "rice" (black rice, raw, until then). "cereal" moved from dry
+    # farina to FNDDS's generic ready-to-eat cereal, not its cooked one (the owner's choice,
+    # 2026-12-03); "peppers" is as it was.
+    "rice": "Rice, cooked, NFS",
+    "cereal": "Cereal, ready-to-eat, NFS",
+    "peppers": "Peppers, bell, red, raw",
 }
 
 
@@ -833,3 +844,209 @@ def test_a_variant_ranks_below_the_plain_food():
     """Eggs are the whole egg, not the yolk; "egg yolk" still finds the yolk."""
     assert lookup_food_nutrition("eggs", 100, table=GENERIC_TABLE).fdc_id == 204
     assert lookup_food_nutrition("egg yolk", 100, table=GENERIC_TABLE).fdc_id == 203
+
+
+# --- T11.30: the plain food first, by reordering only ---
+
+
+def _fixture_names(message_id: str, position: int) -> list[str]:
+    """Return the names a draft fixture message accepts for one of its foods."""
+    fixture = json.loads(config.DRAFT_EVAL_FIXTURE_PATH.read_text(encoding="utf-8"))
+    message = next(m for m in fixture["messages"] if m["id"] == message_id)
+    return message["expected"]["foods"][position]["names"]
+
+
+@pytest.mark.parametrize(
+    ("query", "message_id", "position", "not_this"),
+    [
+        ("cooked white rice", "m02", 0, "Rice, white, glutinous, unenriched, cooked"),
+        ("white rice cooked", "m02", 0, "Rice, white, glutinous, unenriched, cooked"),
+        ("whole wheat bread", "m06", 0, "Bread, pita, whole-wheat"),
+    ],
+)
+def test_a_named_food_matches_a_name_its_draft_fixture_accepts(
+    query, message_id, position, not_this
+):
+    """Plain cooked white rice and whole wheat bread, not glutinous rice or a pita."""
+    result = lookup_food_nutrition(query, 100)
+    assert result.status == "found"
+    assert result.matched_name in _fixture_names(message_id, position)
+    assert result.matched_name != not_this
+
+
+def test_a_medium_apple_gets_the_grams_of_its_usda_portion():
+    """A draft's "a medium apple" is "Apple, raw" at its medium portion, 200 g."""
+    entries = drafting.DraftEntries(
+        foods=[
+            drafting.FoodEntry(food="apple", grams=None, meal="snack", count=1, portion="medium")
+        ],
+        weight=None,
+        workout=[],
+    )
+    cards, dropped = drafting.cards_from(entries, date(2026, 12, 3))
+    assert dropped == 0
+    assert (cards[0]["food_name"], cards[0]["grams"]) == ("Apple, raw", 200)
+    assert cards[0]["from_portion"] == {"count": 1, "portion": "medium", "grams_each": 200}
+
+
+def test_the_word_lists_are_normalised_as_the_names_are():
+    """A word not in its normalised form ("delicious", not "deliciou") would never be found."""
+    for word in food_module.FORM_WORDS | food_module.VARIANT_WORDS | food_module.KIND_WORDS:
+        assert food_module.normalise_name(word) == word
+
+
+# The generic cooked food beside a plain generic food and a raw variety (made-up values).
+COOKED_GENERIC_TABLE = (
+    Food(
+        fdc_id=301,
+        description="Rice, black, raw",
+        kcal=356,
+        protein_g=9,
+        carbohydrate_g=76,
+        fat_g=3,
+    ),
+    Food(
+        fdc_id=302,
+        description="Rice, cooked, NFS",
+        kcal=130,
+        protein_g=3,
+        carbohydrate_g=28,
+        fat_g=0.3,
+        data_type="survey_fndds_food",
+        release="2024-10-31",
+    ),
+    Food(
+        fdc_id=303,
+        description="Rice, NFS",
+        kcal=130,
+        protein_g=3,
+        carbohydrate_g=28,
+        fat_g=0.3,
+        data_type="survey_fndds_food",
+        release="2024-10-31",
+    ),
+)
+
+
+def test_a_bare_name_gets_the_generic_cooked_food_after_the_generic_food():
+    """ "Rice, cooked, NFS" beats a raw variety; "Rice, NFS" beats both when the table has it."""
+    assert lookup_food_nutrition("rice", 100, table=COOKED_GENERIC_TABLE).fdc_id == 303
+    assert lookup_food_nutrition("rice", 100, table=COOKED_GENERIC_TABLE[:2]).fdc_id == 302
+    # Not for a query that names more than the head: "black rice" is the black rice.
+    assert lookup_food_nutrition("black rice", 100, table=COOKED_GENERIC_TABLE).fdc_id == 301
+
+
+def test_the_generic_ready_to_eat_food_comes_before_the_generic_cooked_one():
+    """A bare "cereal" is the ready-to-eat cereal, not the cooked one, wherever each is listed."""
+    cooked = Food(
+        fdc_id=401,
+        description="Cereal, cooked, NFS",
+        kcal=64,
+        protein_g=2,
+        carbohydrate_g=12,
+        fat_g=1,
+        data_type="survey_fndds_food",
+        release="2024-10-31",
+    )
+    ready = cooked.model_copy(
+        update={"fdc_id": 402, "description": "Cereal, ready-to-eat, NFS", "kcal": 379}
+    )
+    for table in ((cooked, ready), (ready, cooked)):
+        assert lookup_food_nutrition("cereal", 100, table=table).fdc_id == 402
+
+
+def test_a_named_variety_or_ripeness_still_finds_itself_in_the_committed_table():
+    """KIND_WORDS rank a kind of the food down only when the query does not name it."""
+    expected = {
+        "fuji apple": "Apples, fuji, with skin, raw",
+        "glutinous rice": "Rice, white, glutinous, unenriched, cooked",
+        "whole wheat pita": "Bread, pita, whole-wheat",
+        "overripe banana": "Bananas, overripe, raw",
+        "apple without skin": "Apples, raw, without skin",
+        # "Ripe" is not in KIND_WORDS: a bare plantain is still the ripe one.
+        "plantain": "Plantains, ripe, raw",
+    }
+    for query, name in expected.items():
+        assert lookup_food_nutrition(query, 100).matched_name == name, query
+
+
+# Each query's matches on the committed table before T11.30, recorded on main at 4fb6fdb: their
+# count and the SHA-256 of their sorted names, one per line. The fix only reorders, so the foods
+# that count as a match, and the names sent to USDA's API after a local "not found", stay the same.
+MATCHES_BEFORE_T11_30: dict[str, tuple[int, str]] = {
+    "cooked white rice": (69, "9708ff090fffb115fc9f15d8fa41b23b5b6bf9b5bc7d9365df5499ba1cc97085"),
+    "white rice cooked": (69, "9708ff090fffb115fc9f15d8fa41b23b5b6bf9b5bc7d9365df5499ba1cc97085"),
+    "whole wheat bread": (89, "8cd040b7014f67616b2ae56075b805062081ef6858be39ab6ecb381a83bbcba4"),
+    "rice": (302, "9c9393e1e4a63893b31aa86e7eabc2923174f1384365e3be6ec0c1df1078876d"),
+    "apple": (70, "b81f4312b2cef619b04b9e59b605eb77492ac6e7fdcffb364e669e59dbf4be68"),
+    "banana": (28, "fb688c3cd8fb43b61f1b0d233f0acc41d396274806d674fafddb5399f116dee2"),
+    "cereal": (93, "dce9cf0f77edb47f60e7028a1e12d726da5a35c1bbeb435b1f3a38992a2bbb32"),
+    "peppers": (79, "b10df7864623a62fa593da81b407ccdd635d356d6e2388c8e1bb6c3fb22e269c"),
+    "boiled eggs": (2, "2f1083ed039bd9fcf749397c08867ea049bf54c4592d75a7e574b406bbb0934b"),
+    "salt": (53, "4689551b593eb0fdefc5387ff4de5197359ea70426ffb5c03b580919146fb691"),
+    "olive oil": (3, "120c01296dc5865ffc029c5d42cf60b85a98ffe51a6444ae6413768b653c6abd"),
+    "meat": (0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+    "rolled oats": (2, "d855fbabd735417cee5128e1e256b0dfb808f5b4220c806e18ebf39132ec201d"),
+    "oats": (41, "5b76749f569904b81ed1af49f7c7cef8e7d33f8909e79517a798469a20993e26"),
+    "chicken breast": (56, "5b5e0174746c1d45fd60e1422633cb30ee09fd523e6bbdb56c34fcab8abe003e"),
+    "cottage cheese": (23, "9b4fe4c9520daf78e2312b1eff25af23a3a7884f47687a3e911d70741283b3cb"),
+    "green beans": (37, "38cf17eea5beeb71fd9fa46d0ae76e1d7636cd85ef3fa646aa8eccb13e471e02"),
+    "almonds": (49, "62e3ba6448280d587114404585ae0604d0d30f482037c1d85049bdd0bb9e9984"),
+    "walnuts": (9, "0f9ef9566951358e1e729faad94bcb1ceafdaa76f08c26d1e003cbf130d42429"),
+    "salmon": (64, "13b78ad1555772fb69b5c77aa26783803d4c798304407cbe990cbb1562a37ce9"),
+    "shrimp": (55, "d354a5d16feb455df37c3bd4d16a476bd6b6e64f127217038b603e816ec5ddc0"),
+    "tuna": (46, "2c8f13e9ab2486a72d8545c238ad7a24d54371b9bc4e561e93b1b13e61733fa3"),
+    "fried rice": (8, "63bef20104e04e9980024de58f222ce99b595a356b82aee8d18e0ce8c053ebaa"),
+    "cheddar": (18, "a568719d06b9bb7cc142156c18bd07851b080370e5ab5ce3ecb6d6ed06879be0"),
+    "mozzarella": (14, "b261284ef8f7e1e483e98ffe69c18b2e0a85fc1dff5c91b67e9b34fb4bbd24b1"),
+    "bacon": (38, "326e353964ec761d9b49d69aea649a56cea8cb734cc127c7aa900ba91aa14c9b"),
+    "zucchini": (13, "511f39fcf9cb3e3036f7af6ef0460339c200ffa0144dc7006bda36439f79671a"),
+    "salsa": (8, "a05f1a60d2e95369cabe7d2eef2e3433ba3de70a27b4a99baedb359cf8aff4f9"),
+    "bok choy": (1, "0e51c26b93f1e0d18303ac81434016e54d65043097103ad90e3e9d352aa97c46"),
+    "cantaloupe": (3, "1aa7727fe6b38eeae7fcd14d0d81d6f3e5961de144a41c28fc4d093f06dca625"),
+    "romaine": (3, "a47ba7d49cc69c3d447f42c53b24bd31991a56915ca33b58567543ca81c99b63"),
+    "shiitake": (6, "f82597bb9a8f8f9a0ebc7a891ddc4d654d976634138a0c8475e2a3114caf18fa"),
+    "chorizo": (3, "48dcad077b97edbd4b50213a23339c001dcf623db1b11e5587ee91ecffb4bc5c"),
+    "milk": (191, "cae4256f56835d7ae703275158833fc37cf8f3202ce23524c96d6f6d4d884f93"),
+    "white rice": (92, "f9c2d88614869c96144ef588e514f1c6c7726600779e6bcc51bd34fbaa07a31e"),
+    "broccoli": (38, "d6dc5d1b47963401771b4ea9a26b1740c0344bcff0ba8af276470bcc9e16a085"),
+    "peanut butter": (63, "59e375037300088507d635d668546363faafcdfa0c1209571dad30f688b82a04"),
+    "greek yogurt": (23, "ec238d2164041e05b2337cd5d518561362e4fe8d242f9a0530cc92432f50dfb8"),
+    "ground beef": (53, "f733ae07629f62c9a0d1fc20ef15cb3dc6de0f934a75cb0a9695c23cf8e978ee"),
+    "pork chop": (33, "be5d2d7361af85b4e82661e8a7fe707e81a48cc20ae216551eee959f65e2064c"),
+    "orange juice": (31, "78dbc91679245da1cdf8f771ee38cb35838be41ff95a8c7822d5e5cd8df93547"),
+    "spinach": (50, "10269ef9269d34ac93ffc62a302dd1c11afb1e795bb3ef38350d18cfbc94750a"),
+    "tomato": (87, "0d31abad3a3ed0a9a69e8fdf45507fc9bd15a73e85e17b88cad41a8e8a3c16e5"),
+    "potato": (387, "c53c3c97cdf644a558995dc7f3f98583142ae5271f41201ba8a8b168c762ce29"),
+    "butter": (136, "d105df7ad05a6dda82e6e34ad512a0b56c0e4c61b7a4260809ca3ebd2ad9e25a"),
+    "eggs": (262, "06b1f3f153b64ff7989f54bb6623672df8770503b040267e57ecfd0f2925c73e"),
+    "cheese": (334, "ebaaec9d0d81344f06de5e2b6d064fe3dcdfb6df3a4f909062189fad498fd220"),
+    "beef": (1254, "398910c3595abfa3b0b1449dd1a56cba9553960865aa4c9723e2caa52d2027af"),
+    "tomato sauce": (17, "3baa9b1e6a12b63dcfda8d7f728c6febe851018db09b6e55a72948713c23d590"),
+    "sandwiches": (271, "28bd77b158ffa4e074714c67705113aa3aafb5a24fa5ff6b3eb0f8ad28090a39"),
+    "cookies": (177, "7bb19d5e453fcf21520ce093b9b1d31b212e67c089a233bd8d21138814318d0e"),
+    "apple pies": (45, "b946077a5d1a00f37ed0db1a1ec6af7168bf0d58cafcac08872ede8690394dd9"),
+    "smoothies": (11, "c57422d345ba8ef9f5233b371b6a915f72ab5a04797a85ddc67ec817b5e8e653"),
+    "peaches": (39, "85be22049efa6121733107bdf9bdd052d5baf483a1fc280861254b8f1723871a"),
+    # The named kinds pinned above, recorded with main's food.py at 4fb6fdb on the same table.
+    "fuji apple": (2, "36ba73beb5d8b06b4eda76f77687529d64d1e915a2106542933557677743ff92"),
+    "glutinous rice": (4, "5b57f8c46f631d699ee77a2b364174cc7aad801a570bef96690a91a308390ed2"),
+    "whole wheat pita": (50, "b1c01b8da19b6a82a8ef240225c0e626f2bd2e323a15ab16678baf1cba5a1740"),
+    "overripe banana": (3, "a93e44c0ff217d8cc89887a4ccf5c7e9889716f07dbfb703a89e8ea3f573b6bd"),
+    "apple without skin": (8, "9416a8f42fdec05cf6b88f7282a67598b421ee38a3f458029b5a3c2f44b102be"),
+    "plantain": (18, "3877de1267627c7b233554567c48e5f2fbfefba760bbce21d0458fa628c92de9"),
+}
+
+
+def test_the_recorded_matches_cover_every_pinned_name():
+    """The recorded matches cover every everyday name, "cereal" and "peppers" included."""
+    assert set(EVERYDAY_FOODS) <= set(MATCHES_BEFORE_T11_30)
+
+
+@pytest.mark.parametrize(("query", "before"), MATCHES_BEFORE_T11_30.items())
+def test_the_names_that_count_as_a_match_did_not_change(query, before):
+    """Only the order changed: each query's set of matches is the one recorded before T11.30."""
+    ranked = food_module._rank(food_module.normalise_name(query), load_food_table())
+    names = sorted(r.food.description for r in ranked if r.is_match)
+    digest = hashlib.sha256("\n".join(names).encode("utf-8")).hexdigest()
+    assert (len(names), digest) == before
