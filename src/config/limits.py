@@ -84,8 +84,9 @@ MAX_RECIPE_INGREDIENTS = 25
 MAX_RECIPES_PER_COACH = 100
 RECIPE_PORTION_RANGE = (0.25, 3.0)
 RECIPE_PORTION_STEP = 0.25
-# A recipe's average rating shows to its coach only once at least this many clients who share
-# nutrition with the coach have rated it (T11.8); below it the coach sees no count either.
+# A recipe's average rating shows to its coach, and to the coach's current clients (T11.29), only
+# once at least this many clients who share nutrition with the coach have rated it (T11.8); below
+# it no one sees the count either.
 RATING_MIN_RATERS = 3
 # The coach's own video link on a recipe (T11.11, D28): https only, on exactly one of these hosts
 # (lowercase, no other subdomain, no port, no user name or password), at most this long. The value

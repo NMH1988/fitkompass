@@ -3,9 +3,11 @@
 The store keeps the recipes and ratings and decides who may write and read them
 (`src/store/recipes.py`, `src/store/ratings.py`); this module turns the coach's rows (a USDA food
 name and grams) into the store's ingredients with the nutrients of their grams from the USDA table,
-logs a recipe for a gymer at a portion they choose, and turns the coach's steps into Markdown that
-loads nothing and links nowhere. Foods are the USDA table's own names (T4.8), looked up exactly, as
-the diary does. Nothing here reaches a model; T11.9 logs a coach's recipe through `log_recipe()`.
+logs a recipe for a gymer at a portion they choose, turns the coach's steps into Markdown that
+loads nothing and links nowhere, and works out the figure and the stars a recipe's average shows
+as beside its name (T11.29), so the two always agree. Foods are the USDA table's own names (T4.8),
+looked up exactly, as the diary does. Nothing here reaches a model; T11.9 logs a coach's recipe
+through `log_recipe()`.
 
 A recipe is a dish, not a day's intake, so the calorie floor does not apply to it. The app checks
 neither a recipe's allergens nor the coach's qualifications, and the pages say so.
@@ -17,6 +19,7 @@ what was typed or stored.
 import re
 import sqlite3
 from collections.abc import Iterable, Sequence
+from decimal import ROUND_HALF_UP, Decimal
 from urllib.parse import urlsplit, urlunsplit
 
 from src import config, diary, metrics
@@ -26,6 +29,10 @@ from src.store.values import StoreValueError
 from src.tools.food import Food
 
 NUTRIENTS = (*recipes.NUTRIENTS, "fiber_g")
+# A recipe's average beside its name (T11.29): always five characters, filled then empty.
+STAR_COUNT = len(ratings.STARS)
+FILLED_STAR = "★"
+EMPTY_STAR = "☆"
 
 # A Markdown image (![alt](url) or ![alt][ref]) and a link ([text](url), [text][ref] or [text][]):
 # only the alt text or the link's text stays, so the coach's steps load nothing from another server
@@ -260,6 +267,24 @@ def rate_recipe(conn: sqlite3.Connection, user_id: str, recipe_id: object, stars
         return ratings.rate_recipe(conn, user_id, recipe_id, stars)
     except NotFound:
         raise diary.DiaryError("recipes.cannot_rate") from None
+
+
+def _half_up(value: float, step: str) -> Decimal:
+    """Return the value rounded to the step, a half rounding up, from its shortest decimal form."""
+    # Decimal(repr(...)) reads 1.45 as written; Python's round() works on the float just below it.
+    return Decimal(repr(value)).quantize(Decimal(step), rounding=ROUND_HALF_UP)
+
+
+def shown_average(average: float) -> float:
+    """Return a recipe's average as the pages show it: one decimal, a half rounding up."""
+    # A float, so i18n.plain() writes 4.0 as "4", as it does a whole average everywhere else.
+    return float(_half_up(average, "0.1"))
+
+
+def star_text(shown: float) -> str:
+    """Return five stars for a shown average: filled ★ for it rounded half up, empty ☆ after."""
+    filled = min(STAR_COUNT, max(0, int(_half_up(shown, "1"))))
+    return FILLED_STAR * filled + EMPTY_STAR * (STAR_COUNT - filled)
 
 
 def scaled(ingredients: Sequence[dict], factor: float) -> list[dict]:
