@@ -243,6 +243,57 @@ def test_an_unmatched_food_needs_a_pick_before_it_is_logged(store_conn, relation
     assert result.outcome == "done" and _meals(store_conn)[-1]["food_name"] == CHICKEN
 
 
+def _refused(case, cards):
+    """Return the decisions of a refusal case on the full message's three cards."""
+    if case == "weight_out_of_range":
+        heavy = {**cards[1], "weight_kg": 999.0}
+        return [{"action": "approve"}, {"action": "edit", "card": heavy}, {"action": "reject"}]
+    if case == "undecided_card":
+        return [{"action": "approve"}, {"action": "reject"}, {"action": None}]
+    return [{"action": "approve"}]  # fewer decisions than cards
+
+
+@pytest.mark.parametrize(
+    ("case", "code", "place"),
+    [
+        ("weight_out_of_range", "diary.weight_range", 1),
+        ("undecided_card", "drafts.decision_invalid", 2),
+        ("too_few_decisions", "drafts.decision_invalid", None),
+    ],
+)
+def test_a_refused_decision_returns_the_refused_cards_place(
+    store_conn, relationships, case, code, place
+):
+    """The code comes with the refused card's place (none when no one card is at fault)."""
+    _send(store_conn, relationships, "Oats, 180 lb, squats 3 x 5 x 100.")
+    drafter, result = _start(_model(FULL), relationships)
+    assert result.error_card is None
+    before = (_count(store_conn, "meal_items"), _count(store_conn, "body_measurements"))
+    result = drafter.decide(_context(_model()), _refused(case, result.cards))
+    assert result.outcome == "pending" and result.error == code
+    assert result.error_card == place
+    assert (_count(store_conn, "meal_items"), _count(store_conn, "body_measurements")) == before
+    result = drafter.decide(_context(_model()), [{"action": "reject"}] * 3)
+    assert result.outcome == "done" and result.error_card is None
+
+
+def test_a_food_table_that_cannot_be_read_names_no_card(monkeypatch):
+    """A refusal that is not about the card (the table unread) keeps its code and names no card."""
+
+    def unreadable(*_args, **_kwargs):
+        """Fail as the food log does when the USDA table cannot be read."""
+        raise drafting.diary.DiaryError("diary.food_table")
+
+    monkeypatch.setattr(drafting.diary, "checked_meal_item", unreadable)
+    today = date.today()
+    card = {"kind": "food", "food_name": OATS, "grams": 80.0, "meal": "lunch"}
+    card["day"] = today.isoformat()
+    with pytest.raises(drafting.diary.DiaryError) as raised:
+        drafting.decided_entries([card], [{"action": "approve"}], today, FOODS)
+    assert raised.value.code == "diary.food_table"
+    assert not isinstance(raised.value, drafting.CardRefused)
+
+
 def test_boiled_eggs_get_a_boiled_egg_card_from_the_committed_table():
     """The live check's "boiled eggs" gives a hard-boiled egg card, eggs as the others (T11.20)."""
     entries = drafting.DraftEntries(

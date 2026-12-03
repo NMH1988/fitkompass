@@ -20,7 +20,7 @@ def relationships(store_conn):
     return world.build(store_conn)
 
 
-def _save(conn, coach=world.COACH_A, client=world.SHARED, week=WEEK, **extra):
+def _save(conn, coach=world.COACH_A, client=world.SHARED, week=WEEK, draft=DRAFT, **extra):
     """Save a pending review of the week (the test week by default) and return its ID."""
     return reviews.save_review(
         conn,
@@ -29,7 +29,7 @@ def _save(conn, coach=world.COACH_A, client=world.SHARED, week=WEEK, **extra):
         period_start=week,
         metrics=METRICS,
         data_quality={"logged_days": 3},
-        draft=DRAFT,
+        draft=draft,
         model_version="openai/gpt-5-mini",
         prompt_version="0123456789ab",
         evidence_refs=[("12", "12-3"), ("8", "8-1")],
@@ -403,3 +403,197 @@ def test_a_draft_from_before_the_kcal_fields_loads_shows_and_is_decided(
     [seen] = reviews.list_reviews(store_conn, world.SHARED, world.SHARED)
     assert seen["status"] == "APPROVED"
     assert seen["final"] == (OLD_DRAFT if decision == "approve" else final)
+
+
+# --- T11.14: statements drawn from the client's own messages -------------------------------------
+
+REPORTED = {
+    "observations": [{"text": "Logged 3 of 7 days.", "evidence": []}],
+    "client_reported": [{"text": "CANARY-REPORT a busy week", "messages": ["M1"]}],
+    "messages": {"M1": 7},
+}
+USE_VERSION = "0123456789ab"
+
+
+def _give_review_use(conn, relationships, version=USE_VERSION):
+    """Switch the shared client's review use of consent (b) on under a version."""
+    from src.store import ai_consents
+
+    ai_consents.give(
+        conn, world.SHARED, "coach_thread", version, relationships[world.SHARED], "review"
+    )
+
+
+def _rows_text(conn) -> str:
+    """Return every column of every review row as one text."""
+    return json.dumps([dict(row) for row in conn.execute("SELECT * FROM ai_reviews")])
+
+
+def test_a_decision_with_the_use_on_keeps_the_report_in_the_same_row(store_conn, relationships):
+    """Approved under the current version, the statement and its message IDs stay."""
+    _give_review_use(store_conn, relationships)
+    review_id = _save(store_conn, draft=REPORTED)
+    decided = reviews.decide_review(
+        store_conn, world.COACH_A, review_id, "approve", review_use_version=USE_VERSION
+    )
+    assert decided == review_id
+    [approved] = reviews.list_reviews(store_conn, world.SHARED, world.SHARED)
+    assert approved["final"]["client_reported"] == REPORTED["client_reported"]
+    assert approved["final"]["messages"] == {"M1": 7}
+
+
+@pytest.mark.parametrize(
+    "case", ["use off", "an older version", "no version given", "the use never given"]
+)
+@pytest.mark.parametrize("decision", ["approve", "edit", "reject"])
+def test_a_decision_without_the_use_saves_the_row_again_without_the_report(
+    store_conn, relationships, case, decision
+):
+    """No column keeps the statement; evidence, scopes, week and creation time are kept."""
+    if case != "the use never given":
+        _give_review_use(store_conn, relationships)
+    if case == "use off":
+        from src.store import ai_consents
+
+        ai_consents.withdraw(
+            store_conn, world.SHARED, "coach_thread", relationships[world.SHARED], "review"
+        )
+    version = {"an older version": "ba9876543210", "no version given": None}.get(case, USE_VERSION)
+    review_id = _save(store_conn, draft=REPORTED)
+    [before] = [dict(row) for row in store_conn.execute("SELECT * FROM ai_reviews")]
+    final = dict(REPORTED) if decision == "edit" else None
+    decided = reviews.decide_review(
+        store_conn, world.COACH_A, review_id, decision, final, review_use_version=version
+    )
+    text = _rows_text(store_conn)
+    assert "CANARY-REPORT" not in text and '"M1"' not in text
+    [after] = [dict(row) for row in store_conn.execute("SELECT * FROM ai_reviews")]
+    assert after["id"] == decided
+    for column in ("period_start", "created_at", "metrics", "model_version", "prompt_version"):
+        assert after[column] == before[column]
+    refs = store_conn.execute(
+        "SELECT source_id, chunk_id FROM ai_evidence_refs WHERE review_id = ? ORDER BY id",
+        (decided,),
+    ).fetchall()
+    assert [tuple(ref) for ref in refs] == [("12", "12-3"), ("8", "8-1")]
+    assert json.loads(after["draft"])["observations"] == REPORTED["observations"]
+
+
+def test_a_draft_without_a_report_is_decided_as_before_with_no_version(store_conn, relationships):
+    """A review that drew on no message needs no use: decided in place, as before T11.14."""
+    review_id = _save(store_conn)
+    assert reviews.decide_review(store_conn, world.COACH_A, review_id, "approve") == review_id
+    [approved] = reviews.list_reviews(store_conn, world.SHARED, world.SHARED)
+    assert approved["final"] == DRAFT
+
+
+def test_ending_the_relationship_discards_only_pending_reviews_with_a_report(
+    store_conn, relationships
+):
+    """The one with a statement goes with its evidence; the other pending one stays (AC-22)."""
+    with_report = _save(store_conn, draft=REPORTED, thread_id="review-a")
+    plain = _save(store_conn, week=date(2026, 10, 12), thread_id="review-b")
+    threads = users.end_relationship(store_conn, world.SHARED, relationships[world.SHARED])
+    assert threads == ["review-a"]
+    ids = [row[0] for row in store_conn.execute("SELECT id FROM ai_reviews")]
+    assert ids == [plain]
+    for table in ("ai_evidence_refs", "ai_review_scopes"):
+        left = store_conn.execute(
+            f"SELECT COUNT(*) FROM {table} WHERE review_id = ?",  # noqa: S608 - test-only name
+            (with_report,),
+        ).fetchone()[0]
+        assert left == 0
+    assert "CANARY-REPORT" not in _rows_text(store_conn)
+
+
+def test_the_discard_runs_only_inside_a_transaction(store_conn, relationships):
+    """Called on its own, it refuses rather than delete outside end_relationship()."""
+    with pytest.raises(Exception, match="inside the caller's transaction"):
+        reviews.discard_reported_pending(store_conn, world.COACH_A, world.SHARED)
+
+
+def _approved_with_report(conn, relationships) -> int:
+    """Save and approve a review holding a statement drawn from the client's messages."""
+    _give_review_use(conn, relationships)
+    review_id = _save(conn, draft=REPORTED)
+    reviews.decide_review(conn, world.COACH_A, review_id, "approve", review_use_version=USE_VERSION)
+    return review_id
+
+
+def test_the_gymer_deletes_their_own_approved_review_with_its_questions(store_conn, relationships):
+    """The review, its evidence, scopes and the questions under it go; the audit rows stay."""
+    from src.store import questions
+
+    review_id = _approved_with_report(store_conn, relationships)
+    questions.ask_question(store_conn, world.SHARED, review_id, "CANARY-QUESTION why?")
+    audits = _audit_rows(store_conn)
+    reviews.delete_own_review(store_conn, world.SHARED, review_id)
+    assert reviews.list_reviews(store_conn, world.SHARED, world.SHARED) == []
+    for table in ("ai_reviews", "ai_evidence_refs", "ai_review_scopes", "review_questions"):
+        assert store_conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0  # noqa: S608
+    assert _audit_rows(store_conn) == audits
+
+
+@pytest.mark.parametrize("case", ["the coach", "another gymer", "no report", "pending", "missing"])
+def test_only_the_gymer_deletes_their_own_approved_review_with_a_report(
+    store_conn, relationships, case
+):
+    """Anyone else, a review with no statement, a pending or a missing one: NotFound, kept."""
+    if case == "no report":
+        review_id = _save(store_conn)
+        reviews.decide_review(store_conn, world.COACH_A, review_id, "approve")
+    elif case == "pending":
+        review_id = _save(store_conn, draft=REPORTED)
+    else:
+        review_id = _approved_with_report(store_conn, relationships)
+    actor = {"the coach": world.COACH_A, "another gymer": world.UNSHARED}.get(case, world.SHARED)
+    target = 9999 if case == "missing" else review_id
+    with pytest.raises(access.NotFound):
+        reviews.delete_own_review(store_conn, actor, target)
+    assert store_conn.execute("SELECT COUNT(*) FROM ai_reviews").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("kept", [True, False])
+def test_an_edit_with_the_use_on_keeps_only_what_the_coach_left_in_the_final(
+    store_conn, relationships, kept
+):
+    """The model's draft column loses the statement; the final keeps it only if the coach did."""
+    _give_review_use(store_conn, relationships)
+    review_id = _save(store_conn, draft=REPORTED)
+    final = dict(REPORTED) if kept else {**REPORTED, "client_reported": [], "messages": {}}
+    decided = reviews.decide_review(
+        store_conn, world.COACH_A, review_id, "edit", final, review_use_version=USE_VERSION
+    )
+    [row] = [dict(r) for r in store_conn.execute("SELECT * FROM ai_reviews")]
+    assert row["id"] == decided
+    assert "CANARY-REPORT" not in row["draft"]
+    assert ("CANARY-REPORT" in row["final"]) is kept
+
+
+def test_a_rejection_with_the_use_on_keeps_no_report_in_any_column(store_conn, relationships):
+    """A rejected review is read by no client, so nothing drawn from a message stays in it."""
+    _give_review_use(store_conn, relationships)
+    review_id = _save(store_conn, draft=REPORTED)
+    reviews.decide_review(
+        store_conn, world.COACH_A, review_id, "reject", review_use_version=USE_VERSION
+    )
+    text = _rows_text(store_conn)
+    assert "CANARY-REPORT" not in text and '"M1"' not in text
+    [row] = [dict(r) for r in store_conn.execute("SELECT status FROM ai_reviews")]
+    assert row["status"] == "REJECTED"
+
+
+@pytest.mark.parametrize(
+    ("text", "holds"),
+    [
+        (REPORTED, True),
+        ({**REPORTED, "client_reported": []}, False),
+        (DRAFT, False),
+        ({"client_reported": "not a list"}, False),
+        (None, False),
+        (["client_reported"], False),
+    ],
+)
+def test_a_review_text_holds_reports_only_with_a_non_empty_list(text, holds):
+    """The one rule for "holds a statement drawn from the client's messages", used everywhere."""
+    assert reviews.holds_reports(text) is holds

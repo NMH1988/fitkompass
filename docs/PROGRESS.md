@@ -22,6 +22,14 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-02 · T11.21 A food the table lacks: the gymer asks the coach, who answers with a recipe · NMH1988/fitkompass#95 (closes NMH1988/fitkompass#50)](progress/2026-12-02-T11.21.md)
+- [2026-12-03 · T11.30 The food matcher: the plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#109 (closes NMH1988/fitkompass#84)](progress/2026-12-03-T11.30.md)
+- [2026-12-02 · T11.24 A client's name the coach types is read as the chat's reference · NMH1988/fitkompass#96 (closes NMH1988/fitkompass#60)](progress/2026-12-02-T11.24.md)
+- [2026-12-03 · T11.35 Plan: the injury guardrail catches an acute injury said in plain words · NMH1988/fitkompass#106 (closes NMH1988/fitkompass#105)](progress/2026-12-03-T11.35.md)
+- [2026-12-03 · T11.34 Plan: a search box to find a recipe on both recipe pages · NMH1988/fitkompass#103 (closes NMH1988/fitkompass#102)](progress/2026-12-03-T11.34.md)
+- [2026-12-03 · T11.33 Plan: Today points to the Recipes page for a dish from the coach's recipes · NMH1988/fitkompass#100 (closes NMH1988/fitkompass#99)](progress/2026-12-03-T11.33.md)
+- [2026-12-02 · T11.29 A recipe's average as stars beside its name, for the coach and the clients · NMH1988/fitkompass#90 (closes NMH1988/fitkompass#78)](progress/2026-12-02-T11.29.md)
+- [2026-12-02 · T11.19 Draft cards: one meal slot for all the food cards, and the refused card named · NMH1988/fitkompass#93 (closes NMH1988/fitkompass#48)](progress/2026-12-02-T11.19.md)
+- [2026-12-02 · T11.30 Plan: the food matcher's plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#86 (closes NMH1988/fitkompass#85)](progress/2026-12-02-T11.30.md)
 - [2026-12-02 · T11.18 Entries of the same food grouped by meal on Today · NMH1988/fitkompass#94 (closes NMH1988/fitkompass#42)](progress/2026-12-02-T11.18.md)
 - [2026-12-01 · T11.12c Plan: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code · NMH1988/fitkompass#77 (closes NMH1988/fitkompass#76)](progress/2026-12-01-T11.12c.md)
 - [2026-12-02 · T11.12b Records: its issue in the ticket and the plan · NMH1988/fitkompass#89 (closes NMH1988/fitkompass#88)](progress/2026-12-02-T11.12b.md)
@@ -31,6 +39,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 - [2026-11-30 · T11.6b The client's thread in the coach's AI chat, part 2: reply drafts and the "AI draft approved by the coach" flag · NMH1988/fitkompass#83 (closes NMH1988/fitkompass#82)](progress/2026-11-30-T11.6b.md)
 - [2026-11-30 · T11.11 The coach's own video link and a click counter · NMH1988/fitkompass#73 (closes NMH1988/fitkompass#18)](progress/2026-11-30-T11.11.md)
 - [2026-11-30 · T11.28 Canary checks that a random time or ID cannot fail by chance · NMH1988/fitkompass#74 (closes NMH1988/fitkompass#72)](progress/2026-11-30-T11.28.md)
+- [2026-11-30 · T11.14 The client's messages in the weekly review draft · NMH1988/fitkompass#81 (closes NMH1988/fitkompass#29)](progress/2026-11-30-T11.14.md)
 - [2026-11-28 · T11.20 A larger USDA food table: SR Legacy and FNDDS beside Foundation Foods · NMH1988/fitkompass#71 (closes NMH1988/fitkompass#49)](progress/2026-11-28-T11.20.md)
 - [2026-11-28 · T11.27 Plan: the logo comes alive · NMH1988/fitkompass#69 (closes NMH1988/fitkompass#68)](progress/2026-11-28-T11.27.md)
 - [2026-11-28 · T11.26 A logo of our own and a brick-orange theme · NMH1988/fitkompass#66 (closes NMH1988/fitkompass#65)](progress/2026-11-28-T11.26.md)

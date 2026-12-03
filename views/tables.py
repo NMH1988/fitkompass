@@ -646,13 +646,26 @@ def review_kcal_line(item: dict, lang: Language) -> tuple[str, str] | None:
     return None
 
 
+# The order a review's sections are shown in: what the client reported in their messages (T11.14)
+# right after the observations from the logged week, under a heading of its own, so neither the
+# coach nor the gymer reads it as logged data.
+_SHOWN_SECTIONS = ("observations", "client_reported", "hypotheses", "recommendations")
+
+
 def review_sections(review: dict, lang: Language) -> list[tuple[str, str]]:
     """Return each non-empty section of a review as (heading, escaped Markdown list)."""
     # Every text is escaped onto one line (one_line), so neither the model nor a coach adds a
     # link, image, heading or HTML; the headings and labels are the app's own.
     found = []
-    for name in _REVIEW_SECTIONS:
+    for name in _SHOWN_SECTIONS:
         items = review.get(name) or []
+        if name == "client_reported":
+            # has_review_fields() checks the three sections every review has; this one only some.
+            items = [
+                item
+                for item in items
+                if isinstance(item, dict) and isinstance(item.get("text"), str)
+            ]
         if not items:
             continue
         if name == "recommendations":

@@ -15,6 +15,10 @@ EN: dict[str, str] = {
     "guard.too_long": (
         f"Your message is too long. Please keep it to at most {_MAX_CHARS} characters."
     ),
+    "guard.too_long_names": (
+        "Your message is too long once client names are read as the chat's references. Please "
+        f"keep it to at most {_MAX_CHARS} characters."
+    ),
     "guard.injection": (
         "Your message looks like it tries to change how the assistant works, so it was not sent. "
         "If it is a nutrition question, please rephrase it."
@@ -81,6 +85,10 @@ DE: dict[str, str] = {
     "guard.empty": "Geben Sie zuerst eine Frage ein.",
     "guard.too_long": (
         f"Ihre Nachricht ist zu lang. Sie darf höchstens {_MAX_CHARS} Zeichen haben."
+    ),
+    "guard.too_long_names": (
+        "Ihre Nachricht ist zu lang, sobald die Namen von Klienten als Referenzen des Chats "
+        f"gelesen werden. Sie darf höchstens {_MAX_CHARS} Zeichen haben."
     ),
     "guard.injection": (
         "Ihre Nachricht sieht so aus, als wolle sie ändern, wie der Assistent arbeitet, daher "

@@ -97,3 +97,8 @@ REPLY_PROMPT_MISSING_MESSAGE = (
     "The instruction for reply drafts (`src/prompts/reply_draft_system.md`) is missing or empty, "
     "so no reply can be drafted by the AI. Restore the file and try again."
 )
+
+# A client's name the coach types in the chat is read as the chat's reference (T11.24): a single
+# word of a display name counts only with at least this many letters (and a capital first letter),
+# so an initial ("S.") or a one-letter word is never read as a client.
+CLIENT_NAME_MIN_LETTERS = 2

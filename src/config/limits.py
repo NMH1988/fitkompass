@@ -61,6 +61,9 @@ DIARY_STEP_GRAMS = 10.0
 # training. The coach's target form: the largest values its fields take (a typing guard for the
 # form only; the store keeps the calorie floor, CALORIE_FLOOR_KCAL, whoever sets a target).
 FOLLOW_UP_MIN_LOGGED_DAYS = 4
+# The client tools' weeks_ago (T11.24): the week that many weeks before this one, so the model
+# names a week relative to now ("last week" is 1) and the code counts the dates; at most a year.
+CLIENT_WEEKS_AGO_MAX = 52
 TARGET_INPUT_MAX_KCAL = 10000
 TARGET_INPUT_MAX_GRAMS = 1000
 # The foods a coach suggests to a client (T9.34): at most this many items in one list, each with
@@ -93,8 +96,9 @@ FOOD_REQUEST_NAME_MAX_CHARS = 80
 FOOD_REQUEST_NOTE_MAX_CHARS = 300
 FOOD_REQUEST_MAX_OPEN = 10
 FOOD_REQUEST_REASONS = ("in_table", "not_buildable", "unclear")
-# A recipe's average rating shows to its coach only once at least this many clients who share
-# nutrition with the coach have rated it (T11.8); below it the coach sees no count either.
+# A recipe's average rating shows to its coach, and to the coach's current clients (T11.29), only
+# once at least this many clients who share nutrition with the coach have rated it (T11.8); below
+# it no one sees the count either.
 RATING_MIN_RATERS = 3
 # The coach's own video link on a recipe (T11.11, D28): https only, on exactly one of these hosts
 # (lowercase, no other subdomain, no port, no user name or password), at most this long. The value

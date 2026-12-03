@@ -6,20 +6,31 @@ from collections.abc import Iterator
 from typing import Any
 
 import httpx2
+import pydantic
 import pytest
 from pydantic import BaseModel
 
-from src import config, llm
+from src import config, llm, weekly_review
 from src.dishes import DishFood, DishIdea, DishIdeas
 from src.drafting import DraftEntries, FoodEntry, SetGroup, WeightEntry
 from src.rag.query_translation import QueryPlan
-from src.weekly_review import Recommendation, Statement, WeeklyReview
+from src.weekly_review import (
+    ClientReport,
+    NutritionOnlyReview,
+    NutritionRecommendation,
+    Recommendation,
+    Statement,
+    WeeklyReview,
+)
 
 MODELS = (
     QueryPlan,
     WeeklyReview,
     Statement,
     Recommendation,
+    ClientReport,
+    NutritionOnlyReview,
+    NutritionRecommendation,
     DraftEntries,
     FoodEntry,
     WeightEntry,
@@ -142,7 +153,9 @@ def test_every_model_and_field_has_a_description(model):
 
 
 @pytest.mark.parametrize(
-    "model", [QueryPlan, WeeklyReview, DraftEntries, DishIdeas], ids=lambda model: model.__name__
+    "model",
+    [QueryPlan, WeeklyReview, NutritionOnlyReview, DraftEntries, DishIdeas],
+    ids=lambda model: model.__name__,
 )
 def test_the_strict_schema_sent_keeps_every_description(model):
     """The strict schema the real client sends carries every description, all fields required."""
@@ -157,3 +170,56 @@ def test_the_strict_schema_sent_keeps_every_description(model):
         assert nested["additionalProperties"] is False
         assert sorted(nested["required"]) == sorted(nested["properties"])
         assert '"default"' not in json.dumps(nested)
+
+
+def _review_reply(content: str, finish_reason: str = "stop") -> Any:
+    """Send a review request through the real client to a fake server that replies the content."""
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        """Reply with the given completion."""
+        choice = {"index": 0, "message": {"role": "assistant", "content": content}}
+        body = {"id": "gen-test", "object": "chat.completion", "created": 0, "model": "x"}
+        return httpx2.Response(
+            200, json={**body, "choices": [{**choice, "finish_reason": finish_reason}]}
+        )
+
+    chat = llm.build_chat_model(
+        config.REVIEW_MODEL,
+        config.REVIEW_MAX_TOKENS,
+        api_key=FAKE_KEY,
+        http_client=httpx2.Client(transport=httpx2.MockTransport(answer)),
+    )
+    structured = chat.with_structured_output(WeeklyReview, method="json_schema", include_raw=True)
+    return structured.invoke("week")
+
+
+def test_the_real_client_raises_the_schema_s_own_checks_for_the_review_to_name():
+    """A reply over a text's limit or a list's size reaches the review as the SDK's error."""
+    item = {"text": "CANARY-TEXT " + "x" * config.REVIEW_TEXT_MAX_CHARS, "evidence": []}
+    review = {"observations": [item], "hypotheses": [], "recommendations": []}
+    with pytest.raises(pydantic.ValidationError) as raised:
+        _review_reply(json.dumps({**review, "client_reported": []}))
+    assert weekly_review.reply_errors(raised.value) == ["too_long"]
+    many = [{"text": "Logged 1 of 7 days.", "evidence": []}] * (config.REVIEW_MAX_ITEMS + 1)
+    with pytest.raises(pydantic.ValidationError) as raised:
+        _review_reply(json.dumps({**review, "observations": many, "client_reported": []}))
+    assert weekly_review.reply_errors(raised.value) == ["too_many"]
+    assert "CANARY" not in repr(weekly_review.reply_errors(raised.value))
+
+
+def test_the_real_client_s_cut_off_review_is_a_cut_off_error():
+    """A review reply cut at the token cap is ReplyCutOffError inside mapped_errors()."""
+    with pytest.raises(llm.ReplyCutOffError), llm.mapped_errors():
+        _review_reply("", finish_reason="length")
+
+
+def test_the_nutrition_only_review_sends_its_one_kind_as_an_enum():
+    """The real client sends the narrow schema's kind as a one-item enum, never a const."""
+    sent = _schema_sent(NutritionOnlyReview)
+    full = _schema_sent(WeeklyReview)
+    kind = sent["schema"]["$defs"]["NutritionRecommendation"]["properties"]["kind"]
+    assert kind["enum"] == ["nutrition"] and "const" not in kind
+    assert full["schema"]["$defs"]["Recommendation"]["properties"]["kind"]["enum"] == [
+        "nutrition",
+        "training",
+    ]

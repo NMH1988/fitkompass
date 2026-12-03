@@ -208,7 +208,11 @@ def _cards(user_id: str, pending: workflow.RunResult) -> None:
         st.text(pending.text)  # the model's text, shown as plain text, never as Markdown
     drafter = _drafter(user_id)
     decisions = drafts.card_form(
-        user_id, pending.cards, f"media_form_{drafter.thread_id}", pending.error
+        user_id,
+        pending.cards,
+        f"media_form_{drafter.thread_id}",
+        pending.error,
+        pending.error_card,
     )
     if decisions is not None:
         _flash(drafter.decide(_context(kind, drafter=drafter), decisions))

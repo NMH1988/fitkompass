@@ -141,8 +141,9 @@ CLIENT_NOT_FOUND_MESSAGE = (
     "the current references."
 )
 INVALID_CLIENT_WEEK_MESSAGE = (
-    "Invalid call: client must be a reference from list_my_clients (e.g. 'client-1'), and week_of, "
-    "if given, a day (YYYY-MM-DD) not after today."
+    "Invalid call: client must be this chat's reference (e.g. 'client-1'), and week_of, if "
+    "given, a day (YYYY-MM-DD) not after today, or weeks_ago, if given, a whole number of weeks "
+    "before this one; never both."
 )
 # Kept in the conversation's state in place of a proposal once the coach has answered it.
 ANSWERED_PROPOSAL = "[answered]"

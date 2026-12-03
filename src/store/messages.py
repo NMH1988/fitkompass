@@ -17,8 +17,10 @@ The coach's AI reads a thread for the coach (T11.6a, D30) only through `thread_f
 coach's newest relationship with the client must be active and the client's consent (b) must have
 that use switched on under its current text, both checked in the same transaction as the read, else
 the same `NotFound`; `is_open_for_coach_ai()` makes the same check without reading a message, right
-before each model call. Like a person's read, the AI's read writes no audit row (T11.6a); what
-the model may then receive is the caller's (`src/tools/client_thread.py`, `src/agent/replies.py`).
+before each model call. The weekly review (T11.14) reads only the client's own messages, through
+`client_messages_for_coach_ai()`, under the same checks. Like a person's read, the AI's read writes
+no audit row (T11.6a); what the model may then receive is the caller's
+(`src/tools/client_thread.py`, `src/agent/replies.py`, `src/review_messages.py`).
 
 A message the coach sent from an AI reply draft they approved carries `from_ai_draft` (T11.6b),
 which shows both sides the "AI draft approved by the coach" label. Only the thread's coach may send
@@ -31,7 +33,7 @@ from datetime import datetime
 from src import config
 from src.store import ai_consents, values
 from src.store.access import NotFound, role_of
-from src.store.db import transaction
+from src.store.db import StoreError, transaction
 
 _RELATIONSHIP = "SELECT coach_id, client_id, ended_at FROM coach_clients WHERE id = ?"
 _INSERT = """
@@ -52,6 +54,13 @@ SELECT id, ended_at FROM coach_clients WHERE coach_id = ? AND client_id = ? ORDE
 _WINDOW = """
 SELECT id, sender_id, text, created_at FROM messages
 WHERE relationship_id = ? AND created_at >= ? AND created_at < ? ORDER BY id DESC LIMIT ?
+"""
+# The same window, the client's own messages only (T11.14: the coach's advice is no evidence
+# about the client's week).
+_CLIENT_WINDOW = """
+SELECT id, sender_id, text, created_at FROM messages
+WHERE relationship_id = ? AND sender_id = ? AND created_at >= ? AND created_at < ?
+ORDER BY id DESC LIMIT ?
 """
 
 
@@ -78,22 +87,26 @@ def send_message(
     text: str,
     *,
     from_ai_draft: bool = False,
+    sent_at: datetime | None = None,
 ) -> int:
     """Store a message from a side of an active relationship; return its ID, else NotFound."""
     # The text is checked before the transaction, so a bad one writes nothing (its error names the
     # field only). The side check, the end check and the insert are one transaction. The AI draft
     # flag (T11.6b) is the coach's only: a reply draft is the coach's, so the flag from the client
-    # is the same NotFound and writes nothing.
+    # is the same NotFound and writes nothing. `sent_at` is for the demo seed's messages of the
+    # finished week a coach reviews (T11.14); the chat socket never passes it, so every live
+    # message carries the server's own time.
     checked = values.text(text, "text", config.MESSAGE_MAX_CHARS)
     if not isinstance(from_ai_draft, bool):
         raise values.StoreValueError("from_ai_draft", "must be true or false")
+    sent = values.utc_text(sent_at)
     with transaction(conn):
         relationship = _thread_side(conn, sender_id, relationship_id)
         if relationship["ended_at"] is not None:
             raise NotFound  # read-only after the end: the same answer as a foreign thread
         if from_ai_draft and relationship["coach_id"] != sender_id:
             raise NotFound
-        row = (relationship_id, sender_id, checked, values.utc_text(), int(from_ai_draft))
+        row = (relationship_id, sender_id, checked, sent, int(from_ai_draft))
         return conn.execute(_INSERT, row).lastrowid
 
 
@@ -136,6 +149,21 @@ def _ai_thread(
     return relationship["id"]
 
 
+def ai_use_is_on(
+    conn: sqlite3.Connection, coach_id: object, client_id: object, use: object, version: object
+) -> bool:
+    """Return whether the coach's AI may use the thread now, inside the caller's transaction."""
+    # The same check as is_open_for_coach_ai(), for a store write that must see it in its own
+    # transaction (a weekly review decided after the review use was switched off, T11.14).
+    if not conn.in_transaction:
+        raise StoreError("ai_use_is_on() runs inside the caller's transaction.")
+    try:
+        _ai_thread(conn, coach_id, client_id, use, version)
+    except NotFound:
+        return False
+    return True
+
+
 def is_open_for_coach_ai(
     conn: sqlite3.Connection, coach_id: object, client_id: object, use: object, version: object
 ) -> bool:
@@ -167,4 +195,28 @@ def thread_for_coach_ai(
     with transaction(conn):
         relationship_id = _ai_thread(conn, coach_id, client_id, use, version)
         rows = conn.execute(_WINDOW, (relationship_id, first, last, bound)).fetchall()
+    return [dict(row) for row in reversed(rows)]
+
+
+def client_messages_for_coach_ai(
+    conn: sqlite3.Connection,
+    coach_id: str,
+    client_id: str,
+    use: str,
+    version: str,
+    *,
+    start: datetime,
+    end: datetime,
+    limit: int,
+) -> list[dict]:
+    """Return the client's own newest `limit` messages sent in [start, end), oldest first."""
+    # As thread_for_coach_ai(), with the same checks in the read's own transaction, but never a
+    # message the coach sent: the weekly review (T11.14) reads only what the client said.
+    bound = values.whole_number(limit, "limit", minimum=1)
+    first, last = values.utc_text(start), values.utc_text(end)
+    with transaction(conn):
+        relationship_id = _ai_thread(conn, coach_id, client_id, use, version)
+        rows = conn.execute(
+            _CLIENT_WINDOW, (relationship_id, client_id, first, last, bound)
+        ).fetchall()
     return [dict(row) for row in reversed(rows)]

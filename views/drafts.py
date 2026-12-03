@@ -195,7 +195,9 @@ def _logged_on(user_id: str, days: set[str]) -> list[dict]:
     return found
 
 
-def _food_card(card: dict, key: str, names: tuple[str, ...], logged: list[dict]) -> dict:
+def _food_card(
+    card: dict, key: str, names: tuple[str, ...], logged: list[dict], meal_key: str
+) -> dict:
     """Show a food card and its edit fields; return the edited card."""
     name = card["food_name"]
     st.markdown(f"**{t('drafts.card_food')}:** {chat.escape_markdown(name or '-')}")
@@ -245,14 +247,14 @@ def _food_card(card: dict, key: str, names: tuple[str, ...], logged: list[dict])
     ):
         if missing:
             st.caption(f":material/edit_note: {t(note)}")
-    # The meal slot is picked on the card itself: a message often names none.
+    # The meal slot is picked on the card itself: a message often names none. Its value is in the
+    # session state (set by card_form or the "for all" choice), so no index is passed here.
     meal = st.selectbox(
         t("drafts.meal"),
         tables.MEALS,
-        index=tables.MEALS.index(card["meal"]) if card["meal"] in tables.MEALS else None,
         format_func=label_of("my_data.meal"),
         placeholder=t("drafts.meal_placeholder"),
-        key=f"{key}_meal",
+        key=meal_key,
     )
     with st.expander(t("drafts.change")):
         options = list(dict.fromkeys([*card["alternatives"], *names]))
@@ -345,23 +347,108 @@ def _progress(pending: workflow.RunResult) -> str:
     return line
 
 
+def _meal_key(form_key: str, index: int, turn: int) -> str:
+    """Return the key of a food card's meal selector in this round of "for all" choices."""
+    return f"{form_key}_{index}_meal_{turn}"
+
+
+def _meal_for_all(form_key: str, foods: Sequence[int]) -> None:
+    """Set every food card's meal to the "for all" choice, under new keys (a widget callback)."""
+    choice = st.session_state.get(f"{form_key}_meal_all")
+    if choice not in tables.MEALS:
+        return  # cleared: the cards keep their own slots
+    # New keys, not new values under the old ones: a card's meal changed in the form and not yet
+    # submitted would otherwise be sent on Save while the card shows the choice for all (seen in
+    # the browser in T11.19's Question phase; AppTest does not keep such a pending value).
+    # The round is a plain key (one number per run's form, never a value of the gymer's), so it
+    # stays in the session's memory after the cards are saved.
+    turn = st.session_state.get(f"{form_key}_meal_round", 0) + 1
+    st.session_state[f"{form_key}_meal_round"] = turn
+    for index in foods:
+        st.session_state[_meal_key(form_key, index, turn)] = choice
+    # Emptied again, so the same slot can be chosen for all once more after a card changed.
+    st.session_state[f"{form_key}_meal_all"] = None
+
+
+def _meal_keys(form_key: str, cards: Sequence[dict]) -> dict[int, str]:
+    """Return each food card's meal key, its value set to the AI's slot the first time it shows."""
+    turn = st.session_state.get(f"{form_key}_meal_round", 0)
+    keys = {}
+    for index, card in enumerate(cards):
+        if card["kind"] != "food":
+            continue
+        keys[index] = _meal_key(form_key, index, turn)
+        st.session_state.setdefault(
+            keys[index], card["meal"] if card["meal"] in tables.MEALS else None
+        )
+    return keys
+
+
+def _meal_all(form_key: str, foods: Sequence[int]) -> None:
+    """Show the one meal choice for every food card, above the form, when there are two or more."""
+    # Outside the form: Streamlit allows no callback on a widget inside one but its submit button.
+    if len(foods) < 2:
+        return
+    st.selectbox(
+        t("drafts.meal_all"),
+        tables.MEALS,
+        index=None,
+        format_func=label_of("my_data.meal"),
+        placeholder=t("drafts.meal_all_placeholder"),
+        help=t("drafts.meal_all_help"),
+        key=f"{form_key}_meal_all",
+        on_change=_meal_for_all,
+        args=(form_key, tuple(foods)),
+    )
+
+
+def _card_name(card: dict) -> str:
+    """Return the escaped name in a card's heading: the food, the AI's words, or the kind."""
+    if card["kind"] == "food":
+        return chat.escape_markdown(card.get("food_name") or card.get("asked") or "-")
+    return t("drafts.card_weight" if card["kind"] == "weight" else "drafts.card_workout")
+
+
+def _card_error(cards: Sequence[dict], error: str, error_card: int | None) -> str | None:
+    """Return a refusal's text naming its card, or None when no one card in range refused it."""
+    if not isinstance(error_card, int) or not 0 <= error_card < len(cards):
+        return None
+    # An undecided card is the only one decision_invalid names: say what is missing on it.
+    reason = t("drafts.card_undecided" if error == "drafts.decision_invalid" else error)
+    return t(
+        "drafts.card_error",
+        number=error_card + 1,
+        name=_card_name(cards[error_card]),
+        error=reason,
+    )
+
+
 def card_form(
-    user_id: str, cards: Sequence[dict], form_key: str, error: str | None = None
+    user_id: str,
+    cards: Sequence[dict],
+    form_key: str,
+    error: str | None = None,
+    error_card: int | None = None,
 ) -> list[dict] | None:
     """Show cards with a decision each, saved in one step; return the decisions once saved."""
     # Shared with the drafts from a photo or a voice note (T11.10, views/media_drafts.py).
+    named = None if error is None else _card_error(cards, error, error_card)
     if error is not None:
-        st.error(t(error), icon=":material/error:")
+        st.error(named or t(error), icon=":material/error:")
     names = food_names()
     # The gymer's own entries of the cards' days, read once, for the "already logged" notes.
     logged = _logged_on(user_id, {card["day"] for card in cards if card["kind"] == "food"})
+    meal_keys = _meal_keys(form_key, cards)
+    _meal_all(form_key, list(meal_keys))
     with st.form(form_key):
         choices = []
         for index, card in enumerate(cards):
             key = f"{form_key}_{index}"
             with st.container(border=True):
+                if named is not None and index == error_card:
+                    st.error(named, icon=":material/error:")  # where the gymer has to look
                 if card["kind"] == "food":
-                    edited = _food_card(card, key, names, logged)
+                    edited = _food_card(card, key, names, logged, meal_keys[index])
                 elif card["kind"] == "weight":
                     edited = _weight_card(card, key)
                 else:
@@ -399,7 +486,11 @@ def _cards(user_id: str, thread_id: int, pending: workflow.RunResult) -> None:
     if text is not None:
         st.text(text)
     decisions = card_form(
-        user_id, pending.cards, f"drafts_form_{pending.message_id}", pending.error
+        user_id,
+        pending.cards,
+        f"drafts_form_{pending.message_id}",
+        pending.error,
+        pending.error_card,
     )
     if decisions is not None:
         drafter = _drafter(user_id)
