@@ -37,6 +37,10 @@ URL_PATH = "recipes"
 # The outcome of the gymer's last log or rating, shown once on the next run: ("saved" | "error",
 # key).
 FLASH_KEY = "recipes_flash"
+# The IDs of the recipes the gymer rated in this session, whose expanders stay open: a rating can
+# change the label, and Streamlit gives an expander with a new label a new identity, which starts
+# closed. Kept, not popped, so the label and `expanded` stay the same on the runs after it.
+OPEN_KEY = "recipes_open"
 
 
 def portions() -> list[float]:
@@ -220,6 +224,7 @@ def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None) -> None:
     st.caption(t("recipes.rating_counts_note"))
     if picked is not None and picked + 1 != own:
         stars = picked + 1
+        st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
         _write(
             user,
             lambda conn, user_id: recipe_service.rate_recipe(conn, user_id, recipe["id"], stars),
@@ -275,9 +280,12 @@ def page() -> None:
             key="recipes_meal",
             width="stretch",
         )
+        kept_open = st.session_state.get(OPEN_KEY, frozenset())
         for recipe in recipes:
             with st.expander(
-                label(recipe, summaries.get(recipe["id"])), icon=":material/menu_book:"
+                label(recipe, summaries.get(recipe["id"])),
+                expanded=recipe["id"] in kept_open,
+                icon=":material/menu_book:",
             ):
                 _log_form(user, recipe, day, meal)
                 show_steps(recipe["steps"])

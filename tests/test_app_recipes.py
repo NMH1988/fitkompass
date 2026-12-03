@@ -745,6 +745,29 @@ def test_a_gymer_who_does_not_share_nutrition_sees_the_label_without_their_ratin
     assert _labels(_recipes_page(monkeypatch, language)) == [label]
 
 
+def _expanded(at: AppTest) -> list[bool]:
+    """Return whether each of the recipe's expanders on the page starts open."""
+    return [item.proto.expanded for item in at.expander if item.label.startswith(NAME)]
+
+
+def test_a_rated_recipe_stays_open_when_its_label_changes(monkeypatch, coached):
+    """A rating changes the label, so a new expander for Streamlit: it stays open after each."""
+    _rated_by(coached["recipe"], 4, 4, coach=COACH)
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    at = _recipes_page(monkeypatch)
+    assert _expanded(at) == [False]
+    stars = at.feedback(key=f"recipe_rating_{coached['recipe']}")
+    at = stars.set_value(4).run(timeout=30)
+    assert _labels(at) == [f"{NAME} · ★★★★☆ 4.3 · 3 ratings"]
+    assert _expanded(at) == [True]
+    at = at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(0).run(timeout=30)
+    assert _labels(at) == [f"{NAME} · ★★★☆☆ 3 · 3 ratings"]
+    assert _expanded(at) == [True]
+
+
 @pytest.mark.parametrize("language", ["en", "de"])
 def test_below_the_minimum_the_gymer_s_label_is_the_name_alone(monkeypatch, coached, language):
     """Two raters: the name only, on the gymer's page too."""
