@@ -51,6 +51,8 @@ TABLES = {
     "message_drafts",
     "dish_suggestion_counts",
     "recipe_video_clicks",
+    "food_requests",
+    "food_request_answers",
 }
 # SQLite's own table behind recipes' AUTOINCREMENT (T11.8): the highest recipe ID, no user data.
 SQLITE_SEQUENCE = "sqlite_sequence"
@@ -215,6 +217,21 @@ VALID_ROWS = {
     "message_drafts": {"message_id": 1},
     "dish_suggestion_counts": {"user_id": "g1", "day": "2026-10-27"},
     "recipe_video_clicks": {"recipe_id": 1},
+    "food_requests": {
+        "client_id": "g1",
+        "coach_id": "c1",
+        "consent_id": 1,
+        "name": "Pho bo",
+        "note": None,
+        "created_at": NOW,
+    },
+    "food_request_answers": {
+        "request_id": 1,
+        "coach_id": "c1",
+        "recipe_id": 1,
+        "reason": None,
+        "created_at": NOW,
+    },
 }
 NON_NEGATIVE = [
     ("profile_entries", "age"),
@@ -276,6 +293,8 @@ IMMUTABLE = [
     "message_drafts",
     "dish_suggestion_counts",
     "recipe_video_clicks",
+    "food_requests",
+    "food_request_answers",
 ]
 
 
@@ -309,6 +328,10 @@ def _seed(conn):
         _insert(conn, "recipe_versions", VALID_ROWS["recipe_versions"])
     if "message_drafts" in names:  # from version 11 (T11.5): a message for its drafted mark
         _insert(conn, "messages", VALID_ROWS["messages"])
+    if "food_requests" in names:  # from version 16 (T11.21): a consent and a request to answer
+        consent = {**VALID_ROWS["consents"], "scope": "nutrition", "revoked_at": None}
+        _insert(conn, "consents", consent)
+        _insert(conn, "food_requests", VALID_ROWS["food_requests"])
 
 
 def _columns(conn, table):
@@ -324,7 +347,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 15
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 16
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -562,7 +585,8 @@ def _time_columns(conn):
 def test_every_timestamp_column_refuses_a_time_that_is_not_utc(store_conn):
     """A local time, or one with another offset, is refused in every *_at column (D21)."""
     columns = _time_columns(store_conn)
-    assert len(columns) == 26  # T11.8's three created_at, T11.5's given_at and withdrawn_at
+    # T11.8's three created_at, T11.5's given_at and withdrawn_at, T11.21's two created_at.
+    assert len(columns) == 28
     _seed(store_conn)
     for table, column in columns:
         for bad in ("2026-10-27T10:00:00", "2026-10-27T10:00:00+01:00", "27.10.2026 10:00"):
@@ -1109,7 +1133,7 @@ def test_an_upgraded_message_is_not_from_an_ai_draft(tmp_path):
     _insert(raw, "messages", VALID_ROWS["messages"])
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == 15
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         assert conn.execute("SELECT from_ai_draft FROM messages").fetchone()[0] == 0
         for bad in (2, -1, None, "yes"):
             with pytest.raises(sqlite3.IntegrityError):
@@ -1593,14 +1617,18 @@ def test_the_rebuilt_audit_table_is_v1_s_apart_from_the_action_list(store_conn):
 def test_the_audit_check_and_access_action_list_the_same_actions(store_conn):
     """A new action is added in both places, or neither."""
     assert set(_check_actions(store_conn)) == set(get_args(access.Action))
-    assert {"review_answered", "target_set", "suggestions_set", "meal_plan_set"} <= set(
-        get_args(access.Action)
-    )
+    assert {
+        "review_answered",
+        "target_set",
+        "suggestions_set",
+        "meal_plan_set",
+        "food_request_answered",
+    } <= set(get_args(access.Action))
 
 
-@pytest.mark.parametrize("migrations", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+@pytest.mark.parametrize("migrations", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15])
 def test_upgrading_an_older_file_keeps_every_audit_row_index_and_trigger(tmp_path, migrations):
-    """A version 1 to 10 file with audit rows reaches version 11, its rows, IDs and guards kept."""
+    """An older file with audit rows reaches the latest version, its rows, IDs and guards kept."""
     path = tmp_path / "old.sqlite3"
     before = _old_file(path, migrations)
     with db.connect(path) as conn:
@@ -1618,6 +1646,7 @@ def test_upgrading_an_older_file_keeps_every_audit_row_index_and_trigger(tmp_pat
         _insert(conn, "audit_log", {**VALID_ROWS["audit_log"], "action": "target_set"})
         _insert(conn, "audit_log", {**VALID_ROWS["audit_log"], "action": "suggestions_set"})
         _insert(conn, "audit_log", {**VALID_ROWS["audit_log"], "action": "meal_plan_set"})
+        _insert(conn, "audit_log", {**VALID_ROWS["audit_log"], "action": "food_request_answered"})
         with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
             _insert(conn, "audit_log", {**VALID_ROWS["audit_log"], "action": "deleted"})
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
@@ -1854,3 +1883,89 @@ def test_a_click_refers_to_a_recipe(store_conn):
     _seed(store_conn)
     with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
         _insert(store_conn, "recipe_video_clicks", {"recipe_id": 999})
+
+
+# --- A food the table lacks: requests and the coach's answers (T11.21, migration 16) -------------
+
+
+def test_upgrading_a_version_15_file_names_the_consent_in_open_shares_and_keeps_the_rows(tmp_path):
+    """open_shares gains the consent's ID with the same rows; the request tables start empty."""
+    path = tmp_path / "old.sqlite3"
+    _old_file(path, 15)
+    raw = sqlite3.connect(path, autocommit=True)
+    _insert(raw, "consents", {**VALID_ROWS["consents"], "scope": "nutrition", "revoked_at": None})
+    before = raw.execute("SELECT coach_id, client_id, scope FROM open_shares").fetchall()
+    raw.close()
+    assert before == [("c1", "g1", "nutrition")]
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == 16
+        after = conn.execute("SELECT coach_id, client_id, scope, consent_id FROM open_shares")
+        assert [tuple(row) for row in after.fetchall()] == [("c1", "g1", "nutrition", 1)]
+        for table in ("food_requests", "food_request_answers"):
+            assert conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
+
+
+def test_a_migration_16_that_fails_halfway_leaves_the_version_15_file_as_it_was(tmp_path):
+    """A clash part-way through migration 16 rolls all of it back: version 15, the old view kept."""
+    path = tmp_path / "old.sqlite3"
+    before = _old_file(path, 15)
+    raw = sqlite3.connect(path, autocommit=True)
+    # The name migration 16 builds audit_log under, so its CREATE fails after the view was dropped
+    # and made again and the request tables were made, in the same transaction.
+    raw.execute("CREATE TABLE audit_log_v16 (x INTEGER) STRICT")
+    raw.close()
+    with pytest.raises(sqlite3.OperationalError):
+        with db.connect(path):
+            pass
+    raw = sqlite3.connect(path)
+    try:
+        assert raw.execute("PRAGMA user_version").fetchone()[0] == 15
+        names = {row[0] for row in raw.execute("SELECT name FROM sqlite_master")}
+        assert "food_requests" not in names and "open_shares" in names
+        columns = [row[1] for row in raw.execute("PRAGMA table_info(open_shares)")]
+        assert columns == ["coach_id", "client_id", "scope"]
+        assert [tuple(r) for r in raw.execute("SELECT * FROM audit_log ORDER BY id")] == before
+    finally:
+        raw.close()
+
+
+@pytest.mark.parametrize("bad", [{"name": ""}, {"note": ""}, {"client_id": "c1"}])
+def test_a_food_request_holds_a_name_and_two_users(store_conn, bad):
+    """A request needs a name, an empty note is NULL, and its coach and client differ."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        _insert(store_conn, "food_requests", {**VALID_ROWS["food_requests"], **bad})
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"recipe_id": None, "reason": None},
+        {"recipe_id": 1, "reason": "unclear"},
+        {"recipe_id": None, "reason": "too hard"},
+        {"recipe_id": 0},
+    ],
+)
+def test_an_answer_is_a_recipe_or_a_reason_from_the_list(store_conn, bad):
+    """An answer links one recipe or names one reason from the fixed list, never both or none."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        _insert(store_conn, "food_request_answers", {**VALID_ROWS["food_request_answers"], **bad})
+
+
+def test_a_request_has_one_answer_and_its_recipe_has_no_foreign_key(store_conn):
+    """A second answer to a request is refused; a recipe ID that is gone is kept (no reference)."""
+    _seed(store_conn)
+    gone = {**VALID_ROWS["food_request_answers"], "recipe_id": 99}
+    _insert(store_conn, "food_request_answers", gone)
+    with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+        _insert(store_conn, "food_request_answers", VALID_ROWS["food_request_answers"])
+
+
+def test_the_reasons_in_the_check_are_config_s(store_conn):
+    """The CHECK lists exactly config.FOOD_REQUEST_REASONS: every reason the page offers fits."""
+    sql = store_conn.execute(
+        "SELECT sql FROM sqlite_master WHERE name = 'food_request_answers'"
+    ).fetchone()[0]
+    listed = re.search(r"reason IN \(([^)]*)\)", sql).group(1)
+    assert tuple(re.findall(r"'([a-z_]+)'", listed)) == config.FOOD_REQUEST_REASONS

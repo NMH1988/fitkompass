@@ -25,6 +25,12 @@ From T9.34, a gymer also sees each list of suggested foods a coach saved about t
 coach's too, as with reviews): the coach's name and the time, never a food or an amount. From
 T11.7, likewise each meal plan a coach saved about them (an empty one, which removes the plan, too).
 
+From T11.21, a coach also sees each request for a food the table lacks that a client asked of them
+(while the client still shares nutrition under the consent it was asked under), and a gymer each
+answer a coach gave to their requests (a former coach's too), read by
+`food_requests.list_food_request_events()` and audited like the question notifications: the
+coach's name or the client's and the time, never the food's name or the note.
+
 From T11.3, each side also sees, for each thread (relationship) they are a side of, active or
 ended, the newest message the other side sent: one notification per thread, never one per
 message, so a conversation does not push the other kinds off the list; a newer message makes it
@@ -33,12 +39,13 @@ as a thread read by its two sides is not (`messages.py`).
 
 A notification holds its kind, its time, the other side's display name (`users.display_name_of()`,
 not audited), the scope and the week; never a value, a metric, a review's text or a question's or
-answer's text. Reading the relationship and review kinds is not audited: they come from the user's
-own relationship rows, which both sides see, and from the approved reviews about a gymer, which are
-theirs to read. A coach's question notifications read a client's thread, so they are audited (a
-`read` of `review_questions` per client), but only when the caller passes `audited=True`, as the
-Notifications page does; the sidebar's count and the toasts, which run on every page, do not, so the
-audit is not filled with page loads (T9.30).
+answer's text, never a food request's name or note. Reading the relationship and review kinds is
+not audited: they come from the user's own relationship rows, which both sides see, and from the
+approved reviews about a gymer, which are theirs to read. A coach's question notifications read a
+client's thread, so they are audited (a `read` of `review_questions` per client), but only when the
+caller passes `audited=True`, as the Notifications page does; the sidebar's count and the toasts,
+which run on every page, do not, so the audit is not filled with page loads (T9.30). A coach's food
+request notifications follow the same rule (a `read` of `food_requests` per client, T11.21).
 
 The read mark holds only the reader's own ID and a time ("read up to": when the page that was
 marked had loaded the list, so nothing stored after it is marked read unseen). A notification is
@@ -53,7 +60,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from src import config
-from src.store import questions, users, values
+from src.store import food_requests, questions, users, values
 from src.store.access import NotFound, role_of
 from src.store.db import transaction
 
@@ -68,6 +75,8 @@ Kind = Literal[
     "suggestions_updated",
     "meal_plan_updated",
     "message_received",
+    "food_requested",
+    "food_request_answered",
 ]
 
 # The user's own relationships, either side, their status read as a value from ended_at (never a
@@ -128,7 +137,9 @@ _ORDER: dict[str, int] = {
     "suggestions_updated": 6,
     "meal_plan_updated": 7,
     "message_received": 8,
-    "ended": 9,
+    "food_requested": 9,
+    "food_request_answered": 10,
+    "ended": 11,
 }
 
 
@@ -241,6 +252,8 @@ def list_notifications(
     # The thread read runs first, in its own transaction (a store read cannot open one inside
     # another); `audited` is the Notifications page's, so its coach's read leaves an audit row.
     thread_events = questions.list_question_events(conn, user_id, user_id, audited=audited)
+    # T11.21: the food requests, read the same way and audited by the same rule.
+    food_events = food_requests.list_food_request_events(conn, user_id, user_id, audited=audited)
     with transaction(conn):
         if role_of(conn, user_id) is None:
             raise NotFound
@@ -340,6 +353,20 @@ def list_notifications(
                     message["created_at"],
                     sender,
                     key=("message_received", message["id"], message["created_at"]),
+                )
+            )
+        for event in food_events:
+            # A coach gets their clients' requests, a gymer their coaches' answers (T11.21).
+            as_coach = event["coach_id"] == user_id
+            kind: Kind = "food_requested" if as_coach else "food_request_answered"
+            # A side who deleted their data between the two reads takes the request with them.
+            try:
+                other = name_of(event["client_id"] if as_coach else event["coach_id"])
+            except NotFound:
+                continue
+            found.append(
+                Notification(
+                    kind, event["created_at"], other, key=(kind, event["id"], event["created_at"])
                 )
             )
         mark = conn.execute(_LATEST_MARK, (user_id,)).fetchone()

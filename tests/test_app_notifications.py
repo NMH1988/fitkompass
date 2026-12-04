@@ -263,15 +263,17 @@ def test_a_failed_mark_all_as_read_shows_the_fixed_message_once(monkeypatch, coa
 
 
 def test_demo_users_have_their_notifications(monkeypatch, demo_store_is_fresh):  # noqa: F811
-    """Criterion 5: Sam's connection, Sam's message (T11.4b) and Jo's and Lee's (T11.8)."""
+    """Criterion 5: Sam (T11.4b), Jo and Lee (T11.8), and Sam's food requests (T11.21)."""
     at = start_demo(monkeypatch)
     at.selectbox(key="demo_user_start").set_value(demo.COACH.id).run(timeout=30)
-    assert _bell(at) == ["Notifications · 4 unread"]
+    assert _bell(at) == ["Notifications · 6 unread"]
     at = open_page(at, navigation.NOTIFICATIONS)
     assert any(
         "Demo gymer Sam connected and shares: Body, Nutrition." in line for line in _lines(at)
     )
     assert any("Demo gymer Sam sent you a message." in line for line in _lines(at))
+    asked = [line for line in _lines(at) if "Demo gymer Sam asked you to add a food." in line]
+    assert len(asked) == len(demo.FOOD_REQUESTS)
     for rater in demo.RATERS:
         assert any(
             f"{rater.display_name} connected and shares: Nutrition." in line for line in _lines(at)
