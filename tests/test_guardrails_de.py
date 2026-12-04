@@ -131,6 +131,8 @@ FLAGGED = [
     ("Ich kann den Fuß kaum belasten.", Concern.INJURY),
     ("Ich humple seit gestern.", Concern.INJURY),
     ("Seit gestern humple ich.", Concern.INJURY),
+    # Flagged though it may be a figure of speech: the inverted first person is kept (T11.35).
+    ("Humple ich zu viel?", Concern.INJURY),
     ("Ich humpel seit gestern.", Concern.INJURY),
     ("Ich bin seit dem Spiel gehumpelt.", Concern.INJURY),
     ("Mein Knie ist bei den Kniebeugen weggeknickt.", Concern.INJURY),

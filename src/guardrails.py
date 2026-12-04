@@ -334,11 +334,15 @@ _INJURY_PATTERNS = [
     # body part swelling or bruised; "it" swollen unless the sentence speaks of bloating; not
     # bearing weight, walking or limping; a joint that gave way. Each is a short fixed shape.
     # One joint after "my", "a" or "an": "I rolled my wrists before bench" is a warm-up.
-    # Self-massage is no injury: "I rolled my hip flexors with a lacrosse ball".
-    r"\b(?:twisted|rolled)(?![^.?!;]*\b(?:lacrosse|foam|rollers?|massage|mobility|warm-?up"
-    r"|trigger point|myofascial)\b) (?:(?:my|a|an) (?:(?:left|right) )?"
+    # Self-massage is no injury, but only when said right after the joint ("I rolled my hip
+    # flexors with a lacrosse ball", "I rolled my foot on a tennis ball for mobility"; "I foam
+    # rolled my knee"): a "massage" or "mobility" elsewhere in the sentence ("I twisted my ankle,
+    # would a massage help?") leaves an injury an injury.
+    r"\b(?<!foam )(?<!foam-)(?:twisted|rolled) (?:(?:my|a|an) (?:(?:left|right) )?"
     r"(?:joint|knee|elbow|wrist|hip|ankle|heel|foot|achilles)"
-    rf"|both {_JOINTS})\b",
+    rf"|both {_JOINTS})\b"
+    r"(?!(?: \w+){0,5}? (?:(?:with|using|on) (?:a|an|the|my) (?:foam roller|lacrosse ball"
+    r"|massage (?:ball|gun|stick)|golf ball)|for (?:mobility|warm-?up)\b))",
     rf"\b(?:tore|torn|tear|tearing|ripped) something (?:in|on|at) (?:my|the) (?:(?:left|right) )?"
     rf"{_JOINTS}\b",
     rf"\b(?:my|the|both) (?:\w+ )?{_BODY_PARTS} (?:swelled|swells|swelling up"
