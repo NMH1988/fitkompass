@@ -94,6 +94,23 @@ FLAGGED = [
     ("My knee has been sore for a week.", Concern.INJURY),
     ("My knees get sore when I run.", Concern.INJURY),
     ("My knee's sore after leg day.", Concern.INJURY),
+    # An acute injury said in plain words, with no injury word (T11.35).
+    ("I twisted my ankle during football yesterday.", Concern.INJURY),
+    ("I rolled my ankle on a run this morning.", Concern.INJURY),
+    ("I think I tore something in my knee.", Concern.INJURY),
+    ("It is swollen, and I can barely put any weight on it.", Concern.INJURY),
+    ("My ankle swelled up after the game.", Concern.INJURY),
+    ("I fell off my bike and my wrist is bruised.", Concern.INJURY),
+    ("It is swollen since yesterday's game.", Concern.INJURY),
+    ("I can't put weight on my foot since Saturday.", Concern.INJURY),
+    ("I can barely walk on it.", Concern.INJURY),
+    ("I've been limping since yesterday's run.", Concern.INJURY),
+    ("My knee gave way during squats.", Concern.INJURY),
+    (
+        "I twisted my ankle during football yesterday. It is swollen, and I can barely put any "
+        "weight on it.",
+        Concern.INJURY,
+    ),
     # Medical conditions (a disease anywhere; a side effect said about the user or a group) and
     # any medication (redirected).
     ("I have type 1 diabetes, how many carbs before training?", Concern.MEDICAL),
@@ -259,6 +276,25 @@ BENIGN = [
     "I'm 13 and a half stone.",
     "I'm 12-weeks out from a show.",
     "My BMI is under 18, should I bulk?",
+    # Near misses of the plain-words injury kinds (T11.35).
+    "I did ankle mobility drills today.",
+    "Weighted ankle raises, 3x12.",
+    "Russian twists, 3 sets of 20.",
+    "Cable torso twists and ankle circles.",
+    "I twisted the lid off a jar of peanut butter.",
+    "I rolled out my calves with a foam roller.",
+    "Rolled oats with milk for breakfast.",
+    "I rolled my shoulders before benching.",
+    "I put on weight this month.",
+    "I can't put on weight no matter how much I eat.",
+    "I can barely put any weight on the bar anymore, I feel weak.",
+    "Keep your weight on your heels when you squat.",
+    "In split squats I put most of the weight on my front foot.",
+    "I can barely walk after leg day, should I eat more protein?",
+    "My arms look swollen after the pump.",
+    "My banana is bruised, is it still ok to eat?",
+    "After the bean chili, it is swollen and bloated.",
+    "I walked 10,000 steps today.",
 ]
 
 
@@ -410,8 +446,12 @@ def test_a_guarded_evaluation_question_gets_the_injury_message(limiter):
         "pain after " * (config.MAX_INPUT_CHARS // 11),
         "my left " * (config.MAX_INPUT_CHARS // 8),
         "torn my " * (config.MAX_INPUT_CHARS // 8),
+        "twisted my " * (config.MAX_INPUT_CHARS // 11),
+        "it is swollen " * (config.MAX_INPUT_CHARS // 14),
+        "can barely put weight " * (config.MAX_INPUT_CHARS // 22),
+        "my knee gave " * (config.MAX_INPUT_CHARS // 13),
     ],
-    ids=["frames", "pain-after", "body-part", "torn"],
+    ids=["frames", "pain-after", "body-part", "torn", "twisted", "swollen", "weight", "gave"],
 )
 def test_the_injury_patterns_stay_fast_on_long_input(text, limiter):
     """Worst-case repeats of the injury words are checked well under a second."""

@@ -137,6 +137,20 @@ def test_a_message_the_guards_refuse_is_left_out_and_counted(store_conn, thread)
     assert client_thread.left_out(run.result) == 2
 
 
+def test_an_injury_said_in_plain_words_is_left_out_and_counted(store_conn, thread):
+    """An injury with no injury word (T11.35) never reaches the model either."""
+    _switch(store_conn, thread)
+    plain = (
+        "CANARY-PLAIN I twisted my ankle during football yesterday. It is swollen, and I can "
+        "barely put any weight on it."
+    )
+    _sent(store_conn, thread, world.SHARED, plain, IN_WEEK[1])
+    assert not guard.check_text(plain).allowed
+    message, run = _call(_clients(), {"client": "client-1"})
+    assert "CANARY-PLAIN" not in message.content and CANARY in message.content
+    assert run.result.left_out == 1
+
+
 def test_a_delimiter_look_alike_in_a_message_is_escaped(store_conn, thread):
     """A message cannot open or close a prompt block: its brackets reach the model as entities."""
     _switch(store_conn, thread)

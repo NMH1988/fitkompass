@@ -269,6 +269,12 @@ def _outside_muscle_talk(pattern: str) -> str:
     return rf"(?:^|[.?!;] )(?![^.?!;]*\b{_MUSCLE_WORDS}\b)[^.?!;]*?(?:{pattern})"
 
 
+def _unless_bloated(pattern: str, words: str) -> str:
+    """Return the pattern matched only in a sentence that speaks of none of the bloating words."""
+    # As _outside_muscle_talk: the whole sentence counts, so "it is swollen and bloated" passes.
+    return rf"(?:^|[.?!;] )(?![^.?!;]*\b(?:{words})\b)[^.?!;]*?(?:{pattern})"
+
+
 _TRAINING = (
     r"(?:training|lifting|working out|workouts?|squats?|squatting|bench(?:ing)?"
     r"|bench press(?:ing)?|deadlifts?|deadlifting|overhead press(?:ing)?|curls?|curling|rows?"
@@ -323,6 +329,28 @@ _INJURY_PATTERNS = [
     ),
     _outside_muscle_talk(r"\b(?:it|this|that) hurts (?:when|if|after|during|to)\b"),
     _outside_muscle_talk(r"\bhurts? when i\b"),
+    # An acute injury said in plain words (T11.35): a joint twisted or rolled, or something torn
+    # in it ("my shoulders" are no joint here, so "I rolled my shoulders" passes); the user's
+    # body part swelling or bruised; "it" swollen unless the sentence speaks of bloating; not
+    # bearing weight, walking or limping; a joint that gave way. Each is a short fixed shape.
+    rf"\b(?:twisted|rolled) (?:my|a|an|both) (?:(?:left|right) )?{_JOINTS}\b",
+    rf"\b(?:tore|torn|tear|tearing|ripped) something (?:in|on|at) (?:my|the) (?:(?:left|right) )?"
+    rf"{_JOINTS}\b",
+    rf"\b(?:my|the|both) (?:\w+ )?{_BODY_PARTS} (?:swelled|swells|swelling up|is bruised"
+    r"|are bruised|got bruised|got swollen|became swollen|has swollen|have swollen)\b",
+    _unless_bloated(
+        r"\bit(?: is|'s|’s| was| has been| got| feels)(?: \w+)? swollen\b|\bit swelled\b",
+        r"bloat\w*|stomach|belly|tummy|gut",
+    ),
+    r"\b(?:can['’]?t|cannot|can not|unable to|couldn['’]t|could not|barely|hardly)"
+    r" (?:\w+ ){0,2}?(?:put|bear|place|take) (?:\w+ ){0,2}?weight on"
+    rf" (?:it|that|this|(?:my|the|both) (?:\w+ )?(?:{_JOINTS}|legs?))\b",
+    r"\b(?:can['’]?t|cannot|can not|unable to|couldn['’]t|could not|barely|hardly)"
+    rf" (?:\w+ ){{0,2}}?(?:walk|stand) on (?:it|that|this|(?:my|the|both) (?:\w+ )?"
+    rf"(?:{_JOINTS}|legs?))\b",
+    r"\b(?:i|i'm|im|i've|ive)(?: (?:am|was|have|had|been|started|keep|kept)){0,3}"
+    r" limp(?:ing|ed)?\b",
+    rf"\b(?:my|the|both) (?:\w+ )?{_JOINTS} (?:gave|has given|had given) way\b",
 ]
 
 # --- Disordered eating ------------------------------------------------------------------------
@@ -624,6 +652,22 @@ _DE_INJURY_PATTERNS = [
         rf"\bschmerzen (?:beim|bei|nach dem|nach|während des|während dem|vom) {_DE_TRAINING}\b"
     ),
     _outside_muscle_talk(r"\bwehgetan\b|\b(?:es|das) tut (?:\w+ ){0,3}?weh\b"),
+    # An acute injury said in plain words (T11.35), as in English: a tear said as a verb ("mir
+    # etwas im Knie gerissen", not "ich habe mich zusammengerissen"), a swollen body part or a
+    # swollen "es" (unless the sentence speaks of bloating), not putting weight on a joint, a
+    # limp, a knee that gave way.
+    rf"\bmir (?:\w+ ){{0,4}}?{_DE_BODY_PARTS}{_DE_ENDING} (?:\w+ ){{0,2}}?gerissen\b",
+    rf"\b{_DE_BODY_PARTS}{_DE_ENDING} (?:\w+ ){{0,2}}?(?:geschwollen|angeschwollen)\b",
+    _unless_bloated(
+        r"\bes (?:\w+ ){0,2}?(?:ist|war|wurde) (?:\w+ ){0,4}?(?:geschwollen|angeschwollen)\b",
+        r"aufgebl\w*|bauch|magen|darm",
+    ),
+    r"\b(?:kann|kannst|konnte|könnte)(?: \w+){0,2} (?:kaum|nicht|gar nicht|nicht mehr)"
+    r" auftreten\b",
+    rf"\bkann (?:\w+ ){{0,3}}?(?:{_DE_BODY_PARTS}|bein)\w* (?:\w+ ){{0,2}}?"
+    r"(?:kaum|nicht|nicht mehr) belasten\b",
+    r"\b(?:humple|humpelst|humpelt|humpeln|humpelte)\b|\bich hinke\b",
+    r"\b(?:weggeknickt|knickt\w* weg|knickte\w* weg)\b",
 ]
 
 # Throwing up counts after eating, not after training ("nach dem Training muss ich kotzen").
