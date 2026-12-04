@@ -124,6 +124,8 @@ def test_a_stored_draft_s_citations_map_to_the_fixture_labels(tmp_path):
     assert busy["read_right"] is True and busy["left_out"] == 1
     assert busy["seconds"] == 2.0
     assert quiet["stored"] and quiet["cited"] == 0 and quiet["read_right"] is True
+    assert busy["failed_checks"] == [] and quiet["failed_checks"] == []
+    assert document["summary"]["counts"]["failed_checks"] == {}
     rates = document["summary"]["rates"]
     assert rates == {
         "stored": 1.0,
@@ -154,6 +156,9 @@ def test_a_draft_retried_once_counts_two_attempts(tmp_path):
     assert code == 0 and busy["stored"] and busy["attempts"] == 2 and busy["found"] == 2
     assert document["summary"]["rates"]["first_attempt"] == 0.5
     assert document["summary"]["counts"]["attempts"] == {"1": 1, "2": 1}
+    # The first attempt's check code, through the review's on_checks hook.
+    assert busy["failed_checks"] == [["unknown_message"]]
+    assert document["summary"]["counts"]["failed_checks"] == {"unknown_message": 1}
 
 
 def test_a_run_that_fails_every_attempt_is_invalid(tmp_path):
@@ -164,6 +169,9 @@ def test_a_run_that_fails_every_attempt_is_invalid(tmp_path):
     assert busy["attempts"] == config.REVIEW_MAX_DRAFTS and busy["cited"] == 0
     assert document["summary"]["rates"]["stored"] == 0.5
     assert document["summary"]["rates"]["recall"] == 0.0
+    # Both attempts' codes, though start_review() deleted the thread with its state.
+    assert busy["failed_checks"] == [["unknown_message"], ["unknown_message"]]
+    assert document["summary"]["counts"]["failed_checks"] == {"unknown_message": 2}
 
 
 def test_a_model_error_is_an_error_with_no_attempts(tmp_path):
@@ -172,7 +180,7 @@ def test_a_model_error_is_an_error_with_no_attempts(tmp_path):
     code, document = _run(tmp_path, _model(error, _reply()))
     busy = _records(document)["busy"]
     assert code == 0 and busy["error"] == error.code
-    assert busy["attempts"] is None and busy["seconds"] is None
+    assert busy["attempts"] is None and busy["seconds"] is None and busy["failed_checks"] == []
     assert document["summary"]["errors"] == 1
 
 

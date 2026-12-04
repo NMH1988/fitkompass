@@ -277,6 +277,7 @@ def test_the_summary_counts_the_rates_over_the_measured_runs(tmp_path):
             read=["w1-m02", "w1-m05"],
             left_out=1,
             statements=1,
+            failed_checks=[["report_number", "kcal_change", "report_number"]],
         ),
         eval_review.review_record(
             quiet,
@@ -289,10 +290,23 @@ def test_the_summary_counts_the_rates_over_the_measured_runs(tmp_path):
             left_out=0,
             statements=1,
         ),
-        eval_review.review_record(busy, 2, outcome="invalid", seconds=6.0),
-        eval_review.review_record(quiet, 2, outcome="error", seconds=None, error="llm.error"),
+        eval_review.review_record(
+            busy, 2, outcome="invalid", seconds=6.0, failed_checks=[["kcal_change"]]
+        ),
+        eval_review.review_record(
+            quiet,
+            2,
+            outcome="error",
+            seconds=None,
+            failed_checks=[["schema"]],
+            error="llm.error",
+        ),
     ]
     summary = eval_review.summarise(records)
+    assert records[0]["failed_checks"] == [["kcal_change", "report_number"]]
+    assert records[3]["failed_checks"] == []
+    # Each failed attempt counts a code once; an error's codes are not measured.
+    assert summary["counts"]["failed_checks"] == {"kcal_change": 2, "report_number": 1}
     assert summary["rates"] == {
         "stored": 0.6667,
         "first_attempt": 0.3333,
@@ -328,6 +342,14 @@ def test_an_invalid_run_of_a_quiet_week_is_not_counted_as_quiet(tmp_path):
     summary = eval_review.summarise(records)
     assert summary["rates"]["quiet"] == 0.0
     assert summary["rates"]["stored"] == 0.5
+
+
+@pytest.mark.parametrize("broken", ["schema", [["schema", 3]], ["schema"]])
+def test_a_record_s_broken_failed_checks_are_refused(week, broken):
+    """A failed attempt's codes must be a list of code strings, or the summary refuses it."""
+    record = eval_review.review_record(week, 1, outcome="invalid", seconds=1.0)
+    with pytest.raises(TypeError):
+        eval_review.summarise([{**record, "failed_checks": broken}])
 
 
 def test_a_record_holds_no_message_text(week):

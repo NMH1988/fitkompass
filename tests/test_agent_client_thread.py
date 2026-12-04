@@ -694,13 +694,14 @@ def test_on_tool_calls_gets_copies_that_cannot_change_the_call(store_conn, threa
     assert (run.status, run.result.client) == ("ok", "client-1")
 
 
-def test_no_page_passes_on_tool_calls():
-    """Only the evaluation reads the model's calls with their arguments: no page or app code."""
+@pytest.mark.parametrize("hook", ["on_tool_calls", "on_checks"])
+def test_no_page_passes_an_evaluation_hook(hook):
+    """Only the evaluation reads the model's calls or the review's check codes: no page or app."""
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
     files = [root / "app.py", root / "serve.py", *(root / "views").rglob("*.py")]
-    assert not [path for path in files if "on_tool_calls" in path.read_text(encoding="utf-8")]
+    assert not [path for path in files if hook in path.read_text(encoding="utf-8")]
 
 
 @pytest.mark.parametrize("consented", [True, False], ids=["use on", "no consent (b)"])

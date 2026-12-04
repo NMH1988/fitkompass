@@ -783,6 +783,17 @@ def read_pending(
     )
 
 
+def keep_failed_checks(found: list[tuple[str, ...]]) -> Callable[[int, tuple[str, ...]], None]:
+    """Return a review hook that adds each failed attempt's check codes to found, in order."""
+
+    def keep(attempt: int, codes: tuple[str, ...]) -> None:
+        """Keep the codes of an attempt that failed a check; a passing attempt adds nothing."""
+        if codes:
+            found.append(tuple(codes))
+
+    return keep
+
+
 def run_review(
     weeks: Sequence[eval_review.FixtureWeek], folder: Path, setup: ReviewSetup, repeat: int
 ) -> tuple[list[dict], list[dict]]:
@@ -799,6 +810,7 @@ def run_review(
             store_path.parent.mkdir(parents=True)
             with account.open_store(store_path) as conn:
                 labels = build_review_world(conn, week, monday, today, setup.food_table)
+            checks: list[tuple[str, ...]] = []
             context = review.ReviewContext(
                 store_path=store_path,
                 chat_model=setup.review_model,
@@ -806,6 +818,8 @@ def run_review(
                 keyword_index=setup.keyword_index,
                 prompt=setup.prompt,
                 today=today,
+                # Each attempt's failed check codes, in order: the checkpoint keeps the last only.
+                on_checks=keep_failed_checks(checks),
             )
             started = setup.clock()
             result = review.start_review(context, COACH_ID, REVIEW_CLIENT_ID, monday, week.language)
@@ -826,6 +840,7 @@ def run_review(
                 read=pending.read if pending else None,
                 left_out=pending.left_out if pending else None,
                 statements=len(pending.statements) if pending else 0,
+                failed_checks=checks,
                 error=error,
             )
             records_.append(record)
@@ -867,7 +882,8 @@ def write_review_report(rows: Sequence[Mapping], document: Mapping, path: Path) 
             f"- Outcome {record['outcome']}, error {record['error']}, "
             f"attempts {record['attempts']}, seconds {record['seconds']}; "
             f"cited {record['cited_labels']}, found {record['found']} of {record['expected']}; "
-            f"read right {record['read_right']}, left out {record['left_out']}",
+            f"read right {record['read_right']}, left out {record['left_out']}; "
+            f"failed checks {record['failed_checks']}",
             *[
                 f"- Statement: {' '.join(text.split())} (cites {list(cited)})"
                 for text, cited in (pending.statements if pending else ())

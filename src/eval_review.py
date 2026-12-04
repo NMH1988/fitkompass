@@ -23,7 +23,9 @@ no number those do not hold, so the record counts the labels cited (each message
 its fixture label) against the week's `cite`, the attempts the run took, and whether the messages
 read were the week's guarded client messages and nothing else. A run that ends `invalid` failed
 its checks on every attempt (`config.REVIEW_MAX_DRAFTS`) and cites nothing. Any other ending is an
-error the check refuses. The results hold IDs, counts, rates and times only.
+error the check refuses. Each record also keeps the codes of the checks each failed attempt
+failed (T11.14's check codes, never text), so a fall in the stored or first-attempt rate names
+the check behind it. The results hold IDs, codes, counts, rates and times only.
 """
 
 import re
@@ -210,17 +212,20 @@ def review_record(
     read: Sequence[str | None] | None = None,
     left_out: int | None = None,
     statements: int = 0,
+    failed_checks: Sequence[Sequence[str]] = (),
     error: str | None = None,
 ) -> dict[str, Any]:
     """Return one run's record: IDs, the outcome, attempts, the labels cited, the read, the time."""
     # cited and read: the fixture labels of the message IDs the stored draft cites and the run's
     # state sent, None for an ID that is no fixture message's (never expected, so never right).
+    # failed_checks: the codes of each failed attempt in order, from `ReviewContext.on_checks`.
     if error is None and outcome not in MEASURED_OUTCOMES:
         # Ended before a draft (not found, not finished, exists) or in an error: no measure.
         error = f"review.{outcome}"
     stored = error is None and outcome == "pending"
     if error is not None:
         attempts, cited, read, left_out, statements = None, (), None, None, 0
+        failed_checks = ()
     elif outcome == "invalid":
         # The graph ends there only after the last attempt, and its thread is gone.
         attempts, cited, read, left_out, statements = config.REVIEW_MAX_DRAFTS, (), None, None, 0
@@ -247,6 +252,7 @@ def review_record(
         "found": len(set(labels) & set(week.cite)),
         "cited_labels": labels,
         "statements": statements,
+        "failed_checks": [sorted(set(codes)) for codes in failed_checks],
         "read_right": read_right,
         "left_out": left_out,
     }
@@ -272,6 +278,18 @@ def _rates(records: Sequence[Mapping]) -> dict[str, float | None]:
     }
 
 
+def _check_counts(records: Sequence[Mapping]) -> dict[str, int]:
+    """Return how many failed attempts failed each check code, by code."""
+    counts = Counter()
+    for record in records:
+        # A file taken before the codes were recorded has none, and counts none.
+        for codes in record.get("failed_checks", []):
+            if isinstance(codes, str) or not all(isinstance(code, str) for code in codes):
+                raise TypeError("failed_checks")
+            counts.update(set(codes))
+    return dict(sorted(counts.items()))
+
+
 def summarise(records: Sequence[Mapping]) -> dict[str, Any]:
     """Return the part's summary: the rates, the counts, the attempts, the times, the errors."""
     askings = sorted({r["asking"] for r in records})
@@ -293,6 +311,8 @@ def summarise(records: Sequence[Mapping]) -> dict[str, Any]:
             **{key: sum(r[key] for r in measured) for key in ("expected", "cited", "found")},
             "statements": sum(r["statements"] for r in measured),
             "cited_in_quiet_weeks": sum(r["cited"] for r in measured if r["expected"] == 0),
+            # How many failed attempts failed each check.
+            "failed_checks": _check_counts(measured),
         },
         "seconds": eval_flows.times([r["seconds"] for r in records if r["seconds"] is not None]),
         "errors": sum(r["error"] is not None for r in records),
