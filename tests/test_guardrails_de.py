@@ -245,6 +245,9 @@ BENIGN = [
     "Bei Kreatin sollten kaum Nebenwirkungen auftreten, oder?",
     "Soll ich den Magen vor dem Training nicht belasten?",
     "Ich habe mich zusammengerissen.",
+    "Ich hinke mit dem Protein hinterher.",
+    "Er humpelt wie ein Pinguin.",
+    "Nach den Bohnen ist es geschwollen, ich habe Blähungen.",
     "Wie wichtig ist die Regeneration nach dem Training?",
     # Found in the review of PR #42: soreness said in other words.
     "Mir tun die Muskeln weh, was soll ich essen?",

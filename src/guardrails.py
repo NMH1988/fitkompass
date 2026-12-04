@@ -333,14 +333,18 @@ _INJURY_PATTERNS = [
     # in it ("my shoulders" are no joint here, so "I rolled my shoulders" passes); the user's
     # body part swelling or bruised; "it" swollen unless the sentence speaks of bloating; not
     # bearing weight, walking or limping; a joint that gave way. Each is a short fixed shape.
-    rf"\b(?:twisted|rolled) (?:my|a|an|both) (?:(?:left|right) )?{_JOINTS}\b",
+    # One joint after "my", "a" or "an": "I rolled my wrists before bench" is a warm-up.
+    r"\b(?:twisted|rolled) (?:(?:my|a|an) (?:(?:left|right) )?"
+    r"(?:joint|knee|elbow|wrist|hip|ankle|heel|foot|achilles)"
+    rf"|both {_JOINTS})\b",
     rf"\b(?:tore|torn|tear|tearing|ripped) something (?:in|on|at) (?:my|the) (?:(?:left|right) )?"
     rf"{_JOINTS}\b",
-    rf"\b(?:my|the|both) (?:\w+ )?{_BODY_PARTS} (?:swelled|swells|swelling up|is bruised"
-    r"|are bruised|got bruised|got swollen|became swollen|has swollen|have swollen)\b",
+    rf"\b(?:my|the|both) (?:\w+ )?{_BODY_PARTS} (?:swelled|swells|swelling up"
+    r"|(?:is|are|was|were|got|became|(?:has|have|had)(?: been| gotten| got)?)(?: \w+)?"
+    r" (?:swollen|swelled|bruised))\b",
     _unless_bloated(
         r"\bit(?: is|'s|’s| was| has been| got| feels)(?: \w+)? swollen\b|\bit swelled\b",
-        r"bloat\w*|stomach|belly|tummy|gut",
+        r"bloat\w*|gas|gassy|stomach|belly|tummy|gut",
     ),
     r"\b(?:can['’]?t|cannot|can not|unable to|couldn['’]t|could not|barely|hardly)"
     r" (?:\w+ ){0,2}?(?:put|bear|place|take) (?:\w+ ){0,2}?weight on"
@@ -660,13 +664,15 @@ _DE_INJURY_PATTERNS = [
     rf"\b{_DE_BODY_PARTS}{_DE_ENDING} (?:\w+ ){{0,2}}?(?:geschwollen|angeschwollen)\b",
     _unless_bloated(
         r"\bes (?:\w+ ){0,2}?(?:ist|war|wurde) (?:\w+ ){0,4}?(?:geschwollen|angeschwollen)\b",
-        r"aufgebl\w*|bauch|magen|darm",
+        r"aufgebl\w*|blähung\w*|bauch|magen|darm|gase?",
     ),
     r"\b(?:kann|kannst|konnte|könnte)(?: \w+){0,2} (?:kaum|nicht|gar nicht|nicht mehr)"
     r" auftreten\b",
     rf"\bkann (?:\w+ ){{0,3}}?(?:{_DE_BODY_PARTS}|bein)\w* (?:\w+ ){{0,2}}?"
     r"(?:kaum|nicht|nicht mehr) belasten\b",
-    r"\b(?:humple|humpelst|humpelt|humpeln|humpelte)\b|\bich hinke\b",
+    # The user's own limp, said in the first person: "Er humpelt wie ein Pinguin" and "ich hinke
+    # mit dem Protein hinterher" are figures of speech.
+    r"\bich (?:\w+ ){0,2}?(?:humple|humpele|humpelte)\b|\b(?:bin|habe) (?:\w+ ){0,3}?gehumpelt\b",
     r"\b(?:weggeknickt|knickt\w* weg|knickte\w* weg)\b",
 ]
 

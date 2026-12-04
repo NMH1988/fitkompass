@@ -106,6 +106,10 @@ FLAGGED = [
     ("I can barely walk on it.", Concern.INJURY),
     ("I've been limping since yesterday's run.", Concern.INJURY),
     ("My knee gave way during squats.", Concern.INJURY),
+    ("My ankle is badly swollen.", Concern.INJURY),
+    ("My ankle is really bruised.", Concern.INJURY),
+    ("My ankle has swelled.", Concern.INJURY),
+    ("I twisted both ankles on the stairs.", Concern.INJURY),
     (
         "I twisted my ankle during football yesterday. It is swollen, and I can barely put any "
         "weight on it.",
@@ -295,6 +299,9 @@ BENIGN = [
     "My banana is bruised, is it still ok to eat?",
     "After the bean chili, it is swollen and bloated.",
     "I walked 10,000 steps today.",
+    "I rolled my wrists before bench.",
+    "I rolled my ankles before squats.",
+    "It was swollen with bean chili and gas.",
 ]
 
 
