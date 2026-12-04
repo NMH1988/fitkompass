@@ -8,7 +8,9 @@ from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
 from src import config, diary, metrics, units
-from src.store import db, records
+from src import recipes as recipe_service
+from src.store import db, records, users, values
+from src.store import recipes as store_recipes
 from src.tools.food import load_food_table
 from tests.fakes import filters_by_substring, write_food_table
 from tests.test_app_account import (
@@ -381,7 +383,7 @@ def _food_cells(at: AppTest) -> list[list[str]]:
 
 def _grouped(at: AppTest) -> list:
     """Return the page's expanders of grouped foods (all but the change-or-delete one)."""
-    return [item for item in at.expander if item.label.endswith(" entries")]
+    return [item for item in at.expander if " entries" in item.label]
 
 
 def test_a_food_logged_twice_in_a_meal_is_one_line_that_opens_to_each_entry(monkeypatch):
@@ -480,6 +482,160 @@ def test_after_a_write_the_edit_stays_open_and_the_next_pick_shows_its_fields(mo
     at = _pick(at, first)
     assert at.number_input(key=f"today_edit_grams_{first}").value == 100.0
     assert _edit_box(at).expanded
+
+
+# Where an entry came from (T11.25, part B): the coach's recipe or a coach's suggested foods.
+COACH = "coach-kai-t1125"
+RECIPE = "Pollock bake"
+EARLY = "2026-01-01T00:00:00+00:00"  # before any relationship a test starts
+SOURCE_TEXTS = {
+    "en": {
+        "column": "From",
+        "recipe": "Recipe: {name}",
+        "gone": "From a coach's recipe (no longer available)",
+        "suggested": "Suggested by your coach",
+        "suggestions": "From a coach's suggestions",
+    },
+    "de": {
+        "column": "Herkunft",
+        "recipe": "Rezept: {name}",
+        "gone": "Aus dem Rezept eines Coaches (nicht mehr verfügbar)",
+        "suggested": "Von Ihrem Coach vorgeschlagen",
+        "suggestions": "Aus den Vorschlägen eines Coaches",
+    },
+}
+
+
+def _coached(conn, coach: str = COACH) -> int:
+    """Connect the canary gymer with a coach who shares nutrition; return the relationship."""
+    users.create_user(conn, coach, "coach", f"Coach {coach[-4:]}")
+    relationship = users.start_relationship(conn, coach, USER_ID)
+    users.set_consent(conn, USER_ID, relationship, "nutrition", True)
+    return relationship
+
+
+def _recipe_logged(conn, name: str = RECIPE) -> int:
+    """Save the coach's one-food recipe, log it for the canary gymer at lunch; return its ID."""
+    recipe_id = recipe_service.save_recipe(
+        conn, COACH, None, name=name, steps="Bake it.", rows=[(POLLOCK, 200.0)]
+    )
+    recipe_service.log_recipe(conn, USER_ID, recipe_id, factor=1.0, meal="lunch", day=_today())
+    return recipe_id
+
+
+def _suggested_logged(conn, recorded_at: str) -> None:
+    """Store a lunch entry flagged as from a coach's suggested foods, logged at the given time."""
+    # Written straight into the table so a test sets when it was logged; a test fixture only.
+    food = _food(POLLOCK)
+    conn.execute(
+        "INSERT INTO meal_items (user_id, consumed_on, meal, fdc_id, food_name, grams, kcal, "
+        "protein_g, carbohydrate_g, fat_g, fiber_g, recorded_at, from_suggestion, from_recipe) "
+        "VALUES (?, ?, 'lunch', ?, ?, 100.0, ?, ?, ?, ?, ?, ?, 1, NULL)",
+        (
+            USER_ID,
+            _today().isoformat(),
+            food.fdc_id,
+            food.description,
+            food.kcal,
+            food.protein_g,
+            food.carbohydrate_g,
+            food.fat_g,
+            food.fiber_g,
+            recorded_at,
+        ),
+    )
+    conn.commit()
+
+
+def _sources(monkeypatch, language: str) -> list[str]:
+    """Open Today in the language and return the From column of its first table."""
+    at = open_today(start(monkeypatch, user=signed_in(), language=language))
+    return list(at.dataframe[0].value[SOURCE_TEXTS[language]["column"]])
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_an_entry_from_a_kept_recipe_names_it_and_a_hand_logged_one_says_nothing(
+    monkeypatch, language
+):
+    """The recipe's line names it; the same food logged by hand is a line of its own, unmarked."""
+    store_account("gymer", profile=PROFILE)
+    with db.connect() as conn:
+        _coached(conn)
+        _recipe_logged(conn)
+    _log(50.0, "lunch")
+    expected = SOURCE_TEXTS[language]["recipe"].format(name=RECIPE)
+    assert _sources(monkeypatch, language) == [expected, ""]
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_an_entry_from_an_edited_recipe_shows_its_new_name(monkeypatch, language):
+    """The coach renames the recipe after the gymer logged it: Today shows the new name."""
+    store_account("gymer", profile=PROFILE)
+    with db.connect() as conn:
+        _coached(conn)
+        recipe_id = _recipe_logged(conn)
+        recipe_service.save_recipe(
+            conn, COACH, recipe_id, name="Baked pollock", steps="Bake.", rows=[(POLLOCK, 150.0)]
+        )
+    expected = SOURCE_TEXTS[language]["recipe"].format(name="Baked pollock")
+    assert _sources(monkeypatch, language) == [expected]
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize("how", ["deleted", "ended"])
+def test_a_recipe_the_gymer_can_no_longer_read_is_named_by_no_one(monkeypatch, language, how):
+    """A deleted recipe, or one of a coach the gymer left, shows the fixed text with no name."""
+    store_account("gymer", profile=PROFILE)
+    with db.connect() as conn:
+        relationship = _coached(conn)
+        recipe_id = _recipe_logged(conn)
+        if how == "deleted":
+            store_recipes.delete_recipe(conn, COACH, recipe_id)
+        else:
+            users.end_relationship(conn, USER_ID, relationship)
+    assert _sources(monkeypatch, language) == [SOURCE_TEXTS[language]["gone"]]
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_a_food_suggested_by_the_current_coach_says_so(monkeypatch, language):
+    """Logged since the current relationship started: "Suggested by your coach"."""
+    store_account("gymer", profile=PROFILE)
+    with db.connect() as conn:
+        _coached(conn)
+        _suggested_logged(conn, values.utc_text())
+    assert _sources(monkeypatch, language) == [SOURCE_TEXTS[language]["suggested"]]
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize("new_coach", [True, False])
+def test_a_food_suggested_before_the_current_relationship_names_no_coach(
+    monkeypatch, language, new_coach
+):
+    """An earlier coach's suggestion, with a new coach or with none, names no coach."""
+    store_account("gymer", profile=PROFILE)
+    with db.connect() as conn:
+        relationship = _coached(conn)
+        _suggested_logged(conn, EARLY)
+        users.end_relationship(conn, USER_ID, relationship)
+        if new_coach:
+            _coached(conn, "coach-new-t1125")
+    assert _sources(monkeypatch, language) == [SOURCE_TEXTS[language]["suggestions"]]
+
+
+def test_the_marks_change_no_total_and_open_the_group_by_source(monkeypatch):
+    """Two recipe entries are one line with their own expander; the totals sum every entry."""
+    store_account("gymer", profile=PROFILE)
+    with db.connect() as conn:
+        _coached(conn)
+        recipe_id = _recipe_logged(conn)
+        recipe_service.log_recipe(conn, USER_ID, recipe_id, factor=0.5, meal="lunch", day=_today())
+    _log(50.0, "lunch")
+    at = open_today(start(monkeypatch, user=signed_in()))
+    assert _food_cells(at)[0] == [f"{POLLOCK} (2 entries)", POLLOCK]
+    [group] = _grouped(at)
+    assert group.label == rf"{POLLOCK} · 300 g · 2 entries · Recipe\: {RECIPE}"
+    kcal = round(_food(POLLOCK).kcal * 3.5)
+    assert f"**Lunch** · {kcal} kcal" in texts(at)
 
 
 # --- The logo (T11.27) ---------------------------------------------------------------------------
