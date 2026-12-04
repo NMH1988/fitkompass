@@ -16,7 +16,13 @@ message carries the "AI draft approved by the coach" label:
   is sent to the client;
 - no kcal figure below `config.CALORIE_FLOOR_KCAL` that is not a change (the weekly review's
   `weekly_review.kcal_below_floor()`, T9.16 and T10.2), and no cut by a kcal amount at all, as a
-  reply has no target to check it against (`config.REPLY_KCAL_DECREASE_PATTERN`);
+  reply has no target to check it against: no kcal figure in a sentence with a cut word
+  (`config.REPLY_KCAL_DECREASE_PATTERN`), a decrease verb the weekly review reads too
+  (`config.KCAL_DECREASE_VERBS` and the like), a gap, "bring ... down" or a cut written around
+  the figure (`config.REPLY_KCAL_CUT_AROUND_PATTERNS`), and no kcal change the review
+  reads, or any figure shortly after "by" or "um", that does not plainly raise the intake
+  (`weekly_review.kcal_change_not_a_raise()`: a minus sign, "adjust", a gap, a verb form no list
+  holds; T11.32);
 - no other client of the coach, by full display name or by a chat reference (`client-N`), and no
   link, web address or host name, so a message cannot have the draft carry another client's data
   to the client or to an outside host.
@@ -66,8 +72,12 @@ _SENTENCE_DASH = re.compile(r"[ \t]*[–—][ \t]*")
 # A dash at the start or end of a line ("— start", "end —"), dropped rather than made a comma, so
 # a comma the writer put there ("Hallo,") stays.
 _EDGE_DASH = re.compile(r"(?m)^[ \t]*[–—][ \t]*|[ \t]*[–—][ \t]*$")
-# Where one sentence ends: a full stop, "!" or "?" followed by space, or a line break.
-_SENTENCES = re.compile(r"(?<=[.!?])\s+|\n+")
+# Where one sentence ends: a full stop, "!" or "?" followed by space and a capital letter, or a
+# line break; so "ca. 1.500 kcal" or "approx. 1,500 kcal" keeps its verb in the same sentence.
+# In this cut check, unlike the weekly review's, a ";" never ends one: a cut word before it still
+# covers a figure after it ("Senken Sie die Zufuhr; Streichen Sie 1.500 kcal."), as a longer
+# sentence only refuses more.
+_SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ])|\n+")
 
 
 class ReplyDraft(BaseModel):
@@ -146,10 +156,24 @@ def note_names_a_client(note: str, client_names: Iterable[str]) -> bool:
 def _kcal_cut(text: str) -> bool:
     """Return True if a sentence of the text suggests eating less by a kcal amount."""
     # weekly_review.kcal_below_floor() lets a change through, as a review checks it against the
-    # client's target; a reply has no target to check it against, so any kcal cut is refused.
+    # client's target; a reply has no target to check it against, so any kcal cut is refused,
+    # with the reply's own cut words or a decrease verb the review reads too.
     for sentence in _SENTENCES.split(text):
-        if re.search(config.REPLY_KCAL_FIGURE_PATTERN, sentence, re.I) and re.search(
-            config.REPLY_KCAL_DECREASE_PATTERN, sentence, re.I
+        if not re.search(config.REPLY_KCAL_FIGURE_PATTERN, sentence, re.I):
+            continue
+        lowered = sentence.lower()
+        if (
+            re.search(config.REPLY_KCAL_DECREASE_PATTERN, sentence, re.I)
+            or re.search(config.REPLY_KCAL_GAP_PATTERN, lowered)
+            or weekly_review.names_a_decrease(lowered)
+            or weekly_review.names_a_verb(
+                lowered,
+                (),
+                config.REPLY_KCAL_DECREASE_SPELLINGS,
+                config.REPLY_KCAL_DECREASE_SPELLING_WORDS,
+            )
+            or re.search(config.REPLY_KCAL_BRING_DOWN_PATTERN, lowered)
+            or any(re.search(pattern, lowered) for pattern in config.REPLY_KCAL_CUT_AROUND_PATTERNS)
         ):
             return True
     return False
@@ -177,7 +201,12 @@ def check_reply(text: object, other_names: Iterable[str]) -> str | None:
         return "diagnosis"
     if guardrails.matches_any(config.REVIEW_PROGRAM_PATTERNS, views):
         return "program"
-    if any(weekly_review.kcal_below_floor(view) or _kcal_cut(view) for view in views):
+    if any(
+        weekly_review.kcal_below_floor(view)
+        or _kcal_cut(view)
+        or weekly_review.kcal_change_not_a_raise(view)
+        for view in views
+    ):
         return "calorie_floor"
     names = [name for name in other_names if isinstance(name, str)]
     if any(names_in(view, names) for view in views):

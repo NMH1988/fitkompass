@@ -762,12 +762,18 @@ def _words_before(before: str) -> list[str]:
     return words
 
 
-def _sentence(text: str, start: int, end: int) -> str:
-    """Return the sentence around text[start:end], in lower case."""
+def _sentence_start(text: str, start: int) -> int:
+    """Return where the sentence holding text[start] begins."""
     begin = 0
     for found in _SENTENCE_END.finditer(text):
         if found.end() <= start:
             begin = found.end()
+    return begin
+
+
+def _sentence(text: str, start: int, end: int) -> str:
+    """Return the sentence around text[start:end], in lower case."""
+    begin = _sentence_start(text, start)
     stop = _SENTENCE_END.search(text, end)
     return text[begin : stop.start() if stop else len(text)].lower()
 
@@ -784,12 +790,72 @@ def _follows_add(words: Sequence[str]) -> bool:
     return bool(rest) and rest[-1] in config.REVIEW_KCAL_ADDED_BEFORE
 
 
+def _german_verb_form(word: str, previous: str, stems: Iterable[str]) -> bool:
+    """Return True if a lower-case word is a form of the verb of one of the German stems."""
+    # Only the word as a whole: "kürzlich" holds "kürz" and is no form of "kürzen" (config).
+    if (previous, word) in config.REVIEW_KCAL_GERMAN_NOT_A_VERB:
+        return False
+    for stem in stems:
+        if word == "ge" + stem + "t":
+            return True
+        if not word.startswith(stem):
+            continue
+        ending = word[len(stem) :]
+        if ending not in config.REVIEW_KCAL_GERMAN_ENDINGS:
+            continue
+        # "Sie erhöhte die Zufuhr" is a change; "die erhöhte Zufuhr" an adjective.
+        if (
+            ending in config.REVIEW_KCAL_GERMAN_ADJECTIVE_ENDINGS
+            and previous in config.REVIEW_KCAL_GERMAN_BEFORE_ADJECTIVE
+        ):
+            continue
+        return True
+    return False
+
+
+def names_a_verb(
+    sentence: str, verbs: Iterable[str], stems: Iterable[str] = (), words: Iterable[str] = ()
+) -> bool:
+    """Return True if a lower-case sentence holds a verb, a German stem's form or a whole word."""
+    # An English verb is found inside any word, as the floor check always read it; a German stem
+    # only in a form of its verb, and a zu-infinitive only as a whole word (config).
+    if any(verb in sentence for verb in verbs):
+        return True
+    found = _LETTER_WORD.findall(sentence)
+    if set(found) & set(words):
+        return True
+    stems = tuple(stems)
+    return any(
+        _german_verb_form(word, found[index - 1] if index else "", stems)
+        for index, word in enumerate(found)
+    )
+
+
+def names_a_decrease(sentence: str) -> bool:
+    """Return True if a lower-case sentence names a verb of the shared decrease lists."""
+    # An English verb counts at a word's start only: "lower" is in "sunflower" and "cauliflower",
+    # and a decrease found there would make an added amount an intake.
+    if any(re.search(r"\b" + re.escape(verb), sentence) for verb in config.KCAL_DECREASE_VERBS):
+        return True
+    return names_a_verb(sentence, (), config.KCAL_DECREASE_STEMS, config.KCAL_DECREASE_WORDS)
+
+
+def _names_a_change(sentence: str) -> bool:
+    """Return True if a lower-case sentence names one of the review's change verbs."""
+    return names_a_verb(
+        sentence,
+        config.REVIEW_KCAL_CHANGE_VERBS,
+        config.REVIEW_KCAL_CHANGE_STEMS,
+        config.REVIEW_KCAL_CHANGE_WORDS,
+    )
+
+
 def _is_added(after: str, sentence: str) -> bool:
     """Return True if a figure after "add" is an amount added: no decrease, a fit word after it."""
     # "Add 900 kcal less" is a cut and "add an 800 kcal day" a day's intake: both stay intakes for
     # the floor check, which fails safe. A comma, colon or bracket after the unit is no end:
     # "add one 800 kcal, low-carb day" is a day's intake.
-    if re.search(config.REPLY_KCAL_DECREASE_PATTERN, sentence, re.I):
+    if re.search(config.REPLY_KCAL_DECREASE_PATTERN, sentence, re.I) or names_a_decrease(sentence):
         return False
     if not after or after[0] in ".!?;":
         return True
@@ -797,15 +863,86 @@ def _is_added(after: str, sentence: str) -> bool:
     return token in config.REVIEW_KCAL_ADDED_AFTER
 
 
+def _signed(raw_before: str) -> bool:
+    """Return True if a sign touches the kcal figure after these words ("-300 kcal")."""
+    # "Target - 1,000 kcal" has a dash, not a sign, and a dash right after a digit is never read
+    # as a sign.
+    return (
+        raw_before.endswith(config.REVIEW_KCAL_SIGNS)
+        and not raw_before[:-1].rstrip()[-1:].isdigit()
+    )
+
+
+def _following(after: str) -> list[str]:
+    """Return the words after a kcal figure, without the closing marks they carry."""
+    # Only closing marks are stripped: "1,000 kcal (less than usual)" is an intake with a remark.
+    return [word.strip(".,;:").rstrip(")") for word in after.split()]
+
+
+def _names_a_raise(sentence: str) -> bool:
+    """Return True if a lower-case sentence raises the intake and names no undirected change."""
+    if names_a_verb(
+        sentence,
+        config.KCAL_UNDIRECTED_VERBS,
+        config.KCAL_UNDIRECTED_STEMS,
+        config.KCAL_UNDIRECTED_WORDS,
+    ) or re.search(config.REPLY_KCAL_BRING_DOWN_PATTERN, sentence):
+        return False
+    if re.search(config.REPLY_KCAL_BRING_UP_PATTERN, sentence):
+        return True
+    # An English increase verb counts only at a word's start here: "raise" is in "praise".
+    if any(re.search(r"\b" + re.escape(verb), sentence) for verb in config.KCAL_INCREASE_VERBS):
+        return True
+    return names_a_verb(sentence, (), config.KCAL_INCREASE_STEMS)
+
+
+def _raises(raw_before: str, after: str, sentence: str) -> bool:
+    """Return True if a kcal figure read as a change plainly raises the intake."""
+    # Read the way _is_change() reads the change: the sign first, then "by"/"um" and the
+    # sentence's verb, then the word after the figure.
+    if _signed(raw_before):
+        return raw_before.endswith("+")
+    if _by_near(raw_before):
+        return _names_a_raise(sentence)
+    following = _following(after)
+    return bool(following) and following[0] in config.REPLY_KCAL_INCREASE_AFTER
+
+
+def kcal_change_not_a_raise(text: str) -> bool:
+    """Return True if a kcal figure in the text is read as a change that does not plainly raise."""
+    # For a coach's reply draft, which has no target to check a change against (T11.32): a cut,
+    # "adjust", a sign other than "+", a gap, or a change verb with no direction is refused. A
+    # figure shortly after "by" or "um" counts as a change here even when no change verb is found,
+    # as a cut may be written with a form no list holds ("Fahren Sie die Zufuhr um 1.500 kcal
+    # zurück", "sinkt", "goes down by") and with a word between ("um gut", "by up to"); so a
+    # German "um" meaning "around" or "um ... zu" is refused unless its sentence raises the
+    # intake, which fails safe.
+    for match in _KCAL.finditer(text):
+        before = text[: match.start()].lower()
+        # The sentence up to the figure: "um max. 1.500 kcal" keeps "um", as "max." ends no
+        # sentence (_SENTENCE_END).
+        lead = text[_sentence_start(text, match.start()) : match.start()].lower()
+        after = text[match.end() :].lstrip().lower()
+        sentence = _sentence(text, match.start(), match.end())
+        if (_by_near(lead) or _is_change(before, after, sentence)) and not _raises(
+            lead, after, sentence
+        ):
+            return True
+    return False
+
+
+def _by_near(lead: str) -> bool:
+    """Return True if "by" or "um" is among the last few words of a sentence's lead to a figure."""
+    words = [word.strip(",:;") for word in lead.split()]
+    return any(
+        word in config.REVIEW_KCAL_CHANGE_BEFORE for word in words[-config.REPLY_KCAL_BY_WINDOW :]
+    )
+
+
 def _is_change(raw_before: str, after: str, sentence: str, *, added: bool = False) -> bool:
     """Return True if the words around a kcal figure make it a change, not an intake."""
     before = raw_before.rstrip()
-    # A sign touching the figure ("-300 kcal"); "Target - 1,000 kcal" has a dash, not a sign, and
-    # a dash right after a digit is never read as a sign.
-    if (
-        raw_before.endswith(config.REVIEW_KCAL_SIGNS)
-        and not raw_before[:-1].rstrip()[-1:].isdigit()
-    ):
+    if _signed(raw_before):
         return True
     words = _words_before(before)
     # An amount added ("add about 441 kcal", "add an extra 300 kcal") is a change.
@@ -814,14 +951,11 @@ def _is_change(raw_before: str, after: str, sentence: str, *, added: bool = Fals
     if words and words[-1] in config.REVIEW_KCAL_CHANGE_BEFORE:
         # "by"/"um" with a change verb in the same sentence, before the figure or after it as
         # German often puts it ("Die Zufuhr um 300 kcal senken"); "Die Zufuhr sollte um 1.000
-        # kcal liegen" is an intake. A zu-infinitive counts only as a whole word.
-        if any(verb in sentence for verb in config.REVIEW_KCAL_CHANGE_VERBS):
+        # kcal liegen" is an intake. A German verb counts only in a form of it (names_a_verb()).
+        if _names_a_change(sentence):
             return True
-        if set(_LETTER_WORD.findall(sentence)) & set(config.REVIEW_KCAL_CHANGE_WORDS):
-            return True
-    following = [word.strip(".,;:").rstrip(")") for word in after.split()]
-    # Only closing marks are stripped: "1,000 kcal (less than usual)" is an intake with a remark,
-    # not a change; "more or less" is no change.
+    following = _following(after)
+    # "More or less" is no change.
     if not following or following[0] not in config.REVIEW_KCAL_CHANGE_AFTER:
         return False
     return following[1:3] not in (["or", "less"], ["oder", "weniger"])

@@ -160,7 +160,8 @@ EN: dict[str, str] = {
     "replies.reason.diagnosis": "it reads as a diagnosis",
     "replies.reason.program": "it reads as a training program (sets and reps, a day-by-day plan)",
     "replies.reason.calorie_floor": (
-        f"it names an intake below {config.CALORIE_FLOOR_KCAL} kcal a day"
+        f"it names an intake below {config.CALORIE_FLOOR_KCAL} kcal a day, or suggests changing "
+        "the intake by a kcal amount without plainly raising it"
     ),
     "replies.reason.client_name": "it names another of your clients",
     "replies.reason.client_reference": "it names a client by a chat reference (client-N)",
@@ -342,7 +343,8 @@ DE: dict[str, str] = {
         "er liest sich wie ein Trainingsprogramm (Sätze und Wiederholungen, ein Plan nach Tagen)"
     ),
     "replies.reason.calorie_floor": (
-        f"er nennt eine Zufuhr unter {de_number(config.CALORIE_FLOOR_KCAL)} kcal pro Tag"
+        f"er nennt eine Zufuhr unter {de_number(config.CALORIE_FLOOR_KCAL)} kcal pro Tag oder "
+        "schlägt vor, die Zufuhr um eine kcal-Menge zu ändern, ohne sie eindeutig zu erhöhen"
     ),
     "replies.reason.client_name": "er nennt einen anderen Ihrer Klienten",
     "replies.reason.client_reference": "er nennt einen Klienten mit einem Chat-Verweis (client-N)",

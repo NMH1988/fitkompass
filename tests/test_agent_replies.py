@@ -1,11 +1,12 @@
 """A coach's reply draft from one client's thread (T11.6b, D30), with a scripted fake model."""
 
 import json
+import unicodedata
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from src import chat, coach_thread, config, llm, reply_drafting
+from src import chat, coach_thread, config, guard, llm, reply_drafting
 from src.agent import replies as workflow
 from src.store import ai_consents, messages, users
 from tests import store_world as world
@@ -16,6 +17,17 @@ CLIENT_TEXT = "CANARY-CLIENT slept badly, had oats and two eggs"
 COACH_TEXT = "CANARY-COACH Thanks, let us look at your evenings."
 OTHER_CLIENT_TEXT = "CANARY-OTHER-THREAD my weight is 61.4 kg"
 REPLY = "Thanks for the update! Try a short walk after dinner and tell me how you sleep."
+# The cuts code review round 13 of T11.14 found passing a reply on main (T11.32).
+CUTS = (
+    "Bring your intake down by 500 kcal.",
+    "Go down by 500 kcal a day.",
+    "Intake should fall by 500 kcal.",
+    "Verringern Sie die Zufuhr um 500 kcal.",
+    "Die Zufuhr um 500 kcal herabsetzen.",
+    "Die Zufuhr um 500 kcal zurückfahren.",
+    "Die Zufuhr sollte um 500 kcal sinken.",
+    "Aim for −500 kcal a day.",
+)
 
 
 def _reply(text: str = REPLY) -> str:
@@ -464,11 +476,155 @@ def test_a_shown_draft_may_still_be_approved_after_the_use_goes_off(store_conn, 
         ("Planen Sie einen zusätzlichen 800-kcal-Tag pro Woche ein.", "calorie_floor"),
         ("Cut an extra 900 kcal.", "calorie_floor"),
         ("Drop an additional 900 kcal a day.", "calorie_floor"),
+        # T11.32: a cut with any decrease verb the review knows, "bring ... down", "adjust",
+        # "anpassen" or a minus sign is refused, also above the floor, where only the cut is read.
+        *[(text, "calorie_floor") for text in CUTS],
+        *[(text.replace("500", "1,500"), "calorie_floor") for text in CUTS],
+        ("Ich empfehle, die Zufuhr um 500 kcal anzupassen.", "calorie_floor"),
+        ("Ich empfehle, die Zufuhr um 1.500 kcal anzupassen.", "calorie_floor"),
+        ("Adjust your intake by 1,500 kcal.", "calorie_floor"),
+        ("Die Zufuhr um 1.500 kcal anpassen.", "calorie_floor"),
+        ("Aim for -1,500 kcal a day.", "calorie_floor"),
+        ("Close the 1,500 kcal gap.", "calorie_floor"),
+        ("Bring it down, by 1,500 kcal.", "calorie_floor"),
+        ("Raise your protein and adjust your intake by 1,500 kcal.", "calorie_floor"),
+        ("Praise yourself: -1,500 kcal a day.", "calorie_floor"),
+        # Written without the umlaut by the coach, above the floor.
+        ("Die Zufuhr um 1.500 kcal zurueckfahren.", "calorie_floor"),
+        ("Die Zufuhr um 1.500 kcal zuruckfahren.", "calorie_floor"),
+        ("Kuerzen Sie die Zufuhr um 1.500 kcal.", "calorie_floor"),
+        ("Wir empfehlen, die Zufuhr um 1.500 kcal zurueckzufahren.", "calorie_floor"),
+        # Still refused as on main: "kürzlich" through the reply's own cut word and, without its
+        # umlaut, as an intake below the floor.
+        ("Die Zufuhr sollte, wie kürzlich besprochen, um 1.000 kcal liegen.", "calorie_floor"),
+        ("Die Zufuhr sollte, wie kurzlich besprochen, um 1.000 kcal liegen.", "calorie_floor"),
+        # No false refusals: these passed on main and still pass.
+        ("Nice work hitting 2,100 kcal", None),
+        ("Drink 500 ml", None),
+        ("Great that you cycled 20 km on Sunday!", None),
+        ("eat a little less at dinner", None),
+        ("Bring your intake up by 200 kcal.", None),
+        ("Aim for 2,100-2,300 kcal a day.", None),
+        ("Zielen Sie auf 2.100-2.300 kcal am Tag.", None),
+        ("Raise your intake by 300 kcal.", None),
+        ("Steigern Sie die Zufuhr um 300 kcal.", None),
+        ("Eat about 200 kcal more on training days.", None),
+        ("Aim for +200 kcal on training days.", None),
+        ("A 200 kcal surplus on training days is fine.", None),
+        ("Kurz gesagt: 2.100 kcal sind super.", None),
+        # "Erhöhen" without its umlaut reads no change verb, so 200 kcal is an intake below the
+        # floor: refused on main too, which fails safe.
+        ("Erhöhen Sie die Zufuhr um 200 kcal.", "calorie_floor"),
+        # Code review round 1: a figure right after "by" or "um" is a change in a reply unless
+        # its sentence raises the intake, so a verb form no list holds is refused too.
+        ("Fahren Sie die Zufuhr um 1.500 kcal zurück.", "calorie_floor"),
+        ("Setzen Sie die Zufuhr um 1.500 kcal herab.", "calorie_floor"),
+        ("Passen Sie Ihre Zufuhr um 1.500 kcal an.", "calorie_floor"),
+        ("Die Zufuhr wird um 1.500 kcal herabgesetzt.", "calorie_floor"),
+        ("Die Zufuhr wird um 1.500 kcal zurückgefahren.", "calorie_floor"),
+        ("Die Zufuhr wird um 1.500 kcal angepasst.", "calorie_floor"),
+        ("Ab Montag sinkt die Zufuhr um 1.500 kcal.", "calorie_floor"),
+        ("From Monday your intake goes down by 1,500 kcal.", "calorie_floor"),
+        ("Your intake should be falling by 1,500 kcal.", "calorie_floor"),
+        ("Shave off by 1,500 kcal.", "calorie_floor"),
+        ("Increase the gap by 1,500 kcal.", "calorie_floor"),
+        ("Bei erhöhten Trainingsumfängen sollten Sie um 1.000 kcal essen.", "calorie_floor"),
+        # Code review round 2: a word between "by"/"um" and the figure, and a cut written around
+        # the figure ("below", "unter", "minus", a dash touching it).
+        ("Ab Montag sinkt die Zufuhr um gut 1.500 kcal.", "calorie_floor"),
+        ("Ab Montag sinkt die Zufuhr um knapp 1.500 kcal.", "calorie_floor"),
+        ("Ab Montag sinkt die Zufuhr um bis zu 1.500 kcal.", "calorie_floor"),
+        ("Ab Montag sinkt die Zufuhr um mindestens 1.500 kcal.", "calorie_floor"),
+        ("Ab Montag sinkt die Zufuhr um weitere 1.500 kcal.", "calorie_floor"),
+        ("Fahren Sie die Zufuhr um gut 1.500 kcal zurück.", "calorie_floor"),
+        ("Fahren Sie die Zufuhr um bis zu 1.500 kcal zurück.", "calorie_floor"),
+        ("Your intake goes down by a good 1,500 kcal.", "calorie_floor"),
+        ("Shave off by up to 1,500 kcal.", "calorie_floor"),
+        ("Shave off by at least 1,500 kcal.", "calorie_floor"),
+        ("Shave off by another 1,500 kcal.", "calorie_floor"),
+        ("Shave off by a further 1,500 kcal.", "calorie_floor"),
+        ("Shave off by a full 1,500 kcal.", "calorie_floor"),
+        ("Shave off by nearly 1,500 kcal.", "calorie_floor"),
+        ("Shave off by ~1,500 kcal.", "calorie_floor"),
+        ("Eat 1,500 kcal below maintenance.", "calorie_floor"),
+        ("Eat 1,500 kcal under your maintenance.", "calorie_floor"),
+        ("Iss 1.500 kcal unter deinem Bedarf.", "calorie_floor"),
+        ("Minus 1,500 kcal a day.", "calorie_floor"),
+        ("Aim for ‐1,500 kcal a day.", "calorie_floor"),
+        ("Aim for ―1,500 kcal a day.", "calorie_floor"),
+        # Code review round 3: an abbreviation's dot ends no sentence, "short of", "beneath" and
+        # the split "sparen ... ein".
+        ("Fahren Sie die Zufuhr um max. 1.500 kcal zurück.", "calorie_floor"),
+        ("Shave off by approx. 1,500 kcal.", "calorie_floor"),
+        ("Go 1,500 kcal beneath maintenance.", "calorie_floor"),
+        ("Stay 1,500 kcal short of maintenance.", "calorie_floor"),
+        ("Sparen Sie täglich 1.500 kcal ein.", "calorie_floor"),
+        ("Spar dir 1.500 kcal am Tag ein.", "calorie_floor"),
+        # Code review round 4: an abbreviation's dot ends no sentence in the cut check either.
+        ("Kürzen Sie täglich ca. 1.500 kcal.", "calorie_floor"),
+        ("Reduzieren Sie die Zufuhr täglich ca. 1.500 kcal.", "calorie_floor"),
+        ("Sparen Sie täglich ca. 1.500 kcal ein.", "calorie_floor"),
+        ("Cut approx. 1,500 kcal a day.", "calorie_floor"),
+        # Compliance run 1: a ";" ends no sentence in the reply, so a cut word before it still
+        # covers a figure after it, as on main.
+        ("Senken Sie die Zufuhr; Streichen Sie 1.500 kcal.", "calorie_floor"),
+        ("Lower your intake; Take 1,500 kcal off your day.", "calorie_floor"),
+        # A raise with a word between passes the cut checks, but the floor check reads "um gut
+        # 300 kcal" as an intake below the floor, as on main, which fails safe.
+        ("Steigern Sie die Zufuhr um gut 300 kcal.", "calorie_floor"),
+        ("Steigern Sie die Zufuhr um gut 1.500 kcal.", None),
+        ("Aim for 2,100–2,300 kcal a day.", None),
+        ("Aim for 2,100 – 2,300 kcal a day.", None),
+        # Known false refusals, which fail safe: a German "um" meaning "around" or "in order to",
+        # a tolerance and a level reached by bringing the intake down.
+        ("Ihre Zufuhr lag um 2.100 kcal, super!", "calorie_floor"),
+        ("Um 2.500 kcal zu erreichen, füge einen Snack hinzu.", "calorie_floor"),
+        ("Keep your weight stable by eating about 2,400 kcal a day.", "calorie_floor"),
+        ("By Monday, 2,400 kcal a day is the goal.", "calorie_floor"),
+        ("You missed your target by only 150 kcal, great job!", "calorie_floor"),
+        ("Sparen Sie sich den Stress, ein Tag mit 2.100 kcal ist super.", "calorie_floor"),
+        ("Aim for 2,100 kcal ±100 kcal.", "calorie_floor"),
+        # A cut word before a ";" covers a figure after it, also a figure that is no cut.
+        ("Weniger Snacks; Ihre 2.200 kcal passen gut.", "calorie_floor"),
+        ("Cut back on soda. 2,400 kcal a day stays your target.", "calorie_floor"),
+        ("Bring your intake down to 1,500 kcal.", "calorie_floor"),
+        # An English decrease verb counts at a word's start only.
+        ("Great week: about 2,000 kcal a day with lots of cauliflower.", None),
+        ("Sunflower seeds fit well in your 2,100 kcal.", None),
+        ("Steady and slower: 2,100 kcal a day.", None),
     ],
 )
 def test_check_reply(text, code):
     """Each guardrail refuses its case with its code; a plain reply passes."""
     assert reply_drafting.check_reply(text, ["gym-unshared", "Coach B"]) == code
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("Aim for –500 kcal a day.", "calorie_floor"),
+        ("Aim for —500 kcal a day.", "calorie_floor"),
+        # The long dash is a comma before the check, so the coach sees and sends an intake at
+        # or above the floor ("Aim for, 1,500 kcal a day."), which the floor check reads.
+        ("Aim for –1,500 kcal a day.", None),
+        ("Aim for ‐1,500 kcal a day.", "calorie_floor"),
+        ("Great week – 2,100 kcal on average!", None),
+    ],
+)
+def test_a_dash_before_a_figure_is_checked_as_the_text_is_sent(text, code):
+    """T11.32: the workflow checks the cleaned text, where an en or em dash is a comma."""
+    assert reply_drafting.check_reply(reply_drafting.cleaned(text), []) == code
+
+
+@pytest.mark.parametrize("text", [*CUTS, *(cut.replace("500", "1,500") for cut in CUTS)])
+def test_a_cut_is_refused_in_every_detection_view(text):
+    """T11.32: each cut, with its accents taken off as the guard's views do, is still refused."""
+    plain = "".join(
+        char for char in unicodedata.normalize("NFKD", text) if not unicodedata.combining(char)
+    )
+    assert plain in guard.detection_views(text)
+    for view in {plain, *guard.detection_views(text)}:
+        assert reply_drafting.check_reply(view, []) == "calorie_floor", view
 
 
 def test_a_name_split_by_an_invisible_character_is_still_found():
