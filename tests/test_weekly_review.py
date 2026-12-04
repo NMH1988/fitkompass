@@ -517,6 +517,69 @@ def test_a_clients_own_set_count_in_a_training_recommendation_is_refused():
     assert "client_volume" in wr.validate(draft, CHUNKS, METRICS)
 
 
+SET_COUNTS = [
+    "Given the current 9 total sets/week, consider more leg work [S2].",
+    "Keep 9 weekly sets for the legs [S2].",
+    "Keep 9 working sets for the legs [S2].",
+    "Add 2 more sets for the legs [S2].",
+    "Add 2 extra sets for the legs [S2].",
+    "Add 2 additional hard sets for the legs [S2].",
+    "Bei 9 wöchentliche Sätze bleiben [S2].",
+    "Bei 9 wochentliche Satze bleiben [S2].",
+    "2 weitere Sätze für die Beine [S2].",
+    "2 zusatzliche Satze für die Beine [S2].",
+    "Bei 9 wöchentlichen Sätzen bleiben [S2].",
+    "Bei 9 Sätzen bleiben [S2].",
+    "Bei 9 Satzen bleiben [S2].",
+]
+NOT_SET_COUNTS = [
+    "Raise leg volume over 2 to 3 weeks [S2].",
+    "Spread the leg work over 3 sessions [S2].",
+    "After 2 weeks, add sets gradually [S2].",
+    "In 2 Wochen mehr Sätze für die Beine [S2].",
+]
+
+
+@pytest.mark.parametrize("field", ["text", "direction", "population"])
+@pytest.mark.parametrize("text", SET_COUNTS)
+def test_a_clients_set_count_with_words_between_is_refused(text, field):
+    """A set count with one or two listed words before "sets" fails, in a draft and an edit."""
+    draft = _with(("recommendations", 1, field), text)
+    assert "client_volume" in wr.validate(draft, CHUNKS, METRICS)
+    assert "client_volume" in wr.check_edit(draft, CHUNKS)
+
+
+@pytest.mark.parametrize("field", ["text", "direction", "population"])
+@pytest.mark.parametrize("text", NOT_SET_COUNTS)
+def test_a_number_that_is_no_set_count_passes_the_volume_check(text, field):
+    """Weeks, sessions and a number before an unlisted word are no client set count."""
+    draft = _with(("recommendations", 1, field), text)
+    assert "client_volume" not in wr.validate(draft, CHUNKS, METRICS)
+    assert "client_volume" not in wr.check_edit(draft, CHUNKS)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        template.format(spelled)
+        for word in config.REVIEW_SET_COUNT_WORDS
+        for spelled in dict.fromkeys((word, word.replace("ä", "a").replace("ö", "o")))
+        for template in ("Add 2 {} sets [S2].", "Bei 2 {} Sätzen bleiben [S2].")
+    ],
+)
+def test_every_listed_word_before_sets_is_a_set_count(text):
+    """Each word of the list, with or without its umlaut, fails before "sets" and "Sätzen"."""
+    draft = _with(("recommendations", 1, "text"), text)
+    assert "client_volume" in wr.validate(draft, CHUNKS, METRICS)
+    assert "client_volume" in wr.check_edit(draft, CHUNKS)
+
+
+def test_a_source_s_set_range_is_still_checked_against_its_chunk():
+    """The source's "10-20 sets" in source_range is read against its chunk, not client_volume."""
+    assert "sets" in _good()["recommendations"][1]["source_range"]
+    assert wr.validate(_good(), CHUNKS, METRICS) == []
+
+
 def test_the_same_set_count_in_an_observation_is_accepted():
     """An observation says what the client did: "3 sets" there is a fact from the metrics."""
     assert "The client did 3 sets" in _good()["observations"][2]["text"]
@@ -1139,3 +1202,122 @@ def test_an_added_amount_is_a_change_only_where_the_review_checks_it(text):
     """The review passes added=True; anything else, a reply draft's check, keeps it an intake."""
     assert not wr.kcal_below_floor(text, added=True)
     assert wr.kcal_below_floor(text)
+
+
+# T11.31: the review read as plain words, with no field name and no target that repeats itself.
+
+
+def _bench_press_week() -> dict:
+    """Return the metrics with the one exercise's ID set to bench_press."""
+    week = copy.deepcopy(METRICS)
+    week["training"]["exercises"][0]["exercise"] = "bench_press"
+    return week
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ("observations", 0, "text"),
+        ("hypotheses", 0, "text"),
+        ("recommendations", 0, "text"),
+        ("recommendations", 1, "text"),
+        ("recommendations", 1, "direction"),
+        ("recommendations", 1, "population"),
+    ],
+)
+@pytest.mark.parametrize(
+    "name", ["average_minus_target", "percent_of_target", "logged_days", "Average_Minus_Target"]
+)
+def test_a_metric_key_in_a_text_the_coach_reads_is_refused(path, name):
+    """A key of <metrics> with an underscore, in any text a person reads, fails metric_name."""
+    draft = _with(path, f"The figures show {name} for the client.")
+    assert "metric_name" in wr.validate(draft, CHUNKS, METRICS)
+
+
+def test_a_metric_key_in_a_client_reported_statement_is_refused():
+    """A client_reported statement is read by the coach and the client too."""
+    draft = _reported({"text": "The client reported their logged_days.", "messages": ["M1"]})
+    assert "metric_name" in wr.validate(draft, CHUNKS, METRICS)
+
+
+def test_an_exercise_id_from_the_metrics_is_refused_and_its_plain_name_passes():
+    """A value with an underscore (an exercise ID) is a field name; "the bench press" is not."""
+    week = _bench_press_week()
+    named = _with(("observations", 2, "text"), "The client did 3 sets of bench_press.")
+    plain = _with(("observations", 2, "text"), "The client did 3 sets of the bench press.")
+    assert "metric_name" in wr.validate(named, CHUNKS, week)
+    assert "metric_name" not in wr.validate(plain, CHUNKS, week)
+    assert "metric_name" not in wr.validate(named, CHUNKS, METRICS)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The average kcal intake was 88% of the kcal target.",
+        "The client logged 3 sets in 1 of the sessions.",
+        "The figures show xaverage_minus_target and logged_days_total.",
+        "The client's sleep_score is not one of the week's figures.",
+    ],
+)
+def test_plain_words_a_key_inside_a_word_and_other_names_pass(text):
+    """Keys that are plain words, a key inside a longer word and a name not in the metrics pass."""
+    draft = _with(("observations", 0, "text"), text)
+    assert "metric_name" not in wr.validate(draft, CHUNKS, METRICS)
+
+
+def test_the_source_range_is_not_read_for_metric_names():
+    """The source_range is the source's wording, checked against its chunk only."""
+    draft = _with(("recommendations", 1, "source_range"), "logged_days 10-20 sets")
+    errors = wr.validate(draft, CHUNKS, METRICS)
+    assert "source_range" in errors and "metric_name" not in errors
+
+
+def test_the_metric_names_are_taken_from_the_metrics_given():
+    """Every key with an underscore, the_client included, and no plain word or value without one."""
+    names = wr.metric_names(_bench_press_week())
+    assert {"average_minus_target", "percent_of_target", "logged_days", "the_client"} <= names
+    assert {"bench_press", "top_weight_kg", "average_per_logged_day"} <= names
+    assert not {"kcal", "sets", "sessions", "target", "the client"} & names
+
+
+def test_the_coach_s_edit_may_name_a_metric_key():
+    """The coach's words are theirs: check_edit runs no metric_name check."""
+    edited = _with(("observations", 0, "text"), "average_minus_target was large this week.")
+    assert wr.check_edit(edited, CHUNKS, METRICS) == []
+
+
+@pytest.mark.parametrize(
+    ("current", "proposed", "kept"),
+    [
+        (2500.0, 2500, False),
+        (2973.6, 2974, False),  # rounded
+        (2973.6, 2973, False),  # its decimals cut
+        (2973.6, 2972, True),
+        (2500.0, 2200, True),
+        (None, 2200, True),  # no current target: nothing to repeat
+    ],
+)
+def test_a_proposed_target_is_dropped_only_when_it_repeats_the_current_one(current, proposed, kept):
+    """A target_kcal equal to the current target, rounded or cut, becomes null; others stay."""
+    draft = _kcal(target_kcal=proposed)
+    found = wr.without_repeated_target(draft, _metrics(current))
+    item = found["recommendations"][0]
+    assert item["target_kcal"] == (proposed if kept else None)
+    assert item["text"] == draft["recommendations"][0]["text"]
+    assert draft["recommendations"][0]["target_kcal"] == proposed  # the input is left as it was
+
+
+@pytest.mark.parametrize(("change", "kept"), [(0, False), (-300, True), (250, True)])
+def test_a_kcal_change_of_0_is_dropped_and_another_kept(change, kept):
+    """A 0 change proposes nothing; any other change stays for the checks."""
+    found = wr.without_repeated_target(_kcal(kcal_change=change), _metrics(2500.0))
+    assert found["recommendations"][0]["kcal_change"] == (change if kept else None)
+
+
+def test_a_draft_with_nothing_to_drop_is_unchanged():
+    """No kcal field, no recommendation list, or an item that is not a mapping: left as it is."""
+    good = wr.with_default_fields(_good())
+    assert wr.without_repeated_target(good, METRICS) == good
+    assert wr.without_repeated_target({"observations": []}, METRICS) == {"observations": []}
+    odd = {"recommendations": ["not an item", {"target_kcal": True}]}
+    assert wr.without_repeated_target(odd, _metrics(1.0)) == odd

@@ -273,6 +273,40 @@ def _page_config_icon_hits(node: ast.Call) -> list[str]:
     return hits
 
 
+# A chat message's avatar (T11.27): Streamlit reads the SVG logo as text and draws a Material icon
+# or a preset by name, but opens any other image file with Pillow. The chat passes its avatar by the
+# name ASSISTANT_AVATAR, so an assignment to that name is held to the same rule.
+AVATAR_NAME = "ASSISTANT_AVATAR"
+AVATAR_PRESETS = frozenset({"user", "assistant", "human", "ai"})
+
+
+def _safe_avatar(node: ast.expr) -> bool:
+    """Return True for an avatar drawn without Pillow: a safe icon, a preset or the checked name."""
+    return (
+        _safe_icon(node)
+        or (isinstance(node, ast.Constant) and node.value in AVATAR_PRESETS)
+        or (isinstance(node, ast.Name) and node.id == AVATAR_NAME)
+    )
+
+
+def _avatar_hits(node: ast.AST) -> list[str]:
+    """Return a chat message's avatar or an ASSISTANT_AVATAR value that may open an image."""
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        if node.func.attr != "chat_message":
+            return []
+        given = [*node.args[1:2], *(k.value for k in node.keywords if k.arg == "avatar")]
+        hits = [f"line {value.lineno}: avatar" for value in given if not _safe_avatar(value)]
+        hits += [f"line {node.lineno}: avatar" for k in node.keywords if k.arg is None]
+        hits += [f"line {node.lineno}: avatar" for arg in node.args if isinstance(arg, ast.Starred)]
+        return hits
+    if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        named = any(isinstance(t, ast.Name) and t.id == AVATAR_NAME for t in targets)
+        if named and (node.value is None or not _safe_icon(node.value)):
+            return [f"line {node.lineno}: {AVATAR_NAME}"]
+    return []
+
+
 def _rebinds_logo_path(node: ast.AST) -> bool:
     """Return True for an assignment to config.LOGO_PATH, which the scan trusts by its name."""
     if isinstance(node, ast.Assign):
@@ -298,6 +332,7 @@ def _image_inputs(source: str) -> list[str]:
             continue
         if isinstance(node, ast.Call):
             found += _page_config_icon_hits(node)
+        found += _avatar_hits(node)
         if _rebinds_logo_path(node):
             found.append(f"line {node.lineno}: LOGO_PATH rebound")
         if isinstance(node, ast.keyword) and _image_page_icon(node):
@@ -351,6 +386,15 @@ def _pillow(module: str) -> bool:
         "st.set_page_config(**opts)",
         "config.LOGO_PATH = Path('x.png')",
         "config.LOGO_PATH: Path = other",
+        "st.chat_message('assistant', avatar='assets/logo.png')",
+        "st.chat_message('assistant', avatar=path)",
+        "st.chat_message('assistant', 'assets/logo.png')",
+        "st.chat_message('assistant', **opts)",
+        "st.chat_message(*args)",
+        "box.chat_message('assistant', avatar=other.LOGO_PATH)",
+        "ASSISTANT_AVATAR = 'assets/logo.png'",
+        "ASSISTANT_AVATAR = path",
+        "ASSISTANT_AVATAR: Path = other.LOGO_PATH",
         "st.pyplot(fig)",
         "st.file_uploader('a')",
         "st.camera_input('a')",
@@ -383,10 +427,17 @@ def test_the_image_scan_finds_every_way_to_open_an_image(code):
         "st.set_page_config('FitKompass', config.LOGO_PATH)",
         "st.set_page_config(page_title=title, layout='wide')",
         "LOGO_PATH = PROJECT_ROOT / 'assets' / 'logo.svg'",
+        "st.chat_message('user')",
+        "st.chat_message('assistant', avatar=ASSISTANT_AVATAR)",
+        "st.chat_message('assistant', avatar=config.LOGO_PATH)",
+        "st.chat_message('assistant', avatar=':material/nutrition:')",
+        "st.chat_message('assistant', avatar='assistant')",
+        "ASSISTANT_AVATAR = config.LOGO_PATH",
+        "ASSISTANT_AVATAR = ':material/nutrition:'",
     ],
 )
 def test_the_image_scan_ignores_other_code(code):
-    """Text, tables, the image remover, an icon logo (T9.23) and the SVG logo (T11.26) pass."""
+    """Text, tables, the image remover, an icon logo (T9.23), the SVG logo and the avatar pass."""
     assert _image_inputs(code) == []
 
 

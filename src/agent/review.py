@@ -312,7 +312,9 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
         return {"draft": None, "attempts": attempts, **sent}
     raw = reply.get("raw")
     version = raw.response_metadata.get("model_name") if isinstance(raw, AIMessage) else None
-    drafted = wr.as_draft(parsed, state["language"])
+    # A proposed target that repeats the current one, or a 0 change, is dropped before the checks
+    # (T11.31), so the card shows no line that proposes nothing.
+    drafted = wr.without_repeated_target(wr.as_draft(parsed, state["language"]), state["metrics"])
     return {
         "draft": {
             **drafted,
