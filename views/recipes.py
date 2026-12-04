@@ -43,6 +43,10 @@ FLASH_KEY = "recipes_flash"
 # change the label, and the browser draws an expander whose label changed afresh from `expanded`,
 # so it would close. Kept, not popped, so the label and `expanded` stay the same on later runs.
 OPEN_KEY = "recipes_open"
+# The IDs of the recipes whose rating was just written, saved or not: on the next run their stars
+# show again what the store holds. A write that failed would otherwise leave the pick in the stars,
+# and every run would try it again and rerun, without end.
+WRITTEN_KEY = "recipes_rating_written"
 # The query parameter a link opens one recipe with (T11.21, from an answered food request): the
 # recipe's ID only, which picks one of the recipes the store already returned for this gymer, so an
 # unknown or foreign ID shows the whole list. Streamlit drops it when the gymer opens another page.
@@ -242,13 +246,21 @@ def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None) -> None:
         st.caption(t("recipes.rate_after_log"))
         return
     st.markdown(f"**{t('recipes.rate')}**")
-    picked = st.feedback(
-        "stars", key=f"recipe_rating_{recipe['id']}", default=None if own is None else own - 1
-    )
+    key = f"recipe_rating_{recipe['id']}"
+    written = st.session_state.get(WRITTEN_KEY, frozenset())
+    if key not in st.session_state or recipe["id"] in written:
+        # Set through the key, not as st.feedback's default: Streamlit logs a warning when a widget
+        # has a default and its key is also set here.
+        st.session_state[key] = None if own is None else own - 1
+        st.session_state[WRITTEN_KEY] = written - {recipe["id"]}
+    picked = st.feedback("stars", key=key)
     st.caption(t("recipes.rating_counts_note"))
     if picked is not None and picked + 1 != own:
         stars = picked + 1
         st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
+        st.session_state[WRITTEN_KEY] = st.session_state.get(WRITTEN_KEY, frozenset()) | {
+            recipe["id"]
+        }
         _write(
             user,
             lambda conn, user_id: recipe_service.rate_recipe(conn, user_id, recipe["id"], stars),
