@@ -220,7 +220,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T10.7](tickets/T10.7.md) | NMH1988/fitcoach-ai-assistant#139 | The chat turn's dependencies as one `TurnDeps` object, same behaviour | S | - | tbd (owner) | done |
 | [T10.8](tickets/T10.8.md) | NMH1988/fitcoach-ai-assistant#140 | Split `config` and `i18n` into packages by concern, same behaviour | L | T10.7 (order only) | tbd (owner) | done |
 | [T10.9](tickets/T10.9.md) | NMH1988/fitcoach-ai-assistant#141 | Comments say why the code is as it is; the history stays in `docs/progress/` | M | T10.8 (order only) | tbd (owner) | done |
-| [T10.10](tickets/T10.10.md) | NMH1988/fitcoach-ai-assistant#152 | Split `chat` into a package by concern, same behaviour | M | T10.9 (order only) | tbd (owner) | todo |
+| [T10.10](tickets/T10.10.md) | NMH1988/fitkompass#110 | Split `chat` into a package by concern, same behaviour | M | T10.9 (order only) | tbd (owner) | done |
 | **Epic 11: Capstone (FitKompass)** | | | | | | |
 | [T11.1](tickets/T11.1.md) | NMH1988/fitkompass#6 | Capstone plan: the brief, the PRD section, decisions D24-D29 and Epic 11 | M | - | 11-20 | done |
 | [T11.2](tickets/T11.2.md) | NMH1988/fitkompass#8 | Rename the app to FitKompass | S | T11.1 | 11-21 | done |
