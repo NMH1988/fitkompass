@@ -94,8 +94,9 @@ def send_message(
     # field only). The side check, the end check and the insert are one transaction. The AI draft
     # flag (T11.6b) is the coach's only: a reply draft is the coach's, so the flag from the client
     # is the same NotFound and writes nothing. `sent_at` is for the demo seed's messages of the
-    # finished week a coach reviews (T11.14); the chat socket never passes it, so every live
-    # message carries the server's own time.
+    # finished week a coach reviews (T11.14) and for the review evaluation's messages on its
+    # temporary store (T11.12c); the chat socket never passes it, so every live message carries
+    # the server's own time.
     checked = values.text(text, "text", config.MESSAGE_MAX_CHARS)
     if not isinstance(from_ai_draft, bool):
         raise values.StoreValueError("from_ai_draft", "must be true or false")

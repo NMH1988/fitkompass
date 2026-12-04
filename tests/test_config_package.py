@@ -264,6 +264,13 @@ NEW_NAMES = frozenset(
         "DRAFT_EVAL_KG_TOLERANCE",
         "DRAFT_EVAL_DISH_LANGUAGE",
         "REVIEW_SET_COUNT_WORDS",  # T11.31: the words between a number and "sets"
+        # T11.12c: the evaluation of the coach chat, media drafts and review statements.
+        "FLOW_EVAL_SCHEMA_VERSION",
+        "FLOW_EVAL_TOLERANCES",
+        "FLOW_EVAL_PARTS",
+        "FLOW_EVAL_FIXTURE_PATHS",
+        "FLOW_EVAL_BASELINE_PATHS",
+        "FLOW_EVAL_MEDIA_DIR",
         # T11.21: a gymer's request that their coach add a food the table lacks.
         "FOOD_REQUEST_NAME_MAX_CHARS",
         "FOOD_REQUEST_NOTE_MAX_CHARS",

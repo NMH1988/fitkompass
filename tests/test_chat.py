@@ -2405,6 +2405,7 @@ def test_turn_deps_group_what_a_turn_is_built_with_and_cannot_be_changed():
         "on_step",
         "on_text",
         "on_chunks",
+        "on_tool_calls",
     ]
     deps = chat.TurnDeps(chat_model=_model, translation_model=_model, open_index=_model)
     with pytest.raises(dataclasses.FrozenInstanceError):

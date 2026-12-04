@@ -359,6 +359,28 @@ def test_a_draft_naming_a_metric_key_is_retried_and_a_clean_second_draft_saved(
     assert "logged_days were" not in row["draft"]
 
 
+def test_on_checks_gets_each_attempt_s_number_and_failed_codes(store_conn, relationships):
+    """The evaluation's hook sees every attempt's codes, the passing one's empty, never text."""
+    seen = []
+    model = _model(FIELD_NAME, _draft())
+    result = _start(_context(model, on_checks=lambda attempt, codes: seen.append((attempt, codes))))
+    assert result.outcome == "pending"
+    assert seen == [(1, ("metric_name",)), (2, ())]
+
+
+def test_on_checks_gets_both_codes_of_an_invalid_run_whose_thread_is_gone(
+    store_conn, relationships
+):
+    """Two failed drafts: the hook got both attempts' codes, though the run's state was deleted."""
+    seen = []
+    model = _model(FIELD_NAME, DIAGNOSIS)
+    result = _start(_context(model, on_checks=lambda attempt, codes: seen.append((attempt, codes))))
+    assert result.outcome == "invalid" and _threads() == set()
+    assert [attempt for attempt, _ in seen] == [1, 2]
+    assert seen[0][1] == ("metric_name",) and seen[1][1] == result.errors
+    assert all(isinstance(code, str) for _, codes in seen for code in codes)
+
+
 def test_two_drafts_naming_a_metric_key_save_no_review(store_conn, relationships):
     """A second draft that names a field too ends the run with no review, as the other checks."""
     result = _start(_context(_model(FIELD_NAME, FIELD_NAME)))
