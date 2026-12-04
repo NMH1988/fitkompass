@@ -189,6 +189,11 @@ EN: dict[str, str] = {
         "Foods from the USDA table, in English. Each entry keeps the nutrients for the amount you "
         "logged."
     ),
+    "today.recipes_hint": (
+        "A dish from your coach's recipes is logged on the Recipes page, where all its foods go "
+        "into your diary at once."
+    ),
+    "today.recipes_link": "Open Recipes",
     "today.day_title": "Logged on {day}",
     "today.nothing_logged": "Nothing logged on this day.",
     "today.meal_total": "**{meal}** · {kcal} kcal",
@@ -465,6 +470,11 @@ DE: dict[str, str] = {
         "Lebensmittel aus der USDA-Tabelle, auf Englisch. Jeder Eintrag behält die Nährwerte für "
         "die eingetragene Menge."
     ),
+    "today.recipes_hint": (
+        "Ein Gericht aus den Rezepten Ihres Coachs tragen Sie auf der Seite Rezepte ein; dort "
+        "kommen alle seine Lebensmittel auf einmal in Ihr Tagebuch."
+    ),
+    "today.recipes_link": "Rezepte öffnen",
     "today.day_title": "Eingetragen am {day}",
     "today.nothing_logged": "An diesem Tag ist nichts eingetragen.",
     "today.meal_total": "**{meal}** · {kcal} kcal",

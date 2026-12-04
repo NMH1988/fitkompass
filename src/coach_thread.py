@@ -79,7 +79,8 @@ def use_version(use: str) -> str:
         intro_text(lang, _COACH_PLACEHOLDER) + "\n" + use_text(lang, _COACH_PLACEHOLDER, use)
         for lang in ("en", "de")
     ]
-    # Imported here: src/chat.py imports the thread tool, which imports this module.
+    # Imported here: the chat package imports the thread tool (through src/tools/registry.py),
+    # which imports this module.
     from src.chat import prompt_version
 
     return prompt_version("\n".join(parts))
