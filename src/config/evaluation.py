@@ -80,3 +80,20 @@ DRAFT_EVAL_GRAMS_TOLERANCE = 0.10
 DRAFT_EVAL_KG_TOLERANCE = 0.1
 # The language the dish model is asked to name its dishes in, for every meal of the plan.
 DRAFT_EVAL_DISH_LANGUAGE = "en"
+
+# The evaluation of the coach chat's tool choice, of photo and voice drafts and of the weekly
+# review's client statements (T11.12c; src/eval_flows.py, src/eval_chat.py, src/eval_media.py,
+# src/eval_review.py, scripts/run_flow_evaluation.py). The layout of its results files; raise it
+# when a field is renamed or removed.
+FLOW_EVAL_SCHEMA_VERSION = 1
+# How far a rate may fall below the baseline's before the check fails, per part, by T8.4's rule
+# (the largest distance of one asking from the average, rounded up) on each baseline's three
+# askings, with T11.12a's floor of 0.05. The rule gives 0 for the chat part and 0.03 for the
+# media part (63ba3f6), so both keep the floor. The review part's askings spread widely (4d5187f:
+# the first-attempt rate 1.00, 0.00 and 0.33, as a retry depends on the model's wording), so its
+# rule gives 0.56, applied to every rate of the part: its check catches a review that stops
+# storing drafts or reads other messages, or a rate lost altogether, not a drift
+# (docs/TESTING.md).
+FLOW_EVAL_TOLERANCES: dict[str, float] = {"chat": 0.05, "media": 0.05, "review": 0.56}
+# The parts the evaluation measures, each with its own fixture, results file and baseline.
+FLOW_EVAL_PARTS: tuple[str, ...] = ("chat", "media", "review")

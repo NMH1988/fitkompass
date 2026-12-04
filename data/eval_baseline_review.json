@@ -1,0 +1,317 @@
+{
+  "schema": 1,
+  "kind": "flow_evaluation",
+  "part": "review",
+  "created": "2026-12-04T14:44:12",
+  "commit": "4d5187fb5d1d290352f7806c32f5fab9f56a2f44",
+  "dirty": false,
+  "fixture": "eval_review.json",
+  "fixture_sha256": "c4420ef011210a29636107b77216bca427c4ff5acbb3988bc4fe0f621f8ab943",
+  "fixture_ids": [
+    "w1",
+    "w2",
+    "w3"
+  ],
+  "repeat": 3,
+  "models": {
+    "review": "openai/gpt-5-mini"
+  },
+  "prompts": {
+    "review": "a62013ac4d2d"
+  },
+  "records": [
+    {
+      "id": "w1",
+      "language": "en",
+      "asking": 1,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 12.143,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w1-m02",
+        "w1-m04",
+        "w1-m05",
+        "w1-m07",
+        "w1-m08"
+      ],
+      "statements": 5,
+      "failed_checks": [],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w2",
+      "language": "en",
+      "asking": 1,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 18.867,
+      "expected": 0,
+      "cited": 4,
+      "found": 0,
+      "cited_labels": [
+        "w2-m01",
+        "w2-m03",
+        "w2-m04",
+        "w2-m06"
+      ],
+      "statements": 4,
+      "failed_checks": [],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w3",
+      "language": "de",
+      "asking": 1,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 33.301,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w3-m01",
+        "w3-m02",
+        "w3-m04",
+        "w3-m06",
+        "w3-m07"
+      ],
+      "statements": 5,
+      "failed_checks": [],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w1",
+      "language": "en",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 2,
+      "seconds": 34.222,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w1-m02",
+        "w1-m04",
+        "w1-m05",
+        "w1-m07",
+        "w1-m08"
+      ],
+      "statements": 5,
+      "failed_checks": [
+        [
+          "metric_name"
+        ]
+      ],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w2",
+      "language": "en",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 2,
+      "seconds": 48.943,
+      "expected": 0,
+      "cited": 4,
+      "found": 0,
+      "cited_labels": [
+        "w2-m01",
+        "w2-m03",
+        "w2-m04",
+        "w2-m06"
+      ],
+      "statements": 3,
+      "failed_checks": [
+        [
+          "metric_name"
+        ]
+      ],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w3",
+      "language": "de",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 2,
+      "seconds": 39.322,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w3-m01",
+        "w3-m02",
+        "w3-m04",
+        "w3-m06",
+        "w3-m07"
+      ],
+      "statements": 5,
+      "failed_checks": [
+        [
+          "metric_name",
+          "number"
+        ]
+      ],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w1",
+      "language": "en",
+      "asking": 3,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 2,
+      "seconds": 48.002,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w1-m02",
+        "w1-m04",
+        "w1-m05",
+        "w1-m07",
+        "w1-m08"
+      ],
+      "statements": 5,
+      "failed_checks": [
+        [
+          "metric_name"
+        ]
+      ],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w2",
+      "language": "en",
+      "asking": 3,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 18.516,
+      "expected": 0,
+      "cited": 4,
+      "found": 0,
+      "cited_labels": [
+        "w2-m01",
+        "w2-m03",
+        "w2-m04",
+        "w2-m06"
+      ],
+      "statements": 3,
+      "failed_checks": [],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w3",
+      "language": "de",
+      "asking": 3,
+      "outcome": "invalid",
+      "stored": false,
+      "error": null,
+      "attempts": 2,
+      "seconds": 35.182,
+      "expected": 3,
+      "cited": 0,
+      "found": 0,
+      "cited_labels": [],
+      "statements": 0,
+      "failed_checks": [
+        [
+          "metric_name"
+        ],
+        [
+          "calorie_floor"
+        ]
+      ],
+      "read_right": null,
+      "left_out": null
+    }
+  ],
+  "summary": {
+    "rates": {
+      "stored": 0.8889,
+      "first_attempt": 0.4444,
+      "recall": 0.8333,
+      "precision": 0.4054,
+      "quiet": 0.0,
+      "read_right": 1.0
+    },
+    "nothing_expected": [],
+    "counts": {
+      "runs": 9,
+      "measured": 9,
+      "stored": 8,
+      "invalid": 1,
+      "attempts": {
+        "1": 4,
+        "2": 5
+      },
+      "expected": 18,
+      "cited": 37,
+      "found": 15,
+      "statements": 35,
+      "cited_in_quiet_weeks": 12,
+      "failed_checks": {
+        "calorie_floor": 1,
+        "metric_name": 5,
+        "number": 1
+      }
+    },
+    "seconds": {
+      "median": 34.222,
+      "max": 48.943
+    },
+    "errors": 0,
+    "rates_by_asking": [
+      {
+        "stored": 1.0,
+        "first_attempt": 1.0,
+        "recall": 1.0,
+        "precision": 0.4286,
+        "quiet": 0.0,
+        "read_right": 1.0
+      },
+      {
+        "stored": 1.0,
+        "first_attempt": 0.0,
+        "recall": 1.0,
+        "precision": 0.4286,
+        "quiet": 0.0,
+        "read_right": 1.0
+      },
+      {
+        "stored": 0.6667,
+        "first_attempt": 0.3333,
+        "recall": 0.5,
+        "precision": 0.3333,
+        "quiet": 0.0,
+        "read_right": 1.0
+      }
+    ]
+  }
+}

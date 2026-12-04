@@ -39,6 +39,19 @@ EVAL_TRAINING_BASELINE_PATH = PROJECT_ROOT / "data" / "eval_baseline_training.js
 # scripts/run_draft_evaluation.py, which scripts/check_drafts_baseline.py compares a later run with.
 DRAFT_EVAL_FIXTURE_PATH = PROJECT_ROOT / "data" / "eval_drafts.json"
 DRAFT_EVAL_BASELINE_PATH = PROJECT_ROOT / "data" / "eval_baseline_drafts.json"
+# T11.12c's fixtures (O28; the media themselves are O22's, read from a folder never committed,
+# by default the gitignored FLOW_EVAL_MEDIA_DIR) and the owner's baselines, one per part.
+FLOW_EVAL_FIXTURE_PATHS: dict[str, Path] = {
+    "chat": PROJECT_ROOT / "data" / "eval_chat.json",
+    "media": PROJECT_ROOT / "data" / "eval_media.json",
+    "review": PROJECT_ROOT / "data" / "eval_review.json",
+}
+FLOW_EVAL_BASELINE_PATHS: dict[str, Path] = {
+    "chat": PROJECT_ROOT / "data" / "eval_baseline_chat.json",
+    "media": PROJECT_ROOT / "data" / "eval_baseline_media.json",
+    "review": PROJECT_ROOT / "data" / "eval_baseline_review.json",
+}
+FLOW_EVAL_MEDIA_DIR = PROJECT_ROOT / "data" / "eval_media"
 
 # The store of signed-in users' data (T9.6, D13): one SQLite file in a gitignored folder, local.
 # Not encrypted: anyone who can read the file reads the data (docs/SECURITY.md).

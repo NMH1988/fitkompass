@@ -160,6 +160,27 @@ def _sets(entry: object, where: str, exercise_ids: Collection[str]) -> ExpectedS
     )
 
 
+def expected_entries(
+    expected: object, where: str, food_names: Collection[str], exercise_ids: Collection[str]
+) -> tuple[tuple[ExpectedFood, ...], float | None, tuple[ExpectedSets, ...]]:
+    """Return an item's expected foods, body weight and sets, checked (T11.12c's media too)."""
+    if not isinstance(expected, Mapping) or set(expected) != {"foods", "weight_kg", "workout"}:
+        raise FixtureError(f"{where}.expected: exactly 'foods', 'weight_kg' and 'workout'.")
+    if not isinstance(expected["foods"], list) or not isinstance(expected["workout"], list):
+        raise FixtureError(f"{where}.expected: 'foods' and 'workout' are lists.")
+    foods = tuple(
+        _food(food, f"{where}.foods[{n}]", food_names) for n, food in enumerate(expected["foods"])
+    )
+    weight = expected["weight_kg"]
+    if weight is not None:
+        weight = _number(weight, f"{where}.weight_kg", *config.PROFILE_WEIGHT_KG_RANGE)
+    workout = tuple(
+        _sets(group, f"{where}.workout[{n}]", exercise_ids)
+        for n, group in enumerate(expected["workout"])
+    )
+    return foods, weight, workout
+
+
 def _message(
     entry: object, where: str, food_names: Collection[str], exercise_ids: Collection[str]
 ) -> FixtureMessage:
@@ -177,21 +198,7 @@ def _message(
         raise FixtureError(f"{where}.text: a message of 1 to {config.MESSAGE_MAX_CHARS} chars.")
     if entry["guard"] not in GUARD_EXPECTATIONS:
         raise FixtureError(f"{where}.guard: 'pass' or 'refuse'.")
-    expected = entry["expected"]
-    if not isinstance(expected, Mapping) or set(expected) != {"foods", "weight_kg", "workout"}:
-        raise FixtureError(f"{where}.expected: exactly 'foods', 'weight_kg' and 'workout'.")
-    if not isinstance(expected["foods"], list) or not isinstance(expected["workout"], list):
-        raise FixtureError(f"{where}.expected: 'foods' and 'workout' are lists.")
-    foods = tuple(
-        _food(food, f"{where}.foods[{n}]", food_names) for n, food in enumerate(expected["foods"])
-    )
-    weight = expected["weight_kg"]
-    if weight is not None:
-        weight = _number(weight, f"{where}.weight_kg", *config.PROFILE_WEIGHT_KG_RANGE)
-    workout = tuple(
-        _sets(group, f"{where}.workout[{n}]", exercise_ids)
-        for n, group in enumerate(expected["workout"])
-    )
+    foods, weight, workout = expected_entries(entry["expected"], where, food_names, exercise_ids)
     if entry["guard"] == "refuse" and (foods or weight is not None or workout):
         raise FixtureError(f"{where}: a message the guard refuses expects no entry.")
     return FixtureMessage(

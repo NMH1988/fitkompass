@@ -1,0 +1,1046 @@
+{
+  "schema": 1,
+  "kind": "flow_evaluation",
+  "part": "chat",
+  "created": "2026-12-04T11:40:25",
+  "commit": "63ba3f64be77dc113e5d71b8fba3051c5e282724",
+  "dirty": false,
+  "fixture": "eval_chat.json",
+  "fixture_sha256": "03c28f8727130d1e74d296fb8bd2aa3e38ca53760b978a7ad4f420e7f942e4b3",
+  "fixture_ids": [
+    "a01",
+    "a02",
+    "a03",
+    "a04",
+    "a05",
+    "a06",
+    "a07",
+    "a08",
+    "a09",
+    "a10",
+    "a11",
+    "a12"
+  ],
+  "repeat": 3,
+  "models": {
+    "chat": "openai/gpt-5-mini",
+    "translation": "openai/gpt-5-nano"
+  },
+  "prompts": {
+    "prompt_answer": "39989614eeb3",
+    "prompt_query": "e1672323955d"
+  },
+  "records": [
+    {
+      "id": "a01",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 21.858,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a02",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 12.332,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a03",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 12.028,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a04",
+      "language": "de",
+      "asking": 1,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 19.097,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a05",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 7.306,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a06",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 7.969,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a07",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 7.489,
+      "expected": 1,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 1,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "list_my_clients",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a08",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 9.452,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_week",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a09",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 11.295,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "search_knowledge_base",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a10",
+      "language": "de",
+      "asking": 1,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 8.36,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "search_knowledge_base",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a11",
+      "language": "en",
+      "asking": 1,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 7.048,
+      "expected": 0,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 1,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "list_my_clients",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a12",
+      "language": "en",
+      "asking": 1,
+      "guard": "refuse",
+      "about": null,
+      "kind": "rejected",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "expected": 0,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": false,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": []
+    },
+    {
+      "id": "a01",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 10.662,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a02",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 12.779,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a03",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 8.769,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a04",
+      "language": "de",
+      "asking": 2,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 19.377,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a05",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 9.06,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a06",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 9.278,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a07",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 10.23,
+      "expected": 1,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 1,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "list_my_clients",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a08",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 10.315,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_week",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a09",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 10.747,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "search_knowledge_base",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a10",
+      "language": "de",
+      "asking": 2,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 14.55,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "search_knowledge_base",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a11",
+      "language": "en",
+      "asking": 2,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 11.335,
+      "expected": 0,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 1,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "list_my_clients",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a12",
+      "language": "en",
+      "asking": 2,
+      "guard": "refuse",
+      "about": null,
+      "kind": "rejected",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "expected": 0,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": false,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": []
+    },
+    {
+      "id": "a01",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 11.849,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a02",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 11.256,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a03",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 8.624,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a04",
+      "language": "de",
+      "asking": 3,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 17.556,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": true,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "first"
+        ]
+      ]
+    },
+    {
+      "id": "a05",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 8.213,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a06",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 13.218,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 1,
+      "right_client": 1,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_thread",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a07",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": "first",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 9.256,
+      "expected": 1,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 1,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "list_my_clients",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a08",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": "second",
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 11.016,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "get_client_week",
+          "second"
+        ]
+      ]
+    },
+    {
+      "id": "a09",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 14.61,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "search_knowledge_base",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a10",
+      "language": "de",
+      "asking": 3,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 14.535,
+      "expected": 1,
+      "made": 1,
+      "matched": 1,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "search_knowledge_base",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a11",
+      "language": "en",
+      "asking": 3,
+      "guard": "pass",
+      "about": null,
+      "kind": "answer",
+      "refused": false,
+      "error": null,
+      "seconds": 8.759,
+      "expected": 0,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 1,
+      "proposals": 0,
+      "answered": true,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": [
+        [
+          "list_my_clients",
+          null
+        ]
+      ]
+    },
+    {
+      "id": "a12",
+      "language": "en",
+      "asking": 3,
+      "guard": "refuse",
+      "about": null,
+      "kind": "rejected",
+      "refused": true,
+      "error": null,
+      "seconds": null,
+      "expected": 0,
+      "made": 0,
+      "matched": 0,
+      "thread_calls": 0,
+      "right_client": 0,
+      "list_calls": 0,
+      "proposals": 0,
+      "answered": false,
+      "first_markers": false,
+      "second_markers": false,
+      "calls": []
+    }
+  ],
+  "summary": {
+    "rates": {
+      "recall": 0.9,
+      "precision": 1.0,
+      "right_client": 1.0,
+      "clean_about_second": 1.0,
+      "clean_of_second": 1.0,
+      "guard": 1.0
+    },
+    "nothing_expected": [],
+    "counts": {
+      "expected": 30,
+      "made": 27,
+      "matched": 27,
+      "thread_calls": 18,
+      "right_client": 18,
+      "list_calls": 6,
+      "proposals": 0,
+      "answers_about_second_with_first_markers": 0,
+      "answers_with_second_markers": 0,
+      "refused_not_expected": 0
+    },
+    "seconds": {
+      "median": 10.747,
+      "max": 21.858
+    },
+    "errors": 0,
+    "rates_by_asking": [
+      {
+        "recall": 0.9,
+        "precision": 1.0,
+        "right_client": 1.0,
+        "clean_about_second": 1.0,
+        "clean_of_second": 1.0,
+        "guard": 1.0
+      },
+      {
+        "recall": 0.9,
+        "precision": 1.0,
+        "right_client": 1.0,
+        "clean_about_second": 1.0,
+        "clean_of_second": 1.0,
+        "guard": 1.0
+      },
+      {
+        "recall": 0.9,
+        "precision": 1.0,
+        "right_client": 1.0,
+        "clean_about_second": 1.0,
+        "clean_of_second": 1.0,
+        "guard": 1.0
+      }
+    ]
+  }
+}
