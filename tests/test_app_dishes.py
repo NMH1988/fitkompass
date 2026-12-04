@@ -14,7 +14,7 @@ from streamlit.testing.v1 import AppTest
 
 from src import config, dishes, guard, i18n, meal_plans, metrics
 from src import recipes as recipe_service
-from src.store import ai_consents, db, dish_counts, records, users
+from src.store import ai_consents, db, dish_counts, recipe_comments, records, users
 from src.store.access import NotFound
 from src.tools.food import FoodTableError
 from tests.fakes import ScriptedTranslator
@@ -420,3 +420,80 @@ def test_a_model_that_cannot_be_built_shows_why_and_counts_nothing(monkeypatch, 
     assert i18n.t("key.missing", "en") in text
     with db.connect() as conn:
         assert dish_counts.used_on(conn, USER_ID, metrics.berlin_day()) == 0
+
+
+def _rated_here(
+    monkeypatch, language: str = "en", recipe_id: int | None = None
+) -> tuple[AppTest, int]:
+    """Log the coach's recipe from a suggestion and rate it 4 on the page; return it and its ID."""
+    recipe_id = _recipe() if recipe_id is None else recipe_id
+    labels = {
+        "en": ("Suggest dishes", "Pick this dish", "Log it"),
+        "de": ("Gerichte vorschlagen", "Dieses Gericht wählen", "Eintragen"),
+    }[language]
+    at = _press(_meal_plan_page(monkeypatch, language), label=labels[0])
+    button(at, labels[1]).click().run(timeout=30)
+    button(at, labels[2]).click().run(timeout=30)
+    at.feedback(key=f"dishes_rating_{recipe_id}").set_value(3).run(timeout=30)
+    return at, recipe_id
+
+
+@pytest.mark.parametrize(
+    ("language", "save", "note"),
+    [
+        ("en", "Save comment", "Your coach reads your comment with your name"),
+        ("de", "Kommentar speichern", "Ihr Coach liest Ihren Kommentar mit Ihrem Namen"),
+    ],
+)
+def test_after_the_stars_a_comment_is_offered_and_saved(
+    monkeypatch, prompt, fake_model, language, save, note
+):
+    """T11.25: the comment box with its note follows the stars; a comment is saved for the coach."""
+    at, recipe_id = _rated_here(monkeypatch, language)
+    assert note in _page_text(at)
+    at.text_area(key=f"dishes_comment_text_{recipe_id}").set_value("Crunchy, a bit sweet.")
+    at = button(at, save).click().run(timeout=30)
+    with db.connect() as conn:
+        assert recipe_comments.own_comment(conn, USER_ID, recipe_id) == "Crunchy, a bit sweet."
+    assert not [area for area in at.text_area if area.key.startswith("dishes_comment_text_")]
+    assert fake_model.calls == []
+
+
+def test_an_earlier_comment_shows_and_a_save_here_says_it_replaces_it(
+    monkeypatch, prompt, fake_model
+):
+    """A comment written on the Recipes page shows here, with Replace and Delete, not Save."""
+    recipe_id = _recipe()
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, recipe_id, factor=1.0, meal="lunch", day=metrics.berlin_day()
+        )
+        recipe_service.rate_recipe(conn, USER_ID, recipe_id, 5)
+        recipe_service.save_comment(conn, USER_ID, recipe_id, "Great after training.")
+    at, _ = _rated_here(monkeypatch, recipe_id=recipe_id)
+    assert "Great after training." in [str(item.value) for item in at.text]
+    labels = [item.label for item in at.button]
+    assert "Replace my comment" in labels and "Delete my comment" in labels
+    assert "Save comment" not in labels
+    at = button(at, "Delete my comment").click().run(timeout=30)
+    with db.connect() as conn:
+        assert recipe_comments.own_comment(conn, USER_ID, recipe_id) is None
+    assert "Comment deleted." in _page_text(at)
+
+
+def test_a_new_suggestion_run_closes_an_open_comment_box(monkeypatch, prompt, fake_model):
+    """T11.25: pressing "Suggest dishes" again leaves no earlier recipe's comment box open."""
+    at, _ = _rated_here(monkeypatch)
+    assert [area for area in at.text_area if area.key.startswith("dishes_comment_text_")]
+    at = _press(at)
+    assert not [area for area in at.text_area if area.key.startswith("dishes_comment_text_")]
+
+
+def test_no_comment_closes_the_box_and_stores_nothing(monkeypatch, prompt, fake_model):
+    """T11.25: "No comment" leaves the stars as they are and stores no comment."""
+    at, recipe_id = _rated_here(monkeypatch)
+    at = button(at, "No comment").click().run(timeout=30)
+    assert not [area for area in at.text_area if area.key.startswith("dishes_comment_text_")]
+    with db.connect() as conn:
+        assert recipe_comments.own_comment(conn, USER_ID, recipe_id) is None
+        assert conn.execute("SELECT count(*) FROM recipe_ratings").fetchone()[0] == 1

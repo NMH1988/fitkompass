@@ -8,7 +8,9 @@ scaled in code and, only with consent (d) and within the day's limit, dishes an 
 each checked in code. The page pauses twice: the gymer picks a dish, then approves logging it on
 a day. A dish the AI named is labelled as such (a coach's recipe is not), lists its basics as not
 counted, and shows a YouTube search button whose link is built in code from the dish's name only.
-The run's tokens and cost show as in the chat. The run lives in this session only (`Suggester`),
+After the stars for a coach's recipe logged here, the gymer may add a comment for the coach or
+leave it out (T11.25, the Recipes page's box and note). The run's tokens and cost show as in the
+chat. The run lives in this session only (`Suggester`),
 keyed by the acting user.
 """
 
@@ -21,17 +23,20 @@ from src import chat, config, diary, dishes, guard, i18n, metrics, usage
 from src import recipes as recipe_service
 from src.agent import dishes as workflow
 from src.agent import graph
-from src.store import ai_consents, dish_counts
+from src.store import ai_consents, dish_counts, recipe_comments
 from src.store import meal_plans as store_plans
 from src.store.access import NotFound
 from src.tools.food import source_for
 from views import account, resources, suggestions, usage_view
+from views import recipes as recipes_view
 from views.text import label_of, lang, plain, t
 
 FLASH_KEY = "dishes_flash"
 USAGE_KEY = "dishes_usage"
 # The coach's recipe the gymer just logged from a suggestion, to rate (T11.8's rating).
 RATE_KEY = "dishes_rate"
+# The coach's recipe the gymer just rated here, to add a comment to or leave without one (T11.25).
+COMMENT_KEY = "dishes_comment"
 
 
 def _suggester(user_id: str) -> workflow.Suggester:
@@ -304,7 +309,45 @@ def _rating(user_id: str) -> None:
         st.error(t(exc.code), icon=":material/error:")
         return
     st.session_state.pop(RATE_KEY, None)
+    st.session_state[COMMENT_KEY] = recipe_id
     st.session_state[FLASH_KEY] = [("success", "recipes.rated", {})]
+    st.rerun()
+
+
+def _comment(user_id: str) -> None:
+    """Offer a comment beside the stars the gymer just gave here, or none (T11.25)."""
+    recipe_id = st.session_state.get(COMMENT_KEY)
+    if recipe_id is None:
+        return
+    try:
+        with accounts.open_store(account.store_path()) as conn:
+            # Shown back, so a save here says it replaces the words written on the Recipes page.
+            own = recipe_comments.own_comment(conn, user_id, recipe_id)
+    except accounts.StoreUnavailable, NotFound:
+        st.error(t("account.store_unavailable"), icon=":material/error:")
+        return
+    chosen = recipes_view.comment_box(recipe_id, own, key="dishes_comment")
+    if st.button(t("dishes.comment_skip"), key=f"dishes_comment_skip_{recipe_id}"):
+        st.session_state.pop(COMMENT_KEY, None)
+        st.rerun()
+    if chosen is None:
+        return
+    action, text = chosen
+    try:
+        with accounts.open_store(account.store_path()) as conn:
+            if action == "save":
+                recipe_service.save_comment(conn, user_id, recipe_id, text)
+            else:
+                recipe_service.delete_comment(conn, user_id, recipe_id)
+    except accounts.StoreUnavailable, NotFound:
+        st.error(t("account.store_unavailable"), icon=":material/error:")
+        return
+    except diary.DiaryError as exc:
+        st.error(t(exc.code), icon=":material/error:")
+        return
+    st.session_state.pop(COMMENT_KEY, None)
+    done = "recipes.comment_saved" if action == "save" else "recipes.comment_deleted"
+    st.session_state[FLASH_KEY] = [("success", done, {})]
     st.rerun()
 
 
@@ -324,6 +367,7 @@ def _start(user_id: str, meals: list[str]) -> None:
         suggester = _suggester(user_id)
         st.session_state.pop(USAGE_KEY, None)
         st.session_state.pop(RATE_KEY, None)
+        st.session_state.pop(COMMENT_KEY, None)
         with st.spinner(t("dishes.button")):
             result = suggester.start(_context(), user_id, meal, lang())
         _flash(result, suggester)
@@ -337,6 +381,7 @@ def section(user_id: str, plan_items: list[dict]) -> None:
     st.caption(t("dishes.intro"))
     _show_flash()
     _rating(user_id)
+    _comment(user_id)
     _consent(user_id)
     _limit_line(user_id)
     suggester = _suggester(user_id)

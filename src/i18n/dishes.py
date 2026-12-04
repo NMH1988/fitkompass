@@ -114,6 +114,8 @@ EN: dict[str, str] = {
     "dishes.approve": "Log it",
     "dishes.back": "Back to the dishes",
     "dishes.rate": "How did you like your coach's recipe?",
+    # After the stars, a comment for the coach or none (T11.25).
+    "dishes.comment_skip": "No comment",
 }
 
 DE: dict[str, str] = {
@@ -249,4 +251,5 @@ DE: dict[str, str] = {
     "dishes.approve": "Eintragen",
     "dishes.back": "Zurück zu den Gerichten",
     "dishes.rate": "Wie hat Ihnen das Rezept Ihres Coachs geschmeckt?",
+    "dishes.comment_skip": "Kein Kommentar",
 }

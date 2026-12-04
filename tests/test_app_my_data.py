@@ -232,11 +232,30 @@ def test_delete_everything_says_the_threads_go_for_both_sides(
         ("coach", "en", "how many times each video button was clicked, are in the export"),
         ("coach", "de", "wie oft jede Video-Schaltfläche angeklickt wurde, stehen im Export"),
         # T11.29: the coach's clients see the same average beside the recipe's name.
-        ("coach", "en", "and your clients see the same average beside the recipe's name."),
+        ("coach", "en", "and your clients see the same average beside the recipe's name"),
         (
             "coach",
             "de",
-            "und Ihre Klienten sehen denselben Durchschnitt neben dem Namen des Rezepts.",
+            "und Ihre Klienten sehen denselben Durchschnitt neben dem Namen des Rezepts",
+        ),
+        # T11.25: the gymer's comments are theirs; the coach reads them by name, never the stars.
+        ("gymer", "en", "your ratings of your coach's recipes and your comments beside them"),
+        ("gymer", "de", "Ihre Bewertungen der Rezepte Ihres Coachs und Ihre Kommentare dazu"),
+        (
+            "coach",
+            "en",
+            "never a client's stars, and your clients see the same average beside the recipe's "
+            "name; it shows a comment with its client's name while that client shares nutrition "
+            "with you, so you see who commented and so rated, and your export holds only the "
+            "record of your reads of the comments.",
+        ),
+        (
+            "coach",
+            "de",
+            "nie die Sterne eines Klienten, und Ihre Klienten sehen denselben Durchschnitt neben "
+            "dem Namen des Rezepts; sie zeigt einen Kommentar mit dem Namen des Klienten, solange "
+            "er Ernährung mit Ihnen teilt, so dass Sie sehen, wer kommentiert und damit bewertet "
+            "hat, und Ihr Export enthält nur den Nachweis Ihrer Lesezugriffe auf die Kommentare.",
         ),
         ("gymer", "en", "counted without your name or the time, so they are not in your export"),
         ("gymer", "de", "ohne Ihren Namen und ohne Uhrzeit gezählt; sie stehen daher nicht"),
@@ -295,14 +314,14 @@ def test_the_gymer_intro_names_the_dish_consent_and_the_dish_counts(
     [
         (
             "en",
-            "a coach's recipes go with every client's rating of them and the click counts of "
-            "their videos, while the meals",
+            "a coach's recipes go with every client's rating of and comment on them and the click "
+            "counts of their videos, while the meals",
             "Clicks on a coach's video buttons hold no name, so they stay in that coach's count.",
         ),
         (
             "de",
-            "die Rezepte eines Coachs gehen mit allen Bewertungen der Klienten und den "
-            "Klickzahlen ihrer Videos",
+            "die Rezepte eines Coachs gehen mit allen Bewertungen und Kommentaren der Klienten "
+            "und den Klickzahlen ihrer Videos",
             "Klicks auf die Video-Schaltflächen eines Coachs enthalten keinen Namen",
         ),
     ],
