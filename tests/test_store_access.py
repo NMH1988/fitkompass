@@ -20,11 +20,13 @@ from src import config
 from src.store import (
     access,
     ai_consents,
+    food_requests,
     invitations,
     meal_plans,
     messages,
     questions,
     ratings,
+    recipe_comments,
     recipes,
     records,
     reviews,
@@ -56,6 +58,14 @@ READS = {
     "current_suggestions": (suggestions.current_suggestions, "nutrition"),
     # T11.7: the active meal plan (a coach: the newest one they wrote for the client).
     "current_meal_plan": (meal_plans.current_meal_plan, "nutrition"),
+    # T11.21: a gymer's requests for a food the table lacks, and the events behind their
+    # notifications (audited by default; tests/test_store_food_requests.py checks the coach's own
+    # unaudited list).
+    "list_food_requests": (food_requests.list_food_requests, "nutrition"),
+    "list_food_request_events": (food_requests.list_food_request_events, "nutrition"),
+    # T11.25: a client's comments beside their stars, read by the coach with the client's name,
+    # audited one row per client read (tests/test_store_recipe_comments.py).
+    "client_comments": (recipe_comments.client_comments, "nutrition"),
 }
 # (actor, subject) pairs that must give NotFound for every read function.
 REFUSED = {
@@ -122,6 +132,8 @@ OWN_ONLY = {
     # T11.9: the gymer's own count of AI dish suggestions on a day (a coach or an unknown ID gets
     # NotFound; tests/test_store_dish_counts.py).
     "dish_counts.used_on",
+    # T11.21: whether the user is a gymer who shares nutrition with their coach now (the button).
+    "food_requests.can_ask",
 }
 WRITES = {
     # Each takes the user it writes for; the ones that change shared data check that it is the
@@ -178,6 +190,9 @@ WRITES = {
     # T11.10: the gymer's own entries drafted from a photo or a voice note (NotFound for anyone
     # else, nothing written; tests/test_store_drafts.py).
     "drafts.save_entries",
+    # T11.21: the gymer's own request to the coach they share nutrition with now (NotFound for
+    # anyone else, nothing written; tests/test_store_food_requests.py).
+    "food_requests.ask_food_request",
 }
 INTERNALS = {
     # No user data in or out: opening the file, checks, and the access layer itself.
@@ -213,6 +228,8 @@ COACH_WRITES = {
     "suggestions.add_client_suggestions": "nutrition",
     # T11.7: a coach's meal plan for a client, the third write into a client's records.
     "meal_plans.add_client_meal_plan": "nutrition",
+    # T11.21: a coach's answer to a client's request for a food, the fourth write.
+    "food_requests.answer_food_request": "nutrition",
 }
 
 
@@ -256,6 +273,12 @@ RECIPE_FUNCTIONS = {
     "ratings.rating_summaries",
     # T11.29: the coach's current clients read the same average and count, not audited.
     "ratings.client_rating_summaries",
+    # T11.25: a gymer's own comment beside their stars, saved only with a rating of the recipe and
+    # under T11.8's check, deleted and read back by the gymer only
+    # (tests/test_store_recipe_comments.py).
+    "recipe_comments.save_comment",
+    "recipe_comments.delete_comment",
+    "recipe_comments.own_comment",
     # T11.11: the coach's video link's redirect (no user: anyone who reaches the local server, a
     # known limit) and the coach's read of their own recipes' counts (not audited); tested in
     # tests/test_store_video_clicks.py.
@@ -419,14 +442,17 @@ def test_every_refused_read_gives_the_same_not_found_and_no_audit(
     assert _audit_rows(store_conn) == []
 
 
+@pytest.mark.parametrize(
+    "events", [questions.list_question_events, food_requests.list_food_request_events]
+)
 @pytest.mark.parametrize("case", REFUSED)
 def test_the_unaudited_question_events_read_is_refused_the_same_way(
-    store_conn, relationships, case
+    store_conn, relationships, case, events
 ):
-    """T9.30: the sidebar's unaudited read is refused exactly where the audited one is."""
+    """T9.30, T11.21: the sidebar's unaudited read is refused exactly where the audited one is."""
     actor, subject = REFUSED[case]
     with pytest.raises(access.NotFound) as caught:
-        questions.list_question_events(store_conn, actor, subject, audited=False)
+        events(store_conn, actor, subject, audited=False)
     assert str(caught.value) == "not found"
     assert _audit_rows(store_conn) == []
 
@@ -793,17 +819,59 @@ COACH_WRITE_CALLS = {
         client,
         [meal_plans.PlannedFood("lunch", 1, "Oats", 400.0, 1500.0, 50.0, 260.0, 26.0)],
     ),
+    "food_requests.answer_food_request": lambda conn, coach, client: (
+        food_requests.answer_food_request(
+            conn, coach, _food_request_of(conn, client), reason="unclear"
+        )
+    ),
 }
 # The audit action each coach write leaves.
 COACH_WRITE_ACTIONS = {
     "records.add_client_target": "target_set",
     "suggestions.add_client_suggestions": "suggestions_set",
     "meal_plans.add_client_meal_plan": "meal_plan_set",
+    "food_requests.answer_food_request": "food_request_answered",
 }
+# An ID no request has: what the answer gets for a client who could have none.
+NO_REQUEST = 999_999
+
+
+def _food_request_of(conn, client):
+    """Write a request of the client to their newest coach, under their newest nutrition consent."""
+    # Test-only SQL, past the store's own checks, so the answer is refused by its own check and not
+    # by a request the client could never have asked (an ended relationship, a share stopped). A
+    # client with no nutrition consent gets a revoked one; a user who is no client gets no request.
+    if access.role_of(conn, client) != "gymer":
+        return NO_REQUEST
+    relationship = conn.execute(
+        "SELECT id, coach_id FROM coach_clients WHERE client_id = ? ORDER BY id DESC LIMIT 1",
+        (client,),
+    ).fetchone()
+    if relationship is None:
+        return NO_REQUEST
+    now = values.utc_text()
+    consent = conn.execute(
+        "SELECT id FROM consents WHERE relationship_id = ? AND scope = 'nutrition'"
+        " ORDER BY id DESC LIMIT 1",
+        (relationship["id"],),
+    ).fetchone()
+    if consent is None:
+        consent_id = conn.execute(
+            "INSERT INTO consents (relationship_id, scope, granted_at, revoked_at)"
+            " VALUES (?, 'nutrition', ?, ?)",
+            (relationship["id"], now, now),
+        ).lastrowid
+    else:
+        consent_id = consent["id"]
+    return conn.execute(
+        "INSERT INTO food_requests (client_id, coach_id, consent_id, name, note, created_at)"
+        " VALUES (?, ?, ?, 'Pho', NULL, ?)",
+        (client, relationship["coach_id"], consent_id, now),
+    ).lastrowid
 
 
 def _target_count(conn):
-    """Return the number of rows the coach writes add: targets, suggestions and meal plans."""
+    """Return the number of rows the coach writes add: targets, suggestions, plans and answers."""
     return sum(
         conn.execute(query).fetchone()[0]
         for query in (
@@ -812,6 +880,7 @@ def _target_count(conn):
             "SELECT count(*) FROM food_suggestion_items",
             "SELECT count(*) FROM meal_plans",
             "SELECT count(*) FROM meal_plan_items",
+            "SELECT count(*) FROM food_request_answers",
         )
     )
 

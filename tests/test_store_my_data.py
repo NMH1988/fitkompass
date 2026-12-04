@@ -11,6 +11,7 @@ from src.store import (
     access,
     ai_consents,
     db,
+    food_requests,
     meal_plans,
     messages,
     my_data,
@@ -34,6 +35,7 @@ VERSION = "0123456789ab"
 PLANNED = meal_plans.PlannedFood(
     "dinner", 9003, "CANARY-PLAN pasta", 400.0, 1480.0, 52.0, 300.0, 6.0
 )
+FOOD_REQUEST = "CANARY-FOOD-REQUEST pho bo"
 RECIPE_FOOD = recipes.Ingredient(9004, "CANARY-RECIPE rice", 150.0, 195.0, 4.0, 42.0, 0.4, 0.6)
 
 
@@ -79,6 +81,11 @@ def full_world(store_conn):
             store_conn, client, recipe_id, consumed_on=date(2026, 10, 27), meal="lunch", factor=1.0
         )
         ratings.rate_recipe(store_conn, client, recipe_id, stars)
+        # T11.21: each sharing client asks their coach for a food; coach A answers with the recipe
+        # (an audited food_request_answered), coach B's request stays open.
+        request_id = food_requests.ask_food_request(store_conn, client, FOOD_REQUEST, "note")
+        if coach == world.COACH_A:
+            food_requests.answer_food_request(store_conn, coach, request_id, recipe_id=recipe_id)
     # T11.3: a thread for each relationship. Coach A writes to the client who shares nothing, so
     # that client sends nothing; the ended thread's message is written as it was before the end.
     threads = {
@@ -178,8 +185,12 @@ def test_the_store_has_the_columns_this_test_expects(full_world):
         ("meal_plans", "coach_id"),
         ("recipes", "coach_id"),
         ("recipe_ratings", "client_id"),
+        ("recipe_comments", "client_id"),
         ("ai_consents", "user_id"),
         ("dish_suggestion_counts", "user_id"),
+        ("food_requests", "client_id"),
+        ("food_requests", "coach_id"),
+        ("food_request_answers", "coach_id"),
     }
 
 
@@ -237,6 +248,7 @@ def test_a_gymers_export_holds_all_their_rows_as_json(full_world):
         "review_answered",
         "suggestions_set",
         "meal_plan_set",
+        "food_request_answered",
     ]
     assert [(r["kind"], r["text"]) for r in document["review_questions"]] == [
         ("question", QUESTION),
@@ -309,6 +321,7 @@ def test_a_coachs_export_audits_one_read_per_client_in_it(full_world):
     assert added == [
         (world.COACH_A, world.SHARED, "ai_reviews"),
         (world.COACH_A, world.SHARED, "review_questions"),
+        (world.COACH_A, world.SHARED, "food_requests"),
     ]
 
 

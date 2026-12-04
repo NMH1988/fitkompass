@@ -87,10 +87,22 @@ MAX_RECIPE_INGREDIENTS = 25
 MAX_RECIPES_PER_COACH = 100
 RECIPE_PORTION_RANGE = (0.25, 3.0)
 RECIPE_PORTION_STEP = 0.25
+# A gymer's request that their coach add a food the USDA table lacks (T11.21): the food's name and
+# an optional note (the gymer's own plain text) keep these lengths, and a gymer has at most
+# FOOD_REQUEST_MAX_OPEN open requests at a time, so the coach's list stays readable. The coach
+# answers with a recipe of their own or closes a request with one of FOOD_REQUEST_REASONS (no free
+# text). The store checks them all.
+FOOD_REQUEST_NAME_MAX_CHARS = 80
+FOOD_REQUEST_NOTE_MAX_CHARS = 300
+FOOD_REQUEST_MAX_OPEN = 10
+FOOD_REQUEST_REASONS = ("in_table", "not_buildable", "unclear")
 # A recipe's average rating shows to its coach, and to the coach's current clients (T11.29), only
 # once at least this many clients who share nutrition with the coach have rated it (T11.8); below
 # it no one sees the count either.
 RATING_MIN_RATERS = 3
+# A gymer's comment beside their stars (T11.25): their own words, trimmed, at most this long;
+# between a saved preference (200) and the store's general text limit (500).
+RATING_COMMENT_MAX_CHARS = 300
 # The coach's own video link on a recipe (T11.11, D28): https only, on exactly one of these hosts
 # (lowercase, no other subdomain, no port, no user name or password), at most this long. The value
 # is the site's name, which the video button shows ("Watch on YouTube").

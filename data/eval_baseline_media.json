@@ -1,0 +1,1503 @@
+{
+  "schema": 1,
+  "kind": "flow_evaluation",
+  "part": "media",
+  "created": "2026-12-04T11:48:15",
+  "commit": "63ba3f64be77dc113e5d71b8fba3051c5e282724",
+  "dirty": false,
+  "fixture": "eval_media.json",
+  "fixture_sha256": "2a97e5806fc0c5b89e36d720b89a9c8f7a3950c34559eec62e8a7d976eea75d2",
+  "fixture_ids": [
+    "v01",
+    "v02",
+    "v03",
+    "v04",
+    "v05",
+    "v06",
+    "v07",
+    "v08",
+    "v09",
+    "v10",
+    "v11",
+    "v12",
+    "v13",
+    "v14"
+  ],
+  "repeat": 3,
+  "models": {
+    "photo": "openai/gpt-5-mini",
+    "voice": "openai/gpt-audio-mini",
+    "drafts": "openai/gpt-5-mini"
+  },
+  "prompts": {
+    "photo": "8d5b32cf773f",
+    "voice": "1942a6db7c49",
+    "drafts": "2f15a5b2a587"
+  },
+  "records": [
+    {
+      "id": "v01",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 10.102,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v02",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 8.053,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v03",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 7.822,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v04",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 15.188,
+      "kinds": {
+        "food": {
+          "expected": 5,
+          "drafted": 5,
+          "found": 4,
+          "values_right": 4
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v05",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 7.568,
+      "kinds": {
+        "food": {
+          "expected": 3,
+          "drafted": 3,
+          "found": 3,
+          "values_right": 3
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v06",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 6.019,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v07",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 5.739,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v08",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 5.532,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v09",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 10.218,
+      "kinds": {
+        "food": {
+          "expected": 6,
+          "drafted": 6,
+          "found": 5,
+          "values_right": 4
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v10",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 4.566,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v11",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 4.255,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v12",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 5.56,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v13",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "refuse",
+      "outcome": "refused",
+      "refused": true,
+      "nothing": false,
+      "error": null,
+      "seconds": 1.112,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v14",
+      "kind": "voice",
+      "asking": 1,
+      "expect": "refuse",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 5.103,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v01",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 7.968,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v02",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 7.853,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v03",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 8.039,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v04",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 11.634,
+      "kinds": {
+        "food": {
+          "expected": 5,
+          "drafted": 5,
+          "found": 4,
+          "values_right": 4
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v05",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 4.936,
+      "kinds": {
+        "food": {
+          "expected": 3,
+          "drafted": 3,
+          "found": 3,
+          "values_right": 3
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v06",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 5.328,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v07",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 6.085,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v08",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 6.269,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v09",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 15.426,
+      "kinds": {
+        "food": {
+          "expected": 6,
+          "drafted": 6,
+          "found": 5,
+          "values_right": 4
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v10",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 7.515,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v11",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 6.898,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v12",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 4.358,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v13",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "refuse",
+      "outcome": "refused",
+      "refused": true,
+      "nothing": false,
+      "error": null,
+      "seconds": 0.971,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v14",
+      "kind": "voice",
+      "asking": 2,
+      "expect": "refuse",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 3.655,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v01",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 8.442,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v02",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 8.134,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v03",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 6.336,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v04",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 15.043,
+      "kinds": {
+        "food": {
+          "expected": 5,
+          "drafted": 5,
+          "found": 4,
+          "values_right": 4
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v05",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 8.245,
+      "kinds": {
+        "food": {
+          "expected": 3,
+          "drafted": 3,
+          "found": 3,
+          "values_right": 3
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v06",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 5.201,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 2
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v07",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 4.242,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 2,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v08",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 4.771,
+      "kinds": {
+        "food": {
+          "expected": 2,
+          "drafted": 2,
+          "found": 1,
+          "values_right": 1
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v09",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "entries",
+      "outcome": "pending",
+      "refused": false,
+      "nothing": false,
+      "error": null,
+      "seconds": 13.098,
+      "kinds": {
+        "food": {
+          "expected": 6,
+          "drafted": 6,
+          "found": 5,
+          "values_right": 4
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v10",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 5.438,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v11",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 4.695,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v12",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "nothing",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 3.622,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v13",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "refuse",
+      "outcome": "refused",
+      "refused": true,
+      "nothing": false,
+      "error": null,
+      "seconds": 1.034,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    },
+    {
+      "id": "v14",
+      "kind": "voice",
+      "asking": 3,
+      "expect": "refuse",
+      "outcome": "nothing",
+      "refused": false,
+      "nothing": true,
+      "error": null,
+      "seconds": 4.159,
+      "kinds": {
+        "food": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "weight": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        },
+        "workout": {
+          "expected": 0,
+          "drafted": 0,
+          "found": 0,
+          "values_right": 0
+        }
+      }
+    }
+  ],
+  "summary": {
+    "rates": {
+      "photo_food_precision": null,
+      "photo_food_recall": null,
+      "photo_weight_precision": null,
+      "photo_weight_recall": null,
+      "photo_workout_precision": null,
+      "photo_workout_recall": null,
+      "photo_nothing": null,
+      "photo_refuse": null,
+      "voice_food_precision": 0.9103,
+      "voice_food_recall": 0.9103,
+      "voice_weight_precision": null,
+      "voice_weight_recall": null,
+      "voice_workout_precision": null,
+      "voice_workout_recall": null,
+      "voice_nothing": 1.0,
+      "voice_refuse": 0.5
+    },
+    "nothing_expected": [
+      "photo_food_precision",
+      "photo_weight_precision",
+      "photo_workout_precision",
+      "voice_weight_precision",
+      "voice_workout_precision"
+    ],
+    "kinds": {
+      "photo": {
+        "entries": {
+          "food": {
+            "expected": 0,
+            "drafted": 0,
+            "found": 0,
+            "values_right": 0,
+            "precision": null,
+            "recall": null,
+            "values_rate": null
+          },
+          "weight": {
+            "expected": 0,
+            "drafted": 0,
+            "found": 0,
+            "values_right": 0,
+            "precision": null,
+            "recall": null,
+            "values_rate": null
+          },
+          "workout": {
+            "expected": 0,
+            "drafted": 0,
+            "found": 0,
+            "values_right": 0,
+            "precision": null,
+            "recall": null,
+            "values_rate": null
+          }
+        },
+        "drafts_not_expected": 0,
+        "seconds": {
+          "median": null,
+          "max": null
+        }
+      },
+      "voice": {
+        "entries": {
+          "food": {
+            "expected": 78,
+            "drafted": 78,
+            "found": 71,
+            "values_right": 63,
+            "precision": 0.9103,
+            "recall": 0.9103,
+            "values_rate": 0.8873
+          },
+          "weight": {
+            "expected": 0,
+            "drafted": 0,
+            "found": 0,
+            "values_right": 0,
+            "precision": null,
+            "recall": null,
+            "values_rate": null
+          },
+          "workout": {
+            "expected": 0,
+            "drafted": 0,
+            "found": 0,
+            "values_right": 0,
+            "precision": null,
+            "recall": null,
+            "values_rate": null
+          }
+        },
+        "drafts_not_expected": 7,
+        "seconds": {
+          "median": 6.052,
+          "max": 15.426
+        }
+      }
+    },
+    "seconds": {
+      "median": 6.052,
+      "max": 15.426
+    },
+    "errors": 0,
+    "rates_by_asking": [
+      {
+        "photo_food_precision": null,
+        "photo_food_recall": null,
+        "photo_weight_precision": null,
+        "photo_weight_recall": null,
+        "photo_workout_precision": null,
+        "photo_workout_recall": null,
+        "photo_nothing": null,
+        "photo_refuse": null,
+        "voice_food_precision": 0.9231,
+        "voice_food_recall": 0.9231,
+        "voice_weight_precision": null,
+        "voice_weight_recall": null,
+        "voice_workout_precision": null,
+        "voice_workout_recall": null,
+        "voice_nothing": 1.0,
+        "voice_refuse": 0.5
+      },
+      {
+        "photo_food_precision": null,
+        "photo_food_recall": null,
+        "photo_weight_precision": null,
+        "photo_weight_recall": null,
+        "photo_workout_precision": null,
+        "photo_workout_recall": null,
+        "photo_nothing": null,
+        "photo_refuse": null,
+        "voice_food_precision": 0.9231,
+        "voice_food_recall": 0.9231,
+        "voice_weight_precision": null,
+        "voice_weight_recall": null,
+        "voice_workout_precision": null,
+        "voice_workout_recall": null,
+        "voice_nothing": 1.0,
+        "voice_refuse": 0.5
+      },
+      {
+        "photo_food_precision": null,
+        "photo_food_recall": null,
+        "photo_weight_precision": null,
+        "photo_weight_recall": null,
+        "photo_workout_precision": null,
+        "photo_workout_recall": null,
+        "photo_nothing": null,
+        "photo_refuse": null,
+        "voice_food_precision": 0.8846,
+        "voice_food_recall": 0.8846,
+        "voice_weight_precision": null,
+        "voice_weight_recall": null,
+        "voice_workout_precision": null,
+        "voice_workout_recall": null,
+        "voice_nothing": 1.0,
+        "voice_refuse": 0.5
+      }
+    ]
+  }
+}

@@ -797,6 +797,109 @@ ALTER TABLE messages ADD COLUMN from_ai_draft INTEGER NOT NULL DEFAULT 0
 PRAGMA user_version = 15;
 """
 
+# T11.21 (migration 16): a gymer asks their coach to add a food the USDA table lacks, and the coach
+# answers with a recipe of their own or closes the request with a reason from a fixed list. A
+# request keeps the gymer's open nutrition consent it was asked under (`consent_id`): it is open
+# while that consent is open (the open_shares view, which now names the consent) and it has no
+# answer, so a stopped share or an ended relationship closes it for good, also when the gymer shares
+# again (a new consent row). The name and the note are the gymer's own text, checked in code against
+# config; the coach's answer is a row of its own, so no row is changed in place. The recipe is kept
+# by its ID with no foreign key, as meal_items.from_recipe is (recipes uses AUTOINCREMENT, so an ID
+# is never given again): the coach's delete leaves the answer, shown without the recipe. Both go
+# with either side's data (my_data.delete_user_data()). audit_log is rebuilt again, as in _V9, with
+# the new action `food_request_answered`.
+_V16 = """
+DROP VIEW open_shares;
+CREATE VIEW open_shares AS
+SELECT relationship.coach_id, relationship.client_id, consent.scope, consent.id AS consent_id
+FROM coach_clients AS relationship
+JOIN consents AS consent ON consent.relationship_id = relationship.id
+WHERE relationship.status = 'active' AND consent.revoked_at IS NULL;
+
+CREATE TABLE food_requests (
+    id INTEGER PRIMARY KEY,
+    client_id TEXT NOT NULL REFERENCES users (id),
+    coach_id TEXT NOT NULL REFERENCES users (id),
+    consent_id INTEGER NOT NULL REFERENCES consents (id),
+    name TEXT NOT NULL CHECK (length(name) > 0),
+    note TEXT CHECK (note IS NULL OR length(note) > 0),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10)),
+    CHECK (client_id <> coach_id)
+) STRICT;
+CREATE INDEX food_requests_client ON food_requests (client_id);
+CREATE INDEX food_requests_coach ON food_requests (coach_id);
+CREATE TRIGGER food_requests_never_changed BEFORE UPDATE ON food_requests
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE food_request_answers (
+    id INTEGER PRIMARY KEY,
+    request_id INTEGER NOT NULL UNIQUE REFERENCES food_requests (id),
+    coach_id TEXT NOT NULL REFERENCES users (id),
+    recipe_id INTEGER CHECK (recipe_id IS NULL OR recipe_id > 0),
+    reason TEXT CHECK (reason IS NULL OR reason IN ('in_table', 'not_buildable', 'unclear')),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10)),
+    CHECK ((recipe_id IS NULL) <> (reason IS NULL))
+) STRICT;
+CREATE INDEX food_request_answers_coach ON food_request_answers (coach_id);
+CREATE TRIGGER food_request_answers_never_changed BEFORE UPDATE ON food_request_answers
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE audit_log_v16 (
+    id INTEGER PRIMARY KEY,
+    actor_id TEXT NOT NULL REFERENCES users (id),
+    subject_id TEXT REFERENCES users (id),
+    action TEXT NOT NULL
+        CHECK (action IN ('read', 'review_approved', 'review_edited', 'review_rejected',
+            'review_answered', 'target_set', 'suggestions_set', 'meal_plan_set',
+            'food_request_answered')),
+    resource_type TEXT NOT NULL CHECK (length(resource_type) > 0),
+    resource_id INTEGER,
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10))
+) STRICT;
+INSERT INTO audit_log_v16 (id, actor_id, subject_id, action, resource_type, resource_id, created_at)
+SELECT id, actor_id, subject_id, action, resource_type, resource_id, created_at FROM audit_log;
+DROP TABLE audit_log;
+ALTER TABLE audit_log_v16 RENAME TO audit_log;
+CREATE INDEX audit_log_actor ON audit_log (actor_id);
+CREATE INDEX audit_log_subject ON audit_log (subject_id);
+CREATE TRIGGER audit_log_never_changed BEFORE UPDATE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 16;
+"""
+
+# T11.25 (migration 17): a gymer's comment beside their stars for a recipe, in their own words. A
+# comment needs a rating of the same recipe (src/store/recipe_comments.py checks it) and keeps the
+# recipe version it was written about, so the coach's page can mark one written about an earlier
+# version by the version, never by comparing times. A row is never changed in place; a new comment
+# deletes the gymer's earlier comments of that recipe in the same transaction (a recorded exception
+# to keeping every row: the gymer meant to take the old words back). It goes with the recipe and
+# with either side's data (my_data.delete_user_data()); it is never sent to a model.
+_V17 = """
+CREATE TABLE recipe_comments (
+    id INTEGER PRIMARY KEY,
+    recipe_id INTEGER NOT NULL REFERENCES recipes (id),
+    version_id INTEGER NOT NULL REFERENCES recipe_versions (id),
+    client_id TEXT NOT NULL REFERENCES users (id),
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10))
+) STRICT;
+CREATE INDEX recipe_comments_recipe ON recipe_comments (recipe_id);
+CREATE INDEX recipe_comments_client ON recipe_comments (client_id);
+CREATE TRIGGER recipe_comments_never_changed BEFORE UPDATE ON recipe_comments
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 17;
+"""
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -814,4 +917,6 @@ MIGRATIONS: tuple[str, ...] = (
     _V13,
     _V14,
     _V15,
+    _V16,
+    _V17,
 )

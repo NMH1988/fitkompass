@@ -5,14 +5,18 @@ The gymer reads the recipes of the coach they are connected with now, once they 
 the portion the gymer chooses, its totals and the coach's steps (Markdown with images and links as
 plain text, `src/recipes.steps_markdown()`), and logs to the day and meal the gymer picks: one diary
 entry per food, marked as from the recipe, which the store checks. A gymer who logged a recipe rates
-it from 1 to 5 stars and reads back only their own single rating; beside each recipe's name every
+it from 1 to 5 stars and reads back only their own single rating, and then may add a comment for
+the coach beside it (T11.25: read by the coach with the gymer's name, shown back as plain text, the
+page saying so first); beside each recipe's name every
 client sees the average and count the coach sees (T11.29, from the store's figures, from the
 minimum number of raters), and the page says who sees what of a rating. A recipe with the coach's
 own video link has a button naming its site (T11.11): under `streamlit run serve.py` it goes
 through the counting redirect by a relative path, and its help says the coach sees the count;
-without the redirect it opens the link directly, uncounted. Every read and write goes through the
-store with the session's own user ID (`views/account.py`), and nothing here reaches a model. The
-display helpers here are shared with the coach's Recipe library.
+without the redirect it opens the link directly, uncounted. A link from an answered food request
+(T11.21) opens the page on that one recipe by a query parameter, which only picks among the
+recipes the store returned, with a button back to the whole list. Every read and write goes
+through the store with the session's own user ID (`views/account.py`), and nothing here reaches a
+model. The display helpers here are shared with the coach's Recipe library.
 """
 
 import sqlite3
@@ -26,21 +30,50 @@ from src import account as accounts
 from src import chat, config, diary, i18n, metrics
 from src import recipes as recipe_service
 from src.realtime import server as realtime_server
-from src.store import ratings, users
+from src.store import ratings, recipe_comments, users
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.tools.food import source_for
-from views import account, header, suggestions, tables
+from views import account, brand_motion, header, suggestions, tables
 from views.text import label_of, lang, n, plain, t
 
 URL_PATH = "recipes"
 # The outcome of the gymer's last log or rating, shown once on the next run: ("saved" | "error",
 # key).
 FLASH_KEY = "recipes_flash"
+# The logo's moment on the Recipes page (T11.27).
+LOGO_KEY = "recipes_logo"
+PAGE = "recipes"
 # The IDs of the recipes the gymer rated in this session, whose expanders stay open: a rating can
 # change the label, and the browser draws an expander whose label changed afresh from `expanded`,
 # so it would close. Kept, not popped, so the label and `expanded` stay the same on later runs.
 OPEN_KEY = "recipes_open"
+# The IDs of the recipes whose rating was just written, saved or not: on the next run their stars
+# show again what the store holds. A write that failed would otherwise leave the pick in the stars,
+# and every run would try it again and rerun, without end.
+WRITTEN_KEY = "recipes_rating_written"
+# The query parameter a link opens one recipe with (T11.21, from an answered food request): the
+# recipe's ID only, which picks one of the recipes the store already returned for this gymer, so an
+# unknown or foreign ID shows the whole list. Streamlit drops it when the gymer opens another page.
+FOCUS_PARAM = "recipe"
+
+
+def page_ref() -> st.Page:
+    """Return the gymer's Recipes page as st.navigation registers it, for links to it (T11.21)."""
+    # A link finds the page by its url_path (Streamlit hashes it), so a new st.Page works.
+    return st.Page(page, title=t("page.recipes"), icon=":material/cooking:", url_path=URL_PATH)
+
+
+def focus_params(recipe_id: int) -> dict[str, str]:
+    """Return the query parameters of a link that opens the Recipes page on one recipe."""
+    return {FOCUS_PARAM: str(recipe_id)}
+
+
+def _focused(found: list[dict]) -> list[dict]:
+    """Return the one recipe the page's link names, if it is among the gymer's; else nothing."""
+    # Compared as text, never converted: any value, however long or odd, just matches no recipe.
+    value = st.query_params.get(FOCUS_PARAM, "")
+    return [recipe for recipe in found if str(recipe["id"]) == value]
 
 
 def portions() -> list[float]:
@@ -149,22 +182,35 @@ def _show_flash() -> None:
         st.error(t(key), icon=":material/error:")
 
 
-def _write(user: dict, action: Callable[[sqlite3.Connection, str], object], done: str) -> NoReturn:
+def _write(
+    user: dict,
+    action: Callable[[sqlite3.Connection, str], object],
+    done: str,
+    *,
+    plays: bool = False,
+) -> NoReturn:
     """Run one write for the gymer; keep its outcome, or why it failed, for the next run."""
+    # plays: a recipe logged, whose store failure wobbles the logo and whose save may bring the
+    # week to 7 of 7 days (T11.27); a rating or a comment plays nothing.
+    before = brand_motion.week_count(user["id"]) if plays else None
     try:
         with accounts.open_store(account.store_path()) as conn:
             action(conn, user["id"])
     except diary.DiaryError as error:
-        _flash("error", error.code)
+        _flash("error", error.code)  # a refused entry: no moment
     except accounts.StoreUnavailable:
+        if plays:
+            brand_motion.play(PAGE, "error")
         _flash("error", "account.store_unavailable")
     except NotFound:
         _flash("error", "account.gone")
+    if plays:
+        brand_motion.play_if_week_complete(PAGE, user["id"], before)
     _flash("saved", done)
 
 
 def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict, dict] | None:
-    """Return the recipes, coach's name, whether there is a coach, own ratings and the averages."""
+    """Return the recipes, coach's name, if there is a coach, own ratings, comments, averages."""
     with accounts.open_store(account.store_path()) as conn:
         if not accounts.has_profile_entries(conn, user_id):
             return None  # the recipes show only after the 18+ check on My profile
@@ -177,6 +223,7 @@ def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict, dict] |
             recipe["id"]: (
                 ratings.can_rate(conn, user_id, recipe["id"]),
                 ratings.own_rating(conn, user_id, recipe["id"]),
+                recipe_comments.own_comment(conn, user_id, recipe["id"]),
             )
             for recipe in found
         }
@@ -209,27 +256,109 @@ def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
                 conn, user_id, recipe["id"], factor=factor, meal=meal, day=day
             ),
             "recipes.logged",
+            plays=True,
         )
 
 
-def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None) -> None:
-    """Show the gymer's rating of a recipe they logged, and who sees it in the average."""
+def comment_box(recipe_id: int, own: str | None, *, key: str) -> tuple[str, str | None] | None:
+    """Show the gymer's comment box; return ("save", text), ("delete", None) or None."""
+    # The gymer's own words, shown back with st.text, never read as Markdown (T11.25). The note
+    # says who reads it before anything is saved. The caller writes, as each page has its own flash.
+    st.markdown(f"**{t('recipes.comment')}**")
+    if own is not None:
+        st.caption(t("recipes.comment_yours"))
+        st.text(own)
+    st.caption(f":material/visibility: {t('recipes.comment_note')}")
+    # Every recipe has a box on one run, so each key holds the recipe.
+    with st.form(f"{key}_form_{recipe_id}", clear_on_submit=True, border=False):
+        text = st.text_area(
+            t("recipes.comment_label"),
+            max_chars=config.RATING_COMMENT_MAX_CHARS,
+            key=f"{key}_text_{recipe_id}",
+        )
+        label = t("recipes.comment_save") if own is None else t("recipes.comment_replace")
+        if st.form_submit_button(label, icon=":material/save:"):
+            return ("save", text)
+    if own is not None and st.button(
+        t("recipes.comment_delete"), icon=":material/delete:", key=f"{key}_delete_{recipe_id}"
+    ):
+        return ("delete", None)
+    return None
+
+
+def _comment(user: dict, recipe: dict, own: str | None) -> None:
+    """Show the comment box under the gymer's stars and save or delete what they chose."""
+    chosen = comment_box(recipe["id"], own, key="recipe_comment")
+    if chosen is None:
+        return
+    st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
+    action, text = chosen
+    if action == "save":
+        _write(
+            user,
+            lambda conn, user_id: recipe_service.save_comment(conn, user_id, recipe["id"], text),
+            "recipes.comment_saved",
+        )
+    elif action == "delete":
+        _delete_comment(user, recipe)
+
+
+def _delete_comment(user: dict, recipe: dict) -> None:
+    """Delete the gymer's comments on a recipe and keep its card open."""
+    st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
+    _write(
+        user,
+        lambda conn, user_id: recipe_service.delete_comment(conn, user_id, recipe["id"]),
+        "recipes.comment_deleted",
+    )
+
+
+def _kept_comment(user: dict, recipe: dict, comment: str) -> None:
+    """Show a comment the gymer may no longer replace, as the dish left their diary, to delete."""
+    # The coach still reads it while the gymer shares nutrition, so the gymer always sees it and
+    # can take it back, whether or not they may rate the recipe now.
+    st.markdown(f"**{t('recipes.comment')}**")
+    st.caption(t("recipes.comment_kept"))
+    st.text(comment)
+    if st.button(
+        t("recipes.comment_delete"),
+        icon=":material/delete:",
+        key=f"recipe_comment_kept_{recipe['id']}",
+    ):
+        _delete_comment(user, recipe)
+
+
+def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None, comment: str | None) -> None:
+    """Show the gymer's rating of a recipe they logged, who sees it, and their comment."""
     if not may_rate:
         st.caption(t("recipes.rate_after_log"))
+        if comment is not None:
+            _kept_comment(user, recipe, comment)
         return
     st.markdown(f"**{t('recipes.rate')}**")
-    picked = st.feedback(
-        "stars", key=f"recipe_rating_{recipe['id']}", default=None if own is None else own - 1
-    )
+    key = f"recipe_rating_{recipe['id']}"
+    written = st.session_state.get(WRITTEN_KEY, frozenset())
+    if key not in st.session_state or recipe["id"] in written:
+        # Set through the key, not as st.feedback's default: Streamlit logs a warning when a widget
+        # has a default and its key is also set here.
+        st.session_state[key] = None if own is None else own - 1
+        st.session_state[WRITTEN_KEY] = written - {recipe["id"]}
+    picked = st.feedback("stars", key=key)
     st.caption(t("recipes.rating_counts_note"))
     if picked is not None and picked + 1 != own:
         stars = picked + 1
         st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
+        st.session_state[WRITTEN_KEY] = st.session_state.get(WRITTEN_KEY, frozenset()) | {
+            recipe["id"]
+        }
         _write(
             user,
             lambda conn, user_id: recipe_service.rate_recipe(conn, user_id, recipe["id"], stars),
             "recipes.rated",
         )
+    if own is not None:
+        # A comment needs a rating of the same recipe first.
+        _comment(user, recipe, comment)
 
 
 def page() -> None:
@@ -242,6 +371,7 @@ def page() -> None:
             return  # not registered for them (views/navigation.py); never reached
         st.subheader(t("page.recipes"))
         _show_flash()
+        brand_motion.show_moment(PAGE, LOGO_KEY)
         try:
             found = _read_own(user["id"])
         except accounts.StoreUnavailable:
@@ -280,16 +410,25 @@ def page() -> None:
             key="recipes_meal",
             width="stretch",
         )
+        focused = _focused(recipes)
+        if focused and st.button(
+            t("recipes.show_all"), icon=":material/list:", key="recipes_show_all"
+        ):
+            del st.query_params[FOCUS_PARAM]
+            st.rerun()
         kept_open = st.session_state.get(OPEN_KEY, frozenset())
-        for recipe in recipes:
+        for recipe in focused or recipes:
+            # A recipe a link opened stays open while it is the only one shown, as a rated one does.
             with st.expander(
                 label(recipe, summaries.get(recipe["id"])),
-                expanded=recipe["id"] in kept_open,
+                expanded=bool(focused) or recipe["id"] in kept_open,
                 icon=":material/menu_book:",
             ):
                 _log_form(user, recipe, day, meal)
                 show_steps(recipe["steps"])
                 video_button(recipe, coach=False)
                 _rating(user, recipe, *rated[recipe["id"]])
-        source = source_for(item["fdc_id"] for recipe in recipes for item in recipe["ingredients"])
+        source = source_for(
+            item["fdc_id"] for recipe in focused or recipes for item in recipe["ingredients"]
+        )
         st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")

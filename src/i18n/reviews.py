@@ -7,20 +7,21 @@ EN: dict[str, str] = {
     "notifications.bell": "Notifications · {count} unread",
     "notifications.intro_coach": (
         "What changed with your clients: who connected, started or stopped sharing, which "
-        "relationships ended, the questions they asked under your weekly reviews, and the newest "
-        "message each client or former client sent you. A notification shows a name, what is "
-        "shared, a week and a time, never a client's values or the text of a question or a "
-        "message. Each time this "
-        "page loads with notifications of your clients' questions, it counts as a read of those "
-        "clients' questions, which each client sees in their export. New ones appear the next "
-        "time a page loads."
+        "relationships ended, the questions they asked under your weekly reviews, the foods they "
+        "asked you to add, and the newest message each client or former client sent you. A "
+        "notification shows a name, what is shared, a week and a time, never a client's values, a "
+        "food or the text of a question or a message. Each time this page loads with "
+        "notifications of your clients' questions or food requests, it counts as a read of those "
+        "clients' questions or requests, which each client sees in their export. New ones "
+        "appear the next time a page loads."
     ),
     "notifications.intro_gymer": (
         "What changed with your coach: when you connected, when a coach approved a weekly review "
         "about you or answered your question under one, when your coach updated the foods they "
-        "suggest or your meal plan, the newest message a coach (also a former one) sent you, and "
-        "when a relationship ended. A notification never shows the text of a review, a question, "
-        "an answer or a message, or a food. New ones appear the next time a page loads."
+        "suggest or your meal plan or answered your request for a food, the newest message a "
+        "coach (also a former one) sent you, and when a relationship ended. A notification "
+        "never shows the text of a review, a question, an answer or a message, or a food. New "
+        "ones appear the next time a page loads."
     ),
     "notifications.read_note": (
         "Mark all as read stores one mark with the time this list was loaded. Only you see it; "
@@ -210,6 +211,10 @@ EN: dict[str, str] = {
         "set with the client."
     ),
     "review.check.number": "a number is not in the week's figures or the cited source.",
+    "review.check.metric_name": (
+        "a text names one of the week's figures by its field name (such as average_minus_target) "
+        "instead of in plain words."
+    ),
     "review.check.suggestion_label": "a recommendation's source label does not match its sources.",
     "review.check.unknown_evidence": "a text cites a source that was not found for this review.",
     # T11.14: the statements drawn from the client's own messages.
@@ -242,17 +247,20 @@ DE: dict[str, str] = {
     "notifications.intro_coach": (
         "Was sich bei Ihren Kunden geändert hat: wer sich verbunden hat, etwas zu teilen begonnen "
         "oder aufgehört hat, welche Verbindungen beendet sind, welche Fragen sie zu Ihren "
-        "Wochenberichten gestellt haben und die neueste Nachricht jedes Kunden, auch früherer, "
-        "an Sie. Eine Benachrichtigung zeigt einen Namen, was geteilt wird, eine Woche und eine "
-        "Zeit, nie die Werte eines Kunden oder den Text einer Frage oder einer Nachricht. "
-        "Jedes Mal, wenn diese Seite mit Benachrichtigungen über Fragen Ihrer Kunden lädt, gilt "
-        "das als Zugriff auf die Fragen dieser Kunden, den jeder Kunde in seinem Export sieht. "
+        "Wochenberichten gestellt haben, um welche Lebensmittel sie Sie gebeten haben und die "
+        "neueste Nachricht jedes Kunden, auch früherer, an Sie. Eine Benachrichtigung zeigt einen "
+        "Namen, was geteilt wird, eine Woche und eine Zeit, nie die Werte eines Kunden, ein "
+        "Lebensmittel oder den Text einer Frage oder einer Nachricht. Jedes Mal, wenn diese Seite "
+        "mit Benachrichtigungen über Fragen oder Lebensmittel-Anfragen Ihrer Kunden lädt, gilt "
+        "das als Zugriff auf die Fragen oder Anfragen dieser Kunden, den jeder Kunde in seinem "
+        "Export sieht. "
         "Neue erscheinen, wenn eine Seite das nächste Mal lädt."
     ),
     "notifications.intro_gymer": (
         "Was sich bei Ihrem Coach geändert hat: wann Sie sich verbunden haben, wann ein Coach "
         "einen Wochenbericht über Sie freigegeben oder Ihre Frage dazu beantwortet hat, wann Ihr "
-        "Coach die vorgeschlagenen Lebensmittel oder Ihren Ernährungsplan geändert hat, die "
+        "Coach die vorgeschlagenen Lebensmittel oder Ihren Ernährungsplan geändert oder Ihre "
+        "Anfrage nach einem Lebensmittel beantwortet hat, die "
         "neueste Nachricht eines Coachs (auch eines früheren) an Sie und wann eine Verbindung "
         "beendet wurde. Eine Benachrichtigung zeigt nie den Text eines Berichts, einer Frage, "
         "einer Antwort oder einer Nachricht und kein Lebensmittel. Neue erscheinen, wenn eine "
@@ -460,6 +468,10 @@ DE: dict[str, str] = {
         "Zahl legen Sie mit dem Klienten fest."
     ),
     "review.check.number": "eine Zahl steht weder in den Zahlen der Woche noch in der Quelle.",
+    "review.check.metric_name": (
+        "ein Text nennt eine Zahl der Woche mit ihrem Feldnamen (etwa average_minus_target) statt "
+        "in Worten."
+    ),
     "review.check.suggestion_label": (
         "die Quellenangabe einer Empfehlung passt nicht zu ihren Quellen."
     ),

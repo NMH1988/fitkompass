@@ -6,8 +6,11 @@ leaves Streamlit's own layout in place. Three exceptions (T9.5, owner's choices 
 app's title, one selector with a short list of type properties and only the gradient colours of
 config.TITLE_GRADIENT and its fallback, each readable on both modes' backgrounds; the page menu's
 labels, one selector with a font size only; and the start page's sign-in button, two selectors, the
-one @keyframes and the one reduced-motion query, with the same colours and white text. The browser
-checks are in docs/TESTING.md.
+one @keyframes and the one reduced-motion query, with the same colours and white text. And the small
+motion of T11.27 (the owner's choices of 2026-11-28 and 2026-11-30): the source and draft cards lift
+a little on hover, and this run's answer and the draft cards just made fade in, each selected by its
+key's start, only inside the two motion queries, with a short transform, transition and fade-in.
+The browser checks are in docs/TESTING.md.
 """
 
 import re
@@ -16,7 +19,7 @@ import tomllib
 import pytest
 
 from src import config
-from views import clients
+from views import chat, clients, drafts, sources
 
 # The data-testid values the stylesheet may aim at. Streamlit renames test ids without notice, so
 # each one is a known risk: if it is renamed, its rule stops applying and nothing else changes.
@@ -105,6 +108,29 @@ SIGN_IN_LABEL_VALUES = {
 }
 KEYFRAME_SELECTOR = re.compile(r"\d{1,3}%(, \d{1,3}%)*")
 KEYFRAME_VALUES = {"background-position": POSITION, "filter": GLOW}
+# The small motion (T11.27): two queries, each holding only its own rules, so the default is still.
+LIFT_MEDIA = "@media (hover: hover) and (prefers-reduced-motion: no-preference)"
+FADE_MEDIA = "@media (prefers-reduced-motion: no-preference)"
+FADE_KEYFRAMES = "@keyframes fade-in"
+# The keys' starts the motion selects: cards that lift; the answer and new cards that fade in.
+LIFT_KEYS = (sources.CARD_KEY_PREFIX, drafts.CARD_KEY_PREFIX)
+FADE_KEYS = (chat.FADE_KEY_PREFIX, drafts.FADE_KEY_PREFIX)
+LIFT_SELECTORS = [f'[class*="st-key-{key}"]' for key in LIFT_KEYS]
+HOVER_SELECTORS = [f"{selector}:hover" for selector in LIFT_SELECTORS]
+FADE_SELECTORS = [f'[class*="st-key-{key}"]' for key in FADE_KEYS]
+# A small, short move: up to 4 px in at most 0.39 s; a fade of at most 0.59 s, played once.
+MOTION_VALUES = {
+    (LIFT_MEDIA, tuple(LIFT_SELECTORS)): {
+        "transition": re.compile(r"transform 0\.[0-3]\d?s ease-out"),
+    },
+    (LIFT_MEDIA, tuple(HOVER_SELECTORS)): {
+        "transform": re.compile(r"translatey\(-[1-4]px\)"),
+    },
+    (FADE_MEDIA, tuple(FADE_SELECTORS)): {
+        "animation": re.compile(r"fade-in 0\.[1-5]\d?s ease-out"),
+    },
+}
+FADE_STEP_VALUES = {"opacity": re.compile(r"0|1|0?\.\d{1,2}")}
 
 
 def _css() -> str:
@@ -164,13 +190,18 @@ def problems(css: str) -> list[str]:
         media = MEDIA.fullmatch(prelude)
         if prelude == KEYFRAMES:
             found += _keyframe_problems(body)
-        elif prelude == REDUCED_MOTION:
-            continue  # its rules are checked with the others below
+        elif prelude == FADE_KEYFRAMES:
+            found += _fade_keyframe_problems(body)
+        elif prelude in (REDUCED_MOTION, LIFT_MEDIA, FADE_MEDIA):
+            continue  # their rules are checked with the others below
         elif prelude.startswith("@") and not media:
             found.append(f"at-rule {prelude!r}: only @media (max-width: Npx)")
         elif media and int(media.group(1)) != config.PHONE_MAX_WIDTH_PX:
             found.append(f"{prelude!r}: the width is not config.PHONE_MAX_WIDTH_PX")
     for selector, body, media in _rules(css):
+        if media in (LIFT_MEDIA, FADE_MEDIA):
+            found += _motion_problems(selector, body, media)
+            continue
         if selector in (SIGN_IN_SELECTOR, SIGN_IN_LABEL_SELECTOR) or media == REDUCED_MOTION:
             found += _sign_in_problems(selector, body, media)
             continue
@@ -252,6 +283,33 @@ def _keyframe_problems(body: str) -> list[str]:
         if not KEYFRAME_SELECTOR.fullmatch(step):
             found.append(f"{KEYFRAMES}: step {step!r} is not a percentage")
         found += _values_problems(f"{KEYFRAMES} {step}", declarations, KEYFRAME_VALUES)
+    return found
+
+
+def _motion_problems(selector: str, body: str, media: str) -> list[str]:
+    """Return how a rule in a motion query breaks its rules: its selectors, property and value."""
+    parts = tuple(part.strip() for part in selector.split(","))
+    allowed = MOTION_VALUES.get((media, parts))
+    if allowed is None:
+        return [f"{media}: selector {selector!r} is not one of the motion rules"]
+    return [
+        f"{media} {selector}: {prop}: {value!r} is not allowed"
+        for prop, value in _declarations(body)
+        if prop not in allowed or not allowed[prop].fullmatch(value)
+    ]
+
+
+def _fade_keyframe_problems(body: str) -> list[str]:
+    """Return how the fade-in breaks its rules: percent steps and the opacity only."""
+    found = []
+    for step, declarations in _blocks(body):
+        if not KEYFRAME_SELECTOR.fullmatch(step):
+            found.append(f"{FADE_KEYFRAMES}: step {step!r} is not a percentage")
+        found += [
+            f"{FADE_KEYFRAMES} {step}: {prop}: {value!r} is not allowed"
+            for prop, value in _declarations(declarations)
+            if prop not in FADE_STEP_VALUES or not FADE_STEP_VALUES[prop].fullmatch(value)
+        ]
     return found
 
 
@@ -533,3 +591,93 @@ def test_the_check_refuses_the_menu_rule_in_a_media_query():
     """The menu's rule holds outside @media only, as the title's does."""
     width = config.PHONE_MAX_WIDTH_PX
     assert problems(f"@media (max-width: {width}px) {{ {NAV_SELECTOR} {{ font-size: 1.2rem; }} }}")
+
+
+def _rules_in(media: str) -> dict[tuple[str, ...], list[tuple[str, str]]]:
+    """Return the committed rules inside one query, by their selectors, with their declarations."""
+    return {
+        tuple(part.strip() for part in selector.split(",")): _declarations(body)
+        for selector, body, inside in _rules(_css())
+        if inside == media
+    }
+
+
+def _preludes() -> list[str]:
+    """Return the committed stylesheet's top-level preludes."""
+    return [prelude for prelude, _ in _blocks(_without_comments(_css()))]
+
+
+def test_the_cards_lift_on_hover_only_where_hover_and_motion_are_welcome():
+    """One query for hover and motion holds the cards' transition and their lift, nothing else."""
+    assert _preludes().count(LIFT_MEDIA) == 1
+    assert _rules_in(LIFT_MEDIA) == {
+        tuple(LIFT_SELECTORS): [("transition", "transform 0.15s ease-out")],
+        tuple(HOVER_SELECTORS): [("transform", "translatey(-2px)")],
+    }
+    # Outside it, no rule moves a card, and nothing else uses :hover.
+    for selector, body, media in _rules(_css()):
+        if media != LIFT_MEDIA:
+            assert ":hover" not in selector
+            assert not {"transform", "transition"} & {prop for prop, _ in _declarations(body)}
+
+
+def test_only_this_run_s_answer_and_new_cards_fade_in_where_motion_is_welcome():
+    """One query for motion holds the fade-in of the two keys' starts; one fade-in @keyframes."""
+    assert _preludes().count(FADE_MEDIA) == 1 and _preludes().count(FADE_KEYFRAMES) == 1
+    assert _rules_in(FADE_MEDIA) == {
+        tuple(FADE_SELECTORS): [("animation", "fade-in 0.3s ease-out")]
+    }
+    [keyframes] = [
+        body for prelude, body in _blocks(_without_comments(_css())) if prelude == FADE_KEYFRAMES
+    ]
+    assert [(step, _declarations(body)) for step, body in _blocks(keyframes)] == [
+        ("0%", [("opacity", "0")]),
+        ("100%", [("opacity", "1")]),
+    ]
+    # The sign-in button's animation is the only other one, and no rule sets the opacity.
+    for selector, body, media in _rules(_css()):
+        props = {prop for prop, _ in _declarations(body)}
+        assert "opacity" not in props
+        if "animation" in props:
+            assert media == FADE_MEDIA or selector == SIGN_IN_SELECTOR or media == REDUCED_MOTION
+
+
+def test_the_motion_selects_the_keys_the_views_give():
+    """The views key the source and draft cards, the answer and the new cards as the CSS selects."""
+    css = _css()
+    for key in (*LIFT_KEYS, *FADE_KEYS):
+        assert f'[class*="st-key-{key}"]' in css
+    assert LIFT_KEYS == ("source_card_", "draft_card_")
+    assert FADE_KEYS == ("fade_answer_", "fade_cards_")
+
+
+@pytest.mark.parametrize(
+    "css",
+    [
+        # A lift or a fade outside its query, or on any other key or test id.
+        '[class*="st-key-source_card_"]:hover { transform: translateY(-2px); }',
+        '[class*="st-key-fade_answer_"] { animation: fade-in 0.3s ease-out; }',
+        f'{LIFT_MEDIA} {{ [class*="st-key-other_"]:hover {{ transform: translateY(-2px); }} }}',
+        f'{FADE_MEDIA} {{ [class*="st-key-other_"] {{ animation: fade-in 0.3s ease-out; }} }}',
+        f'{FADE_MEDIA} {{ [data-testid="stAlert"] {{ animation: fade-in 0.3s ease-out; }} }}',
+        # A bigger move, a long or endless animation, another property or keyframes name.
+        f"{LIFT_MEDIA} {{ {', '.join(HOVER_SELECTORS)} {{ transform: translateY(-40px); }} }}",
+        f"{LIFT_MEDIA} {{ {', '.join(HOVER_SELECTORS)} {{ transform: rotate(10deg); }} }}",
+        f"{LIFT_MEDIA} {{ {', '.join(LIFT_SELECTORS)} {{ transition: transform 3s ease-out; }} }}",
+        f"{LIFT_MEDIA} {{ {', '.join(HOVER_SELECTORS)} {{ display: none; }} }}",
+        f"{FADE_MEDIA} {{ {', '.join(FADE_SELECTORS)} {{ animation: fade-in 5s ease-out; }} }}",
+        f"{FADE_MEDIA} {{ {', '.join(FADE_SELECTORS)} {{ animation: fade-in 0.3s infinite; }} }}",
+        f"{FADE_MEDIA} {{ {', '.join(FADE_SELECTORS)} {{ animation: shake 0.3s ease-out; }} }}",
+        f"{FADE_MEDIA} {{ {', '.join(FADE_SELECTORS)} {{ opacity: 0; }} }}",
+        # The fade-in sets only the opacity, in percent steps.
+        f"{FADE_KEYFRAMES} {{ 0% {{ transform: scale(2); }} }}",
+        f"{FADE_KEYFRAMES} {{ from {{ opacity: 0; }} }}",
+        "@keyframes shake { 0% { opacity: 0; } }",
+        # Another motion query.
+        "@media (prefers-reduced-motion: reduce) { .st-key-a { animation: fade-in 1s; } }",
+        "@media (hover: hover) { .st-key-a { display: none; } }",
+    ],
+)
+def test_the_check_refuses_anything_else_in_the_motion_rules(css):
+    """Another selector, query, property, value or keyframes in the small motion fails."""
+    assert problems(css)

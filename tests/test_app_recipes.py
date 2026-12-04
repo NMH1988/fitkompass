@@ -1,28 +1,35 @@
 """UI tests for the coach's Recipe library and the gymer's Recipes page (T11.8, AC-48).
 
 The coach writes, edits and deletes recipes and sees a recipe's average only from the minimum number
-of raters who share nutrition, never who rated. The gymer reads their current coach's recipes, once
-they have saved a profile, with the not-checked note and the USDA credit; logs one at a portion they
-choose, each food marked as from the recipe; and rates a recipe they logged, told what the coach
-sees of it. The coach's steps show with images and links as plain text. English and German.
+of raters who share nutrition, never a client's stars. The gymer reads their current coach's
+recipes, once they have saved a profile, with the not-checked note and the USDA credit; logs one at
+a portion they choose, each food marked as from the recipe; and rates a recipe they logged, told
+what the coach sees of it, and may add a comment beside the stars (T11.25), which the coach reads
+with the client's name, audited, behind a toggle. The coach's steps and the comments show with
+images and links as plain text. English and German.
 """
 
+import sqlite3
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from src import chat, config, diary, i18n, metrics
 from src import recipes as recipe_service
 from src.realtime import server as realtime_server
-from src.store import db, ratings, records, users, video_clicks
+from src.store import db, ratings, recipe_comments, records, users, video_clicks
 from src.store import recipes as store_recipes
 from tests.fakes import filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_meal_plan import PECANS
 from tests.test_app_sharing import open_page
-from tests.test_app_today import POLLOCK
+from tests.test_app_today import POLLOCK, SUNDAY
+from tests.test_brand_motion import LogoLog, logo_states
 from views import navigation
+from views import recipes as recipes_view
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
 
@@ -163,6 +170,108 @@ def test_a_gymer_who_logged_it_rates_it_and_is_told_what_the_coach_sees(
 def _today():
     """Return today's Berlin date, the diary's day."""
     return metrics.berlin_day()
+
+
+@pytest.mark.parametrize("own", [None, 2], ids=["first-rating", "new-rating"])
+def test_a_rating_the_store_cannot_save_is_tried_once(monkeypatch, coached, own):
+    """The store fails on every write: one try, its error once, the saved stars shown again."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+        if own is not None:
+            ratings.rate_recipe(conn, USER_ID, coached["recipe"], own)
+    tries = []
+
+    def locked(*args, **kwargs):
+        """Count the try and fail as SQLite does on a locked file."""
+        tries.append(args)
+        raise sqlite3.OperationalError("the file is locked")
+
+    monkeypatch.setattr(ratings, "rate_recipe", locked)
+    key = f"recipe_rating_{coached['recipe']}"
+    at = _recipes_page(monkeypatch)
+    at = at.feedback(key=key).set_value(4).run(timeout=30)
+    assert len(tries) == 1
+    assert [str(error.value) for error in at.error] == [i18n.t("account.store_unavailable", "en")]
+    # The stars show what the store holds, not the pick it could not save.
+    assert at.feedback(key=key).value == (None if own is None else own - 1)
+    at = at.run(timeout=30)
+    assert len(tries) == 1 and not at.error
+    assert at.feedback(key=key).value == (None if own is None else own - 1)
+
+
+def test_the_stars_are_drawn_with_no_default_value(monkeypatch, coached):
+    """The saved rating reaches the stars through their key only, never as a default."""
+    # Streamlit logs a warning when a widget has a default and its key is also set through
+    # st.session_state, as the page does after each rating; with no default it logs nothing.
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+        ratings.rate_recipe(conn, USER_ID, coached["recipe"], 3)
+    drawn = []
+    feedback = st.feedback
+
+    def recorded(*args, **kwargs):
+        """Record the call's keyword arguments, then draw the stars as Streamlit does."""
+        drawn.append(kwargs)
+        return feedback(*args, **kwargs)
+
+    monkeypatch.setattr(st, "feedback", recorded)
+    key = f"recipe_rating_{coached['recipe']}"
+    at = _recipes_page(monkeypatch)
+    assert at.feedback(key=key).value == 2
+    at.feedback(key=key).set_value(4).run(timeout=30)
+    assert drawn and all(call.get("default") is None for call in drawn)
+    with db.connect() as conn:
+        assert ratings.own_rating(conn, USER_ID, coached["recipe"]) == 5
+
+
+SECOND = "Second pollock bake"
+
+
+def _focused_page(monkeypatch, value: str) -> AppTest:
+    """Open the gymer's Recipes page as a link with a recipe parameter does."""
+    at = start(monkeypatch, user=signed_in())
+    at.query_params[recipes_view.FOCUS_PARAM] = value
+    return open_page(at, navigation.RECIPES)
+
+
+def _expanders(at: AppTest) -> list[tuple[str, bool]]:
+    """Return the page's recipe expanders as (label, open on load)."""
+    return [(item.label, item.proto.expanded) for item in at.expander]
+
+
+def test_a_link_opens_its_recipe_alone_and_show_all_brings_the_list_back(monkeypatch, coached):
+    """A link from an answered food request (T11.21) shows that recipe only, open."""
+    with db.connect() as conn:
+        _recipe(conn, name=SECOND)
+    at = _focused_page(monkeypatch, str(coached["recipe"]))
+    assert _expanders(at) == [(NAME, True)]
+    at = button(at, "Show all recipes").click().run(timeout=30)
+    assert sorted(_expanders(at)) == [(NAME, False), (SECOND, False)]
+    assert recipes_view.FOCUS_PARAM not in at.query_params
+
+
+@pytest.mark.parametrize("value", ["999999", "abc", "1²", "", "9" * 5000])
+def test_an_unknown_recipe_parameter_shows_the_whole_list(monkeypatch, coached, value):
+    """An ID that is not one of the gymer's coach's recipes, or not a number, changes nothing."""
+    with db.connect() as conn:
+        _recipe(conn, name=SECOND)
+    at = _focused_page(monkeypatch, value)
+    assert sorted(_expanders(at)) == [(NAME, False), (SECOND, False)]
+    assert not [item for item in at.button if item.label == "Show all recipes"]
+
+
+def test_another_coach_s_recipe_is_never_shown_by_its_id(monkeypatch, coached):
+    """The parameter only picks among the store's answer: a foreign recipe shows the own list."""
+    with db.connect() as conn:
+        users.create_user(conn, "coach-other-t1121", "coach", "Coach Other")
+        foreign = _recipe(conn, coach="coach-other-t1121", name="Foreign bake")
+    at = _focused_page(monkeypatch, str(foreign))
+    assert _expanders(at) == [(NAME, False)]
+    assert "Foreign bake" not in _page_text(at)
 
 
 def test_the_gymer_s_page_in_german(monkeypatch, coached):
@@ -857,3 +966,364 @@ def test_the_coach_is_told_the_clients_see_the_same_figures(monkeypatch, languag
     intro_key, note_key = "recipes.coach_intro", "recipes.rating_note_coach"
     assert any(intro in text and text == i18n.t(intro_key, language) for text in captions)
     assert any(note in text and text == i18n.t(note_key, language) for text in captions)
+
+
+# --- A comment beside the stars (T11.25) ---------------------------------------------------------
+
+COMMENT_NOTES = {
+    "en": (
+        "Use made-up data only: do not write real health data.",
+        "Your comment is stored in this app's data file.",
+        "Your coach reads your comment with your name while you share nutrition with them, so "
+        "your coach sees that you rated this recipe.",
+        "a comment can show your coach how you rated, also when it appears just as the average "
+        "changes",
+        "Leave out health details you do not want your coach to have.",
+        "and the Recipes page no longer lists the recipe",
+        "Your comment is not sent to an AI.",
+        'delete it with "Delete my comment"',
+    ),
+    "de": (
+        "Verwenden Sie nur erfundene Daten: Schreiben Sie keine echten Gesundheitsdaten.",
+        "Ihr Kommentar wird in der Datendatei dieser App gespeichert.",
+        "Ihr Coach liest Ihren Kommentar mit Ihrem Namen, solange Sie Ihre Ernährung mit Ihrem "
+        "Coach teilen, und sieht so, dass Sie dieses Rezept bewertet haben.",
+        "ein Kommentar kann Ihrem Coach zeigen, wie Sie bewertet haben",
+        "Lassen Sie Gesundheitsangaben weg, die Ihr Coach nicht haben soll.",
+        "und die Seite „Rezepte“ zeigt das Rezept nicht mehr",
+        "Ihr Kommentar wird nicht an eine KI gesendet.",
+        "mit „Meinen Kommentar löschen“ löschen",
+    ),
+}
+COMMENT_BUTTONS = {
+    "en": ("Save comment", "Replace my comment", "Delete my comment"),
+    "de": ("Kommentar speichern", "Meinen Kommentar ersetzen", "Meinen Kommentar löschen"),
+}
+
+
+def _logged_and_rated(recipe_id: int, stars: int = 4) -> None:
+    """Log the recipe for the canary gymer and rate it."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(conn, USER_ID, recipe_id, factor=1.0, meal="lunch", day=_today())
+        recipe_service.rate_recipe(conn, USER_ID, recipe_id, stars)
+
+
+def _own_comment(recipe_id: int) -> str | None:
+    """Return the canary gymer's stored comment on the recipe."""
+    with db.connect() as conn:
+        return recipe_comments.own_comment(conn, USER_ID, recipe_id)
+
+
+def _comment_box(at: AppTest, recipe_id: int):
+    """Return the comment's text area on the Recipes page."""
+    return at.text_area(key=f"recipe_comment_text_{recipe_id}")
+
+
+def test_no_comment_box_shows_before_the_gymer_rated(monkeypatch, coached):
+    """Logged but not rated: the stars show, the comment box does not."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    at = _recipes_page(monkeypatch)
+    assert at.feedback(key=f"recipe_rating_{coached['recipe']}") is not None
+    assert not [area for area in at.text_area if area.key.startswith("recipe_comment_text_")]
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_a_gymer_saves_replaces_and_deletes_a_comment_told_who_reads_it(
+    monkeypatch, coached, language
+):
+    """The note before saving; the comment saved, shown back, replaced and deleted."""
+    recipe_id = coached["recipe"]
+    _logged_and_rated(recipe_id)
+    save, replace, delete = COMMENT_BUTTONS[language]
+    at = _recipes_page(monkeypatch, language)
+    text = _page_text(at)
+    for part in COMMENT_NOTES[language]:
+        assert part in text
+    _comment_box(at, recipe_id).set_value("  Quick and filling.  ")
+    at = button(at, save).click().run(timeout=30)
+    assert _own_comment(recipe_id) == "Quick and filling."
+    assert "Quick and filling." in [str(item.value) for item in at.text]
+    _comment_box(at, recipe_id).set_value("A bit salty.")
+    at = button(at, replace).click().run(timeout=30)
+    assert _own_comment(recipe_id) == "A bit salty."
+    with db.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM recipe_comments").fetchone()[0] == 1
+    at = button(at, delete).click().run(timeout=30)
+    assert _own_comment(recipe_id) is None
+    assert save in [item.label for item in at.button]
+
+
+@pytest.mark.parametrize(
+    ("language", "kept", "delete"),
+    [
+        ("en", "so you can no longer replace this comment", "Delete my comment"),
+        ("de", "daher können Sie diesen Kommentar nicht mehr ersetzen", "Meinen Kommentar löschen"),
+    ],
+)
+def test_a_comment_stays_deletable_after_its_dish_left_the_diary(
+    monkeypatch, coached, language, kept, delete
+):
+    """The logged entry deleted: no stars or box, but the comment shows and Delete removes it."""
+    recipe_id = coached["recipe"]
+    _logged_and_rated(recipe_id)
+    with db.connect() as conn:
+        recipe_service.save_comment(conn, USER_ID, recipe_id, "It upset my plans.")
+        for item in records.list_meal_items(conn, USER_ID, USER_ID):
+            records.delete_record(conn, USER_ID, "meal_items", item["id"])
+    at = _recipes_page(monkeypatch, language)
+    assert f"recipe_rating_{recipe_id}" not in [item.key for item in at.feedback]
+    assert not [area for area in at.text_area if area.key.startswith("recipe_comment_text_")]
+    assert kept in _page_text(at)
+    assert "It upset my plans." in [str(entry.value) for entry in at.text]
+    at = button(at, delete).click().run(timeout=30)
+    assert _own_comment(recipe_id) is None
+    assert "It upset my plans." not in [str(entry.value) for entry in at.text]
+
+
+def test_two_rated_recipes_each_have_their_own_comment_box(monkeypatch, coached):
+    """Two recipes rated: the page draws both boxes, and a comment saves on the second."""
+    with db.connect() as conn:
+        second = _recipe(conn, name="Pollock bowl")
+    _logged_and_rated(coached["recipe"])
+    _logged_and_rated(second, stars=3)
+    at = _recipes_page(monkeypatch)
+    assert not at.exception
+    assert _comment_box(at, coached["recipe"]) is not None
+    _comment_box(at, second).set_value("Good with rice.")
+    submit = at.button(key=f"FormSubmitter:recipe_comment_form_{second}-Save comment")
+    at = submit.click().run(timeout=30)
+    assert not at.exception
+    assert _own_comment(second) == "Good with rice."
+    assert _own_comment(coached["recipe"]) is None
+
+
+def test_the_note_says_what_happens_to_a_comment_when_the_relationship_ends(monkeypatch, coached):
+    """The note before saving names the end of the relationship, in both languages."""
+    _logged_and_rated(coached["recipe"])
+    assert "If the relationship ends, your coach no longer sees it" in _page_text(
+        _recipes_page(monkeypatch)
+    )
+    assert "Endet die Beziehung, sieht Ihr Coach ihn nicht mehr" in _page_text(
+        _recipes_page(monkeypatch, "de")
+    )
+
+
+def test_a_comment_with_markdown_is_shown_back_as_typed(monkeypatch, coached):
+    """A link, an image, HTML and a heading in a comment show as their characters."""
+    words = "# Big [x](https://comment.invalid) ![i](https://comment.invalid/i.png) <b>hi</b>"
+    recipe_id = coached["recipe"]
+    _logged_and_rated(recipe_id)
+    with db.connect() as conn:
+        recipe_service.save_comment(conn, USER_ID, recipe_id, words)
+    at = _recipes_page(monkeypatch)
+    assert words in [str(item.value) for item in at.text]
+    # The coach's steps hold example.invalid; the comment's own host is in no Markdown.
+    assert "comment.invalid" not in "\n".join(str(item.value) for item in at.markdown)
+
+
+def test_a_blank_comment_is_refused_with_the_fixed_message(monkeypatch, coached):
+    """Save with nothing written: the message, and nothing stored."""
+    recipe_id = coached["recipe"]
+    _logged_and_rated(recipe_id)
+    at = _recipes_page(monkeypatch)
+    _comment_box(at, recipe_id).set_value("   ")
+    at = button(at, "Save comment").click().run(timeout=30)
+    assert "Write your comment first, or leave it out." in _page_text(at)
+    assert _own_comment(recipe_id) is None
+
+
+def test_the_rating_note_says_a_comment_shows_the_coach_who_rated(monkeypatch, coached):
+    """The reworded note beside the stars, in both languages."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    assert "If you add a comment, your coach sees with your name that you rated this recipe." in (
+        _page_text(_recipes_page(monkeypatch))
+    )
+    assert (
+        "Wenn Sie einen Kommentar hinzufügen, sieht Ihr Coach mit Ihrem Namen, dass Sie dieses "
+        "Rezept bewertet haben."
+    ) in _page_text(_recipes_page(monkeypatch, "de"))
+
+
+def _comment_audit_rows() -> int:
+    """Return how many audit rows record a read of clients' comments."""
+    with db.connect() as conn:
+        query = "SELECT count(*) FROM audit_log WHERE resource_type = 'recipe_comments'"
+        return conn.execute(query).fetchone()[0]
+
+
+def _commented(recipe_id: int, client_index: int, words: str) -> None:
+    """Save a comment of one of _rated_by()'s clients on the recipe."""
+    with db.connect() as conn:
+        recipe_service.save_comment(conn, f"gym-rater-{client_index}", recipe_id, words)
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize(
+    ("language", "toggle", "title", "earlier"),
+    [
+        ("en", "Show clients' comments", "Clients' comments", "written about an earlier version"),
+        (
+            "de",
+            "Kommentare der Klienten zeigen",
+            "Kommentare der Klienten",
+            "zu einer früheren Version geschrieben",
+        ),
+    ],
+)
+def test_the_coach_reads_comments_by_name_only_with_the_toggle_one_audit_row_per_client(
+    monkeypatch, language, toggle, title, earlier
+):
+    """Off: nothing read. On: each sharing client read once per run, the comments by name."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, USER_ID)
+    _rated_by(recipe_id, 3, 4, 5)  # three clients sharing nutrition
+    _commented(recipe_id, 0, "Older words.")
+    with db.connect() as conn:
+        recipe_service.save_recipe(
+            conn, USER_ID, recipe_id, name="Renamed", steps="Bake.", rows=[(POLLOCK, 100.0)]
+        )
+    _commented(recipe_id, 2, "Newer words.")
+    at = _library(monkeypatch, language)
+    assert _comment_audit_rows() == 0
+    assert title not in _page_text(at)
+    (switch,) = [item for item in at.toggle if item.label == toggle]
+    at = switch.set_value(True).run(timeout=30)
+    assert _comment_audit_rows() == 3
+    text = _page_text(at)
+    assert title in text
+    assert ["Newer words.", "Older words."] == [str(item.value) for item in at.text]
+    lines = [str(item.value) for item in at.markdown if ":material/chat:" in str(item.value)]
+    assert lines == [
+        ":material/chat: **Rater 2**",
+        f":material/chat: **Rater 0** · {earlier}",
+    ]
+    # Each run with the toggle on reads every sharing client again, as the Notifications page does.
+    at.run(timeout=30)
+    assert _comment_audit_rows() == 6
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_comment_of_a_client_who_stopped_sharing_or_left_is_not_shown(monkeypatch):
+    """Stopped sharing, or ended: hidden and not read; still stored."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, USER_ID)
+    _rated_by(recipe_id, 3, 4, 5)
+    for index in range(3):
+        _commented(recipe_id, index, f"Words {index}.")
+    with db.connect() as conn:
+        rows = {row["other_id"]: row["id"] for row in users.list_relationships(conn, USER_ID)}
+        users.set_consent(conn, "gym-rater-0", rows["gym-rater-0"], "nutrition", False)
+        users.end_relationship(conn, "gym-rater-1", rows["gym-rater-1"])
+    at = _library(monkeypatch)
+    (switch,) = [item for item in at.toggle if item.label == "Show clients' comments"]
+    at = switch.set_value(True).run(timeout=30)
+    assert [str(item.value) for item in at.text] == ["Words 2."]
+    assert _comment_audit_rows() == 1
+    with db.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM recipe_comments").fetchone()[0] == 3
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_client_comment_with_markdown_shows_as_typed_to_the_coach(monkeypatch):
+    """A link, an image, HTML and a heading in a comment load nothing on the coach's page."""
+    words = "# Big [x](https://comment.invalid) ![i](https://comment.invalid/i.png) <b>hi</b>"
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, USER_ID)
+    _rated_by(recipe_id, 4)
+    _commented(recipe_id, 0, words)
+    at = _library(monkeypatch)
+    (switch,) = [item for item in at.toggle if item.label == "Show clients' comments"]
+    at = switch.set_value(True).run(timeout=30)
+    assert [str(item.value) for item in at.text] == [words]
+    assert "comment.invalid" not in "\n".join(str(item.value) for item in at.markdown)
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_with_no_comment_the_toggle_says_so_and_still_audits_each_client(monkeypatch):
+    """No client commented: the fixed line, and one audit row per sharing client all the same."""
+    with db.connect() as conn:
+        recipe_id = _recipe(conn, USER_ID)
+    _rated_by(recipe_id, 4, 5)
+    at = _library(monkeypatch)
+    (switch,) = [item for item in at.toggle if item.label == "Show clients' comments"]
+    at = switch.set_value(True).run(timeout=30)
+    assert "No comment from a client who shares nutrition with you." in _page_text(at)
+    assert _comment_audit_rows() == 2
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_the_coach_intro_says_a_comment_shows_who_rated(monkeypatch):
+    """The reworded intro, in both languages."""
+    with db.connect() as conn:
+        _recipe(conn, USER_ID)
+    assert "which you read with their name, so you see that they rated the recipe" in (
+        _page_text(_library(monkeypatch))
+    )
+    assert "den Sie mit seinem Namen lesen; so sehen Sie, dass er das Rezept bewertet hat" in (
+        _page_text(_library(monkeypatch, "de"))
+    )
+
+
+# --- The logo (T11.27) ---------------------------------------------------------------------------
+
+
+def _locked(*args, **kwargs):
+    """Fail as SQLite does on a locked file."""
+    raise sqlite3.OperationalError("the file is locked")
+
+
+def _log_lunch(at: AppTest, recipe_id: int) -> AppTest:
+    """Pick lunch and log the recipe at one portion."""
+    at.segmented_control(key="recipes_meal").set_value("lunch").run(timeout=30)
+    return button(at, "Log this recipe").click().run(timeout=30)
+
+
+def test_logging_the_recipe_that_completes_the_week_plays_done_once(monkeypatch, coached):
+    """The recipe logged on Sunday, the six days before logged: done, then nothing."""
+    pinned = metrics.berlin_day
+    monkeypatch.setattr(
+        metrics, "berlin_day", lambda moment=None: SUNDAY if moment is None else pinned(moment)
+    )
+    with db.connect() as conn:
+        for back in range(6, 0, -1):
+            day = SUNDAY - timedelta(days=back)
+            diary.log_food(conn, USER_ID, food_name=POLLOCK, grams=100.0, meal="lunch", day=day)
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert "Recipe logged." in _page_text(at) and logo_states(at) == ["done"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_logging_a_recipe_on_a_week_still_open_plays_nothing(monkeypatch, coached):
+    """A recipe logged is a success note only, unless it completes the week."""
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert "Recipe logged." in _page_text(at) and logo_states(at) == []
+
+
+def test_a_store_failure_on_a_recipe_log_plays_error_once(monkeypatch, coached):
+    """The log that cannot be written wobbles the logo in the run that shows its error."""
+    monkeypatch.setattr(records, "add_recipe_items", _locked)
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert at.error and logo_states(at) == ["error"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_store_failure_on_a_rating_plays_nothing(monkeypatch, coached):
+    """A rating shares the page's write helper but is none of the logo's actions."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    monkeypatch.setattr(ratings, "rate_recipe", _locked)
+    log = LogoLog(monkeypatch)
+    at = _recipes_page(monkeypatch)
+    at = at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(3).run(timeout=30)
+    assert at.error and log.drawn == []
+    assert logo_states(at.run(timeout=30)) == []

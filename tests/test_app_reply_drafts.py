@@ -252,7 +252,10 @@ def test_an_edit_failing_a_check_is_not_sent_and_says_why(monkeypatch, thread, f
     at.text_area[0].set_value("Keep it around 1,000 kcal.")
     _button(at, "Approve and send").click()
     at.run(timeout=30)
-    assert "names an intake below 1200 kcal a day" in _shown(at)
+    assert (
+        "names an intake below 1200 kcal a day, or suggests changing the intake by a kcal amount "
+        "without plainly raising it"
+    ) in _shown(at)
     assert not approvals.pending(USER_ID, thread)
     assert _data(at)["outgoing"] is None
 

@@ -3,16 +3,22 @@
 A coach writes a recipe in a draft: a name, the steps in their own words (Markdown, shown with
 images and links as plain text) and rows of a USDA food with grams, added and taken out before
 saving; Save looks every food up again in the USDA table, so the stored nutrients never come from
-the session. An edit saves a new version that keeps the recipe's ratings; Delete asks first, and
-removes the recipe with its ratings while the meals clients logged from it stay. Each recipe shows
-its average and count, as stars beside its name and in a line inside it, only once enough clients
-who share nutrition have rated it (`config.RATING_MIN_RATERS`), never who rated; the coach's
-current clients see the same figures beside the name on their Recipes page (T11.29). A recipe may
-hold a link to the coach's own video (YouTube or Vimeo, https, checked when the coach leaves the
-field and again when it is saved; T11.11); the form marks its required fields and says what is
-still missing before Save; the coach sees how many times clients' video buttons were clicked, and
-their own button opens the video directly, uncounted. Every read and write goes through the store
-with the session's own user ID (`views/account.py`), and nothing here reaches a model.
+the session. An edit saves a new version that keeps the recipe's ratings and comments; Delete asks
+first, and removes the recipe with its ratings and comments while the meals clients logged from it
+stay. Each recipe shows its average and count, as stars beside its name and in a line inside it,
+only once enough clients who share nutrition have rated it (`config.RATING_MIN_RATERS`), never
+beside a client's name; the coach's current clients see the same figures beside the name on their
+Recipes page (T11.29). A recipe may hold a link to the coach's own video (YouTube or Vimeo, https,
+checked when the coach leaves the field and again when it is saved; T11.11); the form marks its
+required fields and says what is still missing before Save; the coach sees how many times
+clients' video buttons were clicked, and their own button opens the video directly, uncounted.
+With "Show clients' comments" on (T11.25), each recipe shows the newest comment of each client
+connected now who shares nutrition, with the client's name (so the coach sees that this client
+rated it, as a comment needs a rating), as plain text, newest first and with no date, marked when
+written about an earlier version; each run with the toggle on reads every such client through the
+audited read, one audit row per client, and with it off no comment is read. Every read and write
+goes through the store with the session's own user ID (`views/account.py`), and nothing here
+reaches a model.
 """
 
 from typing import NoReturn
@@ -23,12 +29,12 @@ from src import account as accounts
 from src import chat, config, diary
 from src import recipes as recipe_service
 from src.realtime import server as realtime_server
-from src.store import ratings, video_clicks
+from src.store import ratings, recipe_comments, users, video_clicks
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import food_names, source_for
-from views import account, header, recipes
+from views import account, header, recipes, tables
 from views.text import n, plain, t
 
 URL_PATH = "recipe-library"
@@ -46,6 +52,9 @@ EDIT_KEY = "recipe_edit"
 DELETE_KEY = "recipe_delete"
 # The outcome of the coach's last change, shown once on the next run: ("saved" | "error", key).
 FLASH_KEY = "recipe_library_flash"
+# The coach's toggle that shows the clients' comments (T11.25): each run with it on reads every
+# client who shares nutrition, one audited read each; off, no comment is read.
+COMMENTS_KEY = "recipe_library_comments"
 ADD_FORM_KEY = "recipe_add"
 REMOVE_PICK_KEY = "recipe_remove_pick"
 _ROW_KEYS = ("fdc_id", "food_name", "grams", *recipe_service.NUTRIENTS)
@@ -288,10 +297,56 @@ def _rating_line(summary: tuple[float, int] | None) -> str:
     return t("recipes.rating_line", average=plain(shown), count=n(count))
 
 
+def _newest_first(comment: dict) -> int:
+    """Return a comment's sort key: its ID, as no date or time is shown."""
+    return -comment["id"]
+
+
+def _clients_comments(coach_id: str) -> dict[int, list[dict]]:
+    """Read each sharing client's newest comments, one audited read per client; by recipe."""
+    # Every client connected now who shares nutrition is read, commented or not, so the audit log
+    # holds one row per client on each run and no unaudited read finds the commenters first.
+    found: dict[int, list[dict]] = {}
+    with accounts.open_store(account.store_path()) as conn:
+        for row in users.list_relationships(conn, coach_id):
+            if row["status"] != "active" or "nutrition" not in row["scopes"]:
+                continue
+            try:
+                comments = recipe_comments.client_comments(conn, coach_id, row["other_id"])
+            except NotFound:
+                continue  # the client stopped sharing in another tab a moment ago
+            for comment in comments:
+                found.setdefault(comment["recipe_id"], []).append(
+                    {**comment, "name": row["other_name"]}
+                )
+    # Newest first, with no date or time shown: a time beside an average that just moved would
+    # show the coach that client's stars.
+    return {key: sorted(rows, key=_newest_first) for key, rows in found.items()}
+
+
+def _comments(recipe: dict, comments: list[dict]) -> None:
+    """Show the clients' comments on one recipe: the name, the words as typed, an older version."""
+    st.markdown(f"**{t('recipes.comments_title')}**")
+    if not comments:
+        st.caption(t("recipes.comments_none"))
+        return
+    for comment in comments:
+        # A display name is checked when it is chosen; escaped all the same (the other side's).
+        line = f":material/chat: **{tables.one_line(comment['name'])}**"
+        if comment["version_id"] != recipe["version_id"]:
+            line += f" · {t('recipes.comment_earlier')}"
+        st.markdown(line)
+        st.text(comment["text"])  # the client's own words, never read as Markdown
+
+
 def _recipe(
-    user: dict, recipe: dict, summary: tuple[float, int] | None, clicks: int | None
+    user: dict,
+    recipe: dict,
+    summary: tuple[float, int] | None,
+    clicks: int | None,
+    comments: list[dict] | None,
 ) -> None:
-    """Show one of the coach's recipes with its rating, video clicks, Edit and Delete buttons."""
+    """Show one of the coach's recipes with its rating, clicks, comments, Edit and Delete."""
     with st.expander(recipes.label(recipe, summary), icon=":material/menu_book:"):
         st.caption(f":material/star: {_rating_line(summary)}")
         if recipe["video_url"] is not None:
@@ -299,6 +354,8 @@ def _recipe(
         recipes.show_foods(recipe["ingredients"])
         recipes.show_steps(recipe["steps"])
         recipes.video_button(recipe, coach=True)
+        if comments is not None:
+            _comments(recipe, comments)
         if st.session_state.get(DELETE_KEY) == recipe["id"]:
             st.warning(t("recipes.delete_confirm"), icon=":material/warning:")
             yes_column, no_column = st.columns(2)
@@ -321,6 +378,14 @@ def _recipe(
         ):
             st.session_state[DELETE_KEY] = recipe["id"]
             st.rerun()
+
+
+def page_ref() -> st.Page:
+    """Return the coach's Recipe library as st.navigation registers it, for links (T11.21)."""
+    # A link finds the page by its url_path (Streamlit hashes it), so a new st.Page works.
+    return st.Page(
+        page, title=t("page.recipe_library"), icon=":material/cooking:", url_path=URL_PATH
+    )
 
 
 def page() -> None:
@@ -354,7 +419,18 @@ def page() -> None:
             st.caption(t("recipes.video_clicks_note"))
             if not realtime_server.mounted():
                 st.caption(t("recipes.video_clicks_off"))
+        comments = None
+        if found and st.toggle(
+            t("recipes.comments_toggle"), key=COMMENTS_KEY, help=t("recipes.comments_toggle_help")
+        ):
+            try:
+                comments = _clients_comments(user["id"])
+            except accounts.StoreUnavailable:
+                st.error(t("account.store_unavailable"), icon=":material/error:")
+            except NotFound:
+                return  # the account was deleted in another tab
         for recipe in found:
-            _recipe(user, recipe, summaries.get(recipe["id"]), clicks.get(recipe["id"]))
+            shown = None if comments is None else comments.get(recipe["id"], [])
+            _recipe(user, recipe, summaries.get(recipe["id"]), clicks.get(recipe["id"]), shown)
         source = source_for(item["fdc_id"] for recipe in found for item in recipe["ingredients"])
         st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")

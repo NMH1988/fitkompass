@@ -224,6 +224,30 @@ NEW_NAMES = frozenset(
         "FOOD_PREPARATION_WORDS",
         "FOOD_QUALIFIER_WORDS",
         "LOGO_PATH",  # T11.26: the app's SVG logo
+        # T11.32: the kcal change verbs by direction, shared by the review and the reply drafts,
+        # the German word forms, and the reply's own increase and spelling lists.
+        "KCAL_DECREASE_VERBS",
+        "KCAL_DECREASE_STEMS",
+        "KCAL_DECREASE_WORDS",
+        "KCAL_INCREASE_VERBS",
+        "KCAL_INCREASE_STEMS",
+        "KCAL_BRING_VERBS",
+        "KCAL_UNDIRECTED_VERBS",
+        "KCAL_UNDIRECTED_STEMS",
+        "KCAL_UNDIRECTED_WORDS",
+        "REVIEW_KCAL_CHANGE_STEMS",
+        "REVIEW_KCAL_GERMAN_ENDINGS",
+        "REVIEW_KCAL_GERMAN_ADJECTIVE_ENDINGS",
+        "REVIEW_KCAL_GERMAN_BEFORE_ADJECTIVE",
+        "REVIEW_KCAL_GERMAN_NOT_A_VERB",
+        "REPLY_KCAL_DECREASE_SPELLINGS",
+        "REPLY_KCAL_DECREASE_SPELLING_WORDS",
+        "REPLY_KCAL_GAP_PATTERN",
+        "REPLY_KCAL_BRING_DOWN_PATTERN",
+        "REPLY_KCAL_BRING_UP_PATTERN",
+        "REPLY_KCAL_INCREASE_AFTER",
+        "REPLY_KCAL_CUT_AROUND_PATTERNS",
+        "REPLY_KCAL_BY_WINDOW",
         # T11.11: the coach's own video link and its counting redirect.
         "VIDEO_LINK_HOSTS",
         "VIDEO_LINK_MAX_CHARS",
@@ -239,6 +263,20 @@ NEW_NAMES = frozenset(
         "DRAFT_EVAL_GRAMS_TOLERANCE",
         "DRAFT_EVAL_KG_TOLERANCE",
         "DRAFT_EVAL_DISH_LANGUAGE",
+        "REVIEW_SET_COUNT_WORDS",  # T11.31: the words between a number and "sets"
+        # T11.12c: the evaluation of the coach chat, media drafts and review statements.
+        "FLOW_EVAL_SCHEMA_VERSION",
+        "FLOW_EVAL_TOLERANCES",
+        "FLOW_EVAL_PARTS",
+        "FLOW_EVAL_FIXTURE_PATHS",
+        "FLOW_EVAL_BASELINE_PATHS",
+        "FLOW_EVAL_MEDIA_DIR",
+        # T11.21: a gymer's request that their coach add a food the table lacks.
+        "FOOD_REQUEST_NAME_MAX_CHARS",
+        "FOOD_REQUEST_NOTE_MAX_CHARS",
+        "FOOD_REQUEST_MAX_OPEN",
+        "FOOD_REQUEST_REASONS",
+        "RATING_COMMENT_MAX_CHARS",  # T11.25: a gymer's comment beside a recipe's stars
     }
 )
 

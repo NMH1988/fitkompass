@@ -21,10 +21,23 @@ from src.agent import graph
 from src.store import ai_consents, messages
 from src.store.access import NotFound
 from src.tools.food import food_names
-from views import account, resources, tables
+from views import account, brand_motion, food_requests, resources, tables
 from views.text import label_of, lang, t
 
 FLASH_KEY = "drafts_flash"
+# The logo's keys (T11.27): in `working` while the AI drafts, and its moment on the next run. Two
+# keys, so a press in a run that still shows a moment draws no element twice.
+WORKING_KEY = "drafts_working"
+LOGO_KEY = "drafts_logo"
+# Set with the press or the decision that made new cards, for the one run that first shows them, so
+# only cards just made fade in (T11.27).
+NEW_CARDS_KEY = "drafts_new_cards"
+# The keys' starts the stylesheet selects (T11.27): each card lifts on hover, and the cards just
+# made fade in.
+CARD_KEY_PREFIX = "draft_card_"
+FADE_KEY_PREFIX = "fade_cards_"
+# The page the drafts' moments play on.
+PAGE = "messages"
 # What the gymer picks on a card; an approved card whose values were changed is sent as an edit.
 _CHOICES = ("approve", "reject")
 
@@ -95,8 +108,15 @@ def _set_consent(user_id: str, *, give: bool) -> None:
 
 
 def _flash(result: workflow.RunResult) -> None:
-    """Keep a run's outcome to show on the next run of the page."""
+    """Keep a run's outcome to show on the next run of the page, and the logo's moment."""
     counts = result.counts
+    if result.last == "saved" and result.step_logged > 0:
+        brand_motion.play(PAGE, "done")
+    if result.outcome == "error":
+        # Played after a save in the same press, so a press that saved and then failed wobbles.
+        brand_motion.play(PAGE, "error")
+    if result.outcome == "pending":
+        st.session_state[NEW_CARDS_KEY] = True
     if result.outcome == "error":
         # The error's own fixed text (a bad key, no credit, a timeout, the store), then the note
         # that nothing more was logged.
@@ -140,6 +160,7 @@ def _press(user_id: str, thread_id: int) -> None:
         context = _context()
     except chat.PromptMissingError as exc:
         st.session_state[FLASH_KEY] = ("error", exc.code, {})
+        brand_motion.play(PAGE, "error")
         return
     # A press spends up to DRAFT_MAX_MESSAGES_PER_RUN model calls, so it counts against the
     # session's limit, as a chat question and a weekly review do; a refusal makes no call.
@@ -147,7 +168,7 @@ def _press(user_id: str, thread_id: int) -> None:
     if refused is not None:
         st.session_state[FLASH_KEY] = ("warning", f"drafts.{refused.reason.value}", refused.params)
         return
-    with st.spinner(t("drafts.button")):
+    with brand_motion.working(WORKING_KEY, "drafts.working"):
         result = _drafter(user_id).start(context, user_id, thread_id)
     _flash(result)
 
@@ -429,6 +450,8 @@ def card_form(
     form_key: str,
     error: str | None = None,
     error_card: int | None = None,
+    *,
+    new: bool = False,
 ) -> list[dict] | None:
     """Show cards with a decision each, saved in one step; return the decisions once saved."""
     # Shared with the drafts from a photo or a voice note (T11.10, views/media_drafts.py).
@@ -440,11 +463,14 @@ def card_form(
     logged = _logged_on(user_id, {card["day"] for card in cards if card["kind"] == "food"})
     meal_keys = _meal_keys(form_key, cards)
     _meal_all(form_key, list(meal_keys))
-    with st.form(form_key):
+    # Cards just made fade in, once (new: the run their press or decision started; T11.27). The
+    # container is always drawn, only its key changes, so the form keeps its place.
+    fade = f"{FADE_KEY_PREFIX}{form_key}" if new else f"cards_{form_key}"
+    with st.container(key=fade), st.form(form_key):
         choices = []
         for index, card in enumerate(cards):
             key = f"{form_key}_{index}"
-            with st.container(border=True):
+            with st.container(border=True, key=f"{CARD_KEY_PREFIX}{key}"):
                 if named is not None and index == error_card:
                     st.error(named, icon=":material/error:")  # where the gymer has to look
                 if card["kind"] == "food":
@@ -462,6 +488,9 @@ def card_form(
                 )
             choices.append((action, card, edited))
         saved = st.form_submit_button(t("drafts.save"), type="primary", icon=":material/save:")
+    # A food card the table had no match for: ask the coach to add it (T11.21), outside the form,
+    # as a form holds no button but its own submit.
+    food_requests.card_buttons(user_id, list(cards), form_key)
     if not saved:
         return None
     # Approve saves what the card shows: changed values go as an edit, which the workflow checks
@@ -488,6 +517,7 @@ def _cards(user_id: str, thread_id: int, pending: workflow.RunResult) -> None:
         f"drafts_form_{pending.message_id}",
         pending.error,
         pending.error_card,
+        new=st.session_state.pop(NEW_CARDS_KEY, False),
     )
     if decisions is not None:
         drafter = _drafter(user_id)
@@ -497,8 +527,14 @@ def _cards(user_id: str, thread_id: int, pending: workflow.RunResult) -> None:
             context = _context(drafter.prompt)
         except chat.PromptMissingError as exc:
             st.session_state[FLASH_KEY] = ("error", exc.code, {})
+            brand_motion.play(PAGE, "error")
             st.rerun()
-        _flash(drafter.decide(context, decisions))
+        before = brand_motion.week_count(user_id)
+        result = drafter.decide(context, decisions)
+        # Before _flash, so a failure after the save still wins (error over done).
+        if result.last == "saved" and result.step_logged > 0:
+            brand_motion.play_if_week_complete(PAGE, user_id, before)
+        _flash(result)
         st.rerun()
 
 
@@ -533,6 +569,7 @@ def section(user_id: str, thread: dict) -> None:
     st.divider()
     st.markdown(f"**{t('drafts.title')}**")
     _show_flash()
+    brand_motion.show_moment(PAGE, LOGO_KEY)
     if not _consent(user_id):
         _drafter(user_id).drop()  # e.g. withdrawn in another tab: no draft is kept
         return

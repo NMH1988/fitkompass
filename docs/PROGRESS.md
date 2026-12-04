@@ -22,6 +22,14 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-03 · T10.10 Split `chat` into a package by concern, same behaviour · NMH1988/fitkompass#111 (closes NMH1988/fitkompass#110)](progress/2026-12-03-T10.10.md)
+- [2026-12-02 · T11.12c Evaluation, part 3: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code · NMH1988/fitkompass#92 (closes NMH1988/fitkompass#76)](progress/2026-12-02-T11.12c.md)
+- [2026-12-04 · T11.37 Plan: a tighter weekly review prompt, citing only what bears on the week · NMH1988/fitkompass#120 (closes NMH1988/fitkompass#119)](progress/2026-12-04-T11.37.md)
+- [2026-12-03 · T11.27 The logo comes alive: motion for the AI's work, success and errors · NMH1988/fitkompass#113 (closes NMH1988/fitkompass#67)](progress/2026-12-03-T11.27.md)
+- [2026-12-03 · T11.32 A coach's reply draft: every kcal cut refused, whatever verb or sign it is written with · NMH1988/fitkompass#114 (closes NMH1988/fitkompass#97)](progress/2026-12-03-T11.32.md)
+- [2026-12-04 · T11.36 A rating the store cannot save is tried once, and the stars show the saved rating again · NMH1988/fitkompass#117 (closes NMH1988/fitkompass#116)](progress/2026-12-04-T11.36.md)
+- [2026-12-03 · T11.31 The weekly review's wording: no metric field names, no proposed target that repeats the current one, no client set count · NMH1988/fitkompass#112 (closes NMH1988/fitkompass#91)](progress/2026-12-03-T11.31.md)
+- [2026-12-04 · T11.25 A comment beside a recipe's stars, and the coach's marks on Today · NMH1988/fitkompass#115 (closes NMH1988/fitkompass#62)](progress/2026-12-04-T11.25.md)
+- [2026-12-02 · T11.21 A food the table lacks: the gymer asks the coach, who answers with a recipe · NMH1988/fitkompass#95 (closes NMH1988/fitkompass#50)](progress/2026-12-02-T11.21.md)
 - [2026-12-02 · T11.31 Plan: the weekly review's wording, no metric field names and no proposed target that repeats the current one, no client set count; T11.32, every kcal cut refused in a coach's reply draft · NMH1988/fitkompass#108 (closes NMH1988/fitkompass#107)](progress/2026-12-02-T11.31.md)
 - [2026-12-03 · T11.30 The food matcher: the plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#109 (closes NMH1988/fitkompass#84)](progress/2026-12-03-T11.30.md)
 - [2026-12-02 · T11.24 A client's name the coach types is read as the chat's reference · NMH1988/fitkompass#96 (closes NMH1988/fitkompass#60)](progress/2026-12-02-T11.24.md)

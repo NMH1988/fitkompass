@@ -9,18 +9,24 @@ read mark (T9.29; never the other side's), the foods coaches suggested to them (
 message of the threads they are a side of, both sides' messages, ended relationships' too (T11.3),
 the meal plans coaches wrote for them (T11.7), a coach's own recipes with every version and food
 (T11.8) and the click count of each one's video link (T11.11, a count per recipe: the rows hold
-no user and no time), a gymer's own ratings of recipes (T11.8; never the other side's), and the
+no user and no time), a gymer's own ratings of recipes (T11.8; never the other side's) and their
+own comments on recipes (T11.25; a coach's export holds no comment, only the audit rows of their
+reads), and the
 user's Art. 9 consents with their history and which of their messages the drafting workflow has
-finished with (T11.5).
+finished with (T11.5), and the requests for a food the table lacks with their answers (T11.21: a
+gymer's every one, a coach's only those of clients who still share nutrition under the consent the
+request was asked under, audited per client).
 The delete removes the user's rows in every table, their relationships and scopes, the reviews about
 them and those they wrote as a coach (with their evidence, questions and answers), every question or
 answer the user wrote, the lists of suggested foods between the user and a coach or client (T9.34)
 and the meal plans between them (T11.7), a coach's recipes with their versions, foods, video
-click counts (T11.11) and every client's rating of them, and the ratings the user gave (T11.8;
+click counts (T11.11) and every client's rating of and comment on them, and the ratings and
+comments the user gave (T11.8, T11.25;
 the meal items gymers logged from a deleted recipe stay theirs), the messages of every thread
 the user is a side of (T11.3), so a thread goes when either side deletes their data, with its
 messages' drafted marks, the Art. 9 consents of the user and those given to one coach that name
-the user's relationships (T11.5), the invitations and code attempts, the read
+the user's relationships (T11.5), the food requests asked by or of the user with their answers
+(T11.21), the invitations and code attempts, the read
 mark, and the audit rows by or about them: the app is local and keeps no audit duty (the owner may
 change this). It runs in one transaction with foreign keys on, and no reference cascades, so a table
 this list forgets makes the delete fail instead of leaving rows behind. The review workflow's
@@ -154,6 +160,27 @@ WHERE review.coach_id = ? AND review.status = 'APPROVED' AND EXISTS (
     )
 ORDER BY question.id
 """
+# The requests for a food the table lacks and the coach's answers (T11.21): a gymer's every request,
+# a former coach's too; a coach's only those asked of them under a nutrition consent the client
+# still has open (the same rule as food_requests._OF_COACH_ALL, written out here as a read cannot
+# open a transaction inside the export's), so a stopped share takes them out of the coach's export.
+_GYMER_FOOD_REQUESTS = "SELECT * FROM food_requests WHERE client_id = ? ORDER BY id"
+_GYMER_FOOD_ANSWERS = """
+SELECT answer.* FROM food_request_answers AS answer
+JOIN food_requests AS request ON request.id = answer.request_id
+WHERE request.client_id = ? ORDER BY answer.id
+"""
+_COACH_FOOD_REQUESTS = """
+SELECT request.* FROM food_requests AS request
+JOIN open_shares AS share ON share.consent_id = request.consent_id
+WHERE request.coach_id = ? ORDER BY request.id
+"""
+_COACH_FOOD_ANSWERS = """
+SELECT answer.* FROM food_request_answers AS answer
+JOIN food_requests AS request ON request.id = answer.request_id
+JOIN open_shares AS share ON share.consent_id = request.consent_id
+WHERE request.coach_id = ? ORDER BY answer.id
+"""
 _AUDIT = "SELECT * FROM audit_log WHERE actor_id = ? OR subject_id = ? ORDER BY id"
 # The reader's own read mark (T9.29): never another user's, so the other side of a relationship
 # never learns whether or when a notification was read.
@@ -197,6 +224,9 @@ WHERE recipe.coach_id = ? GROUP BY click.recipe_id ORDER BY click.recipe_id
 """
 # The ratings the user gave as a client (T11.8).
 _RATINGS = "SELECT * FROM recipe_ratings WHERE client_id = ? ORDER BY id"
+# Only the comments the user wrote: the comments on a coach's recipes are their clients' data, and
+# the coach's export keeps only the audit rows of their reads (T11.25).
+_COMMENTS = "SELECT * FROM recipe_comments WHERE client_id = ? ORDER BY id"
 # The messages of every thread the user is a side of, active or ended, both sides' (T11.3): both
 # sides read the whole thread, so both exports hold it.
 _MESSAGES = """
@@ -251,6 +281,11 @@ _DELETE_RATINGS = """
 DELETE FROM recipe_ratings
 WHERE client_id = ? OR recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
 """
+# The comments the user wrote and every comment on the user's recipes (T11.25).
+_DELETE_COMMENTS = """
+DELETE FROM recipe_comments
+WHERE client_id = ? OR recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
+"""
 # The click counts of the user's recipes' video links (T11.11).
 _DELETE_VIDEO_CLICKS = """
 DELETE FROM recipe_video_clicks WHERE recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
@@ -273,6 +308,14 @@ SELECT thread_id FROM ai_reviews
 WHERE (client_id = ? OR coach_id = ?) AND thread_id IS NOT NULL ORDER BY id
 """
 _DELETE_AUDIT = "DELETE FROM audit_log WHERE actor_id = ? OR subject_id = ?"
+# The food requests asked by the user or of them, with their answers (T11.21), before the consents
+# they name.
+_DELETE_FOOD_ANSWERS = """
+DELETE FROM food_request_answers
+WHERE coach_id = ?
+    OR request_id IN (SELECT id FROM food_requests WHERE client_id = ? OR coach_id = ?)
+"""
+_DELETE_FOOD_REQUESTS = "DELETE FROM food_requests WHERE client_id = ? OR coach_id = ?"
 # Every thread the user is a side of, with both sides' messages (T11.3), and any message the user
 # sent (always in one of those threads; named too, so the delete never depends on it).
 _DELETE_MESSAGES = """
@@ -345,6 +388,11 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
         coach_questions = [dict(r) for r in conn.execute(_COACH_QUESTIONS, one)]
         for client_id in dict.fromkeys(row.pop("asked_by") for row in coach_questions):
             audit(conn, user_id, "read", "review_questions", subject_id=client_id)
+        # The food requests of clients who still share nutrition (T11.21): audited per client, as
+        # food_requests.list_food_requests() is.
+        coach_requests = [dict(r) for r in conn.execute(_COACH_FOOD_REQUESTS, one)]
+        for client_id in dict.fromkeys(row["client_id"] for row in coach_requests):
+            audit(conn, user_id, "read", "food_requests", subject_id=client_id)
         document = {
             "user": dict(conn.execute(_USER, one).fetchone()),
             "profile_entries": [dict(r) for r in conn.execute(_PROFILES, one)],
@@ -380,9 +428,18 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             "recipe_ingredients": [dict(r) for r in conn.execute(_RECIPE_INGREDIENTS, one)],
             "recipe_video_clicks": [dict(r) for r in conn.execute(_VIDEO_CLICKS, one)],
             "recipe_ratings": [dict(r) for r in conn.execute(_RATINGS, one)],
+            "recipe_comments": [dict(r) for r in conn.execute(_COMMENTS, one)],
             "ai_consents": [dict(r) for r in conn.execute(_AI_CONSENTS, one)],
             "message_drafts": [dict(r) for r in conn.execute(_MESSAGE_DRAFTS, one)],
             "dish_suggestion_counts": [dict(r) for r in conn.execute(_DISH_COUNTS, one)],
+            "food_requests": [
+                *(dict(r) for r in conn.execute(_GYMER_FOOD_REQUESTS, one)),
+                *coach_requests,
+            ],
+            "food_request_answers": [
+                *(dict(r) for r in conn.execute(_GYMER_FOOD_ANSWERS, one)),
+                *(dict(r) for r in conn.execute(_COACH_FOOD_ANSWERS, one)),
+            ],
         }
     return json.dumps(document, ensure_ascii=False, indent=2)
 
@@ -415,11 +472,14 @@ def delete_user_data(
         conn.execute(_DELETE_MEAL_PLAN_ITEMS, both)
         conn.execute(_DELETE_MEAL_PLANS, both)
         conn.execute(_DELETE_RATINGS, both)
+        conn.execute(_DELETE_COMMENTS, both)
         conn.execute(_DELETE_VIDEO_CLICKS, one)
         conn.execute(_DELETE_RECIPE_INGREDIENTS, one)
         conn.execute(_DELETE_RECIPE_VERSIONS, one)
         conn.execute(_DELETE_RECIPES, one)
         conn.execute(_DELETE_AUDIT, both)
+        conn.execute(_DELETE_FOOD_ANSWERS, (user_id, user_id, user_id))
+        conn.execute(_DELETE_FOOD_REQUESTS, both)
         conn.execute(_DELETE_MESSAGE_DRAFTS, (user_id, user_id, user_id))
         conn.execute(_DELETE_MESSAGES, (user_id, user_id, user_id))
         conn.execute(_DELETE_AI_CONSENTS, (user_id, user_id, user_id))
