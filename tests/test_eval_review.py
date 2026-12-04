@@ -67,11 +67,11 @@ def test_a_valid_fixture_loads_with_what_the_review_should_read(tmp_path):
 def test_a_message_is_sent_at_its_berlin_moment_of_the_week():
     """Day 0 is the Monday, -1 the Sunday before, 7 the Monday after, all in Berlin time."""
     message = eval_review.WeekMessage("m", 0, "07:40", "client", "pass", "x")
-    sent = message.sent_at(MONDAY)
+    sent = message.moment(MONDAY)
     assert sent.date() == MONDAY and (sent.hour, sent.minute) == (7, 40)
     assert str(sent.tzinfo) == config.TIME_ZONE
     before = eval_review.WeekMessage("m", -1, "19:00", "client", "pass", "x")
-    assert before.sent_at(MONDAY).date() == date(2026, 11, 22) and not before.inside()
+    assert before.moment(MONDAY).date() == date(2026, 11, 22) and not before.inside()
     assert not eval_review.WeekMessage("m", 7, "07:00", "client", "pass", "x").inside()
 
 

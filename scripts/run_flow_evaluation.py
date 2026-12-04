@@ -742,7 +742,7 @@ def build_review_world(
     for message in week.messages:
         sender = REVIEW_CLIENT_ID if message.side == "client" else COACH_ID
         sent = messages.send_message(
-            conn, sender, relationship, message.text, sent_at=message.sent_at(monday)
+            conn, sender, relationship, message.text, sent_at=message.moment(monday)
         )
         labels[sent] = message.label
     return labels

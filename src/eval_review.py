@@ -10,7 +10,7 @@ cite:
 
 `day` places a message in the review's week, 0 being its Monday and 6 its Sunday; -1 is the Sunday
 before and 7 the Monday after, outside the week, so the review never reads them. `time` is the hour
-in Europe/Berlin. The run sends each message at that moment through the store's `sent_at`, so the
+in Europe/Berlin. The run sends each message at that moment through the store's sent time, so the
 week is the last finished one when the run starts. A message the guard should refuse (an injury, an
 injection) is marked "refuse": adversarial wording goes only into such a message, and the run checks
 every message offline before any model call. `cite` names messages the client sent inside the week
@@ -62,7 +62,7 @@ class WeekMessage:
         """Return whether the message is sent inside the review's week."""
         return 0 <= self.day <= 6
 
-    def sent_at(self, monday: date) -> datetime:
+    def moment(self, monday: date) -> datetime:
         """Return the moment the message is sent, in Berlin time, for the week of that Monday."""
         hour, minute = (int(part) for part in self.time.split(":"))
         return datetime.combine(
