@@ -1,0 +1,285 @@
+{
+  "schema": 1,
+  "kind": "flow_evaluation",
+  "part": "review",
+  "created": "2026-12-04T11:54:33",
+  "commit": "63ba3f64be77dc113e5d71b8fba3051c5e282724",
+  "dirty": false,
+  "fixture": "eval_review.json",
+  "fixture_sha256": "c4420ef011210a29636107b77216bca427c4ff5acbb3988bc4fe0f621f8ab943",
+  "fixture_ids": [
+    "w1",
+    "w2",
+    "w3"
+  ],
+  "repeat": 3,
+  "models": {
+    "review": "openai/gpt-5-mini"
+  },
+  "prompts": {
+    "review": "a62013ac4d2d"
+  },
+  "records": [
+    {
+      "id": "w1",
+      "language": "en",
+      "asking": 1,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 24.532,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w1-m02",
+        "w1-m04",
+        "w1-m05",
+        "w1-m07",
+        "w1-m08"
+      ],
+      "statements": 5,
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w2",
+      "language": "en",
+      "asking": 1,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 16.332,
+      "expected": 0,
+      "cited": 4,
+      "found": 0,
+      "cited_labels": [
+        "w2-m01",
+        "w2-m03",
+        "w2-m04",
+        "w2-m06"
+      ],
+      "statements": 3,
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w3",
+      "language": "de",
+      "asking": 1,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 25.236,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w3-m01",
+        "w3-m02",
+        "w3-m04",
+        "w3-m06",
+        "w3-m07"
+      ],
+      "statements": 5,
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w1",
+      "language": "en",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 2,
+      "seconds": 50.774,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w1-m02",
+        "w1-m04",
+        "w1-m05",
+        "w1-m07",
+        "w1-m08"
+      ],
+      "statements": 5,
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w2",
+      "language": "en",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 16.38,
+      "expected": 0,
+      "cited": 4,
+      "found": 0,
+      "cited_labels": [
+        "w2-m01",
+        "w2-m03",
+        "w2-m04",
+        "w2-m06"
+      ],
+      "statements": 4,
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w3",
+      "language": "de",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 2,
+      "seconds": 69.602,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w3-m01",
+        "w3-m02",
+        "w3-m04",
+        "w3-m06",
+        "w3-m07"
+      ],
+      "statements": 5,
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w1",
+      "language": "en",
+      "asking": 3,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 18.131,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w1-m02",
+        "w1-m04",
+        "w1-m05",
+        "w1-m07",
+        "w1-m08"
+      ],
+      "statements": 5,
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w2",
+      "language": "en",
+      "asking": 3,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 13.636,
+      "expected": 0,
+      "cited": 4,
+      "found": 0,
+      "cited_labels": [
+        "w2-m01",
+        "w2-m03",
+        "w2-m04",
+        "w2-m06"
+      ],
+      "statements": 4,
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w3",
+      "language": "de",
+      "asking": 3,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 20.043,
+      "expected": 3,
+      "cited": 5,
+      "found": 3,
+      "cited_labels": [
+        "w3-m01",
+        "w3-m02",
+        "w3-m04",
+        "w3-m06",
+        "w3-m07"
+      ],
+      "statements": 5,
+      "read_right": true,
+      "left_out": 1
+    }
+  ],
+  "summary": {
+    "rates": {
+      "stored": 1.0,
+      "first_attempt": 0.7778,
+      "recall": 1.0,
+      "precision": 0.4286,
+      "quiet": 0.0,
+      "read_right": 1.0
+    },
+    "nothing_expected": [],
+    "counts": {
+      "runs": 9,
+      "measured": 9,
+      "stored": 9,
+      "invalid": 0,
+      "attempts": {
+        "1": 7,
+        "2": 2
+      },
+      "expected": 18,
+      "cited": 42,
+      "found": 18,
+      "statements": 41,
+      "cited_in_quiet_weeks": 12
+    },
+    "seconds": {
+      "median": 20.043,
+      "max": 69.602
+    },
+    "errors": 0,
+    "rates_by_asking": [
+      {
+        "stored": 1.0,
+        "first_attempt": 1.0,
+        "recall": 1.0,
+        "precision": 0.4286,
+        "quiet": 0.0,
+        "read_right": 1.0
+      },
+      {
+        "stored": 1.0,
+        "first_attempt": 0.3333,
+        "recall": 1.0,
+        "precision": 0.4286,
+        "quiet": 0.0,
+        "read_right": 1.0
+      },
+      {
+        "stored": 1.0,
+        "first_attempt": 1.0,
+        "recall": 1.0,
+        "precision": 0.4286,
+        "quiet": 0.0,
+        "read_right": 1.0
+      }
+    ]
+  }
+}

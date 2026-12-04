@@ -86,8 +86,12 @@ DRAFT_EVAL_DISH_LANGUAGE = "en"
 # src/eval_review.py, scripts/run_flow_evaluation.py). The layout of its results files; raise it
 # when a field is renamed or removed.
 FLOW_EVAL_SCHEMA_VERSION = 1
-# How far a rate may fall below the baseline's before the check fails: T11.12a's floor until the
-# owner's baseline runs, then set by T8.4's rule from their askings' spread.
+# How far a rate may fall below the baseline's before the check fails. T8.4's rule (the largest
+# distance of one asking from the average, rounded up) on the baselines' three askings
+# (2026-12-04, 63ba3f6) gives 0 for the chat part and 0.03 for the media part, under T11.12a's
+# floor of 0.05. It gives 0.45 for the review's first-attempt rate (1.00, 0.33 and 1.00 per
+# asking): the floor stays until the review's baseline is taken again after T11.31, which sets
+# its tolerance; until then rerun before believing a first-attempt failure (docs/TESTING.md).
 FLOW_EVAL_TOLERANCE = 0.05
 # The parts the evaluation measures, each with its own fixture, results file and baseline.
 FLOW_EVAL_PARTS: tuple[str, ...] = ("chat", "media", "review")

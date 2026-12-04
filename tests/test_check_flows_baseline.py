@@ -230,3 +230,31 @@ def test_a_review_retry_lowers_the_first_attempt_rate(tmp_path, capsys):
     )
     code, printed = _check(tmp_path, retried, base, capsys)
     assert code == 1 and "first_attempt" in printed
+
+
+@pytest.mark.parametrize("part", config.FLOW_EVAL_PARTS)
+def test_each_committed_baseline_fits_its_fixture(part, capsys):
+    """Each committed baseline loads, holds its part and fixture's IDs, and passes its own check."""
+    baseline_path = config.FLOW_EVAL_BASELINE_PATHS[part]
+    baseline = eval_flows.load_results(baseline_path, check.SUMMARISERS)
+    fixture_path = config.FLOW_EVAL_FIXTURE_PATHS[part]
+    if part == eval_review.PART:
+        ids = [week.id for week in eval_review.load_fixture(fixture_path)]
+    else:
+        key = "items" if part == eval_media.PART else "questions"
+        ids = [item["id"] for item in json.loads(fixture_path.read_text(encoding="utf-8"))[key]]
+    assert baseline["part"] == part
+    assert sorted(baseline["fixture_ids"]) == sorted(ids)
+    assert check.main([str(baseline_path)]) == 0
+    capsys.readouterr()
+
+
+def test_the_committed_chat_and_review_baselines_name_the_committed_fixtures():
+    """A changed chat or review fixture needs a new baseline run: their fingerprints still match."""
+    # The media baseline is left out: its fingerprint covers the recordings, never committed.
+    chat = eval_flows.load_results(config.FLOW_EVAL_BASELINE_PATHS["chat"], check.SUMMARISERS)
+    fixture = eval_chat.load_fixture(config.FLOW_EVAL_FIXTURE_PATHS["chat"])
+    assert chat["fixture_sha256"] == eval_chat.fixture_fingerprint(fixture)
+    review = eval_flows.load_results(config.FLOW_EVAL_BASELINE_PATHS["review"], check.SUMMARISERS)
+    weeks = eval_review.load_fixture(config.FLOW_EVAL_FIXTURE_PATHS["review"])
+    assert review["fixture_sha256"] == eval_review.fixture_fingerprint(weeks)
