@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-03 · T10.10 Split `chat` into a package by concern, same behaviour · NMH1988/fitkompass#111 (closes NMH1988/fitkompass#110)](progress/2026-12-03-T10.10.md)
 - [2026-12-04 · T11.33 Today points to the Recipes page for a dish from the coach's recipes · NMH1988/fitkompass#98](progress/2026-12-04-T11.33.md)
 - [2026-12-02 · T11.12c Evaluation, part 3: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code · NMH1988/fitkompass#92 (closes NMH1988/fitkompass#76)](progress/2026-12-02-T11.12c.md)
 - [2026-12-04 · T11.37 Plan: a tighter weekly review prompt, citing only what bears on the week · NMH1988/fitkompass#120 (closes NMH1988/fitkompass#119)](progress/2026-12-04-T11.37.md)

@@ -5,7 +5,8 @@ from decimal import Decimal
 import pytest
 from langchain_core.messages import AIMessage
 
-from src import chat, config, i18n, llm, usage
+from src import config, i18n, llm, usage
+from src.chat import retrieval
 from src.rag import store
 from src.usage import ModelPrice, PriceCache, PriceError
 from tests.fakes import FailsAfterFirstCall, ScriptedChatModel, ScriptedTranslator, _open_index
@@ -291,7 +292,7 @@ def test_the_answer_stays_in_the_history_whatever_the_price_read_does(monkeypatc
 def test_the_session_total_shows_before_any_turn_has_searched(monkeypatch, prices):
     """A first turn that fails after the rewrite still puts the session total in the sidebar."""
     _use(monkeypatch, ANSWER)
-    monkeypatch.setattr(chat, "embed_queries", _out_of_credit)
+    monkeypatch.setattr(retrieval, "embed_queries", _out_of_credit)
     at = _ask(_start(), QUESTION)
     assert _card(at) is None
     assert _usage_captions(at.sidebar) == [
