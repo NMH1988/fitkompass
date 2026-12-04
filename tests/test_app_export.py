@@ -276,7 +276,8 @@ def _page_config_icon_hits(node: ast.Call) -> list[str]:
 
 # A chat message's avatar (T11.27): Streamlit reads the SVG logo as text and draws a Material icon
 # or a preset by name, but opens any other image file with Pillow. The chat passes its avatar by the
-# name ASSISTANT_AVATAR, so an assignment to that name is held to the same rule.
+# name ASSISTANT_AVATAR, so any binding of it (the name, an attribute, or inside a tuple or list
+# target) is held to the same rule.
 AVATAR_NAME = "ASSISTANT_AVATAR"
 AVATAR_PRESETS = frozenset({"user", "assistant", "human", "ai"})
 
