@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-04 · T11.36 A rating the store cannot save is tried once, and the stars show the saved rating again · NMH1988/fitkompass#117 (closes NMH1988/fitkompass#116)](progress/2026-12-04-T11.36.md)
 - [2026-12-03 · T11.31 The weekly review's wording: no metric field names, no proposed target that repeats the current one, no client set count · NMH1988/fitkompass#112 (closes NMH1988/fitkompass#91)](progress/2026-12-03-T11.31.md)
 - [2026-12-04 · T11.25 A comment beside a recipe's stars, and the coach's marks on Today · NMH1988/fitkompass#115 (closes NMH1988/fitkompass#62)](progress/2026-12-04-T11.25.md)
 - [2026-12-02 · T11.21 A food the table lacks: the gymer asks the coach, who answers with a recipe · NMH1988/fitkompass#95 (closes NMH1988/fitkompass#50)](progress/2026-12-02-T11.21.md)

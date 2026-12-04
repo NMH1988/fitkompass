@@ -9,9 +9,11 @@ with the client's name, audited, behind a toggle. The coach's steps and the comm
 images and links as plain text. English and German.
 """
 
+import sqlite3
 from urllib.parse import urlsplit
 
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from src import chat, config, diary, i18n, metrics
@@ -166,6 +168,62 @@ def test_a_gymer_who_logged_it_rates_it_and_is_told_what_the_coach_sees(
 def _today():
     """Return today's Berlin date, the diary's day."""
     return metrics.berlin_day()
+
+
+@pytest.mark.parametrize("own", [None, 2], ids=["first-rating", "new-rating"])
+def test_a_rating_the_store_cannot_save_is_tried_once(monkeypatch, coached, own):
+    """The store fails on every write: one try, its error once, the saved stars shown again."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+        if own is not None:
+            ratings.rate_recipe(conn, USER_ID, coached["recipe"], own)
+    tries = []
+
+    def locked(*args, **kwargs):
+        """Count the try and fail as SQLite does on a locked file."""
+        tries.append(args)
+        raise sqlite3.OperationalError("the file is locked")
+
+    monkeypatch.setattr(ratings, "rate_recipe", locked)
+    key = f"recipe_rating_{coached['recipe']}"
+    at = _recipes_page(monkeypatch)
+    at = at.feedback(key=key).set_value(4).run(timeout=30)
+    assert len(tries) == 1
+    assert [str(error.value) for error in at.error] == [i18n.t("account.store_unavailable", "en")]
+    # The stars show what the store holds, not the pick it could not save.
+    assert at.feedback(key=key).value == (None if own is None else own - 1)
+    at = at.run(timeout=30)
+    assert len(tries) == 1 and not at.error
+    assert at.feedback(key=key).value == (None if own is None else own - 1)
+
+
+def test_the_stars_are_drawn_with_no_default_value(monkeypatch, coached):
+    """The saved rating reaches the stars through their key only, never as a default."""
+    # Streamlit logs a warning when a widget has a default and its key is also set through
+    # st.session_state, as the page does after each rating; with no default it logs nothing.
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+        ratings.rate_recipe(conn, USER_ID, coached["recipe"], 3)
+    drawn = []
+    feedback = st.feedback
+
+    def recorded(*args, **kwargs):
+        """Record the call's keyword arguments, then draw the stars as Streamlit does."""
+        drawn.append(kwargs)
+        return feedback(*args, **kwargs)
+
+    monkeypatch.setattr(st, "feedback", recorded)
+    key = f"recipe_rating_{coached['recipe']}"
+    at = _recipes_page(monkeypatch)
+    assert at.feedback(key=key).value == 2
+    at.feedback(key=key).set_value(4).run(timeout=30)
+    assert drawn and all(call.get("default") is None for call in drawn)
+    with db.connect() as conn:
+        assert ratings.own_rating(conn, USER_ID, coached["recipe"]) == 5
 
 
 SECOND = "Second pollock bake"
