@@ -10,7 +10,7 @@ import pytest
 
 from src import account, config, demo, guard, observability, recipes
 from src.profile import UserProfile
-from src.store import db, messages, records, users
+from src.store import db, food_requests, messages, records, users
 from src.store import meal_plans as store_meal_plans
 from src.store import ratings as store_ratings
 from src.store import recipes as store_recipes
@@ -414,6 +414,21 @@ def test_the_demo_coach_has_recipes_rated_by_two_clients_so_sam_s_rating_shows_t
     assert store_ratings.rating_summaries(store_conn, coach) == {first: (4.0, 3)}
     # Kim has no coach and reads none.
     assert store_recipes.list_recipes(store_conn, demo.OTHER_GYMER.id) == []
+
+
+def test_the_demo_gymer_has_one_food_request_answered_with_a_recipe_and_one_open(store_conn):
+    """Sam asked the coach for two foods (T11.21): the first answered with the second recipe."""
+    demo.seed(store_conn)
+    coach, sam = demo.COACH.id, demo.SHARING_GYMER.id
+    found = food_requests.list_food_requests(store_conn, sam, sam)
+    assert [row["name"] for row in found] == [name for name, _note in demo.FOOD_REQUESTS]
+    second_recipe = demo.RECIPES[1][0]
+    assert [(row["status"], row["recipe_name"]) for row in found] == [
+        ("answered", second_recipe),
+        ("open", None),
+    ]
+    seen = food_requests.list_food_requests(store_conn, coach, sam)
+    assert [row["status"] for row in seen] == ["answered", "open"]
 
 
 def test_the_demo_users_are_made_up():

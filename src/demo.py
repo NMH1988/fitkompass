@@ -8,7 +8,9 @@ week before this one, so a coach can draft a weekly review of a finished week on
 a short conversation between the coach and Sam, T11.7 the coach's meal plan for Sam, and T11.8 the
 coach's two recipes and two more clients, Jo and Lee, who logged the first and rated it, so Sam's
 rating makes the minimum number of raters and the coach's Recipe library shows the average;
-T11.14 Sam's own messages of last week, for the weekly review to read.
+T11.14 Sam's own messages of last week, for the weekly review to read. T11.21 adds two of Sam's
+requests for a food the table lacks: one the coach answered with the second recipe, and one still
+open on the coach's Client week page.
 """
 
 import sqlite3
@@ -18,7 +20,7 @@ from zoneinfo import ZoneInfo
 
 from src import account, config, diary, meal_plans, recipes
 from src.profile import UserProfile
-from src.store import messages, records, users
+from src.store import food_requests, messages, records, users
 from src.tools import registry
 
 
@@ -156,6 +158,12 @@ RECIPES = (
         ),
     ),
 )
+# Sam's made-up requests for a food the USDA table lacks (T11.21): (name, note), the first answered
+# with the coach's second recipe, the second left open. Text we wrote ourselves.
+FOOD_REQUESTS = (
+    ("Canteen chicken rice bowl", "The one from the gym canteen, about one bowl."),
+    ("Homemade lentil soup", None),
+)
 # Jo's and Lee's stars for the first recipe: with Sam's, the third rating shows the average.
 RATER_STARS = (5, 4)
 # Last week's logged days (0 is Monday) and Sam's workouts on three of them.
@@ -249,3 +257,8 @@ def seed(conn: sqlite3.Connection) -> None:
     for rater, stars in zip(RATERS, RATER_STARS, strict=True):
         recipes.log_recipe(conn, rater.id, recipe_ids[0], factor=1.0, meal="breakfast", day=today)
         recipes.rate_recipe(conn, rater.id, recipe_ids[0], stars)
+    request_ids = [
+        food_requests.ask_food_request(conn, SHARING_GYMER.id, name, note)
+        for name, note in FOOD_REQUESTS
+    ]
+    food_requests.answer_food_request(conn, COACH.id, request_ids[0], recipe_id=recipe_ids[1])
