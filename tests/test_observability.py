@@ -823,6 +823,8 @@ STORE_CANARY_TEXTS = (
     # T11.8: a recipe's name and steps.
     "CANARY-RECIPE",
     "CANARY-STEPS",
+    # T11.25: a comment beside a recipe's stars.
+    "CANARY-COMMENT",
 )
 
 
@@ -837,6 +839,7 @@ def _store_scenario(conn, codes: list[str]) -> list[Exception]:
         notifications,
         questions,
         ratings,
+        recipe_comments,
         recipes,
         records,
         reviews,
@@ -1000,6 +1003,15 @@ def _store_scenario(conn, codes: list[str]) -> list[Exception]:
     ratings.can_rate(conn, "CANARY-GYM", recipe)
     ratings.rating_summaries(conn, "CANARY-COACH")
     ratings.client_rating_summaries(conn, "CANARY-GYM")
+    # T11.25: a comment beside the stars, replaced, deleted, written again (so the export below
+    # holds it), read by the gymer and, audited, by the coach.
+    recipe_comments.save_comment(conn, "CANARY-GYM", recipe, "CANARY-COMMENT salty at 87.3 kg")
+    recipe_comments.save_comment(conn, "CANARY-GYM", recipe, "CANARY-COMMENT replaced")
+    recipe_comments.delete_comment(conn, "CANARY-GYM", recipe)
+    recipe_comments.save_comment(conn, "CANARY-GYM", recipe, "CANARY-COMMENT kept")
+    recipe_comments.own_comment(conn, "CANARY-GYM", recipe)
+    recipe_comments.client_comments(conn, "CANARY-COACH", "CANARY-GYM")
+    recipe_comments.client_comments(conn, "CANARY-GYM", "CANARY-GYM")
     gone = recipes.save_recipe(
         conn, "CANARY-COACH", None, name="CANARY-RECIPE gone", steps="CANARY-STEPS gone",
         ingredients=[canary_food],
@@ -1016,6 +1028,9 @@ def _store_scenario(conn, codes: list[str]) -> list[Exception]:
         ),
         lambda: ratings.rate_recipe(conn, "other-gym", recipe, 5),
         lambda: ratings.rate_recipe(conn, "CANARY-GYM", recipe, 87),
+        lambda: recipe_comments.save_comment(conn, "other-gym", recipe, "CANARY-COMMENT no"),
+        lambda: recipe_comments.save_comment(conn, "CANARY-GYM", recipe, "CANARY-COMMENT " * 30),
+        lambda: recipe_comments.client_comments(conn, "other-gym", "CANARY-GYM"),
         lambda: records.add_recipe_items(
             conn, "other-gym", recipe, consumed_on=date(2026, 10, 27), meal="lunch", factor=1.0
         ),
@@ -1268,8 +1283,9 @@ def test_no_record_or_error_holds_a_stored_value(store_conn, caplog):
     # T9.34: two refused lists; T11.3: four refused thread calls; T11.17: one code with no
     # profile; T11.8: five refused recipe calls (another user's edit, a food twice, a
     # stranger's rating, bad stars, a stranger's log); T11.5: four refused consent and
-    # draft calls; T11.6a: a stranger coach's AI read and an unknown use.
-    assert len(errors) == 3 + 6 + 9 + 1 + 2 + 3 + 1 + 2 + 4 + 1 + 5 + 4 + 2
+    # draft calls; T11.6a: a stranger coach's AI read and an unknown use; T11.25: a stranger's
+    # comment, a comment too long and a stranger's read of the comments.
+    assert len(errors) == 3 + 6 + 9 + 1 + 2 + 3 + 1 + 2 + 4 + 1 + 5 + 4 + 2 + 3
     texts = [stream.getvalue(), caplog.text, *(str(e) for e in errors), *(repr(e) for e in errors)]
     # The three refused codes were logged, by reason only (T9.12, T11.17).
     assert stream.getvalue().count('"event": "invite_refused"') == 3

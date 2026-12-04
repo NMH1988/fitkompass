@@ -13,6 +13,7 @@ from src.profile import UserProfile
 from src.store import db, food_requests, messages, records, users
 from src.store import meal_plans as store_meal_plans
 from src.store import ratings as store_ratings
+from src.store import recipe_comments as store_comments
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 
@@ -414,6 +415,16 @@ def test_the_demo_coach_has_recipes_rated_by_two_clients_so_sam_s_rating_shows_t
     assert store_ratings.rating_summaries(store_conn, coach) == {first: (4.0, 3)}
     # Kim has no coach and reads none.
     assert store_recipes.list_recipes(store_conn, demo.OTHER_GYMER.id) == []
+
+
+def test_the_demo_raters_comment_on_the_first_recipe_and_the_coach_reads_them(store_conn):
+    """Jo and Lee each wrote a made-up comment beside their stars (T11.25), read by the coach."""
+    demo.seed(store_conn)
+    coach = demo.COACH.id
+    first = store_recipes.list_recipes(store_conn, coach)[0]["id"]
+    for rater, words in zip(demo.RATERS, demo.RATER_COMMENTS, strict=True):
+        [comment] = store_comments.client_comments(store_conn, coach, rater.id)
+        assert (comment["recipe_id"], comment["text"]) == (first, words)
 
 
 def test_the_demo_gymer_has_one_food_request_answered_with_a_recipe_and_one_open(store_conn):

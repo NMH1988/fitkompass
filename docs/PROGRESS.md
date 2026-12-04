@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-03 · T11.32 A coach's reply draft: every kcal cut refused, whatever verb or sign it is written with · NMH1988/fitkompass#114 (closes NMH1988/fitkompass#97)](progress/2026-12-03-T11.32.md)
+- [2026-12-04 · T11.25 A comment beside a recipe's stars, and the coach's marks on Today · NMH1988/fitkompass#115 (closes NMH1988/fitkompass#62)](progress/2026-12-04-T11.25.md)
 - [2026-12-02 · T11.21 A food the table lacks: the gymer asks the coach, who answers with a recipe · NMH1988/fitkompass#95 (closes NMH1988/fitkompass#50)](progress/2026-12-02-T11.21.md)
 - [2026-12-02 · T11.31 Plan: the weekly review's wording, no metric field names and no proposed target that repeats the current one, no client set count; T11.32, every kcal cut refused in a coach's reply draft · NMH1988/fitkompass#108 (closes NMH1988/fitkompass#107)](progress/2026-12-02-T11.31.md)
 - [2026-12-03 · T11.30 The food matcher: the plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#109 (closes NMH1988/fitkompass#84)](progress/2026-12-03-T11.30.md)

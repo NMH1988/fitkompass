@@ -268,6 +268,7 @@ NEW_NAMES = frozenset(
         "FOOD_REQUEST_NOTE_MAX_CHARS",
         "FOOD_REQUEST_MAX_OPEN",
         "FOOD_REQUEST_REASONS",
+        "RATING_COMMENT_MAX_CHARS",  # T11.25: a gymer's comment beside a recipe's stars
     }
 )
 

@@ -248,7 +248,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.20](tickets/T11.20.md) | NMH1988/fitkompass#49 | (P1) A larger USDA food table: SR Legacy and FNDDS beside Foundation Foods | M | T11.10, T11.22 (order only), O26 | NMH1988/fitkompass#71 | done |
 | [T11.21](tickets/T11.21.md) | NMH1988/fitkompass#50 | (P2) A food the table lacks: the gymer asks the coach, who answers with a recipe | M | T11.8, T11.20 (order only) | - | done |
 | [T11.24](tickets/T11.24.md) | NMH1988/fitkompass#60 | (P2) A client's name the coach types is read as the chat's reference | M | T9.17, T11.6a (order only) | - | done |
-| [T11.25](tickets/T11.25.md) | NMH1988/fitkompass#62 | (P2) A comment beside a recipe's stars, and the coach's marks on Today | M | T11.8, T11.9 (order only), T11.18 (order only) | - | todo |
+| [T11.25](tickets/T11.25.md) | NMH1988/fitkompass#62 | (P2) A comment beside a recipe's stars, and the coach's marks on Today | M | T11.8, T11.9 (order only), T11.18 (order only) | - | done |
 | [T11.26](tickets/T11.26.md) | NMH1988/fitkompass#65 | (P2) A logo of our own and a brick-orange theme | M | none | - | done |
 | [T11.27](tickets/T11.27.md) | NMH1988/fitkompass#67 | (P2) The logo comes alive: motion for the AI's work, success and errors | M | T11.26 | - | todo |
 | [T11.28](tickets/T11.28.md) | NMH1988/fitkompass#72 | (P1) Canary checks that a random time or ID cannot fail by chance | S | none | - | done |
