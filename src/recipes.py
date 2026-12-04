@@ -7,7 +7,8 @@ logs a recipe for a gymer at a portion they choose, turns the coach's steps into
 loads nothing and links nowhere, and works out the figure and the stars a recipe's average shows
 as beside its name (T11.29), so the two always agree. Foods are the USDA table's own names (T4.8),
 looked up exactly, as the diary does. Nothing here reaches a model; T11.9 logs a coach's recipe
-through `log_recipe()`.
+through `log_recipe()`. A gymer's comment beside their stars (T11.25) is checked and stored through
+`save_comment()` and `delete_comment()`; it is never sent to a model either.
 
 A recipe is a dish, not a day's intake, so the calorie floor does not apply to it. The app checks
 neither a recipe's allergens nor the coach's qualifications, and the pages say so.
@@ -23,7 +24,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from urllib.parse import urlsplit, urlunsplit
 
 from src import config, diary, metrics
-from src.store import ratings, recipes, records, values
+from src.store import ratings, recipe_comments, recipes, records, values
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import Food
@@ -267,6 +268,24 @@ def rate_recipe(conn: sqlite3.Connection, user_id: str, recipe_id: object, stars
         return ratings.rate_recipe(conn, user_id, recipe_id, stars)
     except NotFound:
         raise diary.DiaryError("recipes.cannot_rate") from None
+
+
+def save_comment(conn: sqlite3.Connection, user_id: str, recipe_id: object, text: object) -> int:
+    """Save the gymer's comment beside their rating of a recipe, replacing theirs; return its ID."""
+    # Checked here for the gymer's own message; the store checks the same again (T11.25).
+    if not isinstance(text, str) or not text.strip():
+        raise diary.DiaryError("recipes.comment_empty")
+    if len(text.strip()) > config.RATING_COMMENT_MAX_CHARS:
+        raise diary.DiaryError("recipes.comment_too_long")
+    try:
+        return recipe_comments.save_comment(conn, user_id, recipe_id, text)
+    except NotFound:
+        raise diary.DiaryError("recipes.cannot_comment") from None
+
+
+def delete_comment(conn: sqlite3.Connection, user_id: str, recipe_id: object) -> None:
+    """Delete the gymer's own comment on a recipe (none is fine)."""
+    recipe_comments.delete_comment(conn, user_id, recipe_id)
 
 
 def _half_up(value: float, step: str) -> Decimal:

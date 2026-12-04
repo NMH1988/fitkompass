@@ -874,6 +874,32 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 16;
 """
 
+# T11.25 (migration 17): a gymer's comment beside their stars for a recipe, in their own words. A
+# comment needs a rating of the same recipe (src/store/recipe_comments.py checks it) and keeps the
+# recipe version it was written about, so the coach's page can mark one written about an earlier
+# version by the version, never by comparing times. A row is never changed in place; a new comment
+# deletes the gymer's earlier comments of that recipe in the same transaction (a recorded exception
+# to keeping every row: the gymer meant to take the old words back). It goes with the recipe and
+# with either side's data (my_data.delete_user_data()); it is never sent to a model.
+_V17 = """
+CREATE TABLE recipe_comments (
+    id INTEGER PRIMARY KEY,
+    recipe_id INTEGER NOT NULL REFERENCES recipes (id),
+    version_id INTEGER NOT NULL REFERENCES recipe_versions (id),
+    client_id TEXT NOT NULL REFERENCES users (id),
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10))
+) STRICT;
+CREATE INDEX recipe_comments_recipe ON recipe_comments (recipe_id);
+CREATE INDEX recipe_comments_client ON recipe_comments (client_id);
+CREATE TRIGGER recipe_comments_never_changed BEFORE UPDATE ON recipe_comments
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 17;
+"""
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -892,4 +918,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V14,
     _V15,
     _V16,
+    _V17,
 )

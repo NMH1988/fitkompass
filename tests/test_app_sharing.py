@@ -499,19 +499,25 @@ def test_the_end_note_says_the_thread_stays_read_only_and_nothing_else(
             "en",
             "While you share nutrition, your ratings of your coach's recipes count in the average "
             "your coach and your coach's other clients see, and turning nutrition sharing off or "
-            "on changes the count they see.",
+            "on changes the count they see; your coach reads a comment you write beside your "
+            "stars, with your name.",
         ),
         (
             "de",
             "Solange Sie Ihre Ernährung teilen, zählen Ihre Bewertungen der Rezepte Ihres Coachs "
             "im Durchschnitt, den Ihr Coach und die anderen Klienten Ihres Coachs sehen",
         ),
+        (
+            "de",
+            "einen Kommentar, den Sie neben Ihre Sterne schreiben, liest Ihr Coach mit Ihrem "
+            "Namen.",
+        ),
     ],
 )
 def test_the_nutrition_scope_says_the_ratings_count_in_what_the_clients_see(
     monkeypatch, connected_gymer, language, ratings
 ):
-    """T11.29: the Nutrition box's help names the coach's other clients as the average's readers."""
+    """T11.29, T11.25: the Nutrition box names the average's readers and the comment's reader."""
     at = open_page(start(monkeypatch, user=signed_in(), language=language), navigation.SHARING)
     assert ratings in at.checkbox[0].label
 

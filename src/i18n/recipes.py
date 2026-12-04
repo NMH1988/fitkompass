@@ -23,6 +23,7 @@ _PAGES_DE = (
     "mobilen Seite m.youtube.com) oder youtu.be/…"
 )
 _LINK_CHARS = config.VIDEO_LINK_MAX_CHARS
+_COMMENT = config.RATING_COMMENT_MAX_CHARS
 
 EN: dict[str, str] = {
     "page.recipe_library": "Recipe library",
@@ -32,8 +33,10 @@ EN: dict[str, str] = {
         "Your own recipes: a name, foods from the USDA table with grams, and the steps in your own "
         "words. The clients you are connected with now see them and log one in a click; a client "
         f"who logged a recipe can rate it from 1 to 5 stars. You see a recipe's average only once "
-        f"at least {_MIN} clients who share nutrition with you have rated it, and never who rated; "
-        "your clients see the same average and number of ratings beside the recipe's name. "
+        f"at least {_MIN} clients who share nutrition with you have rated it, never a client's "
+        "stars; your clients see the same average and number of ratings beside the recipe's name. "
+        "A client may add a comment beside their stars, which you read with their name, so you "
+        "see that they rated the recipe. "
         "Recipes are stored in this app's data file on this computer and are not sent to the AI. "
         "Every client you are connected with sees every recipe: do not name a client or write "
         "about anyone's health in it."
@@ -85,6 +88,17 @@ EN: dict[str, str] = {
     ),
     # A recipe's average beside its name, on both pages (T11.29).
     "recipes.stars_label": "{name} · {stars} {average} · {count} ratings",
+    # The clients' comments on the coach's page (T11.25).
+    "recipes.comments_toggle": "Show clients' comments",
+    "recipes.comments_toggle_help": (
+        "Shows each recipe's newest comment of every client who shares nutrition with you, with "
+        "their name. While this is on, each time the page shows them it reads every such client, "
+        "one by one, and records each read in the audit log, as for any read of a client's data. "
+        "Comments are not sent to the AI."
+    ),
+    "recipes.comments_title": "Clients' comments",
+    "recipes.comments_none": "No comment from a client who shares nutrition with you.",
+    "recipes.comment_earlier": "written about an earlier version",
     # The coach's own video link and its click count (T11.11).
     "recipes.video_link": "Video link (optional)",
     "recipes.video_link_help": (
@@ -171,9 +185,37 @@ EN: dict[str, str] = {
         f"ratings beside the recipe's name, never your rating alone, from {_MIN} ratings, and "
         "your rating counts only while you share nutrition with your coach. With few ratings "
         "your coach or another client may still work out your rating, for example from how the "
-        "average changes after you rate. Your rating is deleted if your coach deletes the recipe "
-        "or their account."
+        "average changes after you rate. If you add a comment, your coach sees with your name that "
+        "you rated this recipe. Your rating is deleted if your coach deletes the recipe or their "
+        "account."
     ),
+    # A comment beside the stars (T11.25), the gymer's own words, read by the coach.
+    "recipes.comment": "Your comment (optional)",
+    "recipes.comment_yours": "Your comment now:",
+    "recipes.comment_label": "Tell your coach what you think of this recipe",
+    "recipes.comment_note": (
+        "Use made-up data only: do not write real health data. Your comment is stored in this "
+        "app's data file. "
+        "Your coach reads your comment with your name while you share nutrition with them, so "
+        "your coach sees that you rated this recipe. Your stars themselves stay in the average, "
+        "but a comment can show your coach how you rated, also when it appears just as the "
+        "average changes. Leave out health details you do not want your coach to have. Your "
+        'comment is not sent to an AI. You can replace it, or delete it with "Delete my '
+        'comment"; it is also deleted with your data, or when your coach deletes the recipe or '
+        "their account. If the relationship ends, your coach no longer sees it and the Recipes "
+        "page no longer lists the recipe, so the comment is kept until you delete your data; it "
+        "shows to this coach again if you connect with them and share nutrition again."
+    ),
+    "recipes.comment_kept": (
+        "No entry in your diary is logged from this recipe any more, so you can no longer replace "
+        "this comment; your coach still reads it while you share nutrition with them. You can "
+        "delete it."
+    ),
+    "recipes.comment_save": "Save comment",
+    "recipes.comment_replace": "Replace my comment",
+    "recipes.comment_delete": "Delete my comment",
+    "recipes.comment_saved": "Comment saved.",
+    "recipes.comment_deleted": "Comment deleted.",
     # Errors (the codes of diary.DiaryError).
     "recipes.twice": "That food is already in the recipe; change its grams instead.",
     "recipes.name_needed": "Give the recipe a name.",
@@ -198,6 +240,11 @@ EN: dict[str, str] = {
     ),
     "recipes.stars": "Choose from 1 to 5 stars.",
     "recipes.cannot_rate": "You can rate only a recipe of your coach that you have logged.",
+    "recipes.comment_empty": "Write your comment first, or leave it out.",
+    "recipes.comment_too_long": f"Keep the comment to {_COMMENT} characters.",
+    "recipes.cannot_comment": (
+        "You can comment only on a recipe of your coach that you have logged and rated."
+    ),
 }
 
 DE: dict[str, str] = {
@@ -209,8 +256,10 @@ DE: dict[str, str] = {
         "sind, sehen sie und erfassen eines mit einem Klick; wer ein Rezept erfasst hat, kann es "
         f"mit 1 bis 5 Sternen bewerten. Den Durchschnitt eines Rezepts sehen Sie erst, wenn "
         f"mindestens {_MIN} Klienten, die ihre Ernährung mit Ihnen teilen, es bewertet haben, und "
-        "nie, wer bewertet hat; Ihre Klienten sehen denselben Durchschnitt und dieselbe Anzahl "
-        "der Bewertungen neben dem Namen des Rezepts. Rezepte werden in der Datendatei dieser "
+        "nie die Sterne eines Klienten; Ihre Klienten sehen denselben Durchschnitt und dieselbe "
+        "Anzahl der Bewertungen neben dem Namen des Rezepts. Ein Klient kann neben seinen Sternen "
+        "einen Kommentar hinzufügen, den Sie mit seinem Namen lesen; so sehen Sie, dass er das "
+        "Rezept bewertet hat. Rezepte werden in der Datendatei dieser "
         "App auf diesem Computer "
         "gespeichert und nicht an die KI gesendet. Jeder Klient, mit dem Sie verbunden sind, sieht "
         "jedes Rezept: Nennen Sie darin keinen Klienten und schreiben Sie nichts über die "
@@ -264,6 +313,16 @@ DE: dict[str, str] = {
         "Bewertungen neben dem Namen des Rezepts."
     ),
     "recipes.stars_label": "{name} · {stars} {average} · {count} Bewertungen",
+    "recipes.comments_toggle": "Kommentare der Klienten zeigen",
+    "recipes.comments_toggle_help": (
+        "Zeigt zu jedem Rezept den neuesten Kommentar jedes Klienten, der seine Ernährung mit "
+        "Ihnen teilt, mit seinem Namen. Solange dies an ist, liest die Seite bei jeder Anzeige "
+        "jeden dieser Klienten einzeln und hält jeden Lesezugriff im Prüfprotokoll fest, wie bei "
+        "jedem Lesen der Daten eines Klienten. Kommentare werden nicht an die KI gesendet."
+    ),
+    "recipes.comments_title": "Kommentare der Klienten",
+    "recipes.comments_none": "Kein Kommentar eines Klienten, der seine Ernährung mit Ihnen teilt.",
+    "recipes.comment_earlier": "zu einer früheren Version geschrieben",
     "recipes.video_link": "Videolink (optional)",
     "recipes.video_link_help": (
         "Ein Link zu Ihrem eigenen Video dieses Rezepts, beginnend mit https://: ein YouTube-"
@@ -355,9 +414,38 @@ DE: dict[str, str] = {
         f"{_MIN} Bewertungen, und Ihre Bewertung zählt nur, solange Sie Ihre Ernährung mit Ihrem "
         "Coach teilen. Bei wenigen Bewertungen können Ihr Coach oder ein anderer Klient Ihre "
         "Bewertung trotzdem erschließen, zum Beispiel daraus, wie sich der Durchschnitt nach "
-        "Ihrer Bewertung ändert. Ihre Bewertung wird gelöscht, wenn Ihr Coach das Rezept oder "
-        "das eigene Konto löscht."
+        "Ihrer Bewertung ändert. Wenn Sie einen Kommentar hinzufügen, sieht Ihr Coach mit Ihrem "
+        "Namen, dass Sie dieses Rezept bewertet haben. Ihre Bewertung wird gelöscht, wenn Ihr "
+        "Coach das Rezept oder das eigene Konto löscht."
     ),
+    "recipes.comment": "Ihr Kommentar (optional)",
+    "recipes.comment_yours": "Ihr Kommentar jetzt:",
+    "recipes.comment_label": "Sagen Sie Ihrem Coach, was Sie von diesem Rezept halten",
+    "recipes.comment_note": (
+        "Verwenden Sie nur erfundene Daten: Schreiben Sie keine echten Gesundheitsdaten. Ihr "
+        "Kommentar wird in der Datendatei dieser App gespeichert. "
+        "Ihr Coach liest Ihren Kommentar mit Ihrem Namen, solange Sie Ihre Ernährung mit Ihrem "
+        "Coach teilen, und sieht so, dass Sie dieses Rezept bewertet haben. Ihre Sterne selbst "
+        "bleiben im Durchschnitt, aber ein Kommentar kann Ihrem Coach zeigen, wie Sie bewertet "
+        "haben, auch wenn er gerade dann erscheint, wenn sich der Durchschnitt ändert. Lassen "
+        "Sie Gesundheitsangaben weg, die Ihr Coach nicht haben soll. Ihr Kommentar wird nicht an "
+        "eine KI gesendet. Sie können ihn ersetzen oder mit „Meinen Kommentar löschen“ löschen; "
+        "er wird auch mit Ihren Daten gelöscht oder wenn Ihr Coach das Rezept oder das eigene "
+        "Konto löscht. Endet die Beziehung, sieht Ihr Coach ihn nicht mehr und die Seite "
+        "„Rezepte“ zeigt das Rezept nicht mehr; der Kommentar bleibt dann gespeichert, bis Sie "
+        "Ihre Daten löschen, und dieser Coach sieht ihn wieder, wenn Sie sich erneut mit ihm "
+        "verbinden und Ihre Ernährung teilen."
+    ),
+    "recipes.comment_kept": (
+        "Kein Eintrag in Ihrem Tagebuch stammt mehr aus diesem Rezept, daher können Sie diesen "
+        "Kommentar nicht mehr ersetzen; Ihr Coach liest ihn weiter, solange Sie Ihre Ernährung "
+        "mit ihm teilen. Sie können ihn löschen."
+    ),
+    "recipes.comment_save": "Kommentar speichern",
+    "recipes.comment_replace": "Meinen Kommentar ersetzen",
+    "recipes.comment_delete": "Meinen Kommentar löschen",
+    "recipes.comment_saved": "Kommentar gespeichert.",
+    "recipes.comment_deleted": "Kommentar gelöscht.",
     "recipes.twice": (
         "Dieses Lebensmittel ist schon im Rezept; ändern Sie stattdessen seine Grammangabe."
     ),
@@ -389,5 +477,10 @@ DE: dict[str, str] = {
     "recipes.stars": "Wählen Sie 1 bis 5 Sterne.",
     "recipes.cannot_rate": (
         "Sie können nur ein Rezept Ihres Coachs bewerten, das Sie erfasst haben."
+    ),
+    "recipes.comment_empty": "Schreiben Sie zuerst Ihren Kommentar, oder lassen Sie ihn weg.",
+    "recipes.comment_too_long": f"Der Kommentar darf höchstens {_COMMENT} Zeichen haben.",
+    "recipes.cannot_comment": (
+        "Sie können nur ein Rezept Ihres Coachs kommentieren, das Sie erfasst und bewertet haben."
     ),
 }

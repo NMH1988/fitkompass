@@ -4,15 +4,19 @@ Every write and read goes through `src/diary.py` and the store with the session'
 (`views/account.py`), so a gymer only ever logs, sees, edits and deletes their own entries. A food
 is chosen from the USDA table's own names (T4.8); the entry keeps the nutrients for the grams
 logged. The day is today in Berlin by default, or up to `config.DIARY_MAX_DAYS_BACK` days back.
+Each line says where its entries came from (T11.25): the coach's recipe by its newest name while
+the gymer can still read it, or a coach's suggested foods; nothing stored or sent changes for it.
 """
 
+import sqlite3
 from datetime import date, timedelta
 
 import streamlit as st
 
 from src import account as accounts
 from src import config, diary, metrics, units
-from src.store import records
+from src.store import recipes as store_recipes
+from src.store import records, users
 from src.tools.food import food_names, table_wide_source
 from views import account, food_requests, header, media_drafts, my_data, suggestions, tables
 from views.text import label_of, lang, t
@@ -120,7 +124,23 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
         )
 
 
-def _day_list(day: date, items: list[dict]) -> None:
+def _sources(conn: sqlite3.Connection, user_id: str) -> tables.EntrySources:
+    """Return what the gymer can still read about where their entries came from (T11.25)."""
+    # Their current coach's recipes at their newest names, and the current relationship's start:
+    # nothing stored or sent changes, the marks come with the entries (records.list_meal_items()).
+    names = {recipe["id"]: recipe["name"] for recipe in store_recipes.list_recipes(conn, user_id)}
+    since = next(
+        (
+            row["accepted_at"]
+            for row in users.list_relationships(conn, user_id)
+            if row["status"] == "active"
+        ),
+        None,
+    )
+    return tables.EntrySources(names, since)
+
+
+def _day_list(day: date, items: list[dict], sources: tables.EntrySources) -> None:
     """Show the day's entries by meal, one line per food, each meal's kcal and the day's totals."""
     st.subheader(t("today.day_title", day=day.isoformat()))
     if not items:
@@ -129,13 +149,14 @@ def _day_list(day: date, items: list[dict]) -> None:
     for meal, meal_items in tables.meal_groups(items):
         # The totals are summed from the entries themselves, never from the grouped lines.
         st.markdown(tables.meal_total_line(meal, meal_items, lang()))
-        # A USDA name is shown as a table cell, never read as Markdown (docs/SECURITY.md).
-        st.dataframe(tables.grouped_diary_table(meal_items, lang()), hide_index=True)
-        # The entries of the same food in this meal, one line each, under the food's grouped line.
-        for group in tables.food_groups(meal_items):
+        # A USDA name and a recipe's name are shown as table cells, never read as Markdown
+        # (docs/SECURITY.md).
+        st.dataframe(tables.grouped_diary_table(meal_items, lang(), sources), hide_index=True)
+        # The entries of the same food and source in this meal, one line each, under its line.
+        for group in tables.food_groups(meal_items, sources):
             if len(group) > 1:
-                with st.expander(tables.food_group_label(group, lang())):
-                    st.dataframe(tables.diary_table(group, lang()), hide_index=True)
+                with st.expander(tables.food_group_label(group, lang(), sources)):
+                    st.dataframe(tables.diary_table(group, lang(), sources), hide_index=True)
     st.markdown(tables.day_total_line(metrics.day_totals(items), lang()))
 
 
@@ -304,12 +325,13 @@ def page() -> None:
             with accounts.open_store(account.store_path()) as conn:
                 items = diary.day_items(conn, user["id"], day)
                 weights = diary.day_weights(conn, user["id"], day)
+                sources = _sources(conn, user["id"])
         except accounts.StoreUnavailable:
             st.error(t("account.store_unavailable"), icon=":material/error:")
             return
         except records.NotFound:
             return  # the account was deleted in another tab; the next run signs it out
-        _day_list(day, items)
+        _day_list(day, items, sources)
         _edit(user, items, names, today)
         _weight(user, day, weights)
         st.caption(f":material/lock: {t('today.stored_note')}")

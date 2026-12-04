@@ -5,7 +5,9 @@ The gymer reads the recipes of the coach they are connected with now, once they 
 the portion the gymer chooses, its totals and the coach's steps (Markdown with images and links as
 plain text, `src/recipes.steps_markdown()`), and logs to the day and meal the gymer picks: one diary
 entry per food, marked as from the recipe, which the store checks. A gymer who logged a recipe rates
-it from 1 to 5 stars and reads back only their own single rating; beside each recipe's name every
+it from 1 to 5 stars and reads back only their own single rating, and then may add a comment for
+the coach beside it (T11.25: read by the coach with the gymer's name, shown back as plain text, the
+page saying so first); beside each recipe's name every
 client sees the average and count the coach sees (T11.29, from the store's figures, from the
 minimum number of raters), and the page says who sees what of a rating. A recipe with the coach's
 own video link has a button naming its site (T11.11): under `streamlit run serve.py` it goes
@@ -28,7 +30,7 @@ from src import account as accounts
 from src import chat, config, diary, i18n, metrics
 from src import recipes as recipe_service
 from src.realtime import server as realtime_server
-from src.store import ratings, users
+from src.store import ratings, recipe_comments, users
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.tools.food import source_for
@@ -192,7 +194,7 @@ def _write(user: dict, action: Callable[[sqlite3.Connection, str], object], done
 
 
 def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict, dict] | None:
-    """Return the recipes, coach's name, whether there is a coach, own ratings and the averages."""
+    """Return the recipes, coach's name, if there is a coach, own ratings, comments, averages."""
     with accounts.open_store(account.store_path()) as conn:
         if not accounts.has_profile_entries(conn, user_id):
             return None  # the recipes show only after the 18+ check on My profile
@@ -205,6 +207,7 @@ def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict, dict] |
             recipe["id"]: (
                 ratings.can_rate(conn, user_id, recipe["id"]),
                 ratings.own_rating(conn, user_id, recipe["id"]),
+                recipe_comments.own_comment(conn, user_id, recipe["id"]),
             )
             for recipe in found
         }
@@ -240,10 +243,80 @@ def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
         )
 
 
-def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None) -> None:
-    """Show the gymer's rating of a recipe they logged, and who sees it in the average."""
+def comment_box(recipe_id: int, own: str | None, *, key: str) -> tuple[str, str | None] | None:
+    """Show the gymer's comment box; return ("save", text), ("delete", None) or None."""
+    # The gymer's own words, shown back with st.text, never read as Markdown (T11.25). The note
+    # says who reads it before anything is saved. The caller writes, as each page has its own flash.
+    st.markdown(f"**{t('recipes.comment')}**")
+    if own is not None:
+        st.caption(t("recipes.comment_yours"))
+        st.text(own)
+    st.caption(f":material/visibility: {t('recipes.comment_note')}")
+    # Every recipe has a box on one run, so each key holds the recipe.
+    with st.form(f"{key}_form_{recipe_id}", clear_on_submit=True, border=False):
+        text = st.text_area(
+            t("recipes.comment_label"),
+            max_chars=config.RATING_COMMENT_MAX_CHARS,
+            key=f"{key}_text_{recipe_id}",
+        )
+        label = t("recipes.comment_save") if own is None else t("recipes.comment_replace")
+        if st.form_submit_button(label, icon=":material/save:"):
+            return ("save", text)
+    if own is not None and st.button(
+        t("recipes.comment_delete"), icon=":material/delete:", key=f"{key}_delete_{recipe_id}"
+    ):
+        return ("delete", None)
+    return None
+
+
+def _comment(user: dict, recipe: dict, own: str | None) -> None:
+    """Show the comment box under the gymer's stars and save or delete what they chose."""
+    chosen = comment_box(recipe["id"], own, key="recipe_comment")
+    if chosen is None:
+        return
+    st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
+    action, text = chosen
+    if action == "save":
+        _write(
+            user,
+            lambda conn, user_id: recipe_service.save_comment(conn, user_id, recipe["id"], text),
+            "recipes.comment_saved",
+        )
+    elif action == "delete":
+        _delete_comment(user, recipe)
+
+
+def _delete_comment(user: dict, recipe: dict) -> None:
+    """Delete the gymer's comments on a recipe and keep its card open."""
+    st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
+    _write(
+        user,
+        lambda conn, user_id: recipe_service.delete_comment(conn, user_id, recipe["id"]),
+        "recipes.comment_deleted",
+    )
+
+
+def _kept_comment(user: dict, recipe: dict, comment: str) -> None:
+    """Show a comment the gymer may no longer replace, as the dish left their diary, to delete."""
+    # The coach still reads it while the gymer shares nutrition, so the gymer always sees it and
+    # can take it back, whether or not they may rate the recipe now.
+    st.markdown(f"**{t('recipes.comment')}**")
+    st.caption(t("recipes.comment_kept"))
+    st.text(comment)
+    if st.button(
+        t("recipes.comment_delete"),
+        icon=":material/delete:",
+        key=f"recipe_comment_kept_{recipe['id']}",
+    ):
+        _delete_comment(user, recipe)
+
+
+def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None, comment: str | None) -> None:
+    """Show the gymer's rating of a recipe they logged, who sees it, and their comment."""
     if not may_rate:
         st.caption(t("recipes.rate_after_log"))
+        if comment is not None:
+            _kept_comment(user, recipe, comment)
         return
     st.markdown(f"**{t('recipes.rate')}**")
     key = f"recipe_rating_{recipe['id']}"
@@ -266,6 +339,9 @@ def _rating(user: dict, recipe: dict, may_rate: bool, own: int | None) -> None:
             lambda conn, user_id: recipe_service.rate_recipe(conn, user_id, recipe["id"], stars),
             "recipes.rated",
         )
+    if own is not None:
+        # A comment needs a rating of the same recipe first.
+        _comment(user, recipe, comment)
 
 
 def page() -> None:
