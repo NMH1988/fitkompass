@@ -162,6 +162,8 @@ EN: dict[str, str] = {
         f"1 is the recipe's own amounts; from {_LOW} to {_HIGH} times them, every food alike."
     ),
     "recipes.show_all": "Show all recipes",
+    "recipes.find": "Find a recipe",
+    "recipes.find_placeholder": "All recipes",
     "recipes.log": "Log this recipe",
     "recipes.logged": "Recipe logged.",
     "recipes.video": "Watch on {site}",
@@ -389,6 +391,8 @@ DE: dict[str, str] = {
         f"{_HIGH_DE} mal so viel, alle Lebensmittel gleich."
     ),
     "recipes.show_all": "Alle Rezepte anzeigen",
+    "recipes.find": "Rezept suchen",
+    "recipes.find_placeholder": "Alle Rezepte",
     "recipes.log": "Dieses Rezept erfassen",
     "recipes.logged": "Rezept erfasst.",
     "recipes.video": "Auf {site} ansehen",

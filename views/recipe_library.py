@@ -18,7 +18,8 @@ rated it, as a comment needs a rating), as plain text, newest first and with no 
 written about an earlier version; each run with the toggle on reads every such client through the
 audited read, one audit row per client, and with it off no comment is read. Every read and write
 goes through the store with the session's own user ID (`views/account.py`), and nothing here
-reaches a model.
+reaches a model. From two recipes on, a search box above the list (T11.34,
+`views/recipe_search.py`) shows one picked recipe alone and open.
 """
 
 from typing import NoReturn
@@ -34,7 +35,7 @@ from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import food_names, source_for
-from views import account, header, recipes, tables
+from views import account, header, recipe_search, recipes, tables
 from views.text import n, plain, t
 
 URL_PATH = "recipe-library"
@@ -55,6 +56,8 @@ FLASH_KEY = "recipe_library_flash"
 # The coach's toggle that shows the clients' comments (T11.25): each run with it on reads every
 # client who shares nutrition, one audited read each; off, no comment is read.
 COMMENTS_KEY = "recipe_library_comments"
+# The search box's keys start with this (views/recipe_search.py).
+SEARCH_SCOPE = "recipe_library"
 ADD_FORM_KEY = "recipe_add"
 REMOVE_PICK_KEY = "recipe_remove_pick"
 _ROW_KEYS = ("fdc_id", "food_name", "grams", *recipe_service.NUTRIENTS)
@@ -345,9 +348,13 @@ def _recipe(
     summary: tuple[float, int] | None,
     clicks: int | None,
     comments: list[dict] | None,
+    *,
+    expanded: bool = False,
 ) -> None:
     """Show one of the coach's recipes with its rating, clicks, comments, Edit and Delete."""
-    with st.expander(recipes.label(recipe, summary), icon=":material/menu_book:"):
+    with st.expander(
+        recipes.label(recipe, summary), expanded=expanded, icon=":material/menu_book:"
+    ):
         st.caption(f":material/star: {_rating_line(summary)}")
         if recipe["video_url"] is not None:
             st.caption(f":material/ads_click: {t('recipes.video_clicks', count=n(clicks or 0))}")
@@ -429,8 +436,19 @@ def page() -> None:
                 st.error(t("account.store_unavailable"), icon=":material/error:")
             except NotFound:
                 return  # the account was deleted in another tab
-        for recipe in found:
+        picked = recipe_search.picker(found, scope=SEARCH_SCOPE)
+        shown_recipes = found if picked is None else [r for r in found if r["id"] == picked]
+        for recipe in shown_recipes:
             shown = None if comments is None else comments.get(recipe["id"], [])
-            _recipe(user, recipe, summaries.get(recipe["id"]), clicks.get(recipe["id"]), shown)
-        source = source_for(item["fdc_id"] for recipe in found for item in recipe["ingredients"])
+            _recipe(
+                user,
+                recipe,
+                summaries.get(recipe["id"]),
+                clicks.get(recipe["id"]),
+                shown,
+                expanded=picked is not None,
+            )
+        source = source_for(
+            item["fdc_id"] for recipe in shown_recipes for item in recipe["ingredients"]
+        )
         st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")
