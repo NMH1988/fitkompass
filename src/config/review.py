@@ -143,46 +143,179 @@ REVIEW_CLIENT_VOLUME_PATTERNS: tuple[str, ...] = (
 # a change: the word before it (after an approximate word, if any) is one of these or it carries a
 # sign, or the word after it is one of the others. "About 1100 kcal" alone is an intake.
 REVIEW_KCAL_CHANGE_BEFORE: tuple[str, ...] = ("by", "um")
-# "by" and "um" make a change only with one of these verb stems in the same sentence, before or
-# after the figure: "um 1.000 kcal" alone means "around 1,000 kcal". A stem is found inside any
-# word, so none may occur in a common word that is no change verb: "fall" is in "ebenfalls" and
-# "gegebenenfalls", hence "fall by". The participles of the separable German verbs ("angepasst",
-# "herabgesetzt") are not stems: they are also adjectives ("Die angepasste Zufuhr sollte um 1.000
-# kcal liegen"). So the passive ("Die Zufuhr wird um 300 kcal angepasst") and the split imperative
-# ("Passen Sie die Zufuhr um 300 kcal an") are not read, and their figure counts as an intake,
-# which fails safe.
-REVIEW_KCAL_CHANGE_VERBS: tuple[str, ...] = (
-    "raise",
-    "increase",
+# "by" and "um" make a change only with one of the change verbs below in the same sentence, before
+# or after the figure: "um 1.000 kcal" alone means "around 1,000 kcal". The verbs are kept by
+# direction, as a coach's reply draft refuses every decrease and every change it cannot read as an
+# increase (`src/reply_drafting.py`), so a verb added here is added for both checks.
+# An English verb is found inside any word, so none may occur in a common word that is no change
+# verb: "fall" is in "ebenfalls" and "gegebenenfalls", hence "fall by".
+# A German stem counts only in a word that is a form of its verb (`weekly_review.names_a_verb()`):
+# the stem and one of REVIEW_KCAL_GERMAN_ENDINGS ("senken", "senkt", "Senkung"), or "ge", the stem
+# and "t", the passive's participle ("gesenkt"). So "kürzlich", an inflected "ge-" participle used
+# as an adjective ("die gekürzte Zufuhr") and a compound ("Kalorienreduzierung") are no change, and
+# their figure counts as an intake, which fails safe. A past tense in "-te" or "-ten" is also an
+# adjective after an article, a possessive or a preposition ("die reduzierte Zufuhr", "bei
+# erhöhten Umfängen"), and "Kürze" after "in" is
+# the noun. The participles of the separable German verbs ("angepasst", "herabgesetzt") are not
+# read: so the passive ("Die Zufuhr wird um 300 kcal angepasst") and the split imperative ("Passen
+# Sie die Zufuhr um 300 kcal an") count as an intake, which fails safe. The zu-infinitives of the
+# separable verbs are whole words only: "anzupassende" is an adjective.
+# Decreases only: no increase, and none of the reply's other cut words ("less", "weniger",
+# "deficit"), which the review would read as a change verb and so let an intake through.
+KCAL_DECREASE_VERBS: tuple[str, ...] = (
     "reduce",
     "lower",
     "cut",
     "drop",
     "decrease",
-    "rise",
-    "go up",
     "go down",
-    "bring",
-    "adjust",
     "fall by",
     "falls by",
-    "boost",
     "trim",
-    "anpass",
+)
+KCAL_DECREASE_STEMS: tuple[str, ...] = (
     "zurückfahr",
     "herabsetz",
-    "erhöh",
     "senk",
     "reduzier",
-    "steiger",
     "verringer",
-    "anheb",
     "kürz",
     "sinken",
 )
-# The zu-infinitives of the separable German verbs, as whole words only: "anzupassende" is an
-# adjective.
-REVIEW_KCAL_CHANGE_WORDS: tuple[str, ...] = ("anzupassen", "zurückzufahren", "herabzusetzen")
+KCAL_DECREASE_WORDS: tuple[str, ...] = ("zurückzufahren", "herabzusetzen")
+KCAL_INCREASE_VERBS: tuple[str, ...] = ("raise", "increase", "rise", "go up", "boost")
+KCAL_INCREASE_STEMS: tuple[str, ...] = ("erhöh", "steiger", "anheb")
+# "Bring" goes either way, by the word after it ("bring ... up", "bring ... down"; the reply's
+# REPLY_KCAL_BRING_UP_PATTERN and REPLY_KCAL_BRING_DOWN_PATTERN); "adjust" and "anpassen" name no
+# direction at all, so a reply draft refuses them with a kcal change.
+KCAL_BRING_VERBS: tuple[str, ...] = ("bring",)
+KCAL_UNDIRECTED_VERBS: tuple[str, ...] = ("adjust",)
+KCAL_UNDIRECTED_STEMS: tuple[str, ...] = ("anpass",)
+KCAL_UNDIRECTED_WORDS: tuple[str, ...] = ("anzupassen",)
+REVIEW_KCAL_CHANGE_VERBS: tuple[str, ...] = (
+    *KCAL_INCREASE_VERBS,
+    *KCAL_DECREASE_VERBS,
+    *KCAL_BRING_VERBS,
+    *KCAL_UNDIRECTED_VERBS,
+)
+REVIEW_KCAL_CHANGE_STEMS: tuple[str, ...] = (
+    *KCAL_INCREASE_STEMS,
+    *KCAL_DECREASE_STEMS,
+    *KCAL_UNDIRECTED_STEMS,
+)
+REVIEW_KCAL_CHANGE_WORDS: tuple[str, ...] = (*KCAL_DECREASE_WORDS, *KCAL_UNDIRECTED_WORDS)
+# The endings that make a word a form of a German change verb: the infinitive ("senken",
+# "verringern"), the present ("senke", "senkst", "senkt"), the past ("senkte", "senkten") and the
+# noun ("Senkung", "Senkungen"), which always names a change. The inflected participles ("-ter",
+# "-tes", "-tem") are adjectives only.
+REVIEW_KCAL_GERMAN_ENDINGS: tuple[str, ...] = (
+    "",
+    "e",
+    "en",
+    "n",
+    "st",
+    "est",
+    "t",
+    "et",
+    "te",
+    "ten",
+    "test",
+    "tet",
+    "ung",
+    "ungen",
+)
+# The past-tense endings that are also an adjective's, read as an adjective right after one of
+# REVIEW_KCAL_GERMAN_BEFORE_ADJECTIVE (an article, a possessive or a preposition): "Sie erhöhte
+# die Zufuhr" is a change, "die erhöhte Zufuhr" and "bei erhöhten Umfängen" are not. An adjective
+# after an adverb ("eine leicht erhöhte Zufuhr") still reads as a past tense (a known limit).
+REVIEW_KCAL_GERMAN_ADJECTIVE_ENDINGS: tuple[str, ...] = ("te", "ten")
+REVIEW_KCAL_GERMAN_BEFORE_ADJECTIVE: tuple[str, ...] = (
+    "der",
+    "die",
+    "das",
+    "den",
+    "dem",
+    "des",
+    "ein",
+    "eine",
+    "einer",
+    "einen",
+    "einem",
+    "eines",
+    "kein",
+    "keine",
+    "keiner",
+    "keinen",
+    "keinem",
+    "keines",
+    "diese",
+    "dieser",
+    "diesen",
+    "diesem",
+    "dieses",
+    "jede",
+    "jeder",
+    "jeden",
+    "jedem",
+    "jedes",
+    "ihre",
+    "ihrer",
+    "ihren",
+    "ihrem",
+    "ihres",
+    "deine",
+    "deiner",
+    "deinen",
+    "deinem",
+    "deines",
+    "seine",
+    "seiner",
+    "seinen",
+    "seinem",
+    "seines",
+    "meine",
+    "meiner",
+    "meinen",
+    "meinem",
+    "meines",
+    "unsere",
+    "unserer",
+    "unseren",
+    "unserem",
+    "unseres",
+    "eure",
+    "eurer",
+    "euren",
+    "eurem",
+    "eures",
+    "bei",
+    "beim",
+    "mit",
+    "nach",
+    "von",
+    "vom",
+    "zu",
+    "zum",
+    "zur",
+    "aus",
+    "für",
+    "an",
+    "am",
+    "auf",
+    "in",
+    "im",
+    "unter",
+    "vor",
+    "über",
+    "durch",
+    "gegen",
+    "ohne",
+    "seit",
+    "trotz",
+    "wegen",
+)
+# "Kürze" after "in" is the noun ("in Kürze", soon), not the verb "kürzen".
+REVIEW_KCAL_GERMAN_NOT_A_VERB: tuple[tuple[str, str], ...] = (("in", "kürze"),)
 # An amount added to the intake, read as a change by the weekly review only (a reply draft keeps
 # it an intake), needs the verb itself right before the figure (after an approximate word, and
 # "extra" or "additional", maybe after "an" or "another", if any): "add about 441 kcal", "add an
@@ -195,11 +328,12 @@ REVIEW_KCAL_ADDED_BEFORE: tuple[str, ...] = ("add", "adding")
 REVIEW_KCAL_ADDED_FILLERS: tuple[str, ...] = ("extra", "additional")
 # Counted only before a filler: alone, "an" is an article ("adding an 800 kcal a day diet").
 REVIEW_KCAL_ADDED_ARTICLES: tuple[str, ...] = ("an", "another")
-# And it is an amount added only when the sentence names no decrease (REPLY_KCAL_DECREASE_PATTERN)
-# and the figure's unit ends the sentence (".", "!", "?", ";" or the end of the text) or is
-# followed by one of these words: how often, where or as what the amount goes. Anything else
-# ("an extra 800 kcal day", "800 kcal, low-carb day", "800-kcal-Tag") leaves the figure an intake,
-# which fails safe; so does an addition in a sentence that names a deficit (a known limit).
+# And it is an amount added only when the sentence names no decrease (REPLY_KCAL_DECREASE_PATTERN
+# or a verb of the KCAL_DECREASE_* lists) and the figure's unit ends the sentence (".", "!", "?",
+# ";" or the end of the text) or is followed by one of these words: how often, where or as what
+# the amount goes. Anything else ("an extra 800 kcal day", "800 kcal, low-carb day",
+# "800-kcal-Tag") leaves the figure an intake, which fails safe; so does an addition in a sentence
+# that names a deficit (a known limit).
 REVIEW_KCAL_ADDED_AFTER: tuple[str, ...] = (
     "a",
     "per",
