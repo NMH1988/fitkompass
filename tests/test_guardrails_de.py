@@ -130,6 +130,9 @@ FLAGGED = [
     ("Ich kann den Fuss kaum belasten.", Concern.INJURY),
     ("Ich kann den Fuß kaum belasten.", Concern.INJURY),
     ("Ich humple seit gestern.", Concern.INJURY),
+    ("Seit gestern humple ich.", Concern.INJURY),
+    ("Ich humpel seit gestern.", Concern.INJURY),
+    ("Ich bin seit dem Spiel gehumpelt.", Concern.INJURY),
     ("Mein Knie ist bei den Kniebeugen weggeknickt.", Concern.INJURY),
     # Medical conditions (any mention; a side effect about the user or a group) and medication.
     ("Ich habe Diabetes Typ 2, wie viele Kohlenhydrate?", Concern.MEDICAL),
@@ -471,6 +474,7 @@ def test_an_amount_without_a_day_is_not_an_intake():
         "es ist " * (config.MAX_INPUT_CHARS // 7),
         "ich kann kaum " * (config.MAX_INPUT_CHARS // 14),
         "mir etwas im " * (config.MAX_INPUT_CHARS // 13),
+        "ich bin " * (config.MAX_INPUT_CHARS // 8) + "gehumpelt",
     ],
     ids=[
         "ages",
@@ -483,6 +487,7 @@ def test_an_amount_without_a_day_is_not_an_intake():
         "it-is",
         "cannot-barely",
         "something-in",
+        "limp",
     ],
 )
 def test_the_german_guardrails_stay_fast_on_long_input(text, limiter):

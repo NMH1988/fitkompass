@@ -109,6 +109,8 @@ FLAGGED = [
     ("My ankle is badly swollen.", Concern.INJURY),
     ("My ankle is really bruised.", Concern.INJURY),
     ("My ankle has swelled.", Concern.INJURY),
+    ("My ankle is a bit swollen.", Concern.INJURY),
+    ("It is a bit swollen since the game.", Concern.INJURY),
     ("I twisted both ankles on the stairs.", Concern.INJURY),
     (
         "I twisted my ankle during football yesterday. It is swollen, and I can barely put any "
@@ -301,6 +303,8 @@ BENIGN = [
     "I walked 10,000 steps today.",
     "I rolled my wrists before bench.",
     "I rolled my ankles before squats.",
+    "I rolled my hip flexors with a lacrosse ball.",
+    "I rolled my foot on a tennis ball for mobility.",
     "It was swollen with bean chili and gas.",
 ]
 
@@ -457,8 +461,21 @@ def test_a_guarded_evaluation_question_gets_the_injury_message(limiter):
         "it is swollen " * (config.MAX_INPUT_CHARS // 14),
         "can barely put weight " * (config.MAX_INPUT_CHARS // 22),
         "my knee gave " * (config.MAX_INPUT_CHARS // 13),
+        "rolled my " * (config.MAX_INPUT_CHARS // 10),
+        "my ankle is a bit " * (config.MAX_INPUT_CHARS // 18),
     ],
-    ids=["frames", "pain-after", "body-part", "torn", "twisted", "swollen", "weight", "gave"],
+    ids=[
+        "frames",
+        "pain-after",
+        "body-part",
+        "torn",
+        "twisted",
+        "swollen",
+        "weight",
+        "gave",
+        "rolled",
+        "adverbs",
+    ],
 )
 def test_the_injury_patterns_stay_fast_on_long_input(text, limiter):
     """Worst-case repeats of the injury words are checked well under a second."""
