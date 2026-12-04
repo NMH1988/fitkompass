@@ -262,7 +262,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.31](tickets/T11.31.md) | NMH1988/fitkompass#91 | (P2) The weekly review's wording: no metric field names, no proposed target that repeats the current one, no client set count | S | T11.14 (order only) | - | done |
 | [T11.32](tickets/T11.32.md) | NMH1988/fitkompass#97 | (P1) A coach's reply draft: every kcal cut refused, whatever verb or sign it is written with | S | T11.14 (order only) | - | done |
 | [T11.33](tickets/T11.33.md) | NMH1988/fitkompass#98 | (P2) Today points to the Recipes page for a dish from the coach's recipes | S | T11.8, T11.21 | - | todo |
-| [T11.34](tickets/T11.34.md) | NMH1988/fitkompass#101 | (P2) A search box to find a recipe on both recipe pages | S | T11.8, T11.21, T11.29 (order only) | - | todo |
+| [T11.34](tickets/T11.34.md) | NMH1988/fitkompass#101 | (P2) A search box to find a recipe on both recipe pages | S | T11.8, T11.21, T11.29 (order only) | - | done |
 | [T11.36](tickets/T11.36.md) | NMH1988/fitkompass#116 | (P1) A rating the store cannot save is tried once, and the stars show the saved rating again | S | none | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
