@@ -103,6 +103,7 @@ def gymer_section(user: dict, day: date, write: Callable[..., None]) -> None:
                         ),
                         t("suggestions.logged"),
                         missing="account.gone",
+                        plays=True,
                     )
         st.caption(t("usda.source_line", source=source_for(item["fdc_id"] for item in items)))
 

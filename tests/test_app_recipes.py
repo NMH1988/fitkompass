@@ -7,6 +7,8 @@ choose, each food marked as from the recipe; and rates a recipe they logged, tol
 sees of it. The coach's steps show with images and links as plain text. English and German.
 """
 
+import sqlite3
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 import pytest
@@ -21,7 +23,8 @@ from tests.fakes import filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_meal_plan import PECANS
 from tests.test_app_sharing import open_page
-from tests.test_app_today import POLLOCK
+from tests.test_app_today import POLLOCK, SUNDAY
+from tests.test_brand_motion import LogoLog, logo_states
 from views import navigation
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
@@ -857,3 +860,75 @@ def test_the_coach_is_told_the_clients_see_the_same_figures(monkeypatch, languag
     intro_key, note_key = "recipes.coach_intro", "recipes.rating_note_coach"
     assert any(intro in text and text == i18n.t(intro_key, language) for text in captions)
     assert any(note in text and text == i18n.t(note_key, language) for text in captions)
+
+
+# --- The logo (T11.27) ---------------------------------------------------------------------------
+
+
+def _locked(*args, **kwargs):
+    """Fail as SQLite does on a locked file."""
+    raise sqlite3.OperationalError("the file is locked")
+
+
+def _log_lunch(at: AppTest, recipe_id: int) -> AppTest:
+    """Pick lunch and log the recipe at one portion."""
+    at.segmented_control(key="recipes_meal").set_value("lunch").run(timeout=30)
+    return button(at, "Log this recipe").click().run(timeout=30)
+
+
+def test_logging_the_recipe_that_completes_the_week_plays_done_once(monkeypatch, coached):
+    """The recipe logged on Sunday, the six days before logged: done, then nothing."""
+    pinned = metrics.berlin_day
+    monkeypatch.setattr(
+        metrics, "berlin_day", lambda moment=None: SUNDAY if moment is None else pinned(moment)
+    )
+    with db.connect() as conn:
+        for back in range(6, 0, -1):
+            day = SUNDAY - timedelta(days=back)
+            diary.log_food(conn, USER_ID, food_name=POLLOCK, grams=100.0, meal="lunch", day=day)
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert "Recipe logged." in _page_text(at) and logo_states(at) == ["done"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_logging_a_recipe_on_a_week_still_open_plays_nothing(monkeypatch, coached):
+    """A recipe logged is a success note only, unless it completes the week."""
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert "Recipe logged." in _page_text(at) and logo_states(at) == []
+
+
+def test_a_store_failure_on_a_recipe_log_plays_error_once(monkeypatch, coached):
+    """The log that cannot be written wobbles the logo in the run that shows its error."""
+    monkeypatch.setattr(records, "add_recipe_items", _locked)
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert at.error and logo_states(at) == ["error"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_store_failure_on_a_rating_plays_nothing(monkeypatch, coached):
+    """A rating shares the page's write helper but is none of the logo's actions."""
+    # The store fails once: the stars keep their value, so the rerun after the failure saves it
+    # (with a store that keeps failing, the page reruns again and again: a known issue of the
+    # rating's write, outside T11.27).
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    rate = ratings.rate_recipe
+    failures = []
+
+    def fails_once(*args, **kwargs):
+        """Fail as a locked file does the first time, then rate as before."""
+        if not failures:
+            failures.append(True)
+            raise sqlite3.OperationalError("the file is locked")
+        return rate(*args, **kwargs)
+
+    monkeypatch.setattr(ratings, "rate_recipe", fails_once)
+    log = LogoLog(monkeypatch)
+    at = _recipes_page(monkeypatch)
+    at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(3).run(timeout=30)
+    assert failures and log.drawn == []
+    assert logo_states(at.run(timeout=30)) == []

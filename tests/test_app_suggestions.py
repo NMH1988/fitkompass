@@ -6,6 +6,7 @@ builds the list on Client week only while the client shares nutrition, and sees 
 logged from it. Both pages say the list is not a meal plan.
 """
 
+import sqlite3
 from datetime import date
 
 import pytest
@@ -25,7 +26,13 @@ from tests.test_app_dashboards import (  # noqa: F401 (fixtures used by name)
     today,
 )
 from tests.test_app_sharing import open_page
-from tests.test_app_today import POLLOCK, open_today
+from tests.test_app_today import (  # noqa: F401 (the fixture sunday used by name)
+    POLLOCK,
+    _week_logged_but_today,
+    open_today,
+    sunday,
+)
+from tests.test_brand_motion import logo_states
 from views import client_week, navigation
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
@@ -361,3 +368,27 @@ def test_the_nutrition_scope_and_the_notifications_page_name_the_suggestions(mon
     )
     page = open_page(start(monkeypatch, user=signed_in()), navigation.NOTIFICATIONS)
     assert "when your coach updated the foods they suggest" in _page_text(page)
+
+
+@pytest.mark.usefixtures("sunday")
+def test_a_suggested_food_that_completes_the_week_plays_done_once(monkeypatch, coached):
+    """The seventh day logged from a coach's suggestion: done, then nothing (T11.27)."""
+    _week_logged_but_today()
+    at = open_today(start(monkeypatch, user=signed_in()))
+    at.button(key=f"suggestion_log_{_item_id()}").click().run(timeout=30)
+    assert logo_states(at) == ["done"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_suggested_food_that_cannot_be_logged_plays_error(monkeypatch, coached):
+    """A suggested food is an entry logged on Today: its store failure wobbles the logo (T11.27)."""
+
+    def locked(*args, **kwargs):
+        """Fail as SQLite does on a locked file."""
+        raise sqlite3.OperationalError("the file is locked")
+
+    at = open_today(start(monkeypatch, user=signed_in()))
+    monkeypatch.setattr(records, "add_meal_item", locked)
+    at.button(key=f"suggestion_log_{_item_id()}").click().run(timeout=30)
+    assert at.error and logo_states(at) == ["error"]

@@ -250,7 +250,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.24](tickets/T11.24.md) | NMH1988/fitkompass#60 | (P2) A client's name the coach types is read as the chat's reference | M | T9.17, T11.6a (order only) | - | done |
 | [T11.25](tickets/T11.25.md) | NMH1988/fitkompass#62 | (P2) A comment beside a recipe's stars, and the coach's marks on Today | M | T11.8, T11.9 (order only), T11.18 (order only) | - | todo |
 | [T11.26](tickets/T11.26.md) | NMH1988/fitkompass#65 | (P2) A logo of our own and a brick-orange theme | M | none | - | done |
-| [T11.27](tickets/T11.27.md) | NMH1988/fitkompass#67 | (P2) The logo comes alive: motion for the AI's work, success and errors | M | T11.26 | - | todo |
+| [T11.27](tickets/T11.27.md) | NMH1988/fitkompass#67 | (P2) The logo comes alive: motion for the AI's work, success and errors | M | T11.26 | - | in progress |
 | [T11.28](tickets/T11.28.md) | NMH1988/fitkompass#72 | (P1) Canary checks that a random time or ID cannot fail by chance | S | none | - | done |
 | [T11.29](tickets/T11.29.md) | NMH1988/fitkompass#78 | (P2) A recipe's average as stars beside its name, for the coach and the clients | S | T11.8, T11.9 (order only) | - | done |
 | [T11.31](tickets/T11.31.md) | NMH1988/fitkompass#91 | (P2) The weekly review's wording: no metric field names, no proposed target that repeats the current one, no client set count | S | T11.14 (order only) | - | todo |

@@ -127,6 +127,11 @@ EN: dict[str, str] = {
     "page.client_week": "Client week",
     "page.my_week": "My week",
     "page.meal_plan": "Meal plan",  # T11.7: the gymer's read-only plan
+    # The logo's line of text beside its motion (T11.27): what the AI or the action is doing now.
+    "brand.working": "The AI is working…",
+    "brand.done": "Done",
+    "brand.error": "That did not work",
+    "brand.idle": "FitKompass",
 }
 
 DE: dict[str, str] = {
@@ -266,4 +271,8 @@ DE: dict[str, str] = {
     "page.client_week": "Klientenwoche",
     "page.my_week": "Meine Woche",
     "page.meal_plan": "Ernährungsplan",
+    "brand.working": "Die KI arbeitet …",
+    "brand.done": "Erledigt",
+    "brand.error": "Das hat nicht geklappt",
+    "brand.idle": "FitKompass",
 }
