@@ -160,6 +160,10 @@ class ReviewContext:
     prompt: chat.Prompt | None = None
     # The day the run counts as today (Europe/Berlin); None for the real day. Tests set it.
     today: date | None = None
+    # Given each attempt's number and the codes of the checks it failed (empty when it passed),
+    # as the run's checkpoint keeps only the last attempt's. Only the flow evaluation passes it
+    # (T11.12c); the codes are fixed strings, never text, and nothing it gets is logged or traced.
+    on_checks: Callable[[int, tuple[str, ...]], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -329,14 +333,18 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
     }
 
 
-def validate(state: ReviewState) -> dict[str, Any]:
+def validate(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]:
     """Run the draft's checks; the codes of the failed ones go back to the model once."""
     found = state.get("draft")
     if found is None:
-        return {"errors": list(state.get("reply_errors") or ["schema"])}
-    errors = wr.validate(wr.without_language(found), chunks_of(state), state["metrics"])
-    # The client_reported checks ran in the draft step, where the messages were (T11.14).
-    return {"errors": list(dict.fromkeys([*errors, *state.get("report_errors", ())]))}
+        errors = list(state.get("reply_errors") or ["schema"])
+    else:
+        checked = wr.validate(wr.without_language(found), chunks_of(state), state["metrics"])
+        # The client_reported checks ran in the draft step, where the messages were (T11.14).
+        errors = list(dict.fromkeys([*checked, *state.get("report_errors", ())]))
+    if runtime.context.on_checks is not None:
+        runtime.context.on_checks(state.get("attempts", 0), tuple(errors))
+    return {"errors": errors}
 
 
 def after_validate(state: ReviewState) -> str:

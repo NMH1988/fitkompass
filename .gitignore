@@ -21,6 +21,8 @@ data/usda/
 
 # Evaluation run reports: model answers and article text (scripts/run_evaluation.py, T6.1)
 data/eval_runs/
+# The owner's prepared photos and voice notes for T11.12c's part B (O22): never committed
+data/eval_media/
 # DeepEval's cache folder (the eval extra, T9.10): made empty on import; its key file and local
 # test-run store would go here, neither of which the scoring uses
 .deepeval/

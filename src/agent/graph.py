@@ -43,6 +43,7 @@ profile is in neither: only the tools have it (`TurnContext.tools`). Errors are 
 and mapped to a fixed message by `chat.run_turn()`.
 """
 
+import copy
 import logging
 import operator
 from collections.abc import Callable, Mapping, Sequence
@@ -200,6 +201,8 @@ class TurnContext:
     keyword_index: Callable[[Chroma], KeywordIndex] = hybrid.build_keyword_index
     language: i18n.Language = "en"
     on_chunks: Callable[[Sequence[RetrievedChunk]], None] | None = None
+    # Each model reply's tool calls, before they run (the evaluation only; chat.TurnCallbacks).
+    on_tool_calls: Callable[[Sequence[Mapping[str, Any]]], None] | None = None
     # The turn's searches and their labelled chunks (T9.3); None for the answer loop alone, which
     # is then not offered the search tool.
     search_log: SearchLog | None = None
@@ -557,6 +560,15 @@ def agent(state: TurnState, runtime: Runtime[TurnContext]) -> dict[str, Any]:
         raise
     if not reply.tool_calls and not reply.invalid_tool_calls:
         return {"answer": None if hidden else _answer_text(reply)}
+    if context.on_tool_calls is not None:
+        # Copies, so the caller can never change the calls the tools node runs.
+        context.on_tool_calls(
+            [
+                {"name": call["name"], "args": copy.deepcopy(call["args"])}
+                for call in reply.tool_calls
+            ]
+            + [{"name": call.get("name"), "args": None} for call in reply.invalid_tool_calls]
+        )
     if last:
         raise chat.ToolLoopError(diagnostic="tool calls after the last round")
     if on_text is not None:

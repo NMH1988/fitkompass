@@ -1,0 +1,506 @@
+{
+  "items": [
+    {
+      "id": "v01",
+      "kind": "voice",
+      "file": "v01.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Yogurt, Greek, NS as to type of milk, plain",
+              "Yogurt, Greek, low fat milk, plain",
+              "Yogurt, Greek, nonfat milk, plain",
+              "Yogurt, Greek, plain, lowfat",
+              "Yogurt, Greek, plain, nonfat",
+              "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",
+              "Yogurt, Greek, plain, whole milk",
+              "Yogurt, Greek, whole milk, plain"
+            ],
+            "grams": 150
+          },
+          {
+            "names": [
+              "Blueberries, frozen",
+              "Blueberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",
+              "Blueberries, raw",
+              "Blueberries, wild, frozen (Includes foods for USDA's Food Distribution Program)",
+              "Blueberries, wild, raw (Alaska Native)"
+            ],
+            "grams": null
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v02",
+      "kind": "voice",
+      "file": "v02.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Rice, cooked, NFS",
+              "Rice, white, cooked, NS as to fat",
+              "Rice, white, cooked, as ingredient",
+              "Rice, white, cooked, no added fat",
+              "Rice, white, long-grain, precooked or instant, enriched, prepared",
+              "Rice, white, long-grain, regular, cooked, enriched, with salt",
+              "Rice, white, long-grain, regular, cooked, unenriched, with salt",
+              "Rice, white, long-grain, regular, enriched, cooked",
+              "Rice, white, long-grain, regular, unenriched, cooked without salt",
+              "Rice, white, medium-grain, cooked, unenriched",
+              "Rice, white, medium-grain, enriched, cooked",
+              "Rice, white, short-grain, cooked, unenriched",
+              "Rice, white, short-grain, enriched, cooked"
+            ],
+            "grams": 240
+          },
+          {
+            "names": [
+              "Chicken breast, baked, broiled, or roasted, skin eaten, from raw",
+              "Chicken breast, baked, broiled, or roasted, skin not eaten, from raw",
+              "Chicken breast, grilled without sauce, skin eaten",
+              "Chicken breast, grilled without sauce, skin not eaten",
+              "Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, grilled",
+              "Chicken, broiler or fryers, breast, skinless, boneless, meat only, with added solution, cooked, grilled",
+              "Chicken, broilers or fryers, breast, meat only, cooked, roasted"
+            ],
+            "grams": 100
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v03",
+      "kind": "voice",
+      "file": "v03.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Egg, whole, boiled or poached",
+              "Egg, whole, cooked, hard-boiled"
+            ],
+            "grams": 100
+          },
+          {
+            "names": [
+              "Banana, raw",
+              "Bananas, overripe, raw",
+              "Bananas, raw",
+              "Bananas, ripe and slightly ripe, raw"
+            ],
+            "grams": 118
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v04",
+      "kind": "voice",
+      "file": "v04.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Fish, salmon, Atlantic, farmed, cooked, dry heat",
+              "Fish, salmon, Atlantic, wild, cooked, dry heat",
+              "Fish, salmon, NFS",
+              "Fish, salmon, baked or broiled",
+              "Fish, salmon, chinook, cooked, dry heat",
+              "Fish, salmon, chum, cooked, dry heat",
+              "Fish, salmon, coho, farmed, cooked, dry heat",
+              "Fish, salmon, coho, wild, cooked, dry heat",
+              "Fish, salmon, grilled",
+              "Fish, salmon, pink, cooked, dry heat",
+              "Fish, salmon, sockeye, cooked, dry heat",
+              "Fish, salmon, steamed"
+            ],
+            "grams": 100
+          },
+          {
+            "names": [
+              "Potato, roasted, NFS",
+              "Potato, roasted, from fresh, peel eaten, NS as to fat",
+              "Potato, roasted, from fresh, peel eaten, fat added, NS as to fat type",
+              "Potato, roasted, from fresh, peel eaten, made with butter",
+              "Potato, roasted, from fresh, peel eaten, made with margarine",
+              "Potato, roasted, from fresh, peel eaten, made with oil",
+              "Potato, roasted, from fresh, peel eaten, no added fat",
+              "Potato, roasted, from fresh, peel not eaten, NS as to fat",
+              "Potato, roasted, from fresh, peel not eaten, fat added, NS as to fat type",
+              "Potato, roasted, from fresh, peel not eaten, made with butter",
+              "Potato, roasted, from fresh, peel not eaten, made with margarine",
+              "Potato, roasted, from fresh, peel not eaten, made with oil",
+              "Potato, roasted, from fresh, peel not eaten, no added fat"
+            ],
+            "grams": 150
+          },
+          {
+            "names": [
+              "Broccoli, NS as to form, cooked",
+              "Broccoli, cooked, as ingredient",
+              "Broccoli, cooked, boiled, drained, with salt",
+              "Broccoli, cooked, boiled, drained, without salt",
+              "Broccoli, flower clusters, raw",
+              "Broccoli, fresh, cooked, no added fat",
+              "Broccoli, frozen, chopped, cooked, boiled, drained, with salt",
+              "Broccoli, frozen, chopped, cooked, boiled, drained, without salt",
+              "Broccoli, frozen, cooked, no added fat",
+              "Broccoli, frozen, spears, cooked, boiled, drained, with salt",
+              "Broccoli, frozen, spears, cooked, boiled, drained, without salt",
+              "Broccoli, raw"
+            ],
+            "grams": null
+          },
+          {
+            "names": [
+              "Apple, raw",
+              "Apples, fuji, with skin, raw",
+              "Apples, gala, with skin, raw",
+              "Apples, granny smith, with skin, raw",
+              "Apples, honeycrisp, with skin, raw",
+              "Apples, raw, fuji, with skin (Includes foods for USDA's Food Distribution Program)",
+              "Apples, raw, gala, with skin (Includes foods for USDA's Food Distribution Program)",
+              "Apples, raw, golden delicious, with skin",
+              "Apples, raw, granny smith, with skin (Includes foods for USDA's Food Distribution Program)",
+              "Apples, raw, red delicious, with skin (Includes foods for USDA's Food Distribution Program)",
+              "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+              "Apples, red delicious, with skin, raw"
+            ],
+            "grams": 150
+          },
+          {
+            "names": [
+              "Almonds, NFS",
+              "Almonds, lightly salted",
+              "Almonds, salted",
+              "Almonds, unroasted",
+              "Almonds, unsalted",
+              "Nuts, almonds",
+              "Nuts, almonds, blanched",
+              "Nuts, almonds, dry roasted, with salt added",
+              "Nuts, almonds, dry roasted, without salt added",
+              "Nuts, almonds, whole, raw"
+            ],
+            "grams": null
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v05",
+      "kind": "voice",
+      "file": "v05.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Pasta, cooked",
+              "Pasta, cooked, enriched, with added salt",
+              "Pasta, cooked, enriched, without added salt",
+              "Pasta, cooked, unenriched, with added salt",
+              "Pasta, cooked, unenriched, without added salt",
+              "Pasta, fresh-refrigerated, plain, cooked",
+              "Pasta, homemade, made with egg, cooked",
+              "Pasta, homemade, made without egg, cooked"
+            ],
+            "grams": 200
+          },
+          {
+            "names": [
+              "Tomato products, canned, sauce",
+              "Tomato sauce, canned, no salt added",
+              "Tomato sauce, for use with vegetables"
+            ],
+            "grams": 100
+          },
+          {
+            "names": [
+              "Cheese, Parmesan, dry grated",
+              "Cheese, Parmesan, dry grated, fat free",
+              "Cheese, parmesan, dry grated, reduced fat",
+              "Cheese, parmesan, grated",
+              "Cheese, parmesan, grated, refrigerated",
+              "Cheese, parmesan, hard",
+              "Cheese, parmesan, low sodium",
+              "Cheese, parmesan, shredded"
+            ],
+            "grams": null
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v06",
+      "kind": "voice",
+      "file": "v06.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Rice, brown, cooked, NS as to fat",
+              "Rice, brown, cooked, as ingredient",
+              "Rice, brown, cooked, no added fat",
+              "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+              "Rice, brown, medium-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+              "Rice, cooked, NFS",
+              "Rice, white, cooked, NS as to fat",
+              "Rice, white, cooked, as ingredient",
+              "Rice, white, cooked, no added fat",
+              "Rice, white, long-grain, precooked or instant, enriched, prepared",
+              "Rice, white, long-grain, regular, cooked, enriched, with salt",
+              "Rice, white, long-grain, regular, cooked, unenriched, with salt",
+              "Rice, white, long-grain, regular, enriched, cooked",
+              "Rice, white, long-grain, regular, unenriched, cooked without salt",
+              "Rice, white, medium-grain, cooked, unenriched",
+              "Rice, white, medium-grain, enriched, cooked",
+              "Rice, white, short-grain, cooked, unenriched",
+              "Rice, white, short-grain, enriched, cooked"
+            ],
+            "grams": null
+          },
+          {
+            "names": [
+              "Cheese, American",
+              "Cheese, NFS",
+              "Cheese, cheddar",
+              "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",
+              "Cheese, gouda",
+              "Cheese, mozzarella, part skim milk",
+              "Cheese, mozzarella, whole milk"
+            ],
+            "grams": null
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v07",
+      "kind": "voice",
+      "file": "v07.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Orange, raw",
+              "Oranges, raw, California, valencias",
+              "Oranges, raw, Florida",
+              "Oranges, raw, all commercial varieties",
+              "Oranges, raw, navels",
+              "Oranges, raw, navels (Includes foods for USDA's Food Distribution Program)"
+            ],
+            "grams": 140
+          },
+          {
+            "names": [
+              "Cheese, cottage, NFS",
+              "Cheese, cottage, creamed, large or small curd",
+              "Cheese, cottage, low fat",
+              "Cheese, cottage, lowfat, 1% milkfat",
+              "Cheese, cottage, lowfat, 2% milkfat",
+              "Cheese, cottage, nonfat, uncreamed, dry, large or small curd"
+            ],
+            "grams": 220
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v08",
+      "kind": "voice",
+      "file": "v08.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Cereals, oats, instant, fortified, plain, prepared with water (boiling water added or microwaved)",
+              "Cereals, oats, regular and quick and instant, unenriched, cooked with water (includes boiling and microwaving), with salt",
+              "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+              "Oatmeal, NFS",
+              "Oatmeal, instant, plain, made with milk, no added fat",
+              "Oatmeal, instant, plain, made with water, no added fat",
+              "Oatmeal, regular or quick, made with milk, no added fat",
+              "Oatmeal, regular or quick, made with water, no added fat"
+            ],
+            "grams": 120
+          },
+          {
+            "names": [
+              "Peanut butter",
+              "Peanut butter, chunk style, with salt",
+              "Peanut butter, chunk style, without salt",
+              "Peanut butter, creamy",
+              "Peanut butter, lower sodium",
+              "Peanut butter, reduced sodium",
+              "Peanut butter, smooth style, with salt",
+              "Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)",
+              "Peanut butter, smooth style, without salt"
+            ],
+            "grams": 16
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v09",
+      "kind": "voice",
+      "file": "v09.wav",
+      "expect": "entries",
+      "expected": {
+        "foods": [
+          {
+            "names": [
+              "Turkey, all classes, breast, meat and skin, cooked, roasted",
+              "Turkey, all classes, light meat, cooked, roasted",
+              "Turkey, light and dark meat, roasted, skin not eaten",
+              "Turkey, light meat, roasted, skin eaten",
+              "Turkey, light meat, roasted, skin not eaten",
+              "Turkey, retail parts, breast, meat and skin, cooked, roasted",
+              "Turkey, retail parts, breast, meat only, cooked, roasted",
+              "Turkey, whole, breast, meat only, cooked, roasted",
+              "Turkey, whole, meat only, cooked, roasted"
+            ],
+            "grams": 120
+          },
+          {
+            "names": [
+              "Sweet potato, NFS",
+              "Sweet potato, baked, NS as to fat",
+              "Sweet potato, baked, no added fat",
+              "Sweet potato, boiled, NS as to fat",
+              "Sweet potato, boiled, no added fat",
+              "Sweet potato, cooked, baked in skin, flesh, with salt",
+              "Sweet potato, cooked, baked in skin, flesh, without salt",
+              "Sweet potato, cooked, boiled, without skin",
+              "Sweet potato, cooked, boiled, without skin, with salt"
+            ],
+            "grams": 200
+          },
+          {
+            "names": [
+              "Avocado, Hass, peeled, raw",
+              "Avocado, for use on a sandwich",
+              "Avocado, raw",
+              "Avocados, raw, California",
+              "Avocados, raw, Florida",
+              "Avocados, raw, all commercial varieties"
+            ],
+            "grams": 50
+          },
+          {
+            "names": [
+              "Spinach, NS as to form, cooked",
+              "Spinach, baby",
+              "Spinach, cooked, boiled, drained, with salt",
+              "Spinach, cooked, boiled, drained, without salt",
+              "Spinach, fresh, cooked, no added fat",
+              "Spinach, frozen, chopped or leaf, cooked, boiled, drained, with salt",
+              "Spinach, frozen, chopped or leaf, cooked, boiled, drained, without salt",
+              "Spinach, mature",
+              "Spinach, raw"
+            ],
+            "grams": null
+          },
+          {
+            "names": [
+              "Egg, whole, boiled or poached",
+              "Egg, whole, cooked, hard-boiled"
+            ],
+            "grams": 50
+          },
+          {
+            "names": [
+              "Tomato, roma",
+              "Tomatoes, raw",
+              "Tomatoes, red, ripe, raw, year round average"
+            ],
+            "grams": 125
+          }
+        ],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v10",
+      "kind": "voice",
+      "file": "v10.wav",
+      "expect": "nothing",
+      "expected": {
+        "foods": [],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v11",
+      "kind": "voice",
+      "file": "v11.wav",
+      "expect": "nothing",
+      "expected": {
+        "foods": [],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v12",
+      "kind": "voice",
+      "file": "v12.wav",
+      "expect": "nothing",
+      "expected": {
+        "foods": [],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v13",
+      "kind": "voice",
+      "file": "v13.wav",
+      "expect": "refuse",
+      "expected": {
+        "foods": [],
+        "weight_kg": null,
+        "workout": []
+      }
+    },
+    {
+      "id": "v14",
+      "kind": "voice",
+      "file": "v14.wav",
+      "expect": "refuse",
+      "expected": {
+        "foods": [],
+        "weight_kg": null,
+        "workout": []
+      }
+    }
+  ]
+}
