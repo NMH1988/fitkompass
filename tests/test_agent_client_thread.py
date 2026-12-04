@@ -694,13 +694,26 @@ def test_on_tool_calls_gets_copies_that_cannot_change_the_call(store_conn, threa
     assert (run.status, run.result.client) == ("ok", "client-1")
 
 
-@pytest.mark.parametrize("hook", ["on_tool_calls", "on_checks"])
+# Each evaluation hook and the modules that define it or describe it; the evaluation's script
+# passes both.
+EVALUATION_HOOKS = {
+    "on_tool_calls": {"src/chat.py", "src/agent/graph.py"},
+    "on_checks": {"src/agent/review.py", "src/eval_review.py"},
+}
+
+
+@pytest.mark.parametrize("hook", sorted(EVALUATION_HOOKS))
 def test_no_page_passes_an_evaluation_hook(hook):
     """Only the evaluation reads the model's calls or the review's check codes: no page or app."""
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
     files = [root / "app.py", root / "serve.py", *(root / "views").rglob("*.py")]
+    files += [
+        path
+        for path in (root / "src").rglob("*.py")
+        if path.relative_to(root).as_posix() not in EVALUATION_HOOKS[hook]
+    ]
     assert not [path for path in files if hook in path.read_text(encoding="utf-8")]
 
 

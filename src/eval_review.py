@@ -24,7 +24,7 @@ its fixture label) against the week's `cite`, the attempts the run took, and whe
 read were the week's guarded client messages and nothing else. A run that ends `invalid` failed
 its checks on every attempt (`config.REVIEW_MAX_DRAFTS`) and cites nothing. Any other ending is an
 error the check refuses. Each record also keeps the codes of the checks each failed attempt
-failed (T11.14's check codes, never text), so a fall in the stored or first-attempt rate names
+failed (the review's check codes, never text), so a fall in the stored or first-attempt rate names
 the check behind it. The results hold IDs, codes, counts, rates and times only.
 """
 

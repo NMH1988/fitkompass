@@ -266,7 +266,7 @@ NEW_NAMES = frozenset(
         "REVIEW_SET_COUNT_WORDS",  # T11.31: the words between a number and "sets"
         # T11.12c: the evaluation of the coach chat, media drafts and review statements.
         "FLOW_EVAL_SCHEMA_VERSION",
-        "FLOW_EVAL_TOLERANCE",
+        "FLOW_EVAL_TOLERANCES",
         "FLOW_EVAL_PARTS",
         "FLOW_EVAL_FIXTURE_PATHS",
         "FLOW_EVAL_BASELINE_PATHS",

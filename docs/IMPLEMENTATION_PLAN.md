@@ -238,7 +238,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.12a](tickets/T11.12a.md) | NMH1988/fitkompass#19 | Evaluation, part 1: the draft and dish workflows measured by code, with a baseline | M | T11.5, T11.9, O22 | 12-13 | done |
 | [T11.30](tickets/T11.30.md) | NMH1988/fitkompass#84 | (P1) The food matcher: the plain food for rice, whole wheat bread, an apple and a banana | S | T11.12a, T11.22 (order only) | 12-13 | done |
 | [T11.12b](tickets/T11.12b.md) | NMH1988/fitkompass#87 | Evaluation, part 2: user tests of the coach and gymer flows | S | T11.12a (order only), O22, O23 | 12-14 | todo |
-| [T11.12c](tickets/T11.12c.md) | NMH1988/fitkompass#76 | (P1) Evaluation, part 3: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code | M | T11.12a, T11.6a, T11.10, T11.14 (part C only), T11.23 (order only), T11.30 (order only), O22, O28 | 12-13 | todo |
+| [T11.12c](tickets/T11.12c.md) | NMH1988/fitkompass#76 | (P1) Evaluation, part 3: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code | M | T11.12a, T11.6a, T11.10, T11.14 (part C only), T11.23 (order only), T11.30 (order only), O22, O28 | 12-13 | done |
 | [T11.35](tickets/T11.35.md) | NMH1988/fitkompass#104 | (P1) The injury guardrail: an acute injury said in plain words, with no injury word | S | T9.19a, T11.12c (order only) | 12-14 | todo |
 | [T11.13](tickets/T11.13.md) | NMH1988/fitkompass#20 | The report, the README paragraph, the presentation and the showcase entry | M | all, O23, O24 | 12-15 | todo |
 | [T11.15](tickets/T11.15.md) | NMH1988/fitkompass#30 | (P2) A suggested foods draft from the client's messages | M | T11.6, O25 | - | todo |

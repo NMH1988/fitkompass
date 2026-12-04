@@ -212,8 +212,12 @@ def test_every_part_is_known_to_the_check():
     }
 
 
-def test_a_review_run_below_its_baseline_fails_and_an_equal_one_passes(tmp_path, capsys):
+def test_a_review_run_below_its_baseline_fails_and_an_equal_one_passes(
+    tmp_path, capsys, monkeypatch
+):
     """Part C: the same citations pass; one label found of two fails recall, naming it."""
+    # The comparison at the floor; part C's own wider tolerance is tested below.
+    monkeypatch.setitem(config.FLOW_EVAL_TOLERANCES, "review", 0.05)
     base = _write(tmp_path / "base.json", "review", _review_record(2, 2), ids=("w1",))
     same = _write(tmp_path / "same.json", "review", _review_record(2, 2), ids=("w1",))
     assert _check(tmp_path, same, base, capsys)[0] == 0
@@ -230,6 +234,23 @@ def test_a_review_retry_lowers_the_first_attempt_rate(tmp_path, capsys):
     )
     code, printed = _check(tmp_path, retried, base, capsys)
     assert code == 1 and "first_attempt" in printed
+
+
+def test_each_part_has_its_own_tolerance():
+    """The chat and media parts keep the floor; the review part's askings spread to 0.56."""
+    assert set(config.FLOW_EVAL_TOLERANCES) == set(config.FLOW_EVAL_PARTS)
+    assert config.FLOW_EVAL_TOLERANCES == {"chat": 0.05, "media": 0.05, "review": 0.56}
+
+
+def test_the_check_uses_the_results_part_s_tolerance(tmp_path, capsys, monkeypatch):
+    """The same retry passes within the review part's own tolerance, read by the results' part."""
+    monkeypatch.setitem(config.FLOW_EVAL_TOLERANCES, "review", 1.0)
+    base = _write(tmp_path / "base.json", "review", _review_record(2, 2), ids=("w1",))
+    retried = _write(
+        tmp_path / "retried.json", "review", _review_record(2, 2, attempts=2), ids=("w1",)
+    )
+    code, printed = _check(tmp_path, retried, base, capsys)
+    assert code == 0 and "first_attempt" in printed
 
 
 @pytest.mark.parametrize("part", config.FLOW_EVAL_PARTS)
