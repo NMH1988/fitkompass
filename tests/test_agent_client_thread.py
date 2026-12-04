@@ -711,7 +711,7 @@ def test_on_tool_calls_gets_copies_that_cannot_change_the_call(store_conn, threa
 # Each evaluation hook and the modules that define it or describe it; the evaluation's script
 # passes both.
 EVALUATION_HOOKS = {
-    "on_tool_calls": {"src/chat.py", "src/agent/graph.py"},
+    "on_tool_calls": {"src/chat/turn.py", "src/agent/graph.py"},
     "on_checks": {"src/agent/review.py", "src/eval_review.py"},
 }
 

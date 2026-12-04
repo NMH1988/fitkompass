@@ -119,6 +119,11 @@ FLAGGED = [
     ("I rolled my ankle so now I stretch for mobility.", Concern.INJURY),
     ("I twisted my knee and now treat it with a massage gun.", Concern.INJURY),
     ("I rolled my ankle on a tennis ball.", Concern.INJURY),
+    ("I twisted my ankle on a foam roller.", Concern.INJURY),
+    ("I twisted my ankle for warmup", Concern.INJURY),
+    ("I rolled my ankle on a lacrosse ball someone left on the floor.", Concern.INJURY),
+    ("I rolled my ankle on a massage ball.", Concern.INJURY),
+    ("I rolled my ankle badly with a foam roller.", Concern.INJURY),
     ("It is a bit swollen since the game.", Concern.INJURY),
     ("I twisted both ankles on the stairs.", Concern.INJURY),
     (
@@ -316,6 +321,7 @@ BENIGN = [
     "I rolled my foot on a tennis ball for mobility.",
     "I foam rolled my knee after squats.",
     "I rolled my foot on a tennis ball.",
+    "I rolled both feet on a tennis ball.",
     "I rolled my knee on a foam roller before squats.",
     "It was swollen with bean chili and gas.",
 ]

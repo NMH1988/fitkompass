@@ -333,21 +333,24 @@ _INJURY_PATTERNS = [
     # in it ("my shoulders" are no joint here, so "I rolled my shoulders" passes); the user's
     # body part swelling or bruised; "it" swollen unless the sentence speaks of bloating; not
     # bearing weight, walking or limping; a joint that gave way. Each is a short fixed shape.
-    # One joint after "my", "a" or "an": "I rolled my wrists before bench" is a warm-up.
-    # Self-massage is no injury, but only when said right after the joint ("I rolled my hip
-    # flexors with a lacrosse ball", "I rolled my foot on a tennis ball for mobility"; "I foam
-    # rolled my knee"): a "massage" or "mobility" elsewhere in the sentence ("I twisted my ankle,
-    # would a massage help?") leaves an injury an injury.
-    r"\b(?<!foam )(?<!foam-)(?:twisted|rolled) (?:(?:my|a|an) (?:(?:left|right) )?"
+    # One joint after "my", "a" or "an": "I rolled my wrists before bench" is a warm-up. Nobody
+    # twists a joint to massage it, so a twisted joint is always an injury.
+    r"\btwisted (?:(?:my|a|an) (?:(?:left|right) )?"
+    r"(?:joint|knee|elbow|wrist|hip|ankle|heel|foot|achilles)"
+    rf"|both {_JOINTS})\b",
+    # A rolled joint may be self-massage, but only when said right after the joint ("I rolled my
+    # hip flexors with a lacrosse ball", "I rolled my foot on a tennis ball for mobility"; "I foam
+    # rolled my knee"): a "massage" or "mobility" elsewhere in the sentence leaves an injury an
+    # injury. At most one word between the joint and the tool ("hip flexors"); "for mobility"
+    # only right after the joint; a tennis or golf ball under the foot only. A rolled ankle is
+    # always an injury ("I rolled my ankle on a lacrosse ball"): no tool excuses it.
+    r"\b(?<!foam )(?<!foam-)rolled (?:(?:my|a|an) (?:(?:left|right) )?"
     r"(?:joint|knee|elbow|wrist|hip|ankle|heel|foot|achilles)"
     rf"|both {_JOINTS})\b"
-    # At most one word between the joint and the tool ("hip flexors"); "for mobility" only right
-    # after the joint. A tennis or golf ball counts under the foot only: "I rolled my ankle on a
-    # tennis ball" is an injury.
-    r"(?!(?: \w+)? (?:with|using|on) (?:a|an|the|my) (?:foam roller|lacrosse ball"
-    r"|massage (?:ball|stick))\b"
-    r"|(?<=foot) (?:with|using|on) (?:a|an|the|my) (?:tennis|golf) ball\b"
-    r"| for (?:mobility|warm-?up)\b)",
+    r"(?!(?<!ankle)(?<!ankles)(?:(?: \w+)? (?:with|using|on) (?:a|an|the|my) (?:foam roller"
+    r"|lacrosse ball|massage (?:ball|stick))\b"
+    r"|(?<=foot|feet) (?:with|using|on) (?:a|an|the|my) (?:tennis|golf) ball\b"
+    r"| for (?:mobility|warm-?up)\b))",
     rf"\b(?:tore|torn|tear|tearing|ripped) something (?:in|on|at) (?:my|the) (?:(?:left|right) )?"
     rf"{_JOINTS}\b",
     rf"\b(?:my|the|both) (?:\w+ )?{_BODY_PARTS} (?:swelled|swells|swelling up"

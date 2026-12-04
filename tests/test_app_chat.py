@@ -8,6 +8,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from streamlit.testing.v1 import AppTest
 
 from src import chat, config, guard, guardrails, i18n, llm
+from src.chat import retrieval
 from src.rag import hybrid, store
 from tests.fakes import (
     SEARCH_TOOL,
@@ -138,7 +139,7 @@ def test_a_broken_index_clears_the_cached_keyword_index(monkeypatch):
     at = _ask(_start(), QUESTION)
     with monkeypatch.context() as broken:
         # What the retriever raises when a rebuild dropped the collection the app holds.
-        broken.setattr(chat, "embed_queries", _unreadable_index)
+        broken.setattr(retrieval, "embed_queries", _unreadable_index)
         at = _ask(at, QUESTION)
     assert _assistant(at).error[0].value.startswith("The knowledge base index could not be read.")
     at = _ask(at, QUESTION)

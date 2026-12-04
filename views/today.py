@@ -25,6 +25,7 @@ from views import (
     header,
     media_drafts,
     my_data,
+    recipes,
     suggestions,
     tables,
 )
@@ -151,6 +152,20 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
             missing="account.gone",
             plays=True,
         )
+
+
+def _recipes_hint(user_id: str) -> None:
+    """Point to the Recipes page when the gymer's current coach has a recipe (T11.33)."""
+    try:
+        with accounts.open_store(account.store_path()) as conn:
+            found = store_recipes.list_recipes(conn, user_id)
+    except accounts.StoreUnavailable, records.NotFound:
+        # Only a hint: Today's own reads show their messages, so this one stays silent.
+        return
+    if not found:
+        return  # no coach, an ended relationship or no recipe: the Recipes page would be empty
+    st.caption(t("today.recipes_hint"))
+    st.page_link(recipes.page_ref(), label=t("today.recipes_link"), icon=":material/cooking:")
 
 
 def _sources(conn: sqlite3.Connection, user_id: str) -> tables.EntrySources:
@@ -348,6 +363,8 @@ def page() -> None:
         # The foods the gymer's coach suggests, each logged in one click (T9.34).
         suggestions.gymer_section(user, day, _write)
         _food_form(user, day, names)
+        # A dish from the coach's recipes is logged on the Recipes page, not in the picker above.
+        _recipes_hint(user["id"])
         # A food the table lacks: ask the coach to add it, and the answers (T11.21).
         food_requests.show_flash()
         food_requests.gymer_section(user)
