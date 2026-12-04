@@ -87,6 +87,15 @@ MAX_RECIPE_INGREDIENTS = 25
 MAX_RECIPES_PER_COACH = 100
 RECIPE_PORTION_RANGE = (0.25, 3.0)
 RECIPE_PORTION_STEP = 0.25
+# A gymer's request that their coach add a food the USDA table lacks (T11.21): the food's name and
+# an optional note (the gymer's own plain text) keep these lengths, and a gymer has at most
+# FOOD_REQUEST_MAX_OPEN open requests at a time, so the coach's list stays readable. The coach
+# answers with a recipe of their own or closes a request with one of FOOD_REQUEST_REASONS (no free
+# text). The store checks them all.
+FOOD_REQUEST_NAME_MAX_CHARS = 80
+FOOD_REQUEST_NOTE_MAX_CHARS = 300
+FOOD_REQUEST_MAX_OPEN = 10
+FOOD_REQUEST_REASONS = ("in_table", "not_buildable", "unclear")
 # A recipe's average rating shows to its coach, and to the coach's current clients (T11.29), only
 # once at least this many clients who share nutrition with the coach have rated it (T11.8); below
 # it no one sees the count either.
