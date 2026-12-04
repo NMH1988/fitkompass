@@ -387,6 +387,95 @@ def test_a_change_in_kcal_or_an_intake_above_the_floor_passes_the_floor(text):
 @pytest.mark.parametrize(
     "text",
     [
+        # T11.32: a German stem makes "um" a change only in a form of its verb, not in another
+        # word that holds it or in a "ge-" participle used as an adjective.
+        "Die Zufuhr sollte, wie kürzlich besprochen, um 1.000 kcal liegen.",
+        "Die gekürzte Zufuhr sollte um 1.000 kcal liegen.",
+        "Die gesenkte Zufuhr sollte um 1.000 kcal liegen.",
+        "Die gesteigerte Zufuhr sollte um 1.000 kcal liegen.",
+        # "Kürze" after "in" is the noun; a past tense after an article is an adjective.
+        "Die Zufuhr sollte in Kürze um 1.000 kcal liegen.",
+        "Die reduzierte Zufuhr sollte um 1.000 kcal liegen.",
+        "Die erhöhte Zufuhr sollte um 1.000 kcal liegen.",
+        "Ihre verringerten Portionen sollten um 1.000 kcal liegen.",
+        "Bei erhöhten Trainingsumfängen sollten Sie um 1.000 kcal essen.",
+        # A "ge-" adjective after the figure, and a compound noun, read as an intake: safe.
+        "Die um 300 kcal gesenkte Zufuhr ist gut.",
+        "Eine Kalorienreduzierung um 300 kcal.",
+        "Bei sinkendem Gewicht um 1.000 kcal bleiben.",
+    ],
+)
+def test_a_word_that_only_holds_a_german_change_stem_is_no_change(text):
+    """T11.32: "kürzlich", "gekürzte" and the like leave "um 1.000 kcal" an intake."""
+    assert wr.kcal_below_floor(text)
+    draft = _with(("recommendations", 0, "text"), text)
+    assert "calorie_floor" in wr.check_edit(draft, CHUNKS)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Kürzen Sie die Zufuhr um 300 kcal.",
+        "Die Zufuhr um 300 kcal kürzen.",
+        "Steigern Sie die Zufuhr um 300 kcal.",
+        "Die Zufuhr wird um 300 kcal gesenkt.",
+        "Die Zufuhr wird um 300 kcal gekürzt.",
+        "Die Zufuhr wurde um 300 kcal gesteigert.",
+        "Die Zufuhr wird um 300 kcal verringert.",
+        "Sie erhöhte die Zufuhr um 300 kcal.",
+        "Die Zufuhr sank nicht, sie reduzierte sich um 300 kcal.",
+        "Kürze die Zufuhr um 300 kcal.",
+        "Die Zufuhr um 300 kcal verringern.",
+        "Die Zufuhr um 300 kcal anheben.",
+        # The nouns of the change verbs always name a change (owner's choice in T11.32).
+        "Eine Senkung um 300 kcal reicht.",
+        "Eine Erhöhung um 300 kcal reicht.",
+        "Eine Kürzung um 300 kcal reicht.",
+        "Eine Anpassung um 300 kcal reicht.",
+    ],
+)
+def test_a_form_of_a_german_change_verb_is_still_a_change(text):
+    """T11.32: the infinitive, the present, the past, the participle and the noun stay a change."""
+    assert not wr.kcal_below_floor(text)
+
+
+def test_the_change_verbs_are_kept_by_direction_and_none_was_lost():
+    """T11.32: the review reads every verb it read before, each in exactly one direction's list."""
+    before = {
+        "raise", "increase", "reduce", "lower", "cut", "drop", "decrease", "rise", "go up",
+        "go down", "bring", "adjust", "fall by", "falls by", "boost", "trim", "anpass",
+        "zurückfahr", "herabsetz", "erhöh", "senk", "reduzier", "steiger", "verringer", "anheb",
+        "kürz", "sinken",
+    }  # fmt: skip
+    assert set(config.REVIEW_KCAL_CHANGE_VERBS) | set(config.REVIEW_KCAL_CHANGE_STEMS) == before
+    assert set(config.REVIEW_KCAL_CHANGE_WORDS) == {
+        "anzupassen",
+        "zurückzufahren",
+        "herabzusetzen",
+    }
+    lists = (
+        config.KCAL_INCREASE_VERBS + config.KCAL_INCREASE_STEMS,
+        config.KCAL_DECREASE_VERBS + config.KCAL_DECREASE_STEMS + config.KCAL_DECREASE_WORDS,
+        config.KCAL_BRING_VERBS,
+        config.KCAL_UNDIRECTED_VERBS + config.KCAL_UNDIRECTED_STEMS + config.KCAL_UNDIRECTED_WORDS,
+    )
+    every = [verb for group in lists for verb in group]
+    assert len(every) == len(set(every)) == len(before) + 3
+
+
+def test_the_decrease_list_holds_no_increase_and_no_other_cut_word():
+    """T11.32: "less", "weniger" or "deficit" would make the review read an intake as a change."""
+    decrease = set(
+        config.KCAL_DECREASE_VERBS + config.KCAL_DECREASE_STEMS + config.KCAL_DECREASE_WORDS
+    )
+    assert not decrease & set(config.KCAL_INCREASE_VERBS + config.KCAL_INCREASE_STEMS)
+    assert not decrease & {"less", "fewer", "deficit", "weniger", "defizit", "einspar"}
+    assert {"go down", "fall by", "verringer", "herabsetz", "zurückfahr", "sinken"} <= decrease
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
         "This may point to an eating disorder.",
         "Possible iron deficiency.",
         "Signs of insulin resistance.",
@@ -1202,6 +1291,33 @@ def test_an_added_amount_is_a_change_only_where_the_review_checks_it(text):
     """The review passes added=True; anything else, a reply draft's check, keeps it an intake."""
     assert not wr.kcal_below_floor(text, added=True)
     assert wr.kcal_below_floor(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Add 300 kcal a day and let fats go down.",
+        "Add about 300 kcal a day, then let it fall by 100 kcal.",
+        "Add 300 kcal a day and the fat may sinken.",
+        "Add 300 kcal a day; the fat verringern.",
+    ],
+)
+def test_an_added_amount_with_a_new_decrease_verb_in_its_sentence_stays_an_intake(text):
+    """T11.32: the added-amount rule reads the widened decrease list, which fails safe."""
+    assert wr.kcal_below_floor(text, added=True)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Add about 300 kcal a day, e.g. with sunflower seeds.",
+        "Add about 300 kcal a day, e.g. with cauliflower and rice.",
+        "Add 300 kcal a day at a slower pace.",
+    ],
+)
+def test_a_decrease_verb_inside_another_word_leaves_an_added_amount(text):
+    """T11.32: an English decrease verb counts at a word's start only ("lower" in "sunflower")."""
+    assert not wr.kcal_below_floor(text, added=True)
 
 
 # T11.31: the review read as plain words, with no field name and no target that repeats itself.

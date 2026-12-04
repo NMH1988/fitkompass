@@ -207,8 +207,9 @@ REPORTLAB_IMAGE_NAMES = frozenset({"Image", "ImageReader", "ImageAndFlowables"})
 
 
 # st.logo with a Material Symbols icon draws the icon font and opens no image (T9.23). Known limit:
-# the scan sees calls in the attribute form (st.logo, st.set_page_config, a container's .image);
-# a name imported on its own (from streamlit import set_page_config) is not checked.
+# the scan sees calls in the attribute form (st.logo, st.set_page_config, st.chat_message, a
+# container's .image or .chat_message); a name imported on its own (from streamlit import
+# set_page_config) is not checked.
 MATERIAL_ICON = re.compile(r":material/[a-z0-9_]+:")
 
 
@@ -289,6 +290,19 @@ def _safe_avatar(node: ast.expr) -> bool:
     )
 
 
+def _binds_avatar(target: ast.expr) -> bool:
+    """Return True for a target binding ASSISTANT_AVATAR: the name, an attribute, or in a tuple."""
+    if isinstance(target, ast.Name):
+        return target.id == AVATAR_NAME
+    if isinstance(target, ast.Attribute):
+        return target.attr == AVATAR_NAME
+    if isinstance(target, ast.Starred):
+        return _binds_avatar(target.value)
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return any(_binds_avatar(element) for element in target.elts)
+    return False
+
+
 def _avatar_hits(node: ast.AST) -> list[str]:
     """Return a chat message's avatar or an ASSISTANT_AVATAR value that may open an image."""
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
@@ -301,8 +315,8 @@ def _avatar_hits(node: ast.AST) -> list[str]:
         return hits
     if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
         targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-        named = any(isinstance(t, ast.Name) and t.id == AVATAR_NAME for t in targets)
-        if named and (node.value is None or not _safe_icon(node.value)):
+        safe = node.value is not None and _safe_icon(node.value)
+        if any(_binds_avatar(target) for target in targets) and not safe:
             return [f"line {node.lineno}: {AVATAR_NAME}"]
     return []
 
@@ -395,6 +409,9 @@ def _pillow(module: str) -> bool:
         "ASSISTANT_AVATAR = 'assets/logo.png'",
         "ASSISTANT_AVATAR = path",
         "ASSISTANT_AVATAR: Path = other.LOGO_PATH",
+        "chat.ASSISTANT_AVATAR = Path('x.png')",
+        "ASSISTANT_AVATAR, x = 'x.png', 1",
+        "[x, *ASSISTANT_AVATAR] = values",
         "st.pyplot(fig)",
         "st.file_uploader('a')",
         "st.camera_input('a')",
