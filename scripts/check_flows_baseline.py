@@ -4,9 +4,9 @@
     python -m scripts.check_flows_baseline <run>.json --baseline <another baseline>.json
 
 Run it with -m from the checkout you mean to test. It reads two JSON files and calls nothing: no
-key, no network. The results file names its part (`chat` or `media`), which picks the baseline
-(`config.FLOW_EVAL_BASELINE_PATHS`) unless `--baseline` names another. It prints each rate the
-results file holds with the baseline's and the lowest allowed, the baseline's minus
+key, no network. The results file names its part (`chat`, `media` or `review`), which picks the
+baseline (`config.FLOW_EVAL_BASELINE_PATHS`) unless `--baseline` names another. It prints each rate
+the results file holds with the baseline's and the lowest allowed, the baseline's minus
 `config.FLOW_EVAL_TOLERANCE`; other models, prompt versions or `--repeat`, and the times, are
 printed as notes, not failures. A rate the run lost where the baseline had one counts as below
 (exit 1), unless the fixture expects nothing of its kind; a rate the baseline lacks, or that
@@ -23,11 +23,12 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from src import config, eval_chat, eval_flows, eval_media, observability
+from src import config, eval_chat, eval_flows, eval_media, eval_review, observability
 
 SUMMARISERS: dict[str, eval_flows.Summarise] = {
     eval_chat.PART: eval_chat.summarise,
     eval_media.PART: eval_media.summarise,
+    eval_review.PART: eval_review.summarise,
 }
 
 

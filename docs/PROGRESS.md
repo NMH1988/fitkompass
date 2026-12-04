@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-02 · T11.12c Evaluation, part 3: the coach chat's tool choice and photo and voice drafts measured by code · NMH1988/fitkompass#92 (closes NMH1988/fitkompass#76)](progress/2026-12-02-T11.12c.md)
+- [2026-12-02 · T11.12c Evaluation, part 3: the coach chat's tool choice, photo and voice drafts and the review's client statements measured by code · NMH1988/fitkompass#92 (closes NMH1988/fitkompass#76)](progress/2026-12-02-T11.12c.md)
 - [2026-12-03 · T11.30 The food matcher: the plain food for rice, whole wheat bread, an apple and a banana · NMH1988/fitkompass#109 (closes NMH1988/fitkompass#84)](progress/2026-12-03-T11.30.md)
 - [2026-12-02 · T11.24 A client's name the coach types is read as the chat's reference · NMH1988/fitkompass#96 (closes NMH1988/fitkompass#60)](progress/2026-12-02-T11.24.md)
 - [2026-12-03 · T11.35 Plan: the injury guardrail catches an acute injury said in plain words · NMH1988/fitkompass#106 (closes NMH1988/fitkompass#105)](progress/2026-12-03-T11.35.md)

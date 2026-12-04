@@ -44,10 +44,12 @@ DRAFT_EVAL_BASELINE_PATH = PROJECT_ROOT / "data" / "eval_baseline_drafts.json"
 FLOW_EVAL_FIXTURE_PATHS: dict[str, Path] = {
     "chat": PROJECT_ROOT / "data" / "eval_chat.json",
     "media": PROJECT_ROOT / "data" / "eval_media.json",
+    "review": PROJECT_ROOT / "data" / "eval_review.json",
 }
 FLOW_EVAL_BASELINE_PATHS: dict[str, Path] = {
     "chat": PROJECT_ROOT / "data" / "eval_baseline_chat.json",
     "media": PROJECT_ROOT / "data" / "eval_baseline_media.json",
+    "review": PROJECT_ROOT / "data" / "eval_baseline_review.json",
 }
 FLOW_EVAL_MEDIA_DIR = PROJECT_ROOT / "data" / "eval_media"
 

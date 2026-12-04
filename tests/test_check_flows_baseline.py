@@ -5,7 +5,7 @@ import json
 import pytest
 
 from scripts import check_flows_baseline as check
-from src import config, eval_chat, eval_flows, eval_media
+from src import config, eval_chat, eval_flows, eval_media, eval_review
 
 
 def _chat_record(matched: int, asking: int = 1, error: str | None = None) -> dict:
@@ -58,6 +58,27 @@ def _media_record(found: int, drafted: int = 1, expect: str = "entries") -> dict
         "error": None,
         "seconds": 3.0,
         "kinds": kinds,
+    }
+
+
+def _review_record(found: int, cited: int, expected: int = 2, attempts: int = 1) -> dict:
+    """Return a review record of a stored draft expecting `expected` labels."""
+    return {
+        "id": "w1",
+        "language": "en",
+        "asking": 1,
+        "outcome": "pending",
+        "stored": True,
+        "error": None,
+        "attempts": attempts,
+        "seconds": 8.0,
+        "expected": expected,
+        "cited": cited,
+        "found": found,
+        "cited_labels": [f"w1-m0{n}" for n in range(1, cited + 1)],
+        "statements": cited,
+        "read_right": True,
+        "left_out": 1,
     }
 
 
@@ -149,7 +170,7 @@ def test_a_lost_rate_counts_as_below(tmp_path, capsys):
         "not json",
         json.dumps({"kind": "draft_evaluation"}),
         json.dumps({"kind": eval_flows.KIND, "schema": 99}),
-        json.dumps({"kind": eval_flows.KIND, "schema": 1, "part": "review", "records": []}),
+        json.dumps({"kind": eval_flows.KIND, "schema": 1, "part": "nutrition", "records": []}),
         json.dumps({"kind": eval_flows.KIND, "schema": 1, "part": "chat", "records": [{}]}),
         json.dumps({"kind": eval_flows.KIND, "schema": 1, "part": ["chat"], "records": []}),
     ],
@@ -181,7 +202,31 @@ def test_a_hand_edited_summary_changes_nothing(tmp_path, capsys):
     assert _check(tmp_path, str(run), base, capsys)[0] == 1
 
 
-def test_both_parts_are_known_to_the_check():
+def test_every_part_is_known_to_the_check():
     """Every part the script runs has its summary in the check."""
     assert set(check.SUMMARISERS) == set(config.FLOW_EVAL_PARTS)
-    assert check.SUMMARISERS == {"chat": eval_chat.summarise, "media": eval_media.summarise}
+    assert check.SUMMARISERS == {
+        "chat": eval_chat.summarise,
+        "media": eval_media.summarise,
+        "review": eval_review.summarise,
+    }
+
+
+def test_a_review_run_below_its_baseline_fails_and_an_equal_one_passes(tmp_path, capsys):
+    """Part C: the same citations pass; one label found of two fails recall, naming it."""
+    base = _write(tmp_path / "base.json", "review", _review_record(2, 2), ids=("w1",))
+    same = _write(tmp_path / "same.json", "review", _review_record(2, 2), ids=("w1",))
+    assert _check(tmp_path, same, base, capsys)[0] == 0
+    worse = _write(tmp_path / "worse.json", "review", _review_record(1, 1), ids=("w1",))
+    code, printed = _check(tmp_path, worse, base, capsys)
+    assert code == 1 and "Below the baseline: recall." in printed
+
+
+def test_a_review_retry_lowers_the_first_attempt_rate(tmp_path, capsys):
+    """Part C: a stored draft that took two attempts where the baseline took one fails."""
+    base = _write(tmp_path / "base.json", "review", _review_record(2, 2), ids=("w1",))
+    retried = _write(
+        tmp_path / "retried.json", "review", _review_record(2, 2, attempts=2), ids=("w1",)
+    )
+    code, printed = _check(tmp_path, retried, base, capsys)
+    assert code == 1 and "first_attempt" in printed

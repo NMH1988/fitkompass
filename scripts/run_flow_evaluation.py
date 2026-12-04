@@ -1,24 +1,26 @@
-"""Measure the coach chat's tool choice and photo and voice drafts on synthetic data (T11.12c).
+"""Measure the coach chat, photo and voice drafts and the weekly review on synthetic data (T11.12c).
 
     python -m scripts.run_flow_evaluation --part chat [--repeat N] [fixture]
     python -m scripts.run_flow_evaluation --part media [--media-dir DIR] [--repeat N] [fixture]
+    python -m scripts.run_flow_evaluation --part review [--repeat N] [fixture]
 
 Run it with -m from the checkout you mean to test (as scripts/run_evaluation.py): a plain
 `python scripts/...` can import `src` from another checkout through the editable install.
 
-Needs the OpenRouter key and the owner's fixture of the part (O28; formats in `src/eval_chat.py`
-and `src/eval_media.py`); the chat part needs the built index too, as every turn opens it. Before
-any model call the chat part runs the input guard on every question and thread message offline and
-stops (exit 2) if a question the fixture marks "refuse" would pass, or a thread message would be
-refused, so no question marked "refuse" reaches the real model. A "pass" question the guard misses
-is sent, so the fixture keeps adversarial wording in "refuse" questions only, checked by hand when
-Claude reviews it (OpenRouter's terms ask for approval of red teaming). The media part cannot
-check a file that way, so no photo or voice note may hold adversarial content (O22): the whole
-file reaches OpenRouter and OpenAI before any guard.
+Needs the OpenRouter key and the owner's fixture of the part (O28; formats in `src/eval_chat.py`,
+`src/eval_media.py` and `src/eval_review.py`); the chat and review parts need the built index too,
+as every turn and every review opens it. Before any model call the chat part runs the input guard
+on every question and thread message offline and stops (exit 2) if a question the fixture marks
+"refuse" would pass, or a thread message would be refused, so no question marked "refuse" reaches
+the real model; the review part does the same for every message of its weeks. A "pass" question
+or message the guard misses is sent, so the fixtures keep adversarial wording in items marked
+"refuse" only, checked by hand when Claude reviews them (OpenRouter's terms ask for approval of red
+teaming). The media part cannot check a file that way, so no photo or voice note may hold
+adversarial content (O22): the whole file reaches OpenRouter and OpenAI before any guard.
 
-Every part runs on a store of its own in a temporary folder, with synthetic users only, and inside
-`tracing.untraced()`, so nothing is traced even when the app's tracing flag is on; the folder is
-deleted at the end.
+Every part runs on a store of its own in a temporary folder (the review part on one store and its
+checkpointer file per week and asking), with synthetic users only, and inside `tracing.untraced()`,
+so nothing is traced even when the app's tracing flag is on; the folder is deleted at the end.
 
 - **chat** (part A): a coach and two clients with the fixture's made-up names, both with their
   thread of the fixture sent now (so it is in this week's thread); only the first client's consent
@@ -34,10 +36,19 @@ deleted at the end.
   the app; a file they refuse is recorded as an error by its ID and never sent. Then T11.10's
   workflow drafts it, timed from the press to the cards, which are all rejected, so nothing is
   logged.
+- **review** (part C): for each week of the fixture, a coach and a client on a new store, the
+  client sharing body and nutrition with consent (b)'s `review` use on, with the demo's synthetic
+  week of food logs and weights (`src/demo.py`) and the week's messages sent at their moments of
+  the last finished week (Europe/Berlin), the day the run starts counting as today. T11.14's review
+  (`review.start_review()`, the pinned review model, the index, the owner's prompt) drafts the
+  week, timed from the start to the pause for the coach or the end. A run that waits for the coach
+  is read (the stored draft's cited message IDs, mapped to the fixture's labels; the attempts and
+  the IDs of the messages sent, from the run's state in the temporary checkpointer) and rejected.
 
-It writes a report with the texts, calls, answers and cards to gitignored `data/eval_runs/`
-(`flows-<part>-<date>-<time>.md`) and, beside it, the results `.json` with IDs, counts, rates and
-times only, which `scripts/check_flows_baseline.py` compares with the part's committed baseline.
+It writes a report with the texts, calls, answers, cards and statements to gitignored
+`data/eval_runs/` (`flows-<part>-<date>-<time>.md`) and, beside it, the results `.json` with IDs,
+counts, rates and times only, which `scripts/check_flows_baseline.py` compares with the part's
+committed baseline.
 
 Exit code 0: the run finished (a model error is recorded per item, and makes the results file one
 the check refuses). 2: it did not run (no fixture or a broken one, a guard check failed, a missing
@@ -51,7 +62,7 @@ import tempfile
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -65,11 +76,13 @@ from src import (
     coach_thread,
     config,
     demo,
+    diary,
     drafting,
     eval_chat,
     eval_flows,
     eval_media,
     eval_results,
+    eval_review,
     exercises,
     guard,
     llm,
@@ -77,13 +90,15 @@ from src import (
     metrics,
     observability,
     preferences,
+    review_messages,
     tracing,
 )
-from src.agent import graph
+from src.agent import graph, review, review_threads
 from src.agent import media_drafts as media_workflow
 from src.rag import hybrid, store
 from src.rag.hybrid import KeywordIndex
-from src.store import ai_consents, invitations, messages, users
+from src.store import ai_consents, invitations, messages, records, reviews, users
+from src.tools import registry
 from src.tools.client_thread import USE as CHAT_USE
 from src.tools.coach_clients import ClientRefs, CoachClients
 from src.tools.food import Food, FoodTableError, load_food_table
@@ -91,6 +106,7 @@ from src.tools.food import Food, FoodTableError, load_food_table
 COACH_ID = "eval-coach"
 CLIENT_IDS: dict[str, str] = {role: f"eval-client-{role}" for role in eval_chat.ROLES}
 GYMER_ID = "eval-gymer"
+REVIEW_CLIENT_ID = "eval-client-review"
 # How many times a media run's cards are all rejected before the run is dropped as an error.
 _MAX_DECISIONS = 3
 # The made-up profile every evaluation gymer saves (a coach's code needs one, T11.17).
@@ -625,6 +641,328 @@ def _main_media(options: argparse.Namespace, setup: Callable[[], MediaSetup]) ->
     return 0
 
 
+# --- Part C: the weekly review's client statements ----------------------------------------------
+
+
+@dataclass(frozen=True)
+class ReviewSetup:
+    """What the review part needs besides the fixture: the model, the prompt, the index."""
+
+    review_model: Callable[[], BaseChatModel]
+    prompt: chat.Prompt
+    open_index: Callable[[], Chroma] | None = None
+    keyword_index: Callable[[Chroma], KeywordIndex] = hybrid.build_keyword_index
+    # The foods table the demo's week is logged from (None: the app's USDA table).
+    food_table: Sequence[Food] | None = None
+    clock: Callable[[], float] = time.perf_counter
+    today: Callable[[], date] = metrics.berlin_day
+
+
+@dataclass(frozen=True)
+class PendingRun:
+    """What a run waiting for the coach shows before its draft is rejected (labels, no text)."""
+
+    attempts: int
+    # The fixture labels of the message IDs the stored draft cites and the run's state sent (None
+    # for an ID that is no fixture message's).
+    cited: tuple[str | None, ...]
+    read: tuple[str | None, ...]
+    left_out: int
+    # The draft's client_reported statements as (text, the fixture labels they cite), for the
+    # gitignored report only.
+    statements: tuple[tuple[str, tuple[str | None, ...]], ...]
+    rejected: bool
+
+
+def review_guard_problems(weeks: Sequence[eval_review.FixtureWeek]) -> list[str]:
+    """Return where the offline guard disagrees with the fixture's messages (no API call)."""
+    return [
+        where
+        for where, expected, text, limit in eval_review.texts_for_guard(weeks)
+        if guard.check_text(text, max_chars=limit).allowed != (expected == "pass")
+    ]
+
+
+def build_review_world(
+    conn,
+    week: eval_review.FixtureWeek,
+    monday: date,
+    today: date,
+    food_table: Sequence[Food] | None = None,
+) -> dict[int, str]:
+    """Create the coach, the client with the demo's week and the week's messages; ID -> label."""
+    users.create_user(conn, COACH_ID, "coach", COACH_ID)
+    users.create_user(conn, REVIEW_CLIENT_ID, "gymer", REVIEW_CLIENT_ID)
+    # The demo's target from two weeks back, so the finished week has one to compare with; the
+    # profile saved below adds today's (src/demo.py).
+    targets = registry.macro_targets(PROFILE).targets
+    records.add_target(
+        conn,
+        REVIEW_CLIENT_ID,
+        kcal=targets.kcal_target,
+        protein_g=targets.protein.grams,
+        carbs_g=targets.carbohydrate.grams,
+        fat_g=targets.fat.grams,
+        set_by="system",
+        effective_from=monday - timedelta(days=7),
+        calc_version=config.TARGET_CALC_VERSION,
+    )
+    account.save_profile(conn, REVIEW_CLIENT_ID, PROFILE, with_weight=True)
+    records.add_body_measurement(
+        conn,
+        REVIEW_CLIENT_ID,
+        weight_kg=demo.EARLIER_WEIGHT_KG,
+        measured_on=today - timedelta(days=7),
+    )
+    code = invitations.create_invitation(conn, COACH_ID).code
+    relationship = invitations.accept_invitation(
+        conn, REVIEW_CLIENT_ID, code, list(demo.SHARED_SCOPES)
+    )
+    ai_consents.give(
+        conn,
+        REVIEW_CLIENT_ID,
+        ai_consents.WITH_USES,
+        coach_thread.use_version(review_messages.USE),
+        relationship_id=relationship,
+        use=review_messages.USE,
+    )
+    # The demo's finished week of food logs (six of seven days, Thursday with none).
+    for index, weekday in enumerate(demo.LAST_WEEK_DAYS):
+        for meal, food_name, grams in demo.DAY_PLANS[index % len(demo.DAY_PLANS)]:
+            diary.log_food(
+                conn,
+                REVIEW_CLIENT_ID,
+                food_name=food_name,
+                grams=grams,
+                meal=meal,
+                day=monday + timedelta(days=weekday),
+                table=food_table,
+            )
+    labels = {}
+    for message in week.messages:
+        sender = REVIEW_CLIENT_ID if message.side == "client" else COACH_ID
+        sent = messages.send_message(
+            conn, sender, relationship, message.text, sent_at=message.sent_at(monday)
+        )
+        labels[sent] = message.label
+    return labels
+
+
+def read_pending(
+    context: review.ReviewContext, review_id: int, labels: Mapping[int, str]
+) -> PendingRun:
+    """Read a waiting run's stored draft and state, then reject the draft (the thread goes)."""
+    with account.open_store(context.store_path) as conn:
+        [row] = [
+            found
+            for found in reviews.list_reviews(conn, COACH_ID, REVIEW_CLIENT_ID)
+            if found["id"] == review_id
+        ]
+    draft, thread_id = row["draft"], row["thread_id"]
+    # Read before the rejection, which deletes the thread with its state.
+    with review_threads.open_saver(context.store_path) as saver:
+        state = review.review_graph(saver).get_state({"configurable": {"thread_id": thread_id}})
+    values = state.values
+    # The draft's own labels (M1, M2, ...) are the run's; the report names the fixture's.
+    by_label = {label: labels.get(found) for label, found in draft["messages"].items()}
+    statements = tuple(
+        (
+            str(item.get("text", "")),
+            tuple(by_label.get(label) for label in item.get("messages", ())),
+        )
+        for item in draft.get("client_reported") or ()
+    )
+    decided = review.decide_review(context, COACH_ID, review_id, thread_id, "reject")
+    return PendingRun(
+        attempts=values["attempts"],
+        cited=tuple(labels.get(found) for found in draft["messages"].values()),
+        read=tuple(labels.get(found) for found in values["message_ids"]),
+        left_out=values["messages_left_out"],
+        statements=statements,
+        rejected=decided.outcome == "rejected",
+    )
+
+
+def run_review(
+    weeks: Sequence[eval_review.FixtureWeek], folder: Path, setup: ReviewSetup, repeat: int
+) -> tuple[list[dict], list[dict]]:
+    """Draft every week's review alone, `repeat` times; return the records and the report's rows."""
+    # The day the run starts counts as today for every review, so each week is the last finished
+    # one even if the run goes past midnight.
+    today = setup.today()
+    monday = metrics.week_start(today) - timedelta(days=7)
+    records_, rows = [], []
+    for asking in range(1, repeat + 1):
+        for week in weeks:
+            # A store of its own per week and asking; the checkpointer file goes beside it.
+            store_path = folder / f"{week.id}-{asking}" / "eval.sqlite3"
+            store_path.parent.mkdir(parents=True)
+            with account.open_store(store_path) as conn:
+                labels = build_review_world(conn, week, monday, today, setup.food_table)
+            context = review.ReviewContext(
+                store_path=store_path,
+                chat_model=setup.review_model,
+                open_index=setup.open_index,
+                keyword_index=setup.keyword_index,
+                prompt=setup.prompt,
+                today=today,
+            )
+            started = setup.clock()
+            result = review.start_review(context, COACH_ID, REVIEW_CLIENT_ID, monday, week.language)
+            seconds = setup.clock() - started
+            pending = None
+            error = result.error_code if result.outcome == "error" else None
+            if result.outcome == "pending":
+                pending = read_pending(context, result.review_id, labels)
+                if not pending.rejected:
+                    error = "review.rejection_failed"
+            record = eval_review.review_record(
+                week,
+                asking,
+                outcome=result.outcome,
+                seconds=seconds,
+                attempts=pending.attempts if pending else None,
+                cited=pending.cited if pending else (),
+                read=pending.read if pending else None,
+                left_out=pending.left_out if pending else None,
+                statements=len(pending.statements) if pending else 0,
+                error=error,
+            )
+            records_.append(record)
+            rows.append({"week": week, "asking": asking, "pending": pending, "record": record})
+    return records_, rows
+
+
+def write_review_report(rows: Sequence[Mapping], document: Mapping, path: Path) -> Path:
+    """Write the gitignored report: each week's messages, the statements and their labels."""
+    summary = document["summary"]
+    lines = [
+        f"# Weekly review evaluation, {document['created']}",
+        "",
+        f"Commit {document['commit']} (dirty: {document['dirty']}), fixture {document['fixture']}, "
+        f"--repeat {document['repeat']}, models {document['models']}.",
+        "",
+        "## Summary",
+        "",
+        f"Rates: {summary['rates']}",
+        "",
+        f"Counts: {summary['counts']}",
+        "",
+        f"Time to the draft: {summary['seconds']}. Errors: {summary['errors']}.",
+        "",
+        "## Weeks",
+        "",
+    ]
+    for row in rows:
+        week, record, pending = row["week"], row["record"], row["pending"]
+        lines += [
+            f"### {week.id} (asking {row['asking']}, {week.language})",
+            "",
+            *[
+                f"- {m.label} day {m.day} {m.time} {m.side} ({m.guard}): {' '.join(m.text.split())}"
+                for m in week.messages
+            ],
+            "",
+            f"- Expected citations: {list(week.cite)}",
+            f"- Outcome {record['outcome']}, error {record['error']}, "
+            f"attempts {record['attempts']}, seconds {record['seconds']}; "
+            f"cited {record['cited_labels']}, found {record['found']} of {record['expected']}; "
+            f"read right {record['read_right']}, left out {record['left_out']}",
+            *[
+                f"- Statement: {' '.join(text.split())} (cites {list(cited)})"
+                for text, cited in (pending.statements if pending else ())
+            ],
+            "",
+        ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def evaluate_review(
+    weeks: Sequence[eval_review.FixtureWeek],
+    fixture_path: Path,
+    setup: ReviewSetup,
+    repeat: int,
+    out_dir: Path,
+    started: datetime,
+) -> tuple[Path, Path]:
+    """Run the review part on temporary stores and write the report and the results file."""
+    git = eval_results.git_state(config.PROJECT_ROOT)
+    # Untraced even when the app's tracing flag is on, as the other parts.
+    with tracing.untraced(), tempfile.TemporaryDirectory(prefix="fitkompass-eval-") as folder:
+        records_, rows = run_review(weeks, Path(folder), setup, repeat)
+    document = eval_flows.results_document(
+        part=eval_review.PART,
+        summarise=eval_review.summarise,
+        created=started.isoformat(timespec="seconds"),
+        commit=git.commit,
+        dirty=git.dirty,
+        fixture=fixture_path,
+        fixture_sha256=eval_review.fixture_fingerprint(weeks),
+        fixture_ids=[week.id for week in weeks],
+        repeat=repeat,
+        models={"review": config.REVIEW_MODEL},
+        prompts={"review": setup.prompt.version},
+        records=records_,
+    )
+    stamp = started.strftime("%Y-%m-%d-%H%M%S")
+    report = write_review_report(rows, document, out_dir / f"flows-review-{stamp}.md")
+    results = eval_flows.write_results(document, out_dir / f"flows-review-{stamp}.json")
+    return report, results
+
+
+def _review_setup() -> ReviewSetup:
+    """Read the review prompt, open the index and build the model now, so a missing one stops."""
+    prompt = graph.load_prompt(
+        config.REVIEW_PROMPT_PATH, config.REVIEW_PROMPT_MISSING_MESSAGE, "prompt.review_missing"
+    )
+    index = store.open_index()
+    keywords = hybrid.build_keyword_index(index)
+    model = coach_thread.build_review_model()
+    return ReviewSetup(
+        review_model=lambda: model,
+        prompt=prompt,
+        open_index=lambda: index,
+        keyword_index=lambda _: keywords,
+    )
+
+
+def _main_review(options: argparse.Namespace, setup: Callable[[], ReviewSetup]) -> int:
+    """Run the review part and return the exit code."""
+    path = options.fixture or config.FLOW_EVAL_FIXTURE_PATHS["review"]
+    try:
+        weeks = eval_review.load_fixture(path)
+    except eval_flows.FixtureError as exc:
+        print(f"Evaluation not run: {exc}", file=sys.stderr)
+        return 2
+    problems = review_guard_problems(weeks)
+    if problems:
+        print(
+            "Evaluation not run: the input guard disagrees with the fixture (a message marked "
+            "'refuse' it passes, or one marked 'pass' it refuses), so the run could send "
+            f"adversarial wording or measure the wrong messages: {', '.join(problems)}.",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        found = setup()
+    except (chat.PromptMissingError, store.IndexNotReadyError) as exc:
+        print(f"Evaluation not run: {exc}", file=sys.stderr)
+        return 2
+    except config.SecretsFileError:
+        print(f"Evaluation not run: {config.SECRETS_FILE_MESSAGE}", file=sys.stderr)
+        return 2
+    except config.MissingAPIKeyError:
+        print(f"Evaluation not run: {config.MISSING_KEY_MESSAGE}", file=sys.stderr)
+        return 2
+    report, results = evaluate_review(
+        weeks, path, found, options.repeat, options.out_dir, datetime.now()
+    )
+    print(f"Report: {report}\nResults: {results}")
+    return 0
+
+
 # --- The command line ---------------------------------------------------------------------------
 
 
@@ -632,11 +970,12 @@ def main(
     args: Sequence[str] | None = None,
     chat_setup: Callable[[], ChatSetup] = _chat_setup,
     media_setup: Callable[[], MediaSetup] = _media_setup,
+    review_setup: Callable[[], ReviewSetup] = _review_setup,
 ) -> int:
     """Run one part of the evaluation and return the exit code."""
     observability.configure_logging()
     parser = argparse.ArgumentParser(
-        description="Measure the coach chat or photo and voice drafts."
+        description="Measure the coach chat, photo and voice drafts or the weekly review."
     )
     parser.add_argument("--part", required=True, choices=config.FLOW_EVAL_PARTS)
     parser.add_argument("fixture", nargs="?", type=Path, default=None)
@@ -655,7 +994,9 @@ def main(
         parser.error("--repeat must be 1 or more")
     if options.part == "chat":
         return _main_chat(options, chat_setup)
-    return _main_media(options, media_setup)
+    if options.part == "media":
+        return _main_media(options, media_setup)
+    return _main_review(options, review_setup)
 
 
 if __name__ == "__main__":

@@ -178,6 +178,7 @@ src/
   eval_flows.py             what T11.12c's evaluation parts share: rates, times, the fingerprint, the results file with IDs and counts only and its comparison with a part's baseline
   eval_chat.py              the coach chat's tool choice (T11.12c, part A): the owner's fixture of two clients' threads with marker words and coach questions (O28), the one-to-one scoring of the model's calls by code, the marker checks
   eval_media.py             photo and voice drafts (T11.12c, part B): the owner's fixture naming O22's prepared files and what each should yield (O28), the scoring per kind by T11.12a's matching
+  eval_review.py            the weekly review's client statements (T11.12c, part C): the owner's fixture of synthetic weeks of a client's messages with the labels to cite (O28), the scoring of the stored draft's citations, attempts and messages read by code
   eval_questions.py         the evaluation questions' format and loader (T3.6, T6.1)
   eval_results.py           the evaluation's results file: records with IDs and counts only, found and cited rates, the comparison with the baseline (T8.4); each run's DeepEval scores and their summary (T9.10)
   eval_scoring.py           DeepEval's faithfulness and answer relevancy with the app's own client as the judge, its telemetry and .env reading off (T9.10; the eval extra, scripts only)
@@ -225,7 +226,7 @@ scripts/
   check_eval_baseline.py    compares a results file with data/eval_baseline.json (or `--baseline` data/eval_baseline_training.json, T9.20); exit 1 below the baseline minus the tolerance, 2 when it cannot compare (T8.4; needs no key)
   run_draft_evaluation.py   owner's live check: the fixture's messages through T11.5's draft workflow and the demo plan's meals through T11.9's dish workflow, on a temporary store with synthetic users; precision, recall, values and times (T11.12a)
   check_drafts_baseline.py  compares a draft evaluation's results file with data/eval_baseline_drafts.json; exit 1 below the baseline minus the tolerance, 2 when it cannot compare (T11.12a; needs no key)
-  run_flow_evaluation.py    owner's live check (T11.12c): `--part chat` asks the fixture's coach questions through the app's chat turn with two synthetic clients; `--part media` drafts each prepared photo and voice note through T11.10's workflow; on a temporary store, untraced
+  run_flow_evaluation.py    owner's live check (T11.12c): `--part chat` asks the fixture's coach questions through the app's chat turn with two synthetic clients; `--part media` drafts each prepared photo and voice note through T11.10's workflow; `--part review` drafts each fixture week's weekly review through T11.14's workflow and rejects it; on temporary stores, untraced
   check_flows_baseline.py   compares a flow evaluation's results file with its part's baseline; exit 1 below the baseline minus the tolerance, 2 when it cannot compare (T11.12c; needs no key)
 data/
   sources.json              manifest of approved sources (committed)
@@ -237,8 +238,8 @@ data/
   eval_baseline_training.json  the training questions' baseline, same layout, with its own tolerance (T9.20)
   eval_drafts.json          the draft evaluation's fixture: synthetic gymer messages and the entries each should yield (O22; loaded by src/eval_drafts.py, T11.12a)
   eval_baseline_drafts.json the draft and dish evaluation's baseline, committed: IDs, counts, rates and times only (T11.12a)
-  eval_chat.json, eval_media.json  the flow evaluation's fixtures (O28; T11.12c): two clients' threads and coach questions; each prepared file's name and what it should yield (the media are never committed)
-  eval_baseline_chat.json, eval_baseline_media.json  the flow evaluation's baselines, committed: IDs, counts, rates and times only (T11.12c)
+  eval_chat.json, eval_media.json, eval_review.json  the flow evaluation's fixtures (O28; T11.12c): two clients' threads and coach questions; each prepared file's name and what it should yield (the media are never committed); synthetic weeks of a client's messages and the labels to cite
+  eval_baseline_chat.json, eval_baseline_media.json, eval_baseline_review.json  the flow evaluation's baselines, committed: IDs, counts, rates and times only (T11.12c)
   eval_media/               the owner's prepared photos and voice notes for part B (O22; gitignored, never committed)
   raw/                      downloaded article XML (gitignored)
   store/                    the SQLite store of signed-in users' data (gitignored, T9.6)

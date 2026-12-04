@@ -81,12 +81,13 @@ DRAFT_EVAL_KG_TOLERANCE = 0.1
 # The language the dish model is asked to name its dishes in, for every meal of the plan.
 DRAFT_EVAL_DISH_LANGUAGE = "en"
 
-# The evaluation of the coach chat's tool choice and of photo and voice drafts (T11.12c;
-# src/eval_flows.py, src/eval_chat.py, src/eval_media.py, scripts/run_flow_evaluation.py). The
-# layout of its results files; raise it when a field is renamed or removed.
+# The evaluation of the coach chat's tool choice, of photo and voice drafts and of the weekly
+# review's client statements (T11.12c; src/eval_flows.py, src/eval_chat.py, src/eval_media.py,
+# src/eval_review.py, scripts/run_flow_evaluation.py). The layout of its results files; raise it
+# when a field is renamed or removed.
 FLOW_EVAL_SCHEMA_VERSION = 1
 # How far a rate may fall below the baseline's before the check fails: T11.12a's floor until the
 # owner's baseline runs, then set by T8.4's rule from their askings' spread.
 FLOW_EVAL_TOLERANCE = 0.05
 # The parts the evaluation measures, each with its own fixture, results file and baseline.
-FLOW_EVAL_PARTS: tuple[str, ...] = ("chat", "media")
+FLOW_EVAL_PARTS: tuple[str, ...] = ("chat", "media", "review")
