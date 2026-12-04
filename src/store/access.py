@@ -29,6 +29,7 @@ Action = Literal[
     "target_set",
     "suggestions_set",
     "meal_plan_set",
+    "food_request_answered",
 ]
 
 _ROLE = "SELECT role FROM users WHERE id = ?"

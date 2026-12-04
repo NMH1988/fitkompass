@@ -21,7 +21,7 @@ from src.agent import graph
 from src.store import ai_consents, messages
 from src.store.access import NotFound
 from src.tools.food import food_names
-from views import account, resources, tables
+from views import account, food_requests, resources, tables
 from views.text import label_of, lang, t
 
 FLASH_KEY = "drafts_flash"
@@ -462,6 +462,9 @@ def card_form(
                 )
             choices.append((action, card, edited))
         saved = st.form_submit_button(t("drafts.save"), type="primary", icon=":material/save:")
+    # A food card the table had no match for: ask the coach to add it (T11.21), outside the form,
+    # as a form holds no button but its own submit.
+    food_requests.card_buttons(user_id, list(cards), form_key)
     if not saved:
         return None
     # Approve saves what the card shows: changed values go as an edit, which the workflow checks

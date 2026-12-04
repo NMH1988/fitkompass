@@ -16,6 +16,7 @@ from src.store.access import NotFound
 from views import (
     account,
     client_targets,
+    food_requests,
     header,
     meal_plan,
     questions,
@@ -118,5 +119,7 @@ def page() -> None:
         suggestions.coach_section(user, picked, week)
         # The client's meal plan, one template day for every day (T11.7).
         meal_plan.coach_section(user, picked, week)
+        # The foods the client asked the coach to add, answered with a recipe (T11.21).
+        food_requests.coach_section(user, picked)
         # The week's review: start it, decide it, or read it (T9.16).
         weekly_review.coach_section(user, picked, monday, week, threads)
