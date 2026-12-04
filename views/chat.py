@@ -33,7 +33,8 @@ from src.tools import food_api as fdc
 from views import account, brand_motion, resources, sources, tables, tool_results, usage_view
 from views.text import lang, t
 
-ASSISTANT_AVATAR = ":material/nutrition:"
+# The assistant speaks as the app: its avatar is the logo the sidebar and the working logo draw.
+ASSISTANT_AVATAR = config.LOGO_PATH
 # The proposal card's session keys (T9.7): Edit is open, the edited text, why an edit was refused.
 EDITING_KEY = "memory_editing"
 EDIT_TEXT_KEY = "memory_edit_text"

@@ -883,6 +883,16 @@ def test_the_logo_works_beside_the_status_while_the_model_answers(monkeypatch, l
     assert keys_starting(at, chat_view.FADE_KEY_PREFIX) == []
 
 
+def test_the_assistant_s_avatar_is_the_logo_file(monkeypatch):
+    """The answer's avatar is the app's SVG logo, in the turn's run and in the history after."""
+    _use_model(monkeypatch, _answers(ANSWER))
+    at = _ask(_start(), QUESTION)
+    assert chat_view.ASSISTANT_AVATAR == config.LOGO_PATH
+    assert _assistant(at).avatar.startswith("data:image/svg+xml")
+    at.run(timeout=30)
+    assert _assistant(at).avatar.startswith("data:image/svg+xml")
+
+
 def test_a_model_error_plays_error_in_the_turn_s_own_run_only(monkeypatch):
     """The turn that failed wobbles beside its error; the next run keeps no logo."""
     model = _use_model(monkeypatch, _answers())
