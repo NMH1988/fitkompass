@@ -7,11 +7,13 @@ from views import tables
 from views.text import lang, t
 
 TIER_COLORS = {1: "green", 2: "violet"}
+# Each card's key starts with this, which the stylesheet's hover lift selects (T11.27).
+CARD_KEY_PREFIX = "source_card_"
 
 
-def card(source: chat.SourceCard) -> None:
+def card(source: chat.SourceCard, key: str) -> None:
     """Show one cited article: title, authors, tier, journal, year, licence and link (AC-1)."""
-    with st.container(border=True):
+    with st.container(border=True, key=f"{CARD_KEY_PREFIX}{key}"):
         # Titles, journals, authors and licence names stay as the articles give them (English).
         st.markdown(f"**{chat.escape_markdown(source.title)}**")
         if source.authors:

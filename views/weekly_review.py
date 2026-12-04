@@ -20,11 +20,18 @@ from src import weekly_review as wr
 from src.agent import graph, review
 from src.chat import PromptMissingError
 from src.store import reviews as store_reviews
-from views import account, questions, resources, tables
+from views import account, brand_motion, questions, resources, tables
 from views.text import lang, t
 
 # The outcome of the last start or decision, shown once on the next run.
 FLASH_KEY = "weekly_review_flash"
+# The logo's keys (T11.27): in `working` while the AI drafts, and its moment on the next run. Two
+# keys, so a press in a run that still shows a moment draws no element twice.
+WORKING_KEY = "weekly_review_working"
+LOGO_KEY = "weekly_review_logo"
+PAGE = "client_week"
+# A decision that plays: an approval, as it is or edited (a rejection plays nothing).
+_PLAYS = frozenset({"approve", "edit"})
 # The ID of the review whose edit form is open.
 EDIT_KEY = "weekly_review_editing"
 START_KEY = "weekly_review_start"
@@ -89,11 +96,12 @@ def _show_flash() -> None:
 
 
 def _start(user: dict, client_id: str, monday: date) -> None:
-    """Run a new review of the week with a spinner and keep its outcome."""
+    """Run a new review of the week with the working logo and keep its outcome."""
     try:
         context = _context()
     except PromptMissingError as exc:
         _flash(review.RunResult(outcome="error", error_code=exc.code))
+        brand_motion.play(PAGE, "error")
         return
     # A run spends model and embedding calls, so it counts against the session's limit, as a chat
     # question does; a refusal makes no call.
@@ -102,16 +110,19 @@ def _start(user: dict, client_id: str, monday: date) -> None:
         st.session_state[FLASH_KEY] = refused
         return
     try:
-        with st.spinner(t("review.running")):
+        with brand_motion.working(WORKING_KEY, "review.running"):
             result = review.start_review(context, user["id"], client_id, monday, lang())
     except accounts.StoreUnavailable:
         # Shown on the next run, as the caller reruns the page at once.
         _flash(review.RunResult(outcome="error", error_code="account.store_unavailable"))
+        brand_motion.play(PAGE, "error")
         return
     if result.error_code and result.error_code.startswith("index."):
         # Open the index again next time, e.g. once the owner has rebuilt it.
         resources.index.clear()
         resources.keyword_index.clear()
+    if result.outcome == "error":
+        brand_motion.play(PAGE, "error")
     _flash(result)
 
 
@@ -124,9 +135,15 @@ def _decide(user: dict, row: dict, decision: str, final: dict | None = None) -> 
         )
     except accounts.StoreUnavailable:
         _flash(review.RunResult(outcome="error", error_code="account.store_unavailable"))
+        if decision in _PLAYS:
+            brand_motion.play(PAGE, "error")
         return
     if result.outcome != "edit_invalid":
         st.session_state.pop(EDIT_KEY, None)
+    if decision in _PLAYS and result.outcome in ("approved", "edited"):
+        brand_motion.play(PAGE, "done")
+    elif decision in _PLAYS and result.outcome == "error":
+        brand_motion.play(PAGE, "error")
     _flash(result)
 
 
@@ -276,6 +293,7 @@ def coach_section(
     st.subheader(t("review.section"))
     st.caption(f":material/smart_toy: {t('review.intro')}")
     _show_flash()
+    brand_motion.show_moment(PAGE, LOGO_KEY)
     if week.reviews is None:
         st.caption(t("review.needs_nutrition"))
         return

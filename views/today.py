@@ -18,7 +18,16 @@ from src import config, diary, metrics, units
 from src.store import recipes as store_recipes
 from src.store import records, users
 from src.tools.food import food_names, table_wide_source
-from views import account, food_requests, header, media_drafts, my_data, suggestions, tables
+from views import (
+    account,
+    brand_motion,
+    food_requests,
+    header,
+    media_drafts,
+    my_data,
+    suggestions,
+    tables,
+)
 from views.text import label_of, lang, t
 
 URL_PATH = "today"
@@ -32,6 +41,13 @@ ENTRY_ROUND_KEY = "today_entry_round"
 EDIT_OPEN_KEY = "today_edit_open"
 # The message of the last write, shown once after the rerun that lists it.
 FLASH_KEY = "today_flash"
+# The logo's moments on Today (T11.27): a write's failure in its own run, the rest after the rerun.
+LOGO_KEY = "today_logo"
+LOGO_ERROR_KEY = "today_logo_error"
+# The session's count of the failures drawn in their own run, in the error logo's key: the same key
+# in the same place would keep the logo already there, still, so a second failure gets a new one.
+LOGO_ERRORS_KEY = "today_logo_errors"
+PAGE = "today"
 
 
 def entry_key() -> str:
@@ -61,20 +77,32 @@ def _written(message: str, done: bool = True) -> None:
     st.rerun()
 
 
-def _write(user: dict, write, message: str, missing: str = "today.gone") -> None:
+def _write(
+    user: dict, write, message: str, missing: str = "today.gone", *, plays: bool = False
+) -> None:
     """Run one diary write; show why it failed, or keep its message (or `missing`'s) and rerun."""
+    # plays: an entry logged or edited, whose store failure wobbles the logo and whose save may
+    # bring the week to 7 of 7 days (T11.27); a delete or a weight plays nothing.
+    before = brand_motion.week_count(user["id"]) if plays else None
     try:
         with accounts.open_store(account.store_path()) as conn:
             write(conn, user["id"])
     except diary.DiaryError as error:
-        st.error(t(error.code), icon=":material/error:")
+        st.error(t(error.code), icon=":material/error:")  # a refused entry: no moment
         return
     except accounts.StoreUnavailable:
         st.error(t("account.store_unavailable"), icon=":material/error:")
+        if plays:
+            # In the run that draws the error's box.
+            count = st.session_state.get(LOGO_ERRORS_KEY, 0) + 1
+            st.session_state[LOGO_ERRORS_KEY] = count
+            brand_motion.show("error", f"{LOGO_ERROR_KEY}_{count}")
         return
     except records.NotFound:
         # Deleted in another tab: the entry for an edit or delete, the account for an add.
         _written(t(missing), done=False)
+    if plays:
+        brand_motion.play_if_week_complete(PAGE, user["id"], before)
     _written(message)
 
 
@@ -121,6 +149,7 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
             ),
             t("today.added"),
             missing="account.gone",
+            plays=True,
         )
 
 
@@ -225,6 +254,7 @@ def _edit(user: dict, items: list[dict], names: tuple[str, ...], today: date) ->
                     conn, user_id, picked, food_name=food, grams=grams, meal=meal, day=day
                 ),
                 t("today.changed"),
+                plays=True,
             )
         if delete_column.button(t("today.delete"), icon=":material/delete:", width="stretch"):
             _write(
@@ -294,6 +324,8 @@ def page() -> None:
                 st.success(message, icon=":material/check_circle:")
             else:
                 st.info(message, icon=":material/info:")
+        # The page's moment (T11.27): a save that completed the week, or a photo or voice draft's.
+        brand_motion.show_moment(PAGE, LOGO_KEY)
         today = metrics.berlin_day()
         oldest = today - timedelta(days=config.DIARY_MAX_DAYS_BACK)
         kept = st.session_state.get(DAY_KEY)

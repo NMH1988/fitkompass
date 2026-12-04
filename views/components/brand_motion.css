@@ -1,0 +1,113 @@
+/* The logo's motion (T11.27): Streamlit's theme variables, so light and dark follow. The drawing is
+   assets/logo.svg as it is (shapes only, no id or class), so its parts are reached by structure:
+   the needle is the drawing's one g, the dumbbell the rects after the first (the background).
+   A CSS transform replaces the file's rotate(40 32 32) and turns around the element's own origin,
+   hence transform-origin at the logo's centre and every needle keyframe starting and ending at the
+   file's 40 degrees (400 is 40 after one whole turn). Nothing moves unless the system welcomes
+   motion, and the still class (set by the script from the same query) stops everything too. */
+
+.fk-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--st-font);
+  color: var(--st-text-color);
+}
+
+.fk-brand-drawing {
+  display: inline-flex;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.fk-brand-drawing svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fk-brand-label {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.fk-brand-drawing svg > g {
+  transform-origin: 32px 32px;
+  transform: rotate(40deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Working: the needle turns slowly, for as long as the AI works. */
+  .fk-working:not(.fk-still) svg > g {
+    animation: fk-needle-turn 3s linear infinite;
+  }
+
+  /* Done: the needle swings and settles at its resting angle, the dumbbell bounces once. */
+  .fk-done:not(.fk-still) svg > g {
+    animation: fk-needle-settle 0.9s ease-out 1;
+  }
+
+  .fk-done:not(.fk-still) svg > rect ~ rect {
+    animation: fk-bounce 0.6s ease-out 1;
+  }
+
+  /* Error: the needle wobbles twice, gently. */
+  .fk-error:not(.fk-still) svg > g {
+    animation: fk-needle-wobble 0.45s ease-in-out 2;
+  }
+}
+
+.fk-still svg > g,
+.fk-still svg > rect {
+  animation: none;
+}
+
+@keyframes fk-needle-turn {
+  0% {
+    transform: rotate(40deg);
+  }
+  100% {
+    transform: rotate(400deg);
+  }
+}
+
+@keyframes fk-needle-settle {
+  0% {
+    transform: rotate(40deg);
+  }
+  35% {
+    transform: rotate(70deg);
+  }
+  70% {
+    transform: rotate(30deg);
+  }
+  100% {
+    transform: rotate(40deg);
+  }
+}
+
+@keyframes fk-needle-wobble {
+  0% {
+    transform: rotate(40deg);
+  }
+  25% {
+    transform: rotate(30deg);
+  }
+  75% {
+    transform: rotate(50deg);
+  }
+  100% {
+    transform: rotate(40deg);
+  }
+}
+
+@keyframes fk-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-4px);
+  }
+}

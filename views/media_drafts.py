@@ -22,10 +22,16 @@ from src.agent import graph
 from src.agent import media_drafts as workflow
 from src.store import ai_consents
 from src.store.access import NotFound
-from views import account, drafts, resources
+from views import account, brand_motion, drafts, resources
 from views.text import label_of, lang, t
 
 FLASH_KEY = "media_flash"
+# The logo's key: in `working` while the AI drafts, then its moment (T11.27).
+LOGO_KEY = "media_logo"
+# Set with the press that made new cards, for the one run that first shows them (T11.27).
+NEW_CARDS_KEY = "media_new_cards"
+# The photo and voice drafts are on Today, which draws the page's moment (views/today.py).
+PAGE = "today"
 SOURCE_KEY = "media_source"
 # Bumped after each press, so the widgets start empty and the file is not sent twice.
 ROUND_KEY = "media_round"
@@ -140,8 +146,14 @@ def standing_consent(user_id: str) -> None:
 
 
 def _flash(result: workflow.RunResult) -> None:
-    """Keep a run's outcome to show on the next run of the page."""
+    """Keep a run's outcome to show on the next run of the page, and the logo's moment."""
     dropped = result.counts.get("dropped", 0)
+    if result.logged > 0:
+        brand_motion.play(PAGE, "done")
+    if result.outcome == "error":
+        brand_motion.play(PAGE, "error")
+    if result.outcome == "pending":
+        st.session_state[NEW_CARDS_KEY] = True
     found: list[tuple[str, str, dict]] = []
     if result.outcome == "error":
         code = result.error_code if result.error_code in i18n.TEXT["en"] else "llm.error"
@@ -178,11 +190,13 @@ def _press(user_id: str, kind: media.Kind, data: bytes, day: date) -> None:
         cleaned = media.clean_photo(data) if kind == "photo" else media.clean_voice(data)
     except media.MediaError as exc:
         st.session_state[FLASH_KEY] = [("error", exc.code, _limits())]
+        brand_motion.play(PAGE, "error")
         return
     try:
         context = _context(kind, cleaned)
     except chat.PromptMissingError as exc:
         st.session_state[FLASH_KEY] = [("error", exc.code, {})]
+        brand_motion.play(PAGE, "error")
         return
     # A press spends up to two model calls, so it counts against the session's limit, as a chat
     # question and a draft from messages do; a refusal makes no call.
@@ -192,7 +206,7 @@ def _press(user_id: str, kind: media.Kind, data: bytes, day: date) -> None:
             ("warning", f"drafts.{refused.reason.value}", refused.params)
         ]
         return
-    with st.spinner(t("media.working")):
+    with brand_motion.working(LOGO_KEY, "media.working"):
         result = _drafter(user_id).start(context, user_id, kind, day)
     _flash(result)
 
@@ -213,9 +227,14 @@ def _cards(user_id: str, pending: workflow.RunResult) -> None:
         f"media_form_{drafter.thread_id}",
         pending.error,
         pending.error_card,
+        new=st.session_state.pop(NEW_CARDS_KEY, False),
     )
     if decisions is not None:
-        _flash(drafter.decide(_context(kind, drafter=drafter), decisions))
+        before = brand_motion.week_count(user_id)
+        result = drafter.decide(_context(kind, drafter=drafter), decisions)
+        if result.logged > 0:
+            brand_motion.play_if_week_complete(PAGE, user_id, before)
+        _flash(result)
         st.rerun()
 
 

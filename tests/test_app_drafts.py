@@ -5,13 +5,17 @@ import json
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from src import account as account_service
 from src import chat, config, diary, drafting, guard, llm, metrics
 from src.store import ai_consents, db, messages, users
+from src.store import drafts as store_drafts
 from src.tools.food import load_food_table
 from tests.fakes import ScriptedTranslator
 from tests.test_app_account import PROFILE, USER_ID, store_account, texts
 from tests.test_app_messages import _pair, _run, _user
-from views import resources
+from tests.test_brand_motion import LogoLog, WeekLog, keys_starting, logo_states
+from views import brand_motion, resources
+from views import drafts as drafts_view
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
 
@@ -694,3 +698,175 @@ def test_the_choice_for_all_and_the_named_card_in_german(monkeypatch, gymer_thre
     at.run(timeout=30)
     errors = [str(item.value) for item in at.error]
     assert sum(text.startswith(f"Karte 2 ({chat.escape_markdown(KALE)}):") for text in errors) == 2
+
+
+# --- The logo (T11.27) ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("language", "button", "working"),
+    [
+        ("en", "Draft entries from my messages", "Reading your messages and drafting entries…"),
+        ("de", "Einträge aus meinen Nachrichten entwerfen", "Ihre Nachrichten werden gelesen"),
+    ],
+)
+def test_the_logo_works_while_the_model_drafts_and_goes_after(
+    monkeypatch, gymer_thread, fake_model, language, button, working
+):
+    """The model is called with the logo in working, labelled; the next run shows no logo."""
+    log = LogoLog(monkeypatch)
+    log.on_structured_calls(ScriptedTranslator)
+    _consent()
+    at = _run(monkeypatch, language=language)
+    _button(at, button).click()
+    at.run(timeout=30)
+    assert log.at_call == ["working"]
+    assert working in log.labels[0]
+    assert logo_states(at) == []  # the cards' run: no moment, no spinner left
+
+
+def test_saving_a_draft_s_entries_plays_done_once(monkeypatch, gymer_thread, fake_model):
+    """The save's rerun draws done beside its success note; the run after draws nothing."""
+    _consent()
+    at = _run(monkeypatch)
+    _press(at)
+    _decide(at, "approve", "approve")
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    assert logo_states(at) == ["done"] and "Saved. Entries logged: 2." in _success(at)
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_save_with_every_card_rejected_plays_nothing(monkeypatch, gymer_thread, fake_model):
+    """Nothing logged is no success to celebrate."""
+    _consent()
+    at = _run(monkeypatch)
+    _press(at)
+    _decide(at, "reject", "reject")
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_model_error_plays_error_once(monkeypatch, gymer_thread):
+    """A rejected key: error in the run that shows its box, nothing in the next."""
+    fake = ScriptedTranslator(plans=[llm.InvalidAPIKeyError(401)], model_name=config.DRAFT_MODEL)
+    monkeypatch.setattr(resources, "draft_model", lambda: fake)
+    _consent()
+    at = _run(monkeypatch)
+    _press(at)
+    assert logo_states(at) == ["error"] and at.error
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_missing_instruction_plays_error(monkeypatch, gymer_thread, fake_model, tmp_path):
+    """The press that finds no instruction file wobbles the logo."""
+    _consent()
+    monkeypatch.setattr(config, "DRAFT_PROMPT_PATH", tmp_path / "missing.md")
+    at = _run(monkeypatch)
+    _press(at)
+    assert logo_states(at) == ["error"]
+
+
+def test_a_store_failure_in_the_run_plays_error(monkeypatch, gymer_thread, fake_model):
+    """The store failing inside the drafting run is the press's failure."""
+
+    def unavailable(*args, **kwargs):
+        """Fail as the store does when its file cannot be opened."""
+        raise account_service.StoreUnavailable
+
+    _consent()
+    at = _run(monkeypatch)
+    monkeypatch.setattr(store_drafts, "undrafted_messages", unavailable)
+    _press(at)
+    assert logo_states(at) == ["error"]
+
+
+def test_the_rate_limit_plays_nothing(monkeypatch, gymer_thread, fake_model):
+    """A pause, not a failure: the warning only."""
+    _consent()
+    limiter = guard.RateLimiter(per_session=1)
+    assert limiter.try_acquire() is None
+    monkeypatch.setattr(guard, "session_limiter", lambda state: limiter)
+    at = _run(monkeypatch)
+    _press(at)
+    assert at.warning and logo_states(at) == []
+
+
+def test_a_save_then_a_failed_draft_plays_error(monkeypatch, gymer_thread):
+    """One message's cards saved, then the model fails on the next: error, both texts shown."""
+    fake = ScriptedTranslator(
+        plans=[_reply(), llm.InvalidAPIKeyError(401)], model_name=config.DRAFT_MODEL
+    )
+    monkeypatch.setattr(resources, "draft_model", lambda: fake)
+    with db.connect() as conn:
+        messages.send_message(conn, USER_ID, gymer_thread, "Two more eggs at lunch")
+    _consent()
+    at = _run(monkeypatch)
+    _press(at)
+    _decide(at, "approve", "approve")
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    assert "Saved. Entries logged: 2." in _success(at)
+    assert "API key was rejected" in "\n".join(str(item.value) for item in at.error)
+    assert logo_states(at) == ["error"]
+
+
+def test_a_draft_save_that_completes_the_week_draws_one_done(monkeypatch, gymer_thread, fake_model):
+    """Two moments of one save, the entries and the seventh day: both played, one logo drawn."""
+    week = WeekLog(monkeypatch)
+    _consent()
+    at = _run(monkeypatch)
+    _press(at)
+    _decide(at, "approve", "approve")
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    assert week.played == [("messages", "done"), ("messages", "done")]
+    assert logo_states(at) == ["done"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_save_whose_write_fails_plays_error(monkeypatch, gymer_thread, fake_model):
+    """The store failing on the save is the save's failure: error, and nothing logged."""
+
+    def unavailable(*args, **kwargs):
+        """Fail as the store does when its file cannot be opened."""
+        raise account_service.StoreUnavailable
+
+    _consent()
+    at = _run(monkeypatch)
+    _press(at)
+    _decide(at, "approve", "approve")
+    monkeypatch.setattr(store_drafts, "save_step", unavailable)
+    _button(at, "Save decisions").click()
+    at.run(timeout=30)
+    assert at.error and logo_states(at) == ["error"]
+    assert _logged("meal_items") == 0
+
+
+def test_a_press_while_a_moment_still_shows_draws_both(monkeypatch, gymer_thread, fake_model):
+    """A moment waiting in the press's run: the working logo has a key of its own."""
+    log = LogoLog(monkeypatch)
+    log.on_structured_calls(ScriptedTranslator)
+    _consent()
+    at = _run(monkeypatch)
+    at.session_state[brand_motion._moment_key(drafts_view.PAGE)] = "done"
+    _press(at)
+    assert not at.exception
+    assert {"done", "working"} <= set(log.drawn)
+    assert log.at_call == ["working"]
+
+
+def test_cards_just_made_fade_in_once_and_lift_on_hover(monkeypatch, gymer_thread, fake_model):
+    """The run that first shows the cards keys them to fade, a rerun not; each card is keyed."""
+    _consent()
+    at = _run(monkeypatch)
+    _press(at)
+    assert len(keys_starting(at, drafts_view.FADE_KEY_PREFIX)) == 1
+    assert len(keys_starting(at, drafts_view.CARD_KEY_PREFIX)) == 2
+    at.run(timeout=30)
+    assert keys_starting(at, drafts_view.FADE_KEY_PREFIX) == []
+    assert len(keys_starting(at, drafts_view.CARD_KEY_PREFIX)) == 2
