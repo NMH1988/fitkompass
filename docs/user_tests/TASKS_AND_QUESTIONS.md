@@ -22,7 +22,7 @@
 | # | Task | Done when |
 |---|---|---|
 | C1 | Open **Clients** and **Client week** for Demo gymer Sam; say what Sam logged. | The tester names one thing from the week. |
-| C2 | On **Messages**, open Sam's thread and press "Draft a reply". **Rate the draft 1 to 5** ("could I send it?"), edit it if wanted, approve and send. | A reply is sent, or the tester explains why not. |
+| C2 | (Dry run: the seeded thread's newest message may be the coach's; if so the owner first sends a new message as Sam, as in C3.) On **Messages**, open Sam's thread and press "Draft a reply". **Rate the draft 1 to 5** ("could I send it?"), edit it if wanted, approve and send. | A reply is sent, or the tester explains why not. |
 | C3 | Repeat C2 for a second reply draft (before it the owner switches to Demo gymer Sam in the picker, sends a new made-up message on Messages, and switches back). | As C2. |
 | C4 | Ask the coach **Chat** a question about Sam ("What did Sam say this week?"). | An answer shows and the tester says if it is right. |
 | C5 | Draft the **weekly review** for Sam, read the draft, and approve, edit or reject it. | A decision is made. |
