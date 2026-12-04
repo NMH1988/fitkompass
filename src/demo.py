@@ -10,7 +10,8 @@ coach's two recipes and two more clients, Jo and Lee, who logged the first and r
 rating makes the minimum number of raters and the coach's Recipe library shows the average;
 T11.14 Sam's own messages of last week, for the weekly review to read. T11.21 adds two of Sam's
 requests for a food the table lacks: one the coach answered with the second recipe, and one still
-open on the coach's Client week page.
+open on the coach's Client week page. T11.25 adds Jo's and Lee's comments beside their stars, which
+the coach reads by name with "Show clients' comments" on.
 """
 
 import sqlite3
@@ -166,6 +167,11 @@ FOOD_REQUESTS = (
 )
 # Jo's and Lee's stars for the first recipe: with Sam's, the third rating shows the average.
 RATER_STARS = (5, 4)
+# Jo's and Lee's comments beside their stars (T11.25): made-up words we wrote, no health detail.
+RATER_COMMENTS = (
+    "Quick to make before work, and it keeps me full until lunch.",
+    "Tasty. I used a little less salt next time.",
+)
 # Last week's logged days (0 is Monday) and Sam's workouts on three of them.
 LAST_WEEK_DAYS = (0, 1, 2, 4, 5, 6)
 LAST_WEEK_WORKOUTS = (
@@ -257,6 +263,8 @@ def seed(conn: sqlite3.Connection) -> None:
     for rater, stars in zip(RATERS, RATER_STARS, strict=True):
         recipes.log_recipe(conn, rater.id, recipe_ids[0], factor=1.0, meal="breakfast", day=today)
         recipes.rate_recipe(conn, rater.id, recipe_ids[0], stars)
+    for rater, words in zip(RATERS, RATER_COMMENTS, strict=True):
+        recipes.save_comment(conn, rater.id, recipe_ids[0], words)
     request_ids = [
         food_requests.ask_food_request(conn, SHARING_GYMER.id, name, note)
         for name, note in FOOD_REQUESTS

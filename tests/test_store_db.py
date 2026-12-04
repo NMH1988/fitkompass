@@ -47,6 +47,7 @@ TABLES = {
     "recipe_versions",
     "recipe_ingredients",
     "recipe_ratings",
+    "recipe_comments",
     "ai_consents",
     "message_drafts",
     "dish_suggestion_counts",
@@ -206,6 +207,13 @@ VALID_ROWS = {
         "fiber_g": 0.6,
     },
     "recipe_ratings": {"recipe_id": 1, "client_id": "g1", "stars": 4, "created_at": NOW},
+    "recipe_comments": {
+        "recipe_id": 1,
+        "version_id": 1,
+        "client_id": "g1",
+        "text": "Quick to make.",
+        "created_at": NOW,
+    },
     "ai_consents": {
         "user_id": "g1",
         "purpose": "message_drafts",
@@ -290,6 +298,7 @@ IMMUTABLE = [
     "recipe_versions",
     "recipe_ingredients",
     "recipe_ratings",
+    "recipe_comments",
     "message_drafts",
     "dish_suggestion_counts",
     "recipe_video_clicks",
@@ -347,7 +356,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 16
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 17
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -585,8 +594,9 @@ def _time_columns(conn):
 def test_every_timestamp_column_refuses_a_time_that_is_not_utc(store_conn):
     """A local time, or one with another offset, is refused in every *_at column (D21)."""
     columns = _time_columns(store_conn)
-    # T11.8's three created_at, T11.5's given_at and withdrawn_at, T11.21's two created_at.
-    assert len(columns) == 28
+    # T11.8's three created_at, T11.5's given_at and withdrawn_at, T11.21's two created_at,
+    # T11.25's created_at.
+    assert len(columns) == 29
     _seed(store_conn)
     for table, column in columns:
         for bad in ("2026-10-27T10:00:00", "2026-10-27T10:00:00+01:00", "27.10.2026 10:00"):
@@ -1898,7 +1908,7 @@ def test_upgrading_a_version_15_file_names_the_consent_in_open_shares_and_keeps_
     raw.close()
     assert before == [("c1", "g1", "nutrition")]
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == 16
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         after = conn.execute("SELECT coach_id, client_id, scope, consent_id FROM open_shares")
         assert [tuple(row) for row in after.fetchall()] == [("c1", "g1", "nutrition", 1)]
         for table in ("food_requests", "food_request_answers"):
@@ -1969,3 +1979,37 @@ def test_the_reasons_in_the_check_are_config_s(store_conn):
     ).fetchone()[0]
     listed = re.search(r"reason IN \(([^)]*)\)", sql).group(1)
     assert tuple(re.findall(r"'([a-z_]+)'", listed)) == config.FOOD_REQUEST_REASONS
+
+
+# --- A comment beside a recipe's stars (T11.25, migration 17) -----------------------------------
+
+
+def test_upgrading_a_version_16_file_adds_an_empty_comment_table(tmp_path):
+    """The comment table starts empty, and a comment is never changed in place."""
+    path = tmp_path / "old.sqlite3"
+    _old_file(path, 16)
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == 17
+        assert conn.execute("SELECT count(*) FROM recipe_comments").fetchone()[0] == 0
+        # _old_file() seeded the users and the recipe the comment refers to.
+        _insert(conn, "recipe_comments", VALID_ROWS["recipe_comments"])
+        with pytest.raises(sqlite3.IntegrityError, match="never changed"):
+            conn.execute("UPDATE recipe_comments SET text = 'other'")
+
+
+@pytest.mark.parametrize(
+    ("column", "value"), [("recipe_id", 999), ("version_id", 999), ("client_id", "nobody")]
+)
+def test_a_comment_refers_to_a_recipe_its_version_and_a_user(store_conn, column, value):
+    """A comment naming a recipe, a version or a user that does not exist is refused."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+        _insert(store_conn, "recipe_comments", {**VALID_ROWS["recipe_comments"], column: value})
+
+
+@pytest.mark.parametrize("text", ["", "   "])
+def test_a_blank_comment_is_refused_by_the_table_too(store_conn, text):
+    """The CHECK refuses an empty or blank text, whatever the code above it does."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        _insert(store_conn, "recipe_comments", {**VALID_ROWS["recipe_comments"], "text": text})

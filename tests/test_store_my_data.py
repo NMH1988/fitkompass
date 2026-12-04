@@ -185,6 +185,7 @@ def test_the_store_has_the_columns_this_test_expects(full_world):
         ("meal_plans", "coach_id"),
         ("recipes", "coach_id"),
         ("recipe_ratings", "client_id"),
+        ("recipe_comments", "client_id"),
         ("ai_consents", "user_id"),
         ("dish_suggestion_counts", "user_id"),
         ("food_requests", "client_id"),
