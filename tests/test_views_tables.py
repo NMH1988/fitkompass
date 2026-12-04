@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 
 from src import chat, config, dashboard, i18n, metrics, usage
+from src import weekly_review as wr
 from src.store.notifications import Notification
 from src.tools import coach_clients, energy, registry
 from src.tools.food import FoodLookupResult, Nutrients
@@ -1011,6 +1012,23 @@ def test_a_recommendation_s_kcal_line_sits_under_its_text_escaped():
         f"- **Nutrition:** Log every day. {suggestion}",
         "    - Proposed target: 1,800 kcal (-300)",
     ]
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_a_target_that_repeats_the_current_one_shows_no_proposed_target_line(lang):
+    """T11.31: a draft's target equal to the client's current one, and a 0 change, show no line."""
+    review = _review_text()
+    review["recommendations"][1].update(target_kcal=2973, kcal_change=0)
+    metrics_of_week = {"nutrition": {"target": {"kcal": 2973.4}}}
+    cleared = wr.without_repeated_target(review, metrics_of_week)
+    lines = tables.review_sections(cleared, lang)[1][1]
+    assert TARGET_EN not in lines and TARGET_DE not in lines
+    assert CHANGE_EN not in lines and CHANGE_DE not in lines
+    assert "Log every day." in lines
+    # The same recommendation with a different target keeps its line.
+    review["recommendations"][1].update(target_kcal=2600, kcal_change=None)
+    kept = tables.review_sections(wr.without_repeated_target(review, metrics_of_week), lang)
+    assert (TARGET_EN if lang == "en" else TARGET_DE) in kept[1][1]
 
 
 def test_a_review_s_sources_follow_its_labels_and_skip_what_the_app_does_not_know():

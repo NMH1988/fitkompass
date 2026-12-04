@@ -341,6 +341,31 @@ def test_two_failed_drafts_end_the_run_with_no_review(store_conn, relationships,
     assert _stored(store_conn) == [] and _threads() == set()
 
 
+FIELD_NAME = _draft(
+    observations=[{"text": "The client's logged_days were 1 of 7.", "evidence": []}]
+)
+
+
+def test_a_draft_naming_a_metric_key_is_retried_and_a_clean_second_draft_saved(
+    store_conn, relationships
+):
+    """A first draft that copies a field name of <metrics> is sent back once; the next is saved."""
+    model = _model(FIELD_NAME, _draft())
+    assert _start(_context(model)).outcome == "pending"
+    second = model.calls[1][1].content
+    assert wr.ERROR_TEXTS["metric_name"] in second
+    assert "The client's logged_days" not in second  # the draft's own text is never sent back
+    (row,) = _stored(store_conn)
+    assert "logged_days were" not in row["draft"]
+
+
+def test_two_drafts_naming_a_metric_key_save_no_review(store_conn, relationships):
+    """A second draft that names a field too ends the run with no review, as the other checks."""
+    result = _start(_context(_model(FIELD_NAME, FIELD_NAME)))
+    assert result.outcome == "invalid" and "metric_name" in result.errors
+    assert _stored(store_conn) == []
+
+
 LONG_TEXT = "CANARY-LONG " + "x" * config.REVIEW_TEXT_MAX_CHARS
 _NUTRITION = json.loads(_draft())["recommendations"][0]
 _OBSERVATION = {"text": "The client logged 1 of 7 days.", "evidence": []}
@@ -1349,3 +1374,34 @@ def test_a_stuck_edit_repeated_after_a_new_target_is_checked_again(
     )
     assert (refused.outcome, refused.errors) == ("edit_invalid", ("calorie_floor",))
     assert reviews.list_reviews(store_conn, world.SHARED, world.SHARED) == []
+
+
+# T11.31: a proposed target that repeats the client's current one (the world's week: 2,345 kcal).
+REPEATED_TARGET = {
+    **_NUTRITION,
+    "text": "Bring the intake closer to the current target.",
+    "target_kcal": 2345,
+    "kcal_change": 0,
+}
+
+
+def test_a_draft_s_target_equal_to_the_current_one_is_saved_as_null(store_conn, relationships):
+    """The repeated target and the 0 change are dropped before the checks; the text stays."""
+    started = _start(_context(_model(_draft(recommendations=[REPEATED_TARGET]))))
+    assert (started.outcome, started.errors) == ("pending", ())
+    [item] = _pending(store_conn)["draft"]["recommendations"]
+    assert (item["target_kcal"], item["kcal_change"]) == (None, None)
+    assert item["text"] == REPEATED_TARGET["text"]
+
+
+def test_the_coach_s_edit_keeps_a_target_equal_to_the_current_one(store_conn, relationships):
+    """The coach's own figures are theirs: an edit's repeated target is kept as written."""
+    started = _start(_context())
+    thread = _pending(store_conn)["thread_id"]
+    edited = json.loads(_draft(recommendations=[{**REPEATED_TARGET, "kcal_change": None}]))
+    result = review.decide_review(
+        _context(), world.COACH_A, started.review_id, thread, "edit", edited
+    )
+    assert result.outcome == "edited"
+    [seen] = reviews.list_reviews(store_conn, world.SHARED, world.SHARED)
+    assert seen["final"]["recommendations"][0]["target_kcal"] == 2345

@@ -239,6 +239,7 @@ NEW_NAMES = frozenset(
         "DRAFT_EVAL_GRAMS_TOLERANCE",
         "DRAFT_EVAL_KG_TOLERANCE",
         "DRAFT_EVAL_DISH_LANGUAGE",
+        "REVIEW_SET_COUNT_WORDS",  # T11.31: the words between a number and "sets"
     }
 )
 

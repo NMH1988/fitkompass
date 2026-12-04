@@ -210,6 +210,10 @@ EN: dict[str, str] = {
         "set with the client."
     ),
     "review.check.number": "a number is not in the week's figures or the cited source.",
+    "review.check.metric_name": (
+        "a text names one of the week's figures by its field name (such as average_minus_target) "
+        "instead of in plain words."
+    ),
     "review.check.suggestion_label": "a recommendation's source label does not match its sources.",
     "review.check.unknown_evidence": "a text cites a source that was not found for this review.",
     # T11.14: the statements drawn from the client's own messages.
@@ -460,6 +464,10 @@ DE: dict[str, str] = {
         "Zahl legen Sie mit dem Klienten fest."
     ),
     "review.check.number": "eine Zahl steht weder in den Zahlen der Woche noch in der Quelle.",
+    "review.check.metric_name": (
+        "ein Text nennt eine Zahl der Woche mit ihrem Feldnamen (etwa average_minus_target) statt "
+        "in Worten."
+    ),
     "review.check.suggestion_label": (
         "die Quellenangabe einer Empfehlung passt nicht zu ihren Quellen."
     ),
