@@ -1593,3 +1593,48 @@ def test_the_coach_s_pick_is_gone_after_another_page_and_back(monkeypatch):
     at = open_page(at, navigation.RECIPE_LIBRARY)
     assert _box(at).value is None
     assert [e.proto.expanded for e in at.expander if e.label in (NAME, SECOND)] == [False, False]
+
+
+ABIYUCH = "Abiyuch, raw"  # a row of the committed USDA table from SR Legacy, not Foundation Foods
+
+
+def _source_line(at: AppTest) -> str:
+    """Return the USDA credit line under the recipes, the one caption that starts with the note."""
+    (line,) = [c.value for c in at.caption if "Source: USDA FoodData Central" in str(c.value)]
+    return str(line)
+
+
+def _two_datasets(coach: str) -> tuple[int, int]:
+    """Save a Foundation Foods recipe and an SR Legacy recipe for the coach; return their IDs."""
+    with db.connect() as conn:
+        foundation = _recipe(conn, coach, name="Foundation bake")
+        legacy = recipe_service.save_recipe(
+            conn, coach, None, name="Legacy mix", steps=STEPS, rows=[(ABIYUCH, 100.0)]
+        )
+    return foundation, legacy
+
+
+def test_the_gymer_s_source_line_follows_the_recipe_shown(monkeypatch, coached):
+    """Picking one recipe credits only its data type; a clear credits both again."""
+    foundation, legacy = _two_datasets(COACH)
+    at = _recipes_page(monkeypatch)
+    assert "Foundation Foods" in _source_line(at) and "SR Legacy" in _source_line(at)
+    at = _box(at).select(legacy).run(timeout=30)
+    assert "SR Legacy" in _source_line(at) and "Foundation Foods" not in _source_line(at)
+    at = _box(at).select(foundation).run(timeout=30)
+    assert "Foundation Foods" in _source_line(at) and "SR Legacy" not in _source_line(at)
+    at = _box(at).select(None).run(timeout=30)
+    assert "SR Legacy" in _source_line(at) and "Foundation Foods" in _source_line(at)
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_the_coach_s_source_line_follows_the_recipe_shown(monkeypatch):
+    """The same on the coach's page."""
+    foundation, legacy = _two_datasets(USER_ID)
+    at = _library(monkeypatch)
+    assert "Foundation Foods" in _source_line(at) and "SR Legacy" in _source_line(at)
+    at = _box(at).select(legacy).run(timeout=30)
+    assert "SR Legacy" in _source_line(at) and "Foundation Foods" not in _source_line(at)
+    at = _box(at).select(None).run(timeout=30)
+    assert "SR Legacy" in _source_line(at) and "Foundation Foods" in _source_line(at)
+    assert foundation
