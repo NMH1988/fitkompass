@@ -13,7 +13,10 @@ No model, network or store call here, so all of it is unit-tested; the workflow 
   training chunk, holds no program and no client set count, and carries a direction, the source's
   range (found in a cited chunk) and the population; the numbers quoted match the metrics or a
   cited chunk; a nutrition recommendation without a citation is labelled as the model's
-  suggestion. `check_edit()` runs the safety checks on the coach's edit.
+  suggestion; no text names a metric by its field name (`metric_name`). `check_edit()` runs the
+  safety checks on the coach's edit.
+- `without_repeated_target()` drops, from the model's draft before its checks, a proposed target
+  that repeats the current one and a change of 0 kcal (T11.31).
 - The calorie floor is checked by arithmetic on a recommendation's two kcal fields (`target_kcal`,
   and the client's current target plus `kcal_change`), and on its texts by the patterns in config,
   which stay as the fallback for a figure written only in prose.
@@ -137,6 +140,12 @@ ERROR_TEXTS: dict[str, str] = {
         "number to the coach."
     ),
     "number": "A number is neither in <metrics> nor in a source the item cites.",
+    # T11.31: the coach and the client read the review as plain words.
+    "metric_name": (
+        "A text names a key or a value of <metrics> that holds an underscore, such as "
+        'average_minus_target or an exercise ID; say it in plain words instead, such as "the '
+        'gap to the kcal target" or "the bench press".'
+    ),
     "suggestion_label": (
         "A nutrition recommendation without a citation must have model_suggestion true, and one "
         "with a citation false."
@@ -694,6 +703,38 @@ def _texts(item: Mapping) -> list[str]:
     ]
 
 
+def _wording(item: Mapping) -> list[str]:
+    """Return the texts of an item the coach and the client read in the model's words."""
+    # The source_range is left out: it is the source's own wording, checked against its chunk.
+    return [
+        item[field]
+        for field in ("text", "direction", "population")
+        if isinstance(item.get(field), str)
+    ]
+
+
+def metric_names(metrics: object) -> frozenset[str]:
+    """Return the metrics' keys and text values that hold an underscore, in lower case."""
+    # Taken from the metrics the draft was given, not from a hand list, so a new metric is covered.
+    # Only names with an underscore: the keys that are plain words ("kcal", "sets") may be written.
+    found: set[str] = set()
+    if isinstance(metrics, Mapping):
+        for key, value in metrics.items():
+            found |= metric_names(key) | metric_names(value)
+    elif isinstance(metrics, list | tuple):
+        for part in metrics:
+            found |= metric_names(part)
+    elif isinstance(metrics, str) and "_" in metrics:
+        found.add(metrics.lower())
+    return frozenset(found)
+
+
+def names_a_metric(text: str, names: Iterable[str]) -> bool:
+    """Return True if the text holds one of the names as a whole word, without case."""
+    lowered = text.lower()
+    return any(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", lowered) for name in names)
+
+
 def _number_values(token: str) -> set[float]:
     """Return the values a written number may have: "2,210.5", "2.210,5", "1,6" and "1.6"."""
     found: set[float] = set()
@@ -1060,7 +1101,39 @@ def current_target_kcal(metrics: Mapping) -> float | None:
     nutrition = metrics.get("nutrition")
     target = nutrition.get("target") if isinstance(nutrition, Mapping) else None
     kcal = target.get("kcal") if isinstance(target, Mapping) else None
-    return float(kcal) if isinstance(kcal, int | float) and not isinstance(kcal, bool) else None
+    return float(kcal) if _is_kcal_number(kcal) else None
+
+
+def _is_kcal_number(value: object) -> bool:
+    """Return True if a kcal field holds a number (a bool is none)."""
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def without_repeated_target(review: Mapping, metrics: Mapping) -> dict:
+    """Return the draft with a target_kcal equal to the current target, or a 0 change, as null."""
+    # Such a field only repeats what is in force, so the card would show a "Proposed target" that
+    # proposes nothing; the recommendation's text stays. The current target counts as written
+    # rounded or with its decimals cut, the two ways the number check accepts it. Run on the
+    # model's draft only, before its checks: the coach's edit keeps the coach's own figures.
+    current = current_target_kcal(metrics)
+    same = set() if current is None else {round(current), math.trunc(current)}
+    found = dict(review)
+    items = review.get("recommendations")
+    if not isinstance(items, list | tuple):
+        return found
+    cleared = []
+    for item in items:
+        if isinstance(item, Mapping):
+            item = dict(item)
+            target = item.get("target_kcal")
+            if _is_kcal_number(target) and target in same:
+                item["target_kcal"] = None
+            change = item.get("kcal_change")
+            if _is_kcal_number(change) and change == 0:
+                item["kcal_change"] = None
+        cleared.append(item)
+    found["recommendations"] = cleared
+    return found
 
 
 def _kcal_field_checks(item: Mapping, target: float | None) -> list[str]:
@@ -1151,6 +1224,15 @@ def validate(review: Mapping, chunks: Sequence[RetrievedChunk], metrics: Mapping
             value = item.get(field)
             if value is not None and abs(float(value)) not in allowed | cited:
                 errors.append("number")
+    # A field name the model copied from <metrics> ("average_minus_target = -440.8 kcal"). Only
+    # the model's draft is checked: the coach's edit keeps the coach's own words.
+    names = metric_names(metrics)
+    if any(
+        names_a_metric(text, names)
+        for item in (*_items(review), *_reports(review))
+        for text in _wording(item)
+    ):
+        errors.append("metric_name")
     errors.extend(_safety_checks(review, chunks, metrics))
     return list(dict.fromkeys(errors))
 

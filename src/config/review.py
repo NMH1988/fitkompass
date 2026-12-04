@@ -1,5 +1,7 @@
 """The weekly review: its evidence search, its limits, its questions, its check patterns."""
 
+import re
+
 from src.config.knowledge import TRAINING_TOPIC
 from src.config.limits import TARGET_INPUT_MAX_KCAL
 
@@ -103,10 +105,37 @@ REVIEW_PROGRAM_PATTERNS: tuple[str, ...] = (
     r"\b(?:training|workout)\s*(?:plan|program|programme|split)\b",
     r"\btrainingsplan",
 )
+# The words that may stand between a number and "sets" in a client's set count ("9 total sets",
+# "2 weitere Sätze"), one or two of them. A fixed list, so a number that is no set count passes
+# ("After 2 weeks, add sets gradually", "in 2 Wochen mehr Sätze").
+REVIEW_SET_COUNT_WORDS: tuple[str, ...] = (
+    "total",
+    "weekly",
+    "working",
+    "hard",
+    "more",
+    "extra",
+    "additional",
+    "wöchentliche",
+    "wöchentlichen",
+    "harte",
+    "harten",
+    "weitere",
+    "weiteren",
+    "zusätzliche",
+    "zusätzlichen",
+)
+# The check reads the raw text, so each word with an umlaut also matches without it ("Satze" too).
+# Escaped first, so a word added later reads as plain letters, never as regex syntax.
+_SET_COUNT_WORD = "(?:{})".format(
+    "|".join(
+        re.escape(word).replace("ä", "[äa]").replace("ö", "[öo]") for word in REVIEW_SET_COUNT_WORDS
+    )
+)
 # A client's own set count or weekly volume in a training recommendation: the number for this
 # client is the coach's (PRD feature 26). The source's range is checked against its chunk instead.
 REVIEW_CLIENT_VOLUME_PATTERNS: tuple[str, ...] = (
-    r"\b\d+\s*(?:sets?|s[äa]tze?)\b",
+    r"\b\d+\s*(?:" + _SET_COUNT_WORD + r"\s+){0,2}(?:sets?|s[äa]tz(?:e|en)?)\b",
     r"\b\d+(?:[.,]\d+)*\s*kg\s*(?:total|volume|volumen|per week|pro woche)",
     r"\bvolume\s+(?:of|von)\s+\d",
 )
