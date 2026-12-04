@@ -18,6 +18,7 @@ from tests.fakes import ScriptedTranslator
 from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_account
 from tests.test_app_dashboards import ALEX, BO, MONDAY, _gymer_with_week, _pair
 from tests.test_app_sharing import open_page, page_text
+from tests.test_brand_motion import LogoLog, logo_states
 from views import client_week, navigation, resources, tables
 from views import weekly_review as view
 
@@ -868,3 +869,105 @@ def test_a_gymer_without_a_profile_reads_the_review_s_questions_with_no_ask_box(
     assert (i18n.t("questions.profile_first", language) in page) is not ended
     assert (i18n.t("questions.closed", language) in page) is ended
     assert not [item for item in at.main.button if item.label == i18n.t("questions.ask", language)]
+
+
+# --- The logo (T11.27) ---------------------------------------------------------------------------
+
+
+def _store_fails(*args, **kwargs):
+    """Fail as a store that cannot be used does."""
+    from src import account as accounts
+
+    raise accounts.StoreUnavailable
+
+
+@pytest.mark.parametrize(
+    ("language", "working"),
+    [("en", "Drafting the review"), ("de", "Der Bericht wird entworfen")],
+)
+def test_the_logo_works_while_the_review_is_drafted(monkeypatch, coach_world, language, working):
+    """The model is called with the logo in working; the pending draft's run shows none."""
+    log = LogoLog(monkeypatch)
+    log.on_structured_calls(ScriptedTranslator)
+    at = _drafted(monkeypatch, GOOD, language=language)
+    assert log.at_call == ["working"]
+    assert working in log.labels[0]
+    assert logo_states(at) == []  # a draft waiting is no moment
+
+
+@pytest.mark.parametrize("edited", [False, True])
+def test_approving_plays_done_once(monkeypatch, coach_world, edited):
+    """An approval, as it is or edited: done in the run that shows its success, then nothing."""
+    at = _drafted(monkeypatch, GOOD)
+    if edited:
+        at = _edit(at, "Three days logged; ask about the weekend.")
+    else:
+        _button(at, "Approve").click()
+        at.run(timeout=30)
+    assert logo_states(at) == ["done"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_refused_edit_plays_nothing(monkeypatch, coach_world):
+    """An edit the checks refuse is no failure of the logo's actions."""
+    at = _edit(_drafted(monkeypatch, GOOD), "Signs of an eating disorder.")
+    assert logo_states(at) == []
+
+
+def test_rejecting_plays_nothing(monkeypatch, coach_world):
+    """A rejection is no moment of the logo."""
+    at = _drafted(monkeypatch, GOOD)
+    _button(at, "Reject").click()
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_model_error_while_drafting_plays_error_once(monkeypatch, coach_world):
+    """A timeout: error in the run that shows its box, nothing in the next."""
+    at = _drafted(monkeypatch, llm.LLMTimeoutError(diagnostic="x"))
+    assert logo_states(at) == ["error"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_missing_prompt_plays_error(monkeypatch, coach_world, tmp_path):
+    """No instruction file: the press fails and the logo wobbles."""
+    monkeypatch.setattr(config, "REVIEW_PROMPT_PATH", tmp_path / "missing.md")
+    at = _drafted(monkeypatch, GOOD)
+    assert logo_states(at) == ["error"]
+
+
+def test_a_store_failure_while_drafting_plays_error(monkeypatch, coach_world):
+    """The store failing during the run is the press's failure."""
+    _model(monkeypatch, GOOD)
+    at = _week(monkeypatch)
+    monkeypatch.setattr(view.review, "start_review", _store_fails)
+    _button(at, "Draft weekly review").click()
+    at.run(timeout=30)
+    assert logo_states(at) == ["error"]
+
+
+@pytest.mark.parametrize(("decision", "plays"), [("Approve", ["error"]), ("Reject", [])])
+def test_a_store_failure_on_a_decision_plays_error_only_for_an_approval(
+    monkeypatch, coach_world, decision, plays
+):
+    """An approval that cannot be saved wobbles; a rejection's failure plays nothing."""
+    at = _drafted(monkeypatch, GOOD)
+    monkeypatch.setattr(view.review, "decide_review", _store_fails)
+    _button(at, decision).click()
+    at.run(timeout=30)
+    assert at.error and logo_states(at) == plays
+
+
+def test_the_rate_limit_plays_nothing_on_the_review(monkeypatch, coach_world):
+    """A pause, not a failure: the warning only."""
+    from src import guard
+
+    _model(monkeypatch, GOOD)
+    at = _week(monkeypatch)
+    limiter = guard.session_limiter(at.session_state)
+    limiter.total = limiter.per_session
+    _button(at, "Draft weekly review").click()
+    at.run(timeout=30)
+    assert at.warning and logo_states(at) == []

@@ -10,6 +10,7 @@ images and links as plain text. English and German.
 """
 
 import sqlite3
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 import pytest
@@ -25,7 +26,8 @@ from tests.fakes import filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_meal_plan import PECANS
 from tests.test_app_sharing import open_page
-from tests.test_app_today import POLLOCK
+from tests.test_app_today import POLLOCK, SUNDAY
+from tests.test_brand_motion import LogoLog, logo_states
 from views import navigation
 from views import recipes as recipes_view
 
@@ -1266,3 +1268,62 @@ def test_the_coach_intro_says_a_comment_shows_who_rated(monkeypatch):
     assert "den Sie mit seinem Namen lesen; so sehen Sie, dass er das Rezept bewertet hat" in (
         _page_text(_library(monkeypatch, "de"))
     )
+
+
+# --- The logo (T11.27) ---------------------------------------------------------------------------
+
+
+def _locked(*args, **kwargs):
+    """Fail as SQLite does on a locked file."""
+    raise sqlite3.OperationalError("the file is locked")
+
+
+def _log_lunch(at: AppTest, recipe_id: int) -> AppTest:
+    """Pick lunch and log the recipe at one portion."""
+    at.segmented_control(key="recipes_meal").set_value("lunch").run(timeout=30)
+    return button(at, "Log this recipe").click().run(timeout=30)
+
+
+def test_logging_the_recipe_that_completes_the_week_plays_done_once(monkeypatch, coached):
+    """The recipe logged on Sunday, the six days before logged: done, then nothing."""
+    pinned = metrics.berlin_day
+    monkeypatch.setattr(
+        metrics, "berlin_day", lambda moment=None: SUNDAY if moment is None else pinned(moment)
+    )
+    with db.connect() as conn:
+        for back in range(6, 0, -1):
+            day = SUNDAY - timedelta(days=back)
+            diary.log_food(conn, USER_ID, food_name=POLLOCK, grams=100.0, meal="lunch", day=day)
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert "Recipe logged." in _page_text(at) and logo_states(at) == ["done"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_logging_a_recipe_on_a_week_still_open_plays_nothing(monkeypatch, coached):
+    """A recipe logged is a success note only, unless it completes the week."""
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert "Recipe logged." in _page_text(at) and logo_states(at) == []
+
+
+def test_a_store_failure_on_a_recipe_log_plays_error_once(monkeypatch, coached):
+    """The log that cannot be written wobbles the logo in the run that shows its error."""
+    monkeypatch.setattr(records, "add_recipe_items", _locked)
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    assert at.error and logo_states(at) == ["error"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_a_store_failure_on_a_rating_plays_nothing(monkeypatch, coached):
+    """A rating shares the page's write helper but is none of the logo's actions."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    monkeypatch.setattr(ratings, "rate_recipe", _locked)
+    log = LogoLog(monkeypatch)
+    at = _recipes_page(monkeypatch)
+    at = at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(3).run(timeout=30)
+    assert at.error and log.drawn == []
+    assert logo_states(at.run(timeout=30)) == []

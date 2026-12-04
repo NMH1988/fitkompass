@@ -34,13 +34,16 @@ from src.store import ratings, recipe_comments, users
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.tools.food import source_for
-from views import account, header, suggestions, tables
+from views import account, brand_motion, header, suggestions, tables
 from views.text import label_of, lang, n, plain, t
 
 URL_PATH = "recipes"
 # The outcome of the gymer's last log or rating, shown once on the next run: ("saved" | "error",
 # key).
 FLASH_KEY = "recipes_flash"
+# The logo's moment on the Recipes page (T11.27).
+LOGO_KEY = "recipes_logo"
+PAGE = "recipes"
 # The IDs of the recipes the gymer rated in this session, whose expanders stay open: a rating can
 # change the label, and the browser draws an expander whose label changed afresh from `expanded`,
 # so it would close. Kept, not popped, so the label and `expanded` stay the same on later runs.
@@ -179,17 +182,30 @@ def _show_flash() -> None:
         st.error(t(key), icon=":material/error:")
 
 
-def _write(user: dict, action: Callable[[sqlite3.Connection, str], object], done: str) -> NoReturn:
+def _write(
+    user: dict,
+    action: Callable[[sqlite3.Connection, str], object],
+    done: str,
+    *,
+    plays: bool = False,
+) -> NoReturn:
     """Run one write for the gymer; keep its outcome, or why it failed, for the next run."""
+    # plays: a recipe logged, whose store failure wobbles the logo and whose save may bring the
+    # week to 7 of 7 days (T11.27); a rating or a comment plays nothing.
+    before = brand_motion.week_count(user["id"]) if plays else None
     try:
         with accounts.open_store(account.store_path()) as conn:
             action(conn, user["id"])
     except diary.DiaryError as error:
-        _flash("error", error.code)
+        _flash("error", error.code)  # a refused entry: no moment
     except accounts.StoreUnavailable:
+        if plays:
+            brand_motion.play(PAGE, "error")
         _flash("error", "account.store_unavailable")
     except NotFound:
         _flash("error", "account.gone")
+    if plays:
+        brand_motion.play_if_week_complete(PAGE, user["id"], before)
     _flash("saved", done)
 
 
@@ -240,6 +256,7 @@ def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
                 conn, user_id, recipe["id"], factor=factor, meal=meal, day=day
             ),
             "recipes.logged",
+            plays=True,
         )
 
 
@@ -354,6 +371,7 @@ def page() -> None:
             return  # not registered for them (views/navigation.py); never reached
         st.subheader(t("page.recipes"))
         _show_flash()
+        brand_motion.show_moment(PAGE, LOGO_KEY)
         try:
             found = _read_own(user["id"])
         except accounts.StoreUnavailable:

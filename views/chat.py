@@ -30,10 +30,11 @@ from src import config, guard, preferences, recipes, usage
 from src.store.access import NotFound
 from src.tools import client_thread, coach_clients
 from src.tools import food_api as fdc
-from views import account, resources, sources, tables, tool_results, usage_view
+from views import account, brand_motion, resources, sources, tables, tool_results, usage_view
 from views.text import lang, t
 
-ASSISTANT_AVATAR = ":material/nutrition:"
+# The assistant speaks as the app: its avatar is the logo the sidebar and the working logo draw.
+ASSISTANT_AVATAR = config.LOGO_PATH
 # The proposal card's session keys (T9.7): Edit is open, the edited text, why an edit was refused.
 EDITING_KEY = "memory_editing"
 EDIT_TEXT_KEY = "memory_edit_text"
@@ -53,6 +54,24 @@ def final_state(result: turns.TurnResult) -> str:
     """Return the status state that ends a turn: error if rejected or failed, else complete."""
     # A guardrail redirect ends "complete": the app did what it should, nothing went wrong.
     return "error" if result.kind in ("rejected", "error") else "complete"
+
+
+# The rate limits' refusals: a pause, not a failure, so the logo plays nothing for them (T11.27).
+_PAUSES = frozenset(
+    f"guard.{reason}" for reason in (guard.Rejection.RATE_WINDOW, guard.Rejection.RATE_SESSION)
+)
+# The key of the logo beside a turn's status box.
+LOGO_KEY = "chat_logo"
+# The start of the key around the answer written in this run, which the stylesheet fades in.
+FADE_KEY_PREFIX = "fade_answer_"
+
+
+def plays_error(result: turns.TurnResult) -> bool:
+    """Return whether a turn failed: an error, or the guard's refusal of what was asked."""
+    # A guardrail's redirect is no error (AC-12), and a rate limit is a pause (T11.27).
+    if result.kind == "error":
+        return True
+    return result.kind == "rejected" and result.code not in _PAUSES
 
 
 def step_label(step: turns.Step) -> str:
@@ -173,8 +192,8 @@ def show_result(result: turns.TurnResult, turn: int) -> None:
             with st.expander(
                 t("sources.count", count=len(result.sources)), icon=":material/menu_book:"
             ):
-                for card in result.sources:
-                    sources.card(card)
+                for index, card in enumerate(result.sources):
+                    sources.card(card, f"{turn}_{index}")
         if result.tool_runs:
             refs = client_refs()
             names = refs.names() if refs is not None else None
@@ -367,6 +386,10 @@ def pending_proposal() -> str | None:
 def run_turn(question: str, turn: int, asked: dict | None = None) -> None:
     """Run one chat turn: steps in a status box, the answer as it streams in, then the result."""
     # asked: the question's message in the history, which keeps the names the turn read (T11.24).
+    # Over the status box: the logo while the turn runs, and its wobble if the turn failed (T11.27).
+    logo_slot = st.empty()
+    with logo_slot:
+        brand_motion.show("working", LOGO_KEY)
     status = st.status(f":shimmer[{step_label(turns.Step.CHECK)}]", type="compact")
     # Below the status: the answer while it streams, replaced by the full result at the end.
     answer_slot = st.empty()
@@ -433,6 +456,11 @@ def run_turn(question: str, turn: int, asked: dict | None = None) -> None:
     if boxes:
         boxes[-1].update(state=state)
     status.update(label=status_label(result), state=state)
+    if plays_error(result):
+        with logo_slot:
+            brand_motion.show("error", f"{LOGO_KEY}_error")
+    else:
+        logo_slot.empty()
     with answer_slot.container():
         show_result(result, turn)
     if asked is not None:
@@ -489,7 +517,12 @@ def tab() -> None:
                 st.text(question)
                 # Filled once the turn has read the names, under the question (T11.24).
                 read_slot = st.empty()
-            with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+            # Only the answer written in this run fades in, with its status box from the turn's
+            # start; the same message drawn again on a later run has no such key (T11.27).
+            with (
+                st.container(key=f"{FADE_KEY_PREFIX}{len(history)}"),
+                st.chat_message("assistant", avatar=ASSISTANT_AVATAR),
+            ):
                 run_turn(question, len(history), asked)
             with read_slot.container():
                 show_names_read(asked.get("read", []))

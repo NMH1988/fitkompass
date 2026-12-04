@@ -81,9 +81,18 @@ def _end(actor: str, thread: int) -> None:
         users.end_relationship(conn, actor, thread)
 
 
+def _messages_components(at: AppTest) -> list:
+    """Return the run's Messages components, picked by name (the logo's is another one)."""
+    return [
+        element
+        for element in at.get("bidi_component")
+        if element.proto.component_name.endswith(messages_view.COMPONENT_NAME)
+    ]
+
+
 def _component(at: AppTest):
     """Return the one Messages component of the run."""
-    [element] = at.get("bidi_component")
+    [element] = _messages_components(at)
     return element.proto
 
 
@@ -235,7 +244,7 @@ def test_with_no_relationship_the_page_says_how_one_starts(monkeypatch, role, ex
     """No coach or no client yet: no component, a note on how a conversation starts."""
     store_account(role, profile=PROFILE if role == "gymer" else None)
     at = _run(monkeypatch)
-    assert at.get("bidi_component") == [] and expected in texts(at)
+    assert _messages_components(at) == [] and expected in texts(at)
 
 
 @pytest.mark.parametrize(
@@ -273,7 +282,7 @@ def test_a_guest_never_reaches_the_page(monkeypatch):
     at.run(timeout=30)
     at._page_hash = calc_hash(messages_view.URL_PATH)
     at.run(timeout=30)
-    assert at.get("bidi_component") == [] and "Sign in to continue" in texts(at)
+    assert _messages_components(at) == [] and "Sign in to continue" in texts(at)
 
 
 def _fragment_alone(user_id: str, thread_id: int) -> None:

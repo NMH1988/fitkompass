@@ -3,7 +3,9 @@
    mode come from the theme), nothing loaded from another host, and selectors only on st-key classes
    and the test ids listed in tests/test_stylesheet.py. Three exceptions (T9.5, owner's choices): the
    app's title on every page (colours from config.TITLE_GRADIENT), the page menu's font size, and the
-   start page's sign-in button (the same colours, moving, with a glow).
+   start page's sign-in button (the same colours, moving, with a glow). Small motion (T11.27): the
+   source and draft cards lift on hover and this run's answer and new draft cards fade in, only
+   inside the two motion queries at the end, so the default is no motion.
    If Streamlit renames a test id, its rule stops applying and the page falls back to Streamlit's
    own layout. */
 
@@ -90,5 +92,39 @@
 @media (prefers-reduced-motion: reduce) {
   .st-key-sign_in button {
     animation: none;
+  }
+}
+
+/* Small motion (T11.27; docs/UI_DESIGN.md). Only where the pointer can hover and the system welcomes
+   motion: the source cards and the draft cards lift slightly under the pointer. Their keys start
+   with source_card_ (views/sources.py) and draft_card_ (views/drafts.py). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [class*="st-key-source_card_"],
+  [class*="st-key-draft_card_"] {
+    transition: transform 0.15s ease-out;
+  }
+
+  [class*="st-key-source_card_"]:hover,
+  [class*="st-key-draft_card_"]:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Only the answer written in this run (its key from the turn's start, views/chat.py) and the draft
+   cards just made (keyed for that one run, views/drafts.py) fade in; a message or a card drawn again
+   on a later run has another key and never fades. No notice, warning or error is selected. */
+@media (prefers-reduced-motion: no-preference) {
+  [class*="st-key-fade_answer_"],
+  [class*="st-key-fade_cards_"] {
+    animation: fade-in 0.3s ease-out;
+  }
+}
+
+@keyframes fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
   }
 }

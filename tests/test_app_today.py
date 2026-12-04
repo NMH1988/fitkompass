@@ -1,7 +1,7 @@
 """UI tests for the Today page: the gymer's food and weight diary (T9.13, AC-23)."""
 
 import sqlite3
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -22,7 +22,10 @@ from tests.test_app_account import (
     store_account,
     texts,
 )
+from tests.test_brand_motion import keys_starting, logo_states
 from views import navigation
+from views import today as today_view
+from views.today import DAY_KEY
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
 
@@ -633,3 +636,120 @@ def test_the_marks_change_no_total_and_open_the_group_by_source(monkeypatch):
     assert group.label == rf"{POLLOCK} · 300 g · 2 entries · Recipe\: {RECIPE}"
     kcal = round(_food(POLLOCK).kcal * 3.5)
     assert f"**Lunch** · {kcal} kcal" in texts(at)
+
+
+# --- The logo (T11.27) ---------------------------------------------------------------------------
+
+SUNDAY = date(2026, 11, 8)  # the last day of the week of 2026-11-02
+
+
+@pytest.fixture
+def sunday(monkeypatch):
+    """Make today a Sunday, the only day the current week can reach 7 of 7 days logged."""
+    pinned = metrics.berlin_day
+    monkeypatch.setattr(
+        metrics, "berlin_day", lambda moment=None: SUNDAY if moment is None else pinned(moment)
+    )
+
+
+def _week_logged_but_today(days: int = 6) -> None:
+    """Log a food on each of the week's first days, before Sunday."""
+    with db.connect() as conn:
+        for back in range(days, 0, -1):
+            day = SUNDAY - timedelta(days=back)
+            diary.log_food(conn, USER_ID, food_name=POLLOCK, grams=100.0, meal="lunch", day=day)
+
+
+def _locked(*args, **kwargs):
+    """Fail as SQLite does on a locked file."""
+    raise sqlite3.OperationalError("the file is locked")
+
+
+def test_the_add_that_completes_the_week_plays_done_once(monkeypatch, sunday):
+    """The seventh day logged: done in the rerun that shows the note, then nothing."""
+    store_account("gymer", profile=PROFILE)
+    _week_logged_but_today()
+    at = _add(open_today(start(monkeypatch, user=signed_in())))
+    assert at.success and logo_states(at) == ["done"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+
+
+def test_an_add_that_leaves_a_day_open_or_follows_a_full_week_plays_nothing(monkeypatch, sunday):
+    """Only the save that brings the week to 7 of 7 plays: not one before it, not one after."""
+    store_account("gymer", profile=PROFILE)
+    _week_logged_but_today(days=5)
+    at = _add(open_today(start(monkeypatch, user=signed_in())))
+    assert logo_states(at) == []
+    _week_logged_but_today()
+    _log(50.0, "dinner")  # now 7 of 7
+    at = _add(at)
+    assert logo_states(at) == []
+
+
+def test_an_edit_that_completes_the_week_plays_done(monkeypatch, sunday):
+    """An entry moved to the one day still missing completes the week: done."""
+    store_account("gymer", profile=PROFILE)
+    _week_logged_but_today()
+    with db.connect() as conn:
+        extra = diary.log_food(
+            conn, USER_ID, food_name=POLLOCK, grams=80.0, meal="lunch", day=SUNDAY - timedelta(1)
+        )
+    at = open_today(start(monkeypatch, user=signed_in()))
+    at = _pick(at.date_input(key=DAY_KEY).set_value(SUNDAY - timedelta(1)).run(timeout=30), extra)
+    at.date_input(key=f"today_edit_day_{extra}").set_value(SUNDAY).run(timeout=30)
+    at = button(at, "Save changes").click().run(timeout=30)
+    assert logo_states(at) == ["done"]
+
+
+def test_a_store_failure_on_an_add_or_an_edit_plays_error_in_its_run(monkeypatch, gymer):
+    """The save that cannot be written wobbles the logo beside its error box."""
+    entry = _log(100.0, "lunch")
+    monkeypatch.setattr(records, "add_meal_item", _locked)
+    at = _add(gymer.run(timeout=30))
+    assert at.error and logo_states(at) == ["error"]
+    at.run(timeout=30)
+    assert logo_states(at) == []
+    monkeypatch.setattr(records, "replace_meal_item", _locked)
+    at = _pick(at, entry)
+    at = button(at, "Save changes").click().run(timeout=30)
+    assert at.error and logo_states(at) == ["error"]
+
+
+def test_a_second_failure_in_a_row_draws_a_new_logo(monkeypatch, gymer):
+    """Each failed save gets its own logo, so the second wobbles too instead of standing still."""
+    monkeypatch.setattr(records, "add_meal_item", _locked)
+    at = _add(gymer.run(timeout=30))
+    first = keys_starting(at, today_view.LOGO_ERROR_KEY)
+    at = _add(at)
+    second = keys_starting(at, today_view.LOGO_ERROR_KEY)
+    assert at.error and logo_states(at) == ["error"]
+    assert len(first) == len(second) == 1 and first != second
+
+
+def test_a_store_failure_on_a_delete_or_a_weight_plays_nothing(monkeypatch, gymer):
+    """Today's other writes share the helper but are none of the logo's actions."""
+    monkeypatch.setattr(records, "add_body_measurement", _locked)
+    gymer.number_input(key="today_weight_metric").set_value(79.5).run(timeout=30)
+    at = button(gymer, "Save weight").click().run(timeout=30)
+    assert at.error and logo_states(at) == []
+    entry = _log(100.0, "lunch")
+    monkeypatch.setattr(records, "delete_record", _locked)
+    at = _pick(at.run(timeout=30), entry)
+    at = button(at, "Delete entry").click().run(timeout=30)
+    assert at.error and logo_states(at) == []
+
+
+def test_a_refused_entry_or_a_failed_read_plays_nothing(monkeypatch, gymer):
+    """A refused entry (no meal picked) and a page whose store cannot be read: no logo."""
+    gymer.selectbox(key="today_food").set_value(POLLOCK)
+    at = button(gymer, "Add").click().run(timeout=30)
+    assert at.error and logo_states(at) == []
+
+    def failing(path=None):
+        """Fail as connect() does for a folder it cannot make."""
+        raise db.StoreError("the folder could not be made")
+
+    monkeypatch.setattr(db, "connect", failing)
+    at.run(timeout=30)
+    assert at.error and logo_states(at) == []

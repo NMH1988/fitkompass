@@ -31,6 +31,8 @@ from views import account, coach_ai_consent, drafts, header, reply_drafts, table
 from views.text import lang, t
 
 URL_PATH = "messages"
+# The component's name: the page holds the logo's component too (T11.27), so tests pick by it.
+COMPONENT_NAME = "fitkompass_messages"
 THREAD_KEY = "messages_thread"
 ROLES = ("coach", "gymer")
 _HERE = Path(__file__).parent / "components"
@@ -48,7 +50,7 @@ _HTML = """
 """
 # Registered once, at import: our own JavaScript and CSS, read from the repo, never user text.
 _COMPONENT = st.components.v2.component(
-    "fitkompass_messages",
+    COMPONENT_NAME,
     html=_HTML,
     css=(_HERE / "messages.css").read_text(encoding="utf-8"),
     js=(_HERE / "messages.mjs").read_text(encoding="utf-8"),

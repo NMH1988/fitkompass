@@ -33,6 +33,7 @@ EN: dict[str, str] = {
     ),
     "drafts.consent_withdrawn": "Consent withdrawn: none of your messages is sent to an AI model.",
     "drafts.button": "Draft entries from my messages",
+    "drafts.working": "Reading your messages and drafting entries…",
     "drafts.button_help": (
         "Reads up to {count} of your messages of the last {days} days that were not drafted yet, "
         "oldest first."
@@ -158,6 +159,7 @@ DE: dict[str, str] = {
         "Einwilligung widerrufen: Keine Ihrer Nachrichten wird an ein KI-Modell gesendet."
     ),
     "drafts.button": "Einträge aus meinen Nachrichten entwerfen",
+    "drafts.working": "Ihre Nachrichten werden gelesen und Einträge werden entworfen …",
     "drafts.button_help": (
         "Liest bis zu {count} Ihrer noch nicht entworfenen Nachrichten der letzten {days} Tage, "
         "die älteste zuerst."
