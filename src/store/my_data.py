@@ -9,7 +9,9 @@ read mark (T9.29; never the other side's), the foods coaches suggested to them (
 message of the threads they are a side of, both sides' messages, ended relationships' too (T11.3),
 the meal plans coaches wrote for them (T11.7), a coach's own recipes with every version and food
 (T11.8) and the click count of each one's video link (T11.11, a count per recipe: the rows hold
-no user and no time), a gymer's own ratings of recipes (T11.8; never the other side's), and the
+no user and no time), a gymer's own ratings of recipes (T11.8; never the other side's) and their
+own comments on recipes (T11.25; a coach's export holds no comment, only the audit rows of their
+reads), and the
 user's Art. 9 consents with their history and which of their messages the drafting workflow has
 finished with (T11.5), and the requests for a food the table lacks with their answers (T11.21: a
 gymer's every one, a coach's only those of clients who still share nutrition under the consent the
@@ -18,7 +20,8 @@ The delete removes the user's rows in every table, their relationships and scope
 them and those they wrote as a coach (with their evidence, questions and answers), every question or
 answer the user wrote, the lists of suggested foods between the user and a coach or client (T9.34)
 and the meal plans between them (T11.7), a coach's recipes with their versions, foods, video
-click counts (T11.11) and every client's rating of them, and the ratings the user gave (T11.8;
+click counts (T11.11) and every client's rating of and comment on them, and the ratings and
+comments the user gave (T11.8, T11.25;
 the meal items gymers logged from a deleted recipe stay theirs), the messages of every thread
 the user is a side of (T11.3), so a thread goes when either side deletes their data, with its
 messages' drafted marks, the Art. 9 consents of the user and those given to one coach that name
@@ -221,6 +224,9 @@ WHERE recipe.coach_id = ? GROUP BY click.recipe_id ORDER BY click.recipe_id
 """
 # The ratings the user gave as a client (T11.8).
 _RATINGS = "SELECT * FROM recipe_ratings WHERE client_id = ? ORDER BY id"
+# Only the comments the user wrote: the comments on a coach's recipes are their clients' data, and
+# the coach's export keeps only the audit rows of their reads (T11.25).
+_COMMENTS = "SELECT * FROM recipe_comments WHERE client_id = ? ORDER BY id"
 # The messages of every thread the user is a side of, active or ended, both sides' (T11.3): both
 # sides read the whole thread, so both exports hold it.
 _MESSAGES = """
@@ -273,6 +279,11 @@ _DELETE_MEAL_PLANS = "DELETE FROM meal_plans WHERE client_id = ? OR coach_id = ?
 # meals stay as they are when their coach's recipes go.
 _DELETE_RATINGS = """
 DELETE FROM recipe_ratings
+WHERE client_id = ? OR recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
+"""
+# The comments the user wrote and every comment on the user's recipes (T11.25).
+_DELETE_COMMENTS = """
+DELETE FROM recipe_comments
 WHERE client_id = ? OR recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
 """
 # The click counts of the user's recipes' video links (T11.11).
@@ -417,6 +428,7 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             "recipe_ingredients": [dict(r) for r in conn.execute(_RECIPE_INGREDIENTS, one)],
             "recipe_video_clicks": [dict(r) for r in conn.execute(_VIDEO_CLICKS, one)],
             "recipe_ratings": [dict(r) for r in conn.execute(_RATINGS, one)],
+            "recipe_comments": [dict(r) for r in conn.execute(_COMMENTS, one)],
             "ai_consents": [dict(r) for r in conn.execute(_AI_CONSENTS, one)],
             "message_drafts": [dict(r) for r in conn.execute(_MESSAGE_DRAFTS, one)],
             "dish_suggestion_counts": [dict(r) for r in conn.execute(_DISH_COUNTS, one)],
@@ -460,6 +472,7 @@ def delete_user_data(
         conn.execute(_DELETE_MEAL_PLAN_ITEMS, both)
         conn.execute(_DELETE_MEAL_PLANS, both)
         conn.execute(_DELETE_RATINGS, both)
+        conn.execute(_DELETE_COMMENTS, both)
         conn.execute(_DELETE_VIDEO_CLICKS, one)
         conn.execute(_DELETE_RECIPE_INGREDIENTS, one)
         conn.execute(_DELETE_RECIPE_VERSIONS, one)

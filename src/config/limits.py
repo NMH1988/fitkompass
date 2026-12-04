@@ -100,6 +100,9 @@ FOOD_REQUEST_REASONS = ("in_table", "not_buildable", "unclear")
 # once at least this many clients who share nutrition with the coach have rated it (T11.8); below
 # it no one sees the count either.
 RATING_MIN_RATERS = 3
+# A gymer's comment beside their stars (T11.25): their own words, trimmed, at most this long;
+# between a saved preference (200) and the store's general text limit (500).
+RATING_COMMENT_MAX_CHARS = 300
 # The coach's own video link on a recipe (T11.11, D28): https only, on exactly one of these hosts
 # (lowercase, no other subdomain, no port, no user name or password), at most this long. The value
 # is the site's name, which the video button shows ("Watch on YouTube").

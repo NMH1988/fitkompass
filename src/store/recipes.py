@@ -5,8 +5,9 @@ each with the nutrients of its grams from the USDA table when it was saved, and 
 optional link to the coach's own video (`values.video_link()`; its clicks in `video_clicks`). Only
 its coach saves, edits or deletes it (`save_recipe()`, `delete_recipe()`), and every other case is
 the same `NotFound`. An edit is a new version (the newest is the recipe), so no row is changed in
-place and the recipe keeps its ID, its ratings and the marks on meals logged from it. Deleting a
-recipe removes its versions, foods and ratings; the meal items gymers logged from it stay as they
+place and the recipe keeps its ID, its ratings, its clients' comments (T11.25) and the marks on
+meals logged from it. Deleting a recipe removes its versions, foods, ratings and comments; the meal
+items gymers logged from it stay as they
 are, their `from_recipe` mark pointing at an ID that is never given to another recipe
 (AUTOINCREMENT).
 
@@ -53,9 +54,10 @@ FROM recipe_ingredients WHERE version_id = ? ORDER BY id
 _CLIENT_RELATIONSHIPS = (
     "SELECT coach_id, ended_at FROM coach_clients WHERE client_id = ? ORDER BY id"
 )
-# The delete, children before parents: the ratings, the video clicks, the versions' foods, the
-# versions, the recipe.
+# The delete, children before parents: the ratings, the clients' comments (T11.25), the video
+# clicks, the versions' foods, the versions, the recipe.
 _DELETE_RATINGS = "DELETE FROM recipe_ratings WHERE recipe_id = ?"
+_DELETE_COMMENTS = "DELETE FROM recipe_comments WHERE recipe_id = ?"
 _DELETE_CLICKS = "DELETE FROM recipe_video_clicks WHERE recipe_id = ?"
 _DELETE_INGREDIENTS = """
 DELETE FROM recipe_ingredients
@@ -172,7 +174,7 @@ def save_recipe(
 
 
 def delete_recipe(conn: sqlite3.Connection, coach_id: str, recipe_id: int) -> None:
-    """Delete one of the coach's own recipes with its versions, foods, ratings and clicks."""
+    """Delete one of the coach's own recipes with its versions, foods, ratings, comments, clicks."""
     # Meal items logged from it keep their from_recipe mark: its ID is never reused (AUTOINCREMENT).
     try:
         values.user_id(coach_id)
@@ -185,11 +187,12 @@ def delete_recipe(conn: sqlite3.Connection, coach_id: str, recipe_id: int) -> No
         if owner is None or owner["coach_id"] != coach_id or role_of(conn, coach_id) != "coach":
             raise NotFound
         conn.execute(_DELETE_RATINGS, (recipe_id,))
+        conn.execute(_DELETE_COMMENTS, (recipe_id,))
         conn.execute(_DELETE_CLICKS, (recipe_id,))
         conn.execute(_DELETE_INGREDIENTS, (recipe_id,))
         conn.execute(_DELETE_VERSIONS, (recipe_id,))
         conn.execute(_DELETE_RECIPE, (recipe_id, coach_id))
-    # After the commit: the deleted ratings' earlier copies leave the write-ahead log too.
+    # After the commit: the deleted ratings' and comments' earlier copies leave the write-ahead log.
     checkpoint(conn)
 
 

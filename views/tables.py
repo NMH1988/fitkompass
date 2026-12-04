@@ -5,7 +5,8 @@ without AppTest.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -928,7 +929,57 @@ def invitation_label(row: dict, lang: Language) -> str:
 # The Today page (T9.13): the meals in the order of a day, and the columns of a meal's table, as
 # keys under "today.col." in src/i18n/.
 MEALS = ("breakfast", "lunch", "dinner", "snack")
-DIARY_COLUMNS = ("food", "grams", "kcal", "protein", "carbohydrate", "fat", "fiber")
+DIARY_COLUMNS = ("food", "grams", "kcal", "protein", "carbohydrate", "fat", "fiber", "source")
+
+
+@dataclass(frozen=True)
+class EntrySources:
+    """What the gymer can still read about where an entry came from (T11.25, part B)."""
+
+    # Their current coach's recipes by ID, each at its newest name (recipes.list_recipes()).
+    recipe_names: Mapping[int, str]
+    # The current relationship's start (UTC text), or None with no coach now.
+    since: str | None
+
+
+NO_SOURCES = EntrySources({}, None)
+
+
+def _source_key(item: dict, sources: EntrySources) -> tuple:
+    """Return where an entry came from as a key that needs no language: () for no mark."""
+    recipe_id = item.get("from_recipe")
+    if recipe_id is not None:
+        # A recipe the gymer can no longer read (deleted, or another coach's) is named by no one.
+        if recipe_id in sources.recipe_names:
+            return ("recipe", recipe_id)
+        return ("recipe_gone",)
+    if item.get("from_suggestion"):
+        # The flag names no coach: "your coach" only for food logged since the current
+        # relationship started, as metrics.suggested_share(since=...) counts it.
+        if sources.since is not None and item["recorded_at"] >= sources.since:
+            return ("suggested",)
+        return ("suggestions",)
+    return ()
+
+
+def _source_text(key: tuple, sources: EntrySources, lang: Language) -> str:
+    """Return a source key as plain text in the language, "" for no mark."""
+    match key:
+        case ("recipe", recipe_id):
+            # The coach's own text: plain in a table cell, escaped wherever Markdown reads it.
+            return i18n.t("today.from_recipe", lang, name=sources.recipe_names[recipe_id])
+        case ("recipe_gone",):
+            return i18n.t("today.from_recipe_gone", lang)
+        case ("suggested",):
+            return i18n.t("today.from_coach_suggestion", lang)
+        case ("suggestions",):
+            return i18n.t("today.from_suggestions", lang)
+    return ""
+
+
+def entry_source(item: dict, sources: EntrySources, lang: Language) -> str:
+    """Return where an entry came from as plain text, or "" for an entry with no mark."""
+    return _source_text(_source_key(item, sources), sources, lang)
 
 
 def _grams(value: float, lang: Language) -> str:
@@ -945,13 +996,15 @@ def meal_groups(items: Sequence[dict]) -> list[tuple[str, list[dict]]]:
     ]
 
 
-def food_groups(items: Sequence[dict]) -> list[list[dict]]:
-    """Return a meal's entries grouped by USDA food, in the order each food was first logged."""
+def food_groups(items: Sequence[dict], sources: EntrySources = NO_SOURCES) -> list[list[dict]]:
+    """Return a meal's entries grouped by USDA food and source, in the order first logged."""
     # The ID and the name together: a later USDA release may rename a food, and a line shows one
-    # name, so entries stored under two names stay two lines.
-    groups: dict[tuple[int, str], list[dict]] = {}
+    # name, so entries stored under two names stay two lines. The source too: a line shows one
+    # source, so the same food from a recipe and logged by hand stays two lines.
+    groups: dict[tuple, list[dict]] = {}
     for item in items:
-        groups.setdefault((item["fdc_id"], item["food_name"]), []).append(item)
+        key = (item["fdc_id"], item["food_name"], _source_key(item, sources))
+        groups.setdefault(key, []).append(item)
     return list(groups.values())
 
 
@@ -970,8 +1023,10 @@ def _group_fiber(group: Sequence[dict], lang: Language) -> str:
     return _grams(sum(known), lang)
 
 
-def _diary_row(food: str, group: Sequence[dict], lang: Language) -> list[str]:
-    """Return one table row: the food's cell, then the group's summed grams and nutrients."""
+def _diary_row(
+    food: str, group: Sequence[dict], sources: EntrySources, lang: Language
+) -> list[str]:
+    """Return one table row: the food, the summed grams and nutrients, then the source."""
     return [
         food,
         _grams(_sum(group, "grams"), lang),
@@ -980,6 +1035,8 @@ def _diary_row(food: str, group: Sequence[dict], lang: Language) -> list[str]:
         _grams(_sum(group, "carbohydrate_g"), lang),
         _grams(_sum(group, "fat_g"), lang),
         _group_fiber(group, lang),
+        # Every entry of a group has the same source (food_groups()).
+        entry_source(group[0], sources, lang),
     ]
 
 
@@ -989,32 +1046,42 @@ def _diary_columns(rows: list[list[str]], lang: Language) -> dict[str, list[str]
     return columns(names, rows)
 
 
-def diary_table(items: Sequence[dict], lang: Language) -> dict[str, list[str]]:
+def diary_table(
+    items: Sequence[dict], lang: Language, sources: EntrySources = NO_SOURCES
+) -> dict[str, list[str]]:
     """Return food entries one row each, as columns by translated name, for st.dataframe."""
-    return _diary_columns([_diary_row(item["food_name"], [item], lang) for item in items], lang)
-
-
-def grouped_diary_table(items: Sequence[dict], lang: Language) -> dict[str, list[str]]:
-    """Return a meal's table with one row per USDA food, its entries summed, for st.dataframe."""
-    rows = []
-    for group in food_groups(items):
-        food = group[0]["food_name"]
-        if len(group) > 1:
-            food = i18n.t("today.grouped_food", lang, food=food, count=len(group))
-        rows.append(_diary_row(food, group, lang))
+    rows = [_diary_row(item["food_name"], [item], sources, lang) for item in items]
     return _diary_columns(rows, lang)
 
 
-def food_group_label(group: Sequence[dict], lang: Language) -> str:
-    """Return a grouped food's label on one line: the escaped name, summed grams, entry count."""
-    return " · ".join(
-        (
-            # A USDA name read as Markdown by the expander's label: escaped, with no link.
-            one_line(group[0]["food_name"]),
-            i18n.t("my_data.grams", lang, value=_grams(_sum(group, "grams"), lang)),
-            i18n.t("today.entries", lang, count=len(group)),
-        )
-    )
+def grouped_diary_table(
+    items: Sequence[dict], lang: Language, sources: EntrySources = NO_SOURCES
+) -> dict[str, list[str]]:
+    """Return a meal's table with one row per food and source, entries summed, for st.dataframe."""
+    rows = []
+    for group in food_groups(items, sources):
+        food = group[0]["food_name"]
+        if len(group) > 1:
+            food = i18n.t("today.grouped_food", lang, food=food, count=len(group))
+        rows.append(_diary_row(food, group, sources, lang))
+    return _diary_columns(rows, lang)
+
+
+def food_group_label(
+    group: Sequence[dict], lang: Language, sources: EntrySources = NO_SOURCES
+) -> str:
+    """Return a grouped food's label on one line: the name, grams, entry count and source."""
+    parts = [
+        # A USDA name read as Markdown by the expander's label: escaped, with no link.
+        one_line(group[0]["food_name"]),
+        i18n.t("my_data.grams", lang, value=_grams(_sum(group, "grams"), lang)),
+        i18n.t("today.entries", lang, count=len(group)),
+    ]
+    source = entry_source(group[0], sources, lang)
+    if source:
+        # A recipe's name is the coach's own text: escaped too, with no link.
+        parts.append(one_line(source))
+    return " · ".join(parts)
 
 
 def intake_fiber(fiber_g: float, complete: bool, lang: Language) -> str:
