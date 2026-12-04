@@ -75,7 +75,8 @@ EN: dict[str, str] = {
     "my_data.intro_gymer": (
         "Everything the app stores about you: your account and your records below; your coach "
         "relationships, sharing choices, the foods your coaches suggested to you, the meal plans "
-        "your coaches set for you, your ratings of your coach's recipes, the foods you asked "
+        "your coaches set for you, your ratings of your coach's recipes and your comments beside "
+        "them, the foods you asked "
         "your coach to add with their answers, your questions to the coach with the answers, "
         "your messages "
         "with your coaches (both sides' messages, with the mark on a reply your coach sent from "
@@ -101,8 +102,11 @@ EN: dict[str, str] = {
         "asked you to add, with your answers, are the client's data too: your export holds those "
         "asked while the client shares nutrition with you now. Your recipes, with "
         "every version, food and video link and how many times each video button was clicked, "
-        "are in the export; your clients' ratings of them are theirs, so only the average shows "
-        "on your Recipe library, and your clients see the same average beside the recipe's name. "
+        "are in the export; your clients' ratings of them and comments beside them are theirs: "
+        "your Recipe library shows the average, never a client's stars, and your clients see the "
+        "same average beside the recipe's name; it shows a comment with its client's name while "
+        "that client shares nutrition with you, so you see who commented and so rated, and your "
+        "export holds only the record of your reads of the comments. "
         "Nothing else of your chats with the AI is stored."
     ),
     "my_data.account": "**Account:** {name} · {role} · created {created}",
@@ -155,7 +159,8 @@ EN: dict[str, str] = {
     "my_data.delete_all": "Delete everything",
     "my_data.delete_all_note": (
         "Deletes your account and every row about you, and every message thread you are a side "
-        "of, for both sides; a coach's recipes go with every client's rating of them and the "
+        "of, for both sides; a coach's recipes go with every client's rating of and comment on "
+        "them and the "
         "click counts of their videos, while the meals clients logged from them stay; a coach's "
         "delete also removes their clients' requests for a food and the answers. Clicks on "
         "a coach's video buttons hold no name, so they stay in that coach's count. Then signs you "
@@ -172,7 +177,8 @@ EN: dict[str, str] = {
         "while you share), the meal plan your coach sets for you, the foods you ask your coach to "
         "add and the weekly reviews your coach approves. While you share nutrition, your ratings "
         "of your coach's recipes count in the average your coach and your coach's other clients "
-        "see, and turning nutrition sharing off or on changes the count they see. When your coach "
+        "see, and turning nutrition sharing off or on changes the count they see; your coach "
+        "reads a comment you write beside your stars, with your name. When your coach "
         "starts a weekly review, this week's figures (averages and totals, not your name or "
         "foods) go to an AI model through OpenRouter, which drafts the review"
     ),
@@ -333,7 +339,8 @@ DE: dict[str, str] = {
         "Alles, was die App über Sie speichert: Ihr Konto und unten Ihre Einträge; Ihre Coach- "
         "Beziehungen, Ihre Freigaben, die Lebensmittel, die Ihre Coachs Ihnen vorgeschlagen haben, "
         "die Ernährungspläne, die Ihre Coachs für Sie festgelegt haben, Ihre Bewertungen der "
-        "Rezepte Ihres Coachs, die Lebensmittel, um die Sie Ihren Coach gebeten haben, mit den "
+        "Rezepte Ihres Coachs und Ihre Kommentare dazu, die Lebensmittel, um die Sie Ihren Coach "
+        "gebeten haben, mit den "
         "Antworten, Ihre Fragen an den Coach "
         "mit den Antworten, Ihre Nachrichten mit Ihren Coachs (die beider Seiten, mit der "
         "Kennzeichnung einer Antwort, die Ihr Coach aus einem KI-Entwurf gesendet hat), Ihre "
@@ -362,9 +369,13 @@ DE: dict[str, str] = {
         "Antworten, sind ebenfalls Daten des Klienten: Ihr Export enthält die, um die ein Klient "
         "gebeten hat, während er jetzt Ernährung mit Ihnen teilt. Ihre Rezepte mit jeder "
         "Fassung, jedem Lebensmittel und Videolink und wie oft jede Video-Schaltfläche "
-        "angeklickt wurde, stehen im Export; die Bewertungen Ihrer Klienten gehören ihnen, "
-        "daher zeigt Ihre Rezeptsammlung nur den Durchschnitt, und Ihre Klienten sehen denselben "
-        "Durchschnitt neben dem Namen des Rezepts. Sonst wird von Ihren Chats mit der KI nichts "
+        "angeklickt wurde, stehen im Export; die Bewertungen und Kommentare Ihrer Klienten "
+        "gehören ihnen: Ihre Rezeptsammlung zeigt den Durchschnitt, nie die Sterne eines "
+        "Klienten, und Ihre Klienten sehen denselben Durchschnitt neben dem Namen des Rezepts; "
+        "sie zeigt einen Kommentar mit dem Namen des Klienten, solange er Ernährung mit Ihnen "
+        "teilt, so dass Sie sehen, wer kommentiert und damit bewertet hat, und Ihr Export "
+        "enthält nur den Nachweis Ihrer Lesezugriffe auf die Kommentare. Sonst wird von Ihren "
+        "Chats mit der KI nichts "
         "gespeichert."
     ),
     "my_data.account": "**Konto:** {name} · {role} · angelegt am {created}",
@@ -418,8 +429,9 @@ DE: dict[str, str] = {
     "my_data.delete_all": "Alles löschen",
     "my_data.delete_all_note": (
         "Löscht Ihr Konto, jede Zeile über Sie und jeden Nachrichtenverlauf, an dem Sie beteiligt "
-        "sind, für beide Seiten; die Rezepte eines Coachs gehen mit allen Bewertungen der "
-        "Klienten und den Klickzahlen ihrer Videos, die Mahlzeiten, die Klienten damit erfasst "
+        "sind, für beide Seiten; die Rezepte eines Coachs gehen mit allen Bewertungen und "
+        "Kommentaren der Klienten und den Klickzahlen ihrer Videos, die Mahlzeiten, die Klienten "
+        "damit erfasst "
         "haben, bleiben; das Löschen eines Coachs entfernt auch die Anfragen seiner Klienten "
         "nach Lebensmitteln und die Antworten. Klicks auf die Video-Schaltflächen eines Coachs "
         "enthalten keinen Namen und bleiben daher in der Zählung dieses Coachs. Danach werden "
@@ -437,7 +449,8 @@ DE: dict[str, str] = {
         "Ihr Coach freigibt. Solange Sie Ihre Ernährung teilen, zählen Ihre Bewertungen der "
         "Rezepte Ihres Coachs im Durchschnitt, den Ihr Coach und die anderen Klienten Ihres Coachs "
         "sehen, und wenn Sie das Teilen der Ernährung aus- oder einschalten, ändert sich die "
-        "Anzahl, die sie sehen. Wenn Ihr Coach einen Wochenbericht startet, gehen die Zahlen "
+        "Anzahl, die sie sehen; einen Kommentar, den Sie neben Ihre Sterne schreiben, liest Ihr "
+        "Coach mit Ihrem Namen. Wenn Ihr Coach einen Wochenbericht startet, gehen die Zahlen "
         "dieser Woche (Durchschnitte und "
         "Summen, nicht Ihr Name oder Ihre Lebensmittel) über OpenRouter an ein KI-Modell, das "
         "den Bericht entwirft"

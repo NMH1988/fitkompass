@@ -9,6 +9,7 @@ from decimal import Decimal
 import pytest
 
 from src import chat, config, dashboard, i18n, metrics, usage
+from src import weekly_review as wr
 from src.store.notifications import Notification
 from src.tools import coach_clients, energy, registry
 from src.tools.food import FoodLookupResult, Nutrients
@@ -1013,6 +1014,23 @@ def test_a_recommendation_s_kcal_line_sits_under_its_text_escaped():
     ]
 
 
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_a_target_that_repeats_the_current_one_shows_no_proposed_target_line(lang):
+    """T11.31: a draft's target equal to the client's current one, and a 0 change, show no line."""
+    review = _review_text()
+    review["recommendations"][1].update(target_kcal=2973, kcal_change=0)
+    metrics_of_week = {"nutrition": {"target": {"kcal": 2973.4}}}
+    cleared = wr.without_repeated_target(review, metrics_of_week)
+    lines = tables.review_sections(cleared, lang)[1][1]
+    assert TARGET_EN not in lines and TARGET_DE not in lines
+    assert CHANGE_EN not in lines and CHANGE_DE not in lines
+    assert "Log every day." in lines
+    # The same recommendation with a different target keeps its line.
+    review["recommendations"][1].update(target_kcal=2600, kcal_change=None)
+    kept = tables.review_sections(wr.without_repeated_target(review, metrics_of_week), lang)
+    assert (TARGET_EN if lang == "en" else TARGET_DE) in kept[1][1]
+
+
 def test_a_review_s_sources_follow_its_labels_and_skip_what_the_app_does_not_know():
     """[S2] lists source 1's title and link; an unknown source or a review with none is left out."""
     manifest = chat.manifest_by_id()
@@ -1200,3 +1218,87 @@ def test_an_unread_notification_is_marked_new_in_words():
     assert tables.notification_line(read, "coach", "de") == (
         "2026-11-04 13:00 · Ihre Verbindung mit Bo ist beendet."
     )
+
+
+def _marked(grams: float, *, recipe: int | None = None, suggested: bool = False) -> dict:
+    """Return a stored lunch entry of oats with a recipe mark or the suggestion flag."""
+    entry = _entry(1, "Oats", grams)
+    entry.update(from_recipe=recipe, from_suggestion=int(suggested), recorded_at="2026-12-02T08")
+    return entry
+
+
+SOURCES = tables.EntrySources({7: "Overnight oats"}, "2026-12-01T00:00:00+00:00")
+
+
+@pytest.mark.parametrize(
+    ("entry", "sources", "english", "german"),
+    [
+        (_marked(80, recipe=7), SOURCES, "Recipe: Overnight oats", "Rezept: Overnight oats"),
+        (
+            _marked(80, recipe=8),
+            SOURCES,
+            "From a coach's recipe (no longer available)",
+            "Aus dem Rezept eines Coaches (nicht mehr verfügbar)",
+        ),
+        (
+            _marked(80, recipe=7),
+            tables.NO_SOURCES,
+            "From a coach's recipe (no longer available)",
+            "Aus dem Rezept eines Coaches (nicht mehr verfügbar)",
+        ),
+        (
+            _marked(80, suggested=True),
+            SOURCES,
+            "Suggested by your coach",
+            "Von Ihrem Coach vorgeschlagen",
+        ),
+        (
+            _marked(80, suggested=True),
+            tables.EntrySources({}, "2026-12-03T00:00:00+00:00"),
+            "From a coach's suggestions",
+            "Aus den Vorschlägen eines Coaches",
+        ),
+        (
+            _marked(80, suggested=True),
+            tables.NO_SOURCES,
+            "From a coach's suggestions",
+            "Aus den Vorschlägen eines Coaches",
+        ),
+        (_marked(80), SOURCES, "", ""),
+        (_entry(1, "Oats", 80), SOURCES, "", ""),
+    ],
+)
+def test_an_entry_says_where_it_came_from(entry, sources, english, german):
+    """A readable recipe by name, a gone one unnamed, a suggestion by when it was logged."""
+    assert tables.entry_source(entry, sources, "en") == english
+    assert tables.entry_source(entry, sources, "de") == german
+
+
+def test_the_same_food_from_two_sources_is_two_lines_with_their_source():
+    """Oats from the recipe twice is one line; oats logged by hand stays a line of its own."""
+    items = [_marked(80, recipe=7), _marked(50), _marked(20, recipe=7)]
+    groups = tables.food_groups(items, SOURCES)
+    assert groups == [[items[0], items[2]], [items[1]]]
+    table = tables.grouped_diary_table(items, "en", SOURCES)
+    assert table["Food"] == ["Oats (2 entries)", "Oats"]
+    assert table["From"] == ["Recipe: Overnight oats", ""]
+    assert tables.grouped_diary_table(items, "de", SOURCES)["Herkunft"][0] == (
+        "Rezept: Overnight oats"
+    )
+    assert tables.diary_table(groups[0], "en", SOURCES)["From"] == ["Recipe: Overnight oats"] * 2
+    assert tables.food_group_label(groups[0], "en", SOURCES) == (
+        # The label is Markdown: the colon is escaped, and the browser shows it as typed.
+        r"Oats · 100 g · 2 entries · Recipe\: Overnight oats"
+    )
+
+
+def test_a_recipe_name_with_markdown_is_a_plain_cell_and_escaped_in_the_label():
+    """The coach's name holding a link stays as typed in the table and adds no link to the label."""
+    name = "**Oats** [x](https://example.org) www.example.org"
+    sources = tables.EntrySources({7: name}, None)
+    group = [_marked(80, recipe=7), _marked(20, recipe=7)]
+    assert tables.grouped_diary_table(group, "en", sources)["From"] == [f"Recipe: {name}"]
+    label = tables.food_group_label(group, "en", sources)
+    assert "**" not in label.replace(r"\*", "")
+    assert "](" not in label.replace(r"\]", "").replace(r"\(", "")
+    assert "https:" not in label and "www." not in label

@@ -6,7 +6,7 @@ it); every other case, a recipe that is gone included, is the same `NotFound` wi
 (`rate_recipe()`). A new rating is a new row, as the store never changes one in place, and the
 newest per client counts. A gymer reads only their own single rating (`own_rating()`).
 
-No one sees who rated or another person's single rating: `rating_summaries()` gives, for each of
+No one sees another person's stars: `rating_summaries()` gives, for each of
 the coach's own recipes, the average and the count of the newest ratings of clients who share
 nutrition with the coach now (read from the `open_shares` view, so the count cannot tell the coach
 that a client who does not share logged the dish), and only once at least
@@ -15,7 +15,9 @@ that a client who does not share logged the dish), and only once at least
 the same query and minimum (T11.29), so the two never differ. These reads are built from gymers'
 rows but hold no single person's value, so they are not audited (a recorded exception to auditing
 every read). With few clients the coach or a client may still work out a rating from how the
-average moves, a known limit (`docs/SECURITY.md`).
+average moves, a known limit (`docs/SECURITY.md`). A gymer's comment beside their stars
+(`recipe_comments.py`, T11.25) needs a rating, so the coach, who reads it with the client's name,
+sees that this client rated, though never their stars.
 """
 
 import sqlite3

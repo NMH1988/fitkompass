@@ -26,6 +26,7 @@ from src.store import (
     messages,
     questions,
     ratings,
+    recipe_comments,
     recipes,
     records,
     reviews,
@@ -62,6 +63,9 @@ READS = {
     # unaudited list).
     "list_food_requests": (food_requests.list_food_requests, "nutrition"),
     "list_food_request_events": (food_requests.list_food_request_events, "nutrition"),
+    # T11.25: a client's comments beside their stars, read by the coach with the client's name,
+    # audited one row per client read (tests/test_store_recipe_comments.py).
+    "client_comments": (recipe_comments.client_comments, "nutrition"),
 }
 # (actor, subject) pairs that must give NotFound for every read function.
 REFUSED = {
@@ -269,6 +273,12 @@ RECIPE_FUNCTIONS = {
     "ratings.rating_summaries",
     # T11.29: the coach's current clients read the same average and count, not audited.
     "ratings.client_rating_summaries",
+    # T11.25: a gymer's own comment beside their stars, saved only with a rating of the recipe and
+    # under T11.8's check, deleted and read back by the gymer only
+    # (tests/test_store_recipe_comments.py).
+    "recipe_comments.save_comment",
+    "recipe_comments.delete_comment",
+    "recipe_comments.own_comment",
     # T11.11: the coach's video link's redirect (no user: anyone who reaches the local server, a
     # known limit) and the coach's read of their own recipes' counts (not audited); tested in
     # tests/test_store_video_clicks.py.
