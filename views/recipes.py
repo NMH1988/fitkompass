@@ -10,9 +10,11 @@ client sees the average and count the coach sees (T11.29, from the store's figur
 minimum number of raters), and the page says who sees what of a rating. A recipe with the coach's
 own video link has a button naming its site (T11.11): under `streamlit run serve.py` it goes
 through the counting redirect by a relative path, and its help says the coach sees the count;
-without the redirect it opens the link directly, uncounted. Every read and write goes through the
-store with the session's own user ID (`views/account.py`), and nothing here reaches a model. The
-display helpers here are shared with the coach's Recipe library.
+without the redirect it opens the link directly, uncounted. A link from an answered food request
+(T11.21) opens the page on that one recipe by a query parameter, which only picks among the
+recipes the store returned, with a button back to the whole list. Every read and write goes
+through the store with the session's own user ID (`views/account.py`), and nothing here reaches a
+model. The display helpers here are shared with the coach's Recipe library.
 """
 
 import sqlite3
@@ -44,6 +46,28 @@ PAGE = "recipes"
 # change the label, and the browser draws an expander whose label changed afresh from `expanded`,
 # so it would close. Kept, not popped, so the label and `expanded` stay the same on later runs.
 OPEN_KEY = "recipes_open"
+# The query parameter a link opens one recipe with (T11.21, from an answered food request): the
+# recipe's ID only, which picks one of the recipes the store already returned for this gymer, so an
+# unknown or foreign ID shows the whole list. Streamlit drops it when the gymer opens another page.
+FOCUS_PARAM = "recipe"
+
+
+def page_ref() -> st.Page:
+    """Return the gymer's Recipes page as st.navigation registers it, for links to it (T11.21)."""
+    # A link finds the page by its url_path (Streamlit hashes it), so a new st.Page works.
+    return st.Page(page, title=t("page.recipes"), icon=":material/cooking:", url_path=URL_PATH)
+
+
+def focus_params(recipe_id: int) -> dict[str, str]:
+    """Return the query parameters of a link that opens the Recipes page on one recipe."""
+    return {FOCUS_PARAM: str(recipe_id)}
+
+
+def _focused(found: list[dict]) -> list[dict]:
+    """Return the one recipe the page's link names, if it is among the gymer's; else nothing."""
+    # Compared as text, never converted: any value, however long or odd, just matches no recipe.
+    value = st.query_params.get(FOCUS_PARAM, "")
+    return [recipe for recipe in found if str(recipe["id"]) == value]
 
 
 def portions() -> list[float]:
@@ -298,16 +322,25 @@ def page() -> None:
             key="recipes_meal",
             width="stretch",
         )
+        focused = _focused(recipes)
+        if focused and st.button(
+            t("recipes.show_all"), icon=":material/list:", key="recipes_show_all"
+        ):
+            del st.query_params[FOCUS_PARAM]
+            st.rerun()
         kept_open = st.session_state.get(OPEN_KEY, frozenset())
-        for recipe in recipes:
+        for recipe in focused or recipes:
+            # A recipe a link opened stays open while it is the only one shown, as a rated one does.
             with st.expander(
                 label(recipe, summaries.get(recipe["id"])),
-                expanded=recipe["id"] in kept_open,
+                expanded=bool(focused) or recipe["id"] in kept_open,
                 icon=":material/menu_book:",
             ):
                 _log_form(user, recipe, day, meal)
                 show_steps(recipe["steps"])
                 video_button(recipe, coach=False)
                 _rating(user, recipe, *rated[recipe["id"]])
-        source = source_for(item["fdc_id"] for recipe in recipes for item in recipe["ingredients"])
+        source = source_for(
+            item["fdc_id"] for recipe in focused or recipes for item in recipe["ingredients"]
+        )
         st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")

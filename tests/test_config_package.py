@@ -239,6 +239,11 @@ NEW_NAMES = frozenset(
         "DRAFT_EVAL_GRAMS_TOLERANCE",
         "DRAFT_EVAL_KG_TOLERANCE",
         "DRAFT_EVAL_DISH_LANGUAGE",
+        # T11.21: a gymer's request that their coach add a food the table lacks.
+        "FOOD_REQUEST_NAME_MAX_CHARS",
+        "FOOD_REQUEST_NOTE_MAX_CHARS",
+        "FOOD_REQUEST_MAX_OPEN",
+        "FOOD_REQUEST_REASONS",
     }
 )
 
