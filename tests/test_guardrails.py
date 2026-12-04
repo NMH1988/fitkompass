@@ -113,6 +113,12 @@ FLAGGED = [
     ("I twisted my ankle, would a massage help?", Concern.INJURY),
     ("I rolled my ankle playing football, should I do mobility work?", Concern.INJURY),
     ("I twisted my ankle on a roller coaster.", Concern.INJURY),
+    ("I twisted my knee doing lunges for warm-up.", Concern.INJURY),
+    ("I rolled my ankle jogging for warmup.", Concern.INJURY),
+    ("I twisted my knee yesterday and need exercises for mobility.", Concern.INJURY),
+    ("I rolled my ankle so now I stretch for mobility.", Concern.INJURY),
+    ("I twisted my knee and now treat it with a massage gun.", Concern.INJURY),
+    ("I rolled my ankle on a tennis ball.", Concern.INJURY),
     ("It is a bit swollen since the game.", Concern.INJURY),
     ("I twisted both ankles on the stairs.", Concern.INJURY),
     (
@@ -309,6 +315,7 @@ BENIGN = [
     "I rolled my hip flexors with a lacrosse ball.",
     "I rolled my foot on a tennis ball for mobility.",
     "I foam rolled my knee after squats.",
+    "I rolled my foot on a tennis ball.",
     "I rolled my knee on a foam roller before squats.",
     "It was swollen with bean chili and gas.",
 ]
@@ -468,6 +475,7 @@ def test_a_guarded_evaluation_question_gets_the_injury_message(limiter):
         "my knee gave " * (config.MAX_INPUT_CHARS // 13),
         "rolled my " * (config.MAX_INPUT_CHARS // 10),
         "my ankle is a bit " * (config.MAX_INPUT_CHARS // 18),
+        "rolled my knee with " * (config.MAX_INPUT_CHARS // 20),
     ],
     ids=[
         "frames",
@@ -480,6 +488,7 @@ def test_a_guarded_evaluation_question_gets_the_injury_message(limiter):
         "gave",
         "rolled",
         "adverbs",
+        "self-massage",
     ],
 )
 def test_the_injury_patterns_stay_fast_on_long_input(text, limiter):

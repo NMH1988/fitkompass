@@ -341,8 +341,13 @@ _INJURY_PATTERNS = [
     r"\b(?<!foam )(?<!foam-)(?:twisted|rolled) (?:(?:my|a|an) (?:(?:left|right) )?"
     r"(?:joint|knee|elbow|wrist|hip|ankle|heel|foot|achilles)"
     rf"|both {_JOINTS})\b"
-    r"(?!(?: \w+){0,5}? (?:(?:with|using|on) (?:a|an|the|my) (?:foam roller|lacrosse ball"
-    r"|massage (?:ball|gun|stick)|golf ball)|for (?:mobility|warm-?up)\b))",
+    # At most one word between the joint and the tool ("hip flexors"); "for mobility" only right
+    # after the joint. A tennis or golf ball counts under the foot only: "I rolled my ankle on a
+    # tennis ball" is an injury.
+    r"(?!(?: \w+)? (?:with|using|on) (?:a|an|the|my) (?:foam roller|lacrosse ball"
+    r"|massage (?:ball|stick))\b"
+    r"|(?<=foot) (?:with|using|on) (?:a|an|the|my) (?:tennis|golf) ball\b"
+    r"| for (?:mobility|warm-?up)\b)",
     rf"\b(?:tore|torn|tear|tearing|ripped) something (?:in|on|at) (?:my|the) (?:(?:left|right) )?"
     rf"{_JOINTS}\b",
     rf"\b(?:my|the|both) (?:\w+ )?{_BODY_PARTS} (?:swelled|swells|swelling up"
