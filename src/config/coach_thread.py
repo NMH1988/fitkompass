@@ -91,6 +91,41 @@ REPLY_KCAL_DECREASE_PATTERN = (
     r"\b(?:cut\w*|reduc\w*|lower\w*|decreas\w*|drop\w*|less|fewer|deficit|trim\w*|"
     r"weniger|senk\w*|reduzier\w*|kürz\w*|defizit\w*|einspar\w*)\b"
 )
+# Beyond these, a sentence with a kcal figure is refused when it names a verb of the shared
+# decrease lists (`config.KCAL_DECREASE_VERBS`, `..._STEMS`, `..._WORDS`, which the weekly review
+# reads as change verbs too) or one of these spellings of them without an umlaut, which the review
+# does not read ("kurz" without its umlaut is a common word, so it is not one), or "bring ...
+# down".
+REPLY_KCAL_DECREASE_SPELLINGS: tuple[str, ...] = ("zurueckfahr", "zuruckfahr", "kuerz")
+REPLY_KCAL_DECREASE_SPELLING_WORDS: tuple[str, ...] = ("zurueckzufahren", "zuruckzufahren")
+# A gap or a shortfall names no direction a reply could check ("increase the gap by 1,500 kcal");
+# it stays out of REPLY_KCAL_DECREASE_PATTERN, which the review's added-amount rule reads too
+# ("close the gap by adding about 300 kcal a day" is an amount added there).
+REPLY_KCAL_GAP_PATTERN = r"\b(?:gaps?|shortfalls?)\b"
+REPLY_KCAL_BRING_DOWN_PATTERN = r"\bbr(?:ing|ings|inging|ought)\b(?:\s+\S+){0,4}?\s+down\b"
+REPLY_KCAL_BRING_UP_PATTERN = r"\bbr(?:ing|ings|inging|ought)\b(?:\s+\S+){0,4}?\s+up\b"
+# A cut written around the figure, which the weekly review reads as an intake ("below", "short
+# of" and "unter" also name an intake there, "unter der Woche"): a figure below, beneath, under or
+# short of something ("1,500 kcal below maintenance", "1.500 kcal unter deinem Bedarf"), "minus"
+# before it, a dash other than the long ones touching it after no number ("‐1,500 kcal"; the
+# minus and the hyphen are the review's signs, and `cleaned()` makes an en or em dash a comma
+# before any check), or the split "sparen ... ein" ("Sparen Sie täglich 1.500 kcal ein").
+REPLY_KCAL_CUT_AROUND_PATTERNS: tuple[str, ...] = (
+    REPLY_KCAL_FIGURE_PATTERN + r"\s+(?:below|beneath|under|short\s+of|unter|unterhalb)\b",
+    r"\bminus\s*" + REPLY_KCAL_FIGURE_PATTERN,
+    r"(?<!\d)[‐-‒―]" + REPLY_KCAL_FIGURE_PATTERN,
+    r"\bspar(?:e|en|t|st)?\b.*\bein\b",
+)
+# And a kcal figure the weekly review reads as a change, or any figure with "by" or "um" among the
+# REPLY_KCAL_BY_WINDOW words before it in its sentence ("um gut 1.500 kcal", "by up to 1,500
+# kcal"), is refused unless it plainly raises the intake
+# (`weekly_review.kcal_change_not_a_raise()`): a "+" touching it, one of these words right after
+# it, or "by"/"um" with an increase verb (`config.KCAL_INCREASE_VERBS`, `..._STEMS`) or "bring ...
+# up" in its sentence and no "adjust", "anpassen" or "bring ... down" there. So a sign, "adjust",
+# a gap, a verb form no list holds or a change verb added to the review later without a direction
+# is refused, which fails safe.
+REPLY_KCAL_INCREASE_AFTER: tuple[str, ...] = ("more", "surplus", "higher", "mehr", "überschuss")
+REPLY_KCAL_BY_WINDOW = 3
 # The owner's instruction (owner task O21); the page says it is missing until the file has text.
 REPLY_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "reply_draft_system.md"
 REPLY_PROMPT_MISSING_MESSAGE = (
