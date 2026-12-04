@@ -266,7 +266,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.33](tickets/T11.33.md) | NMH1988/fitkompass#98 | (P2) Today points to the Recipes page for a dish from the coach's recipes | S | T11.8, T11.21 | - | done |
 | [T11.34](tickets/T11.34.md) | NMH1988/fitkompass#101 | (P2) A search box to find a recipe on both recipe pages | S | T11.8, T11.21, T11.29 (order only) | - | todo |
 | [T11.36](tickets/T11.36.md) | NMH1988/fitkompass#116 | (P1) A rating the store cannot save is tried once, and the stars show the saved rating again | S | none | - | done |
-| [T11.38](tickets/T11.38.md) | NMH1988/fitkompass#125 | (P2) A draft-cards test that failed once in a full run: find its cause and make it fail only on a real defect | S | none | - | todo |
+| [T11.38](tickets/T11.38.md) | NMH1988/fitkompass#125 | (P2) A draft-cards test that failed once in a full run: find its cause and make it fail only on a real defect | S | none | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
