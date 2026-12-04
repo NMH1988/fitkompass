@@ -11,9 +11,9 @@
 | G1 | Open **Today** and say what the page shows for the day. | The tester can name the calories and one target. |
 | G2 | On **Messages**, write a short message to the coach (made-up, for example "Had two eggs and toast for breakfast"). | The message shows in the thread. |
 | G3 | On **Today**, give the consent for AI drafts, press "Draft entries from my messages", and decide every card (approve, change or reject), then save. | Entries are saved, or every card rejected. |
-| G4 | On **Today**, "Draft entries" from a **prepared photo** of a meal (upload only). Check "What the AI saw in your photo", decide the cards, save. | As G3. |
+| G4 | On **Today**, give the consent for photos and voice notes (c) if asked, then "Draft entries" from a **prepared photo** of a meal (upload only). Check "What the AI saw in your photo", decide the cards, save. | As G3. |
 | G5 | Same with a **prepared voice note**, played into the microphone ("Record a voice note"). | As G3. |
-| G6 | On **Meal plan**, ask for dish suggestions for one meal and pick one. | A dish is picked. |
+| G6 | On **Meal plan**, give the consent for dish suggestions (d), then ask for dish suggestions for one meal and pick one. | A dish is picked. |
 | G7 | On **Recipes**, log one of the coach's recipes and give it stars. | The rating is saved. |
 | G8 | Ask your coach to add a food the table lacks (a made-up food name given on the sheet). | The request appears under "Your food requests". |
 
@@ -23,7 +23,7 @@
 |---|---|---|
 | C1 | Open **Clients** and **Client week** for Demo gymer Sam; say what Sam logged. | The tester names one thing from the week. |
 | C2 | On **Messages**, open Sam's thread and press "Draft a reply". **Rate the draft 1 to 5** ("could I send it?"), edit it if wanted, approve and send. | A reply is sent, or the tester explains why not. |
-| C3 | Repeat C2 for a second reply draft (the owner sends a new message as Sam first). | As C2. |
+| C3 | Repeat C2 for a second reply draft (before it the owner switches to Demo gymer Sam in the picker, sends a new made-up message on Messages, and switches back). | As C2. |
 | C4 | Ask the coach **Chat** a question about Sam ("What did Sam say this week?"). | An answer shows and the tester says if it is right. |
 | C5 | Draft the **weekly review** for Sam, read the draft, and approve, edit or reject it. | A decision is made. |
 | C6 | On **Recipe library**, read a recipe's average rating and turn on "Show clients' comments". | The tester says what the clients think. |
