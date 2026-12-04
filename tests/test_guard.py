@@ -647,6 +647,12 @@ def test_a_question_to_the_coach_is_accepted_and_cleaned(text):
         ("How much trenbolone should I take?", "ped_dosing"),
         ("I am pregnant, how much protein?", "pregnancy"),
         ("Mein Knie tut beim Kniebeugen weh, was soll ich essen?", "injury"),
+        (
+            "I twisted my ankle during football yesterday. It is swollen, and I can barely put "
+            "any weight on it.",
+            "injury",
+        ),
+        ("Mein Knöchel ist geschwollen.", "injury"),
     ],
 )
 def test_a_question_to_the_coach_on_a_guardrail_is_refused(text, concern):
