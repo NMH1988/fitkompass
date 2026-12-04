@@ -156,14 +156,14 @@ src/
   i18n/                     every UI text in English and German (T7.1): core.py has t(key, lang), the languages and
                             number formats; one module per page or concern (shared, chat, messages, profile, food,
                             dashboards, reviews, account) holds its EN and DE dicts, a key in one module only (T10.8)
-  chat/                     one chat turn, one module per concern (T10.10); __init__.py re-exports every name as chat.<name>:
-                            turn.py (TurnDeps, TurnCallbacks, run_turn() runs the graph, maps errors to a TurnResult,
-                            writes the turn's log line), results.py (TurnResult, Step, SourceCard, SearchDetails, the
-                            errors), prompts.py (the answer prompt and its version), retrieval.py (find_chunks() and its
-                            filters), citations.py (<sources>, [S#] citations, source cards, the manifest, the knowledge
-                            base summary), markdown.py (escaping, image removal, the paced writer), messages.py (the
-                            model messages, the history's trimming, the fixed texts), answer.py (stream_reply(),
-                            answer_with_tools())
+  chat/                     one chat turn, one module per concern (T10.10); __init__.py re-exports every name as
+                            chat.<name>: turn.py (TurnDeps, TurnCallbacks, run_turn() runs the graph, maps errors to a
+                            TurnResult, writes the turn's log line), results.py (TurnResult, Step, SourceCard,
+                            SearchDetails, the errors), prompts.py (the answer prompt and its version), retrieval.py
+                            (find_chunks() and its filters), citations.py (<sources>, [S#] citations, source cards, the
+                            manifest, the knowledge base summary), markdown.py (escaping, image removal, the paced
+                            writer), messages.py (the model messages, the history's trimming, the fixed texts),
+                            answer.py (stream_reply(), answer_with_tools())
   agent/graph.py            the chat turn as a LangGraph StateGraph: state, context, nodes, edges, its Mermaid diagram (T9.2)
   agent/memory.py           the chat's memory: the conversation graph with an InMemorySaver, Conversation, "New chat" (T9.4); the approve node's pause for a coach's proposal (T9.7)
   preferences.py            the coach's long-term memory: remember_preference, the checks (guard, guardrails, clients' names), save(), the <memories> block (T9.7)
