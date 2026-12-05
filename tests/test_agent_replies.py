@@ -229,6 +229,11 @@ def test_refused_messages_are_left_out_and_counted(store_conn, relationships):
         ("My knee hurts badly after squats.",),
         (CLIENT_TEXT, "My knee hurts badly after squats."),
         ("My knee hurts badly after squats.", CLIENT_TEXT),
+        # An injury said in plain words, with no injury word (T11.35).
+        (
+            "I twisted my ankle during football yesterday. It is swollen, and I can barely put "
+            "any weight on it.",
+        ),
     ],
 )
 def test_an_unanswered_left_out_message_makes_no_draft(store_conn, relationships, texts):
