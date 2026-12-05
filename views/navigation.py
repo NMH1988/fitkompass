@@ -16,6 +16,7 @@ import streamlit as st
 
 from views import (
     account,
+    calendar,
     client_week,
     clients,
     meal_plan,
@@ -46,6 +47,7 @@ RECIPE_LIBRARY = recipe_library.URL_PATH
 RECIPES = recipes.URL_PATH
 NOTIFICATIONS = notifications.URL_PATH
 MESSAGES = messages.URL_PATH
+CALENDAR = calendar.URL_PATH
 WELCOME = "welcome"
 START = "start"
 PENDING = "pending"
@@ -56,8 +58,17 @@ PAGES_BY_ROLE: dict[str | None, tuple[str, ...]] = {
     PENDING: (WELCOME,),
     # Both roles have the Notifications page before My data (T9.29), and Messages (T11.4b) after
     # the page where the relationship starts (Clients, Coach and sharing). The coach's Recipe
-    # library (T11.8) comes after Client week.
-    "coach": (CHAT, CLIENTS, MESSAGES, CLIENT_WEEK, RECIPE_LIBRARY, NOTIFICATIONS, MY_DATA),
+    # library (T11.8) comes after Client week, and the Calendar (T11.39) after Messages for both.
+    "coach": (
+        CHAT,
+        CLIENTS,
+        MESSAGES,
+        CALENDAR,
+        CLIENT_WEEK,
+        RECIPE_LIBRARY,
+        NOTIFICATIONS,
+        MY_DATA,
+    ),
     # No chat for a gymer (T9.24): the profile, the diary (T9.13; the profile stays the home), the
     # workouts (T9.14), the coach (T9.12), their week with the approved reviews (T9.15), their
     # coach's meal plan (T11.7, read-only, after Today), their coach's recipes (T11.8, after the
@@ -71,6 +82,7 @@ PAGES_BY_ROLE: dict[str | None, tuple[str, ...]] = {
         MY_WEEK,
         SHARING,
         MESSAGES,
+        CALENDAR,
         NOTIFICATIONS,
         MY_DATA,
     ),
@@ -89,6 +101,7 @@ _PAGES = {
     RECIPES: (recipes.page, "page.recipes", ":material/cooking:"),
     NOTIFICATIONS: (notifications.page, "page.notifications", notifications.ICON),
     MESSAGES: (messages.page, "page.messages", ":material/forum:"),
+    CALENDAR: (calendar.page, "page.calendar", ":material/event:"),
     MY_DATA: (my_data.page, "page.my_data", ":material/folder_shared:"),
     WELCOME: (account.welcome_page, "page.welcome", ":material/waving_hand:"),
     START: (account.start_page, "page.start", ":material/login:"),

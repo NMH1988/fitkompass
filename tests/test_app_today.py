@@ -86,6 +86,7 @@ def test_today_is_in_the_gymers_menu_after_the_home(monkeypatch):
         navigation.MY_WEEK,
         navigation.SHARING,
         navigation.MESSAGES,
+        navigation.CALENDAR,
         navigation.NOTIFICATIONS,
         navigation.MY_DATA,
     )
