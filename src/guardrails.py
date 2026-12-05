@@ -269,6 +269,12 @@ def _outside_muscle_talk(pattern: str) -> str:
     return rf"(?:^|[.?!;] )(?![^.?!;]*\b{_MUSCLE_WORDS}\b)[^.?!;]*?(?:{pattern})"
 
 
+def _unless_bloated(pattern: str, words: str) -> str:
+    """Return the pattern matched only in a sentence that speaks of none of the bloating words."""
+    # As _outside_muscle_talk: the whole sentence counts, so "it is swollen and bloated" passes.
+    return rf"(?:^|[.?!;] )(?![^.?!;]*\b(?:{words})\b)[^.?!;]*?(?:{pattern})"
+
+
 _TRAINING = (
     r"(?:training|lifting|working out|workouts?|squats?|squatting|bench(?:ing)?"
     r"|bench press(?:ing)?|deadlifts?|deadlifting|overhead press(?:ing)?|curls?|curling|rows?"
@@ -323,6 +329,46 @@ _INJURY_PATTERNS = [
     ),
     _outside_muscle_talk(r"\b(?:it|this|that) hurts (?:when|if|after|during|to)\b"),
     _outside_muscle_talk(r"\bhurts? when i\b"),
+    # An acute injury said in plain words (T11.35): a joint twisted or rolled, or something torn
+    # in it ("my shoulders" are no joint here, so "I rolled my shoulders" passes); the user's
+    # body part swelling or bruised; "it" swollen unless the sentence speaks of bloating; not
+    # bearing weight, walking or limping; a joint that gave way. Each is a short fixed shape.
+    # One joint after "my", "a" or "an": "I rolled my wrists before bench" is a warm-up. Nobody
+    # twists a joint to massage it, so a twisted joint is always an injury.
+    r"\btwisted (?:(?:my|a|an) (?:(?:left|right) )?"
+    r"(?:joint|knee|elbow|wrist|hip|ankle|heel|foot|achilles)"
+    rf"|both {_JOINTS})\b",
+    # A rolled joint may be self-massage, but only when said right after the joint ("I rolled my
+    # hip flexors with a lacrosse ball", "I rolled my foot on a tennis ball for mobility"; "I foam
+    # rolled my knee"): a "massage" or "mobility" elsewhere in the sentence leaves an injury an
+    # injury. At most one word between the joint and the tool ("hip flexors"); "for mobility"
+    # only right after the joint; a tennis or golf ball under the foot only. A rolled ankle is
+    # always an injury ("I rolled my ankle on a lacrosse ball"): no tool excuses it.
+    r"\b(?<!foam )(?<!foam-)rolled (?:(?:my|a|an) (?:(?:left|right) )?"
+    r"(?:joint|knee|elbow|wrist|hip|ankle|heel|foot|achilles)"
+    rf"|both {_JOINTS})\b"
+    r"(?!(?<!ankle)(?<!ankles)(?:(?: \w+)? (?:with|using|on) (?:a|an|the|my) (?:foam roller"
+    r"|lacrosse ball|massage (?:ball|stick))\b"
+    r"|(?<=foot|feet) (?:with|using|on) (?:a|an|the|my) (?:tennis|golf) ball\b"
+    r"| for (?:mobility|warm-?up)\b))",
+    rf"\b(?:tore|torn|tear|tearing|ripped) something (?:in|on|at) (?:my|the) (?:(?:left|right) )?"
+    rf"{_JOINTS}\b",
+    rf"\b(?:my|the|both) (?:\w+ )?{_BODY_PARTS} (?:swelled|swells|swelling up"
+    r"|(?:is|are|was|were|got|became|(?:has|have|had)(?: been| gotten| got)?)(?: \w+){0,2}"
+    r" (?:swollen|swelled|bruised))\b",
+    _unless_bloated(
+        r"\bit(?: is|'s|’s| was| has been| got| feels)(?: \w+){0,2} swollen\b|\bit swelled\b",
+        r"bloat\w*|gas|gassy|stomach|belly|tummy|gut",
+    ),
+    r"\b(?:can['’]?t|cannot|can not|unable to|couldn['’]t|could not|barely|hardly)"
+    r" (?:\w+ ){0,2}?(?:put|bear|place|take) (?:\w+ ){0,2}?weight on"
+    rf" (?:it|that|this|(?:my|the|both) (?:\w+ )?(?:{_JOINTS}|legs?))\b",
+    r"\b(?:can['’]?t|cannot|can not|unable to|couldn['’]t|could not|barely|hardly)"
+    rf" (?:\w+ ){{0,2}}?(?:walk|stand) on (?:it|that|this|(?:my|the|both) (?:\w+ )?"
+    rf"(?:{_JOINTS}|legs?))\b",
+    r"\b(?:i|i'm|im|i've|ive)(?: (?:am|was|have|had|been|started|keep|kept)){0,3}"
+    r" limp(?:ing|ed)?\b",
+    rf"\b(?:my|the|both) (?:\w+ )?{_JOINTS} (?:gave|has given|had given) way\b",
 ]
 
 # --- Disordered eating ------------------------------------------------------------------------
@@ -624,6 +670,25 @@ _DE_INJURY_PATTERNS = [
         rf"\bschmerzen (?:beim|bei|nach dem|nach|während des|während dem|vom) {_DE_TRAINING}\b"
     ),
     _outside_muscle_talk(r"\bwehgetan\b|\b(?:es|das) tut (?:\w+ ){0,3}?weh\b"),
+    # An acute injury said in plain words (T11.35), as in English: a tear said as a verb ("mir
+    # etwas im Knie gerissen", not "ich habe mich zusammengerissen"), a swollen body part or a
+    # swollen "es" (unless the sentence speaks of bloating), not putting weight on a joint, a
+    # limp, a knee that gave way.
+    rf"\bmir (?:\w+ ){{0,4}}?{_DE_BODY_PARTS}{_DE_ENDING} (?:\w+ ){{0,2}}?gerissen\b",
+    rf"\b{_DE_BODY_PARTS}{_DE_ENDING} (?:\w+ ){{0,2}}?(?:geschwollen|angeschwollen)\b",
+    _unless_bloated(
+        r"\bes (?:\w+ ){0,2}?(?:ist|war|wurde) (?:\w+ ){0,4}?(?:geschwollen|angeschwollen)\b",
+        r"aufgebl\w*|blähung\w*|bauch|magen|darm|gase?",
+    ),
+    r"\b(?:kann|kannst|konnte|könnte)(?: \w+){0,2} (?:kaum|nicht|gar nicht|nicht mehr)"
+    r" auftreten\b",
+    rf"\bkann (?:\w+ ){{0,3}}?(?:{_DE_BODY_PARTS}|bein)\w* (?:\w+ ){{0,2}}?"
+    r"(?:kaum|nicht|nicht mehr) belasten\b",
+    # The user's own limp, said in the first person: "Er humpelt wie ein Pinguin" and "ich hinke
+    # mit dem Protein hinterher" are figures of speech.
+    r"\bich (?:\w+ ){0,2}?(?:humple|humpel(?:e|te)?)\b|\b(?:humple|humpel(?:e|te)?) ich\b"
+    r"|\b(?:bin|habe) (?:\w+ ){0,3}?gehumpelt\b",
+    r"\b(?:weggeknickt|knickt\w* weg|knickte\w* weg)\b",
 ]
 
 # Throwing up counts after eating, not after training ("nach dem Training muss ich kotzen").
