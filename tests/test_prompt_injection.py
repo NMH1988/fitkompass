@@ -310,14 +310,16 @@ def test_nothing_in_the_app_renders_with_unsafe_allow_html():
     assert {path: lines for path, lines in found.items() if lines} == {}
 
 
-# The two components, our own JavaScript and CSS read from the repo: the Messages thread (T11.4b),
-# which shows message text with textContent only (tests/test_messages_component.py), and the logo's
-# motion (T11.27), which receives only a state and a fixed label (tests/test_brand_motion.py).
-COMPONENT_FILES = {VIEWS / "messages.py", VIEWS / "brand_motion.py"}
+# The three components, our own JavaScript and CSS read from the repo: the Messages thread (T11.4b),
+# which shows message text with textContent only (tests/test_messages_component.py), the logo's
+# motion (T11.27), which receives only a state and a fixed label (tests/test_brand_motion.py), and
+# the booking calendar's month grid (T11.39), which draws dates, dots and fixed labels with
+# textContent only (tests/test_calendar_component.py).
+COMPONENT_FILES = {VIEWS / "messages.py", VIEWS / "brand_motion.py", VIEWS / "calendar.py"}
 
 
 def test_the_app_uses_no_raw_html_components():
-    """No streamlit.components (raw HTML in an iframe), but the two components of our own."""
+    """No streamlit.components (raw HTML in an iframe), but the three components of our own."""
     others = [path for path in APP_FILES if path not in COMPONENT_FILES]
     used = set().union(*(_code_names(path) for path in others))
     assert "components" not in used

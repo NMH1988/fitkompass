@@ -54,6 +54,9 @@ TABLES = {
     "recipe_video_clicks",
     "food_requests",
     "food_request_answers",
+    "booking_slots",
+    "bookings",
+    "booking_events",
 }
 # SQLite's own table behind recipes' AUTOINCREMENT (T11.8): the highest recipe ID, no user data.
 SQLITE_SEQUENCE = "sqlite_sequence"
@@ -223,6 +226,21 @@ VALID_ROWS = {
         "withdrawn_at": None,
     },
     "message_drafts": {"message_id": 1},
+    "booking_slots": {
+        "coach_id": "c1",
+        "starts_at": NOW,
+        "minutes": 30,
+        "created_at": NOW,
+        "withdrawn_at": None,
+    },
+    "bookings": {
+        "slot_id": 1,
+        "relationship_id": 1,
+        "coach_id": "c1",
+        "client_id": "g1",
+        "created_at": NOW,
+    },
+    "booking_events": {"booking_id": 1, "actor_id": "c1", "kind": "confirmed", "created_at": NOW},
     "dish_suggestion_counts": {"user_id": "g1", "day": "2026-10-27"},
     "recipe_video_clicks": {"recipe_id": 1},
     "food_requests": {
@@ -304,6 +322,8 @@ IMMUTABLE = [
     "recipe_video_clicks",
     "food_requests",
     "food_request_answers",
+    "bookings",
+    "booking_events",
 ]
 
 
@@ -341,6 +361,9 @@ def _seed(conn):
         consent = {**VALID_ROWS["consents"], "scope": "nutrition", "revoked_at": None}
         _insert(conn, "consents", consent)
         _insert(conn, "food_requests", VALID_ROWS["food_requests"])
+    if "bookings" in names:  # from version 18 (T11.39): a slot and a booking of it
+        _insert(conn, "booking_slots", VALID_ROWS["booking_slots"])
+        _insert(conn, "bookings", VALID_ROWS["bookings"])
 
 
 def _columns(conn, table):
@@ -356,7 +379,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 17
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 18
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -595,8 +618,8 @@ def test_every_timestamp_column_refuses_a_time_that_is_not_utc(store_conn):
     """A local time, or one with another offset, is refused in every *_at column (D21)."""
     columns = _time_columns(store_conn)
     # T11.8's three created_at, T11.5's given_at and withdrawn_at, T11.21's two created_at,
-    # T11.25's created_at.
-    assert len(columns) == 29
+    # T11.25's created_at, T11.39's starts_at, three created_at and withdrawn_at.
+    assert len(columns) == 34
     _seed(store_conn)
     for table, column in columns:
         for bad in ("2026-10-27T10:00:00", "2026-10-27T10:00:00+01:00", "27.10.2026 10:00"):
@@ -1989,7 +2012,7 @@ def test_upgrading_a_version_16_file_adds_an_empty_comment_table(tmp_path):
     path = tmp_path / "old.sqlite3"
     _old_file(path, 16)
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == 17
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         assert conn.execute("SELECT count(*) FROM recipe_comments").fetchone()[0] == 0
         # _old_file() seeded the users and the recipe the comment refers to.
         _insert(conn, "recipe_comments", VALID_ROWS["recipe_comments"])
@@ -2013,3 +2036,47 @@ def test_a_blank_comment_is_refused_by_the_table_too(store_conn, text):
     _seed(store_conn)
     with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
         _insert(store_conn, "recipe_comments", {**VALID_ROWS["recipe_comments"], "text": text})
+
+
+# --- The booking calendar (T11.39, migration 18) -------------------------------------------------
+
+
+def test_upgrading_a_version_17_file_adds_the_empty_booking_tables(tmp_path):
+    """The three tables start empty; a slot changes only when withdrawn, and only once."""
+    path = tmp_path / "old.sqlite3"
+    _old_file(path, 17)
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == 18
+        for table in ("booking_slots", "bookings", "booking_events"):
+            assert conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
+        _insert(conn, "booking_slots", VALID_ROWS["booking_slots"])
+        with pytest.raises(sqlite3.IntegrityError, match="only changes when it is withdrawn"):
+            conn.execute("UPDATE booking_slots SET minutes = 60")
+        conn.execute("UPDATE booking_slots SET withdrawn_at = ?", (NOW,))
+        with pytest.raises(sqlite3.IntegrityError, match="only changes when it is withdrawn"):
+            conn.execute("UPDATE booking_slots SET withdrawn_at = ?", (NOW,))
+
+
+@pytest.mark.parametrize(
+    ("table", "column", "value"),
+    [
+        ("booking_slots", "minutes", 20),
+        ("booking_slots", "starts_at", "2026-10-27 10:00"),
+        ("booking_events", "kind", "moved"),
+        ("bookings", "client_id", "c1"),
+    ],
+)
+def test_a_booking_row_out_of_range_is_refused(store_conn, table, column, value):
+    """A length off the list, a time not in UTC, an unknown event and a self-booking are refused."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError):
+        _insert(store_conn, table, {**VALID_ROWS[table], column: value})
+
+
+def test_the_slot_lengths_in_the_check_are_config_s(store_conn):
+    """The CHECK lists exactly config.BOOKING_SLOT_MINUTES: every length the page offers fits."""
+    sql = store_conn.execute(
+        "SELECT sql FROM sqlite_master WHERE name = 'booking_slots'"
+    ).fetchone()[0]
+    listed = re.search(r"minutes IN \(([^)]*)\)", sql).group(1)
+    assert tuple(int(n) for n in re.findall(r"[0-9]+", listed)) == config.BOOKING_SLOT_MINUTES

@@ -212,8 +212,8 @@ def test_a_coach_s_intro_names_the_messages(monkeypatch, language, stored):
 @pytest.mark.parametrize(
     ("language", "both_sides"),
     [
-        ("en", "every message thread you are a side of, for both sides"),
-        ("de", "jeden Nachrichtenverlauf, an dem Sie beteiligt sind, für beide Seiten"),
+        ("en", "every message thread and booking you are a side of, for both sides"),
+        ("de", "jeden Nachrichtenverlauf und jede Buchung, an denen Sie beteiligt sind, für beide"),
     ],
 )
 def test_delete_everything_says_the_threads_go_for_both_sides(
