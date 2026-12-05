@@ -1283,6 +1283,31 @@ def test_the_owner_s_prompt_keeps_messages_to_client_reported_and_their_numbers(
     assert "use the message's `weekday`" in text
 
 
+def test_the_owner_s_prompt_cites_only_messages_that_bear_on_the_week():
+    """O29: a message about scheduling, thanks or greetings alone gets no statement."""
+    text = config.REVIEW_PROMPT_PATH.read_text(encoding="utf-8")
+    assert (
+        "Do not create statements from messages that only contain appointments, thanks, "
+        "greetings, notifications about running late, or requests for a plan" in text
+    )
+    assert "Never create a statement merely because a message exists" in text
+
+
+def test_the_owner_s_prompt_keeps_metric_field_names_out_of_the_review():
+    """O29: the field names of <metrics> are for reading the block, never for the text."""
+    text = config.REVIEW_PROMPT_PATH.read_text(encoding="utf-8")
+    assert "must never appear verbatim in review text" in text
+    assert "Do not avoid ordinary words without underscores" in text
+
+
+def test_the_statement_s_schema_names_the_areas_the_prompt_names():
+    """O29: the schema the model reads limits a statement to the week's areas, as the prompt."""
+    schema = json.dumps(wr.ClientReport.model_json_schema())
+    for area in ("exercise", "food", "body", "sleep", "recovery"):
+        assert area in schema, area
+    assert "busy week" not in schema
+
+
 @pytest.mark.parametrize(
     "text",
     ["Add about 441 kcal per day to reach the target.", "Add an extra 300 kcal a day."],
