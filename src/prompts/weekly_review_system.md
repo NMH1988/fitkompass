@@ -50,6 +50,7 @@ For each `client_reported` statement:
 - Include at least one valid message label in the statement's `messages` field. Use only labels actually present in `<client_messages>`.
 - Put message labels only in the `messages` field, never in the statement's text.
 - Use numbers only when they appear explicitly in the message or messages cited by that statement.
+- Write each number or time exactly as it appears in the cited message, even when the statement is in another language. Do not add minutes to a whole hour, do not change the separator between hours and minutes, and do not convert between the 24-hour and 12-hour clock.
 - If you say when something was reported, use the message's `weekday` (or its German equivalent), not a date.
 - Do not reproduce names of other people, links, or physical addresses contained in client messages.
 - Write the statement in the language specified by `<language>`.

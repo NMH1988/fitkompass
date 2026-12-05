@@ -1291,6 +1291,7 @@ def test_the_owner_s_prompt_cites_only_messages_that_bear_on_the_week():
         "greetings, notifications about running late, or requests for a plan" in text
     )
     assert "Never create a statement merely because a message exists" in text
+    assert "Write each number or time exactly as it appears in the cited message" in text
 
 
 def test_the_owner_s_prompt_keeps_metric_field_names_out_of_the_review():
