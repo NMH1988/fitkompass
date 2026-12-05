@@ -1,0 +1,141 @@
+/* The booking calendar's month grid (T11.39): Streamlit's theme variables, so light and dark
+   follow. Seven columns, Monday first; the picked day is a filled circle in the primary colour,
+   today's number is in that colour, the days of the months around are dimmed, and each day's dots
+   sit under its number. */
+
+.fk-calendar {
+  font-family: var(--st-font);
+  color: var(--st-text-color);
+  max-width: 32rem;
+}
+
+.fk-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.fk-cal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fk-cal-step,
+.fk-cal-day {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.fk-cal-step {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.fk-cal-step:hover,
+.fk-cal-day:hover {
+  background: var(--st-secondary-background-color);
+}
+
+.fk-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 0.15rem;
+  text-align: center;
+}
+
+.fk-cal-weekday {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.7;
+  padding-bottom: 0.35rem;
+}
+
+.fk-cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.3rem 0;
+  border-radius: 0.6rem;
+}
+
+.fk-cal-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-weight: 600;
+}
+
+.fk-cal-outside .fk-cal-number {
+  opacity: 0.4;
+  font-weight: 400;
+}
+
+.fk-cal-today .fk-cal-number {
+  color: var(--st-primary-color);
+}
+
+.fk-cal-picked .fk-cal-number {
+  background: var(--st-primary-color);
+  color: #fff;
+}
+
+.fk-cal-step:focus-visible,
+.fk-cal-day:focus-visible {
+  outline: 2px solid var(--st-primary-color);
+  outline-offset: 1px;
+}
+
+.fk-cal-dots {
+  display: flex;
+  gap: 0.2rem;
+  height: 0.4rem;
+}
+
+.fk-cal-dot {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+}
+
+/* Each kind is also said in words: in the day's label and the legend, never by colour alone. */
+.fk-cal-pending {
+  background: #f0a020;
+}
+
+.fk-cal-confirmed {
+  background: #2e9e5b;
+}
+
+.fk-cal-free {
+  background: #2f80ed;
+}
+
+.fk-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.fk-cal-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}

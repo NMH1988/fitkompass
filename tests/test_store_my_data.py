@@ -2,14 +2,16 @@
 
 import json
 import sqlite3
-from datetime import date
+from datetime import date, time, timedelta
 from pathlib import Path
 
 import pytest
 
+from src import booking_calendar
 from src.store import (
     access,
     ai_consents,
+    bookings,
     db,
     food_requests,
     meal_plans,
@@ -113,6 +115,12 @@ def full_world(store_conn):
         store_conn, world.OTHERS, "coach_thread", VERSION, threads[world.OTHERS], "chat"
     )
     store_conn.execute("INSERT INTO message_drafts (message_id) VALUES (?)", (drafted,))
+    # T11.39: each coach opens two free times; their client books one, which the coach confirms.
+    day = booking_calendar.berlin_today() + timedelta(days=5)
+    for coach, client in ((world.COACH_A, world.SHARED), (world.COACH_B, world.OTHERS)):
+        slot, _ = bookings.add_slots(store_conn, coach, day, time(9), time(10), 30)
+        booking = bookings.book_slot(store_conn, client, slot)
+        bookings.confirm_booking(store_conn, coach, booking)
     # T9.12 adds the functions for these two tables; the rows are written directly here.
     for coach in (world.COACH_A, world.COACH_B):
         store_conn.execute(
@@ -191,6 +199,10 @@ def test_the_store_has_the_columns_this_test_expects(full_world):
         ("food_requests", "client_id"),
         ("food_requests", "coach_id"),
         ("food_request_answers", "coach_id"),
+        ("booking_slots", "coach_id"),
+        ("bookings", "coach_id"),
+        ("bookings", "client_id"),
+        ("booking_events", "actor_id"),
     }
 
 

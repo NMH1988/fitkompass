@@ -1156,6 +1156,8 @@ def notification_text(notification: Notification, role: str, lang: Language) -> 
         name=chat.escape_markdown(notification.other_name),
         scopes=scopes,
         week=notification.week or "",
+        # A booking's slot (T11.39), in Berlin time.
+        when=berlin_time(notification.slot_at) if notification.slot_at else "",
     )
 
 
