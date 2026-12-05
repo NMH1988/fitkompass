@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-04 · T11.38 A draft-cards test that failed once in a full run: not reproduced, closed · NMH1988/fitkompass#129 (closes NMH1988/fitkompass#125)](progress/2026-12-04-T11.38-2.md)
 - [2026-12-04 · T11.38 Plan: a draft-cards test that failed once in a full run · NMH1988/fitkompass#128 (closes NMH1988/fitkompass#126)](progress/2026-12-04-T11.38.md)
 - [2026-12-04 · T11.35 The injury guardrail catches an acute injury said in plain words · NMH1988/fitkompass#104](progress/2026-12-04-T11.35.md)
 - [2026-12-04 · T11.12b Prepared: tester sheet, session protocol, draft tasks and questions for the user tests · NMH1988/fitkompass#87 (records issue NMH1988/fitkompass#123)](progress/2026-12-04-T11.12b.md)
