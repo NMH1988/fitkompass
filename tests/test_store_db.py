@@ -48,6 +48,7 @@ TABLES = {
     "recipe_ingredients",
     "recipe_ratings",
     "recipe_comments",
+    "client_notes",
     "ai_consents",
     "message_drafts",
     "dish_suggestion_counts",
@@ -214,6 +215,15 @@ VALID_ROWS = {
         "text": "Quick to make.",
         "created_at": NOW,
     },
+    "client_notes": {
+        "relationship_id": 1,
+        "coach_id": "c1",
+        "client_id": "g1",
+        "kind": "food_preference",
+        "text": "Likes rice.",
+        "replaces": None,
+        "created_at": NOW,
+    },
     "ai_consents": {
         "user_id": "g1",
         "purpose": "message_drafts",
@@ -299,6 +309,7 @@ IMMUTABLE = [
     "recipe_ingredients",
     "recipe_ratings",
     "recipe_comments",
+    "client_notes",
     "message_drafts",
     "dish_suggestion_counts",
     "recipe_video_clicks",
@@ -356,7 +367,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 17
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 18
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -596,7 +607,7 @@ def test_every_timestamp_column_refuses_a_time_that_is_not_utc(store_conn):
     columns = _time_columns(store_conn)
     # T11.8's three created_at, T11.5's given_at and withdrawn_at, T11.21's two created_at,
     # T11.25's created_at.
-    assert len(columns) == 29
+    assert len(columns) == 30
     _seed(store_conn)
     for table, column in columns:
         for bad in ("2026-10-27T10:00:00", "2026-10-27T10:00:00+01:00", "27.10.2026 10:00"):
@@ -1989,7 +2000,7 @@ def test_upgrading_a_version_16_file_adds_an_empty_comment_table(tmp_path):
     path = tmp_path / "old.sqlite3"
     _old_file(path, 16)
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == 17
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         assert conn.execute("SELECT count(*) FROM recipe_comments").fetchone()[0] == 0
         # _old_file() seeded the users and the recipe the comment refers to.
         _insert(conn, "recipe_comments", VALID_ROWS["recipe_comments"])
@@ -2013,3 +2024,50 @@ def test_a_blank_comment_is_refused_by_the_table_too(store_conn, text):
     _seed(store_conn)
     with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
         _insert(store_conn, "recipe_comments", {**VALID_ROWS["recipe_comments"], "text": text})
+
+
+# --- The coach's notes about a client (T11.16, migration 18) -------------------------------------
+
+
+def test_upgrading_a_version_17_file_adds_an_empty_notes_table_and_the_note_set_action(tmp_path):
+    """The notes table starts empty, never changes in place, and the audit CHECK allows note_set."""
+    path = tmp_path / "old.sqlite3"
+    kept = _old_file(path, 17)
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == 18
+        assert conn.execute("SELECT count(*) FROM client_notes").fetchone()[0] == 0
+        assert [tuple(row) for row in conn.execute("SELECT * FROM audit_log ORDER BY id")] == kept
+        _insert(conn, "client_notes", VALID_ROWS["client_notes"])
+        _insert(conn, "audit_log", {**VALID_ROWS["audit_log"], "action": "note_set"})
+        with pytest.raises(sqlite3.IntegrityError, match="never changed"):
+            conn.execute("UPDATE client_notes SET text = 'other'")
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [
+        ("kind", "injury"),
+        ("text", "   "),
+        ("text", "x" * 201),
+        ("created_at", "2026-10-26"),
+        ("client_id", "c1"),
+        ("replaces", 999),
+        ("relationship_id", 999),
+        ("coach_id", "nobody"),
+    ],
+)
+def test_a_note_with_a_bad_value_or_a_missing_reference_is_refused(store_conn, column, value):
+    """The kind list, the text length, the time, the two sides and every reference are checked."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError):
+        _insert(store_conn, "client_notes", {**VALID_ROWS["client_notes"], column: value})
+
+
+def test_the_notes_kind_list_is_the_configured_one(store_conn):
+    """The kind CHECK lists config.NOTE_KINDS in order; the text CHECK is MAX_NOTE_CHARS."""
+    sql = store_conn.execute(
+        "SELECT sql FROM sqlite_master WHERE name = 'client_notes'"
+    ).fetchone()[0]
+    listed = re.search(r"kind IN \(([^)]*)\)", sql).group(1)
+    assert tuple(re.findall(r"'([a-z_]+)'", listed)) == config.NOTE_KINDS
+    assert f"length(text) <= {config.MAX_NOTE_CHARS})" in sql

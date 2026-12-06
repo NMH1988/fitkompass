@@ -27,7 +27,15 @@ from src.realtime import page as realtime_page
 from src.realtime import server as realtime_server
 from src.store import messages, users
 from src.store.access import NotFound
-from views import account, coach_ai_consent, drafts, header, reply_drafts, tables
+from views import (
+    account,
+    client_notes_consent,
+    coach_ai_consent,
+    drafts,
+    header,
+    reply_drafts,
+    tables,
+)
 from views.text import lang, t
 
 URL_PATH = "messages"
@@ -211,6 +219,7 @@ def page() -> None:
         if user["role"] == "gymer":
             # Outside the thread's fragment: a renewal reruns the fragment alone, never a draft.
             coach_ai_consent.section(user["id"], thread)
+            client_notes_consent.section(user["id"], thread)
             drafts.section(user["id"], thread)
         else:
             reply_drafts.section(user["id"], thread, can_send=_can_send())

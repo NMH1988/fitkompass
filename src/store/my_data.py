@@ -227,6 +227,9 @@ _RATINGS = "SELECT * FROM recipe_ratings WHERE client_id = ? ORDER BY id"
 # Only the comments the user wrote: the comments on a coach's recipes are their clients' data, and
 # the coach's export keeps only the audit rows of their reads (T11.25).
 _COMMENTS = "SELECT * FROM recipe_comments WHERE client_id = ? ORDER BY id"
+# The notes about the user as a client (T11.16); the coach's export keeps only the audit rows of
+# their saves and reads, as the notes are the client's data.
+_CLIENT_NOTES = "SELECT * FROM client_notes WHERE client_id = ? ORDER BY id"
 # The messages of every thread the user is a side of, active or ended, both sides' (T11.3): both
 # sides read the whole thread, so both exports hold it.
 _MESSAGES = """
@@ -286,6 +289,8 @@ _DELETE_COMMENTS = """
 DELETE FROM recipe_comments
 WHERE client_id = ? OR recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
 """
+# The notes about the user and the notes the user wrote as a coach (T11.16).
+_DELETE_CLIENT_NOTES = "DELETE FROM client_notes WHERE client_id = ? OR coach_id = ?"
 # The click counts of the user's recipes' video links (T11.11).
 _DELETE_VIDEO_CLICKS = """
 DELETE FROM recipe_video_clicks WHERE recipe_id IN (SELECT id FROM recipes WHERE coach_id = ?)
@@ -429,6 +434,7 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             "recipe_video_clicks": [dict(r) for r in conn.execute(_VIDEO_CLICKS, one)],
             "recipe_ratings": [dict(r) for r in conn.execute(_RATINGS, one)],
             "recipe_comments": [dict(r) for r in conn.execute(_COMMENTS, one)],
+            "client_notes": [dict(r) for r in conn.execute(_CLIENT_NOTES, one)],
             "ai_consents": [dict(r) for r in conn.execute(_AI_CONSENTS, one)],
             "message_drafts": [dict(r) for r in conn.execute(_MESSAGE_DRAFTS, one)],
             "dish_suggestion_counts": [dict(r) for r in conn.execute(_DISH_COUNTS, one)],
@@ -477,6 +483,7 @@ def delete_user_data(
         conn.execute(_DELETE_RECIPE_INGREDIENTS, one)
         conn.execute(_DELETE_RECIPE_VERSIONS, one)
         conn.execute(_DELETE_RECIPES, one)
+        conn.execute(_DELETE_CLIENT_NOTES, both)
         conn.execute(_DELETE_AUDIT, both)
         conn.execute(_DELETE_FOOD_ANSWERS, (user_id, user_id, user_id))
         conn.execute(_DELETE_FOOD_REQUESTS, both)

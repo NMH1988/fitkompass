@@ -13,6 +13,8 @@ AC-5).
 from src.i18n import (
     account,
     chat,
+    client_notes,
+    client_notes_ui,
     coach_thread,
     dashboards,
     dishes,
@@ -54,6 +56,8 @@ PAGES = (
     thread,
     drafts,
     coach_thread,
+    client_notes,
+    client_notes_ui,
     media,
     dishes,
     food_requests,

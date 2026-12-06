@@ -60,16 +60,26 @@ def test_a_given_consent_holds_for_its_text_version_only(conn, purpose):
     assert [(row[0], row[1] is None) for row in rows] == [(VERSION, False), (CHANGED, True)]
 
 
+def _withdraw(conn, user, purpose, target, use) -> bool:
+    """Withdraw a consent the way its pages do; return whether one was open."""
+    if purpose == "client_notes":
+        # (e) goes through withdraw_notes(), which also deletes the notes (T11.16).
+        open_before = ai_consents.current(conn, user, purpose, target, use) is not None
+        ai_consents.withdraw_notes(conn, user, target)
+        return open_before
+    return ai_consents.withdraw(conn, user, purpose, target, use)
+
+
 @pytest.mark.parametrize("purpose", ai_consents.PURPOSES)
 def test_a_withdrawn_consent_is_refused_and_can_be_given_again(conn, purpose):
     """Withdrawing ends the consent at once; giving it again is a new row."""
     target, use = _target(conn, purpose), _use(purpose)
     first = ai_consents.give(conn, world.SHARED, purpose, VERSION, target, use)
     assert ai_consents.give(conn, world.SHARED, purpose, VERSION, target, use) == first  # kept
-    assert ai_consents.withdraw(conn, world.SHARED, purpose, target, use)
+    assert _withdraw(conn, world.SHARED, purpose, target, use)
     assert not ai_consents.is_given(conn, world.SHARED, purpose, VERSION, target, use)
     assert ai_consents.current(conn, world.SHARED, purpose, target, use) is None
-    assert not ai_consents.withdraw(conn, world.SHARED, purpose, target, use)  # none open
+    assert not _withdraw(conn, world.SHARED, purpose, target, use)  # none open
     assert ai_consents.give(conn, world.SHARED, purpose, VERSION, target, use) != first
     assert ai_consents.is_given(conn, world.SHARED, purpose, VERSION, target, use)
 
@@ -165,7 +175,11 @@ def test_a_consent_for_a_wrong_target_is_not_found_and_writes_nothing(
         "shared": _thread(conn, world.SHARED),
         "others": _thread(conn, world.OTHERS),
     }.get(relationship, relationship)
-    for call in (ai_consents.give, ai_consents.withdraw, ai_consents.current):
+    # The plain withdraw() refuses (e) whatever its target (withdraw_notes() has no use).
+    calls = (ai_consents.give, ai_consents.current)
+    if purpose != "client_notes":
+        calls += (ai_consents.withdraw,)
+    for call in calls:
         args = (VERSION,) if call is ai_consents.give else ()
         with pytest.raises(NotFound):
             call(conn, user, purpose, *args, target, use)

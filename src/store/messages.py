@@ -150,6 +150,28 @@ def _ai_thread(
     return relationship["id"]
 
 
+def _notes_thread(
+    conn: sqlite3.Connection, coach_id: object, client_id: object, version: object
+) -> int:
+    """Return the relationship the coach's note drafts may read, inside the caller's transaction."""
+    # NotFound for a malformed or unknown user, a coach who is not the client's, an ended
+    # relationship (read as a value), or no consent (e) under this text's version.
+    try:
+        values.user_id(coach_id)
+        values.user_id(client_id)
+    except values.StoreValueError:
+        raise NotFound from None
+    if role_of(conn, coach_id) != "coach" or role_of(conn, client_id) != "gymer":
+        raise NotFound
+    relationship = conn.execute(_NEWEST_PAIR, (coach_id, client_id)).fetchone()
+    if relationship is None or relationship["ended_at"] is not None:
+        raise NotFound
+    row = ai_consents._open_row(conn, client_id, "client_notes", relationship["id"], None)
+    if row is None or row["text_version"] != version:
+        raise NotFound
+    return relationship["id"]
+
+
 def ai_use_is_on(
     conn: sqlite3.Connection, coach_id: object, client_id: object, use: object, version: object
 ) -> bool:
@@ -217,6 +239,32 @@ def client_messages_for_coach_ai(
     first, last = values.utc_text(start), values.utc_text(end)
     with transaction(conn):
         relationship_id = _ai_thread(conn, coach_id, client_id, use, version)
+        rows = conn.execute(
+            _CLIENT_WINDOW, (relationship_id, client_id, first, last, bound)
+        ).fetchall()
+    return [dict(row) for row in reversed(rows)]
+
+
+def client_messages_for_notes(
+    conn: sqlite3.Connection,
+    coach_id: str,
+    client_id: str,
+    version: str,
+    *,
+    start: datetime,
+    end: datetime,
+    limit: int,
+) -> list[dict]:
+    """Return the client's own newest `limit` messages sent in [start, end), oldest first."""
+    # For the coach's note drafts (T11.16): the same relationship check as the weekly review's
+    # read, but under the client's consent (e) for this relationship and the text's version, in the
+    # read's own transaction, else NotFound; never a message the coach sent. Not audited, as the
+    # AI's other reads of a thread are not (T11.6a): the note a coach saves and every read of notes
+    # are (src/store/notes.py).
+    bound = values.whole_number(limit, "limit", minimum=1)
+    first, last = values.utc_text(start), values.utc_text(end)
+    with transaction(conn):
+        relationship_id = _notes_thread(conn, coach_id, client_id, version)
         rows = conn.execute(
             _CLIENT_WINDOW, (relationship_id, client_id, first, last, bound)
         ).fetchall()

@@ -133,6 +133,19 @@ REPLY_PROMPT_MISSING_MESSAGE = (
     "so no reply can be drafted by the AI. Restore the file and try again."
 )
 
+# The instruction for client note drafts (owner task O25); the page says it is missing until the
+# file has text. The drafts read the client's own messages of the last NOTE_DRAFT_DAYS days (the
+# newest THREAD_MESSAGES_TO_MODEL of them), and keep at most NOTE_MAX_PROPOSALS notes of a
+# draft (T11.16).
+NOTE_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "client_notes_system.md"
+NOTE_PROMPT_MISSING_MESSAGE = (
+    "The instruction for client notes (`src/prompts/client_notes_system.md`) is missing or "
+    "empty, so no note can be drafted by the AI. Restore the file and try again."
+)
+NOTE_DRAFT_DAYS = 30
+NOTE_MAX_PROPOSALS = 8
+NOTE_MAX_STEPS = 30
+
 # A client's name the coach types in the chat is read as the chat's reference (T11.24): a single
 # word of a display name counts only with at least this many letters (and a capital first letter),
 # so an initial ("S.") or a one-letter word is never read as a client.

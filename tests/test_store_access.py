@@ -169,6 +169,9 @@ WRITES = {
     # T11.14: inside end_relationship()'s transaction, the pair's pending reviews that hold a
     # statement drawn from the client's messages (tests/test_store_reviews.py).
     "reviews.discard_reported_pending",
+    # T11.16: inside the transaction that withdraws consent (e) or deletes one note, the pair's
+    # pending reviews drafted with notes (tests/test_agent_review_notes.py).
+    "reviews.discard_noted_pending",
     # T11.14: the gymer's own approved review holding a statement drawn from their messages.
     "reviews.delete_own_review",
     # T9.25: the gymer's question and the coach's answer, each under a review the coach may read
@@ -180,6 +183,8 @@ WRITES = {
     # T11.5: the gymer's own consents only, (b) and (e) for their own active relationship.
     "ai_consents.give",
     "ai_consents.withdraw",
+    # T11.16: the gymer's own consent (e), returning the run threads of the reviews it discards.
+    "ai_consents.withdraw_notes",
     # T11.5: the drafted mark of the gymer's own message, and with it the step's own entries.
     "drafts.mark_finished",
     "drafts.save_step",
@@ -216,6 +221,8 @@ INTERNALS = {
     "values.video_link",
     # T11.14: whether a review text holds a client_reported statement (no store access).
     "reviews.holds_reports",
+    # T11.16: whether a review text was drafted with notes; a text in, a bool out.
+    "reviews.holds_notes",
 }
 
 
@@ -251,8 +258,30 @@ THREAD_FUNCTIONS = {
     "messages.is_open_for_coach_ai",
     # T11.14: the client's own messages only, for the weekly review, under the same checks.
     "messages.client_messages_for_coach_ai",
+    # T11.16: the client's own messages for the coach's note drafts, under consent (e).
+    "messages.client_messages_for_notes",
     # T11.14: the same check as is_open_for_coach_ai(), inside a store write's own transaction.
     "messages.ai_use_is_on",
+}
+
+# The coach's notes about a client (T11.16): written and read by the coach only for the newest
+# active relationship, with the client's open consent (e) under the text's current version, checked
+# by the function itself inside its own transaction (no scope); a save and every read are audited
+# (`note_set`, `read`); the client reads and deletes their own. Tested in
+# tests/test_store_client_notes.py. Not in REFUSED or COACH_WRITES, as both check a scope through
+# access.authorise_read(): a note needs consent (e) to its current text instead, whatever the client
+# shares, so the same refused pairs (and a coach without (e), a former coach, another text) are
+# tested there by the note functions' own matrix.
+NOTE_FUNCTIONS = {
+    "notes.add_client_note",
+    "notes.list_client_notes",
+    "notes.is_open",
+    "notes.is_open_in",
+    "notes.are_current_in",
+    "notes.list_own_notes",
+    "notes.delete_own_note",
+    # Inside withdraw_notes() and end_relationship()'s transaction: every note of one relationship.
+    "notes.delete_for_relationship",
 }
 
 # The coach's recipe library and the clients' ratings (T11.8): a recipe is the coach's own content,
@@ -422,6 +451,7 @@ def test_every_public_store_function_is_classified():
         set(COACH_WRITES),
         THREAD_FUNCTIONS,
         RECIPE_FUNCTIONS,
+        NOTE_FUNCTIONS,
     ]
     assert found == set().union(*groups)
     assert sum(len(group) for group in groups) == len(found)  # no function in two groups
