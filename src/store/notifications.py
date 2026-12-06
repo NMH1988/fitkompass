@@ -47,6 +47,11 @@ caller passes `audited=True`, as the Notifications page does; the sidebar's coun
 which run on every page, do not, so the audit is not filled with page loads (T9.30). A coach's food
 request notifications follow the same rule (a `read` of `food_requests` per client, T11.21).
 
+From T11.39, a coach also sees each booking of their slots and each cancel by the client, and a
+gymer each confirm, decline or cancel by their coach (a former coach's too): the other side's name,
+the time and the slot's start, read inside this transaction by `bookings.notification_events()`;
+not audited, as both sides are parties to a booking.
+
 The read mark holds only the reader's own ID and a time ("read up to": when the page that was
 marked had loaded the list, so nothing stored after it is marked read unseen). A notification is
 unread when it happened at or after that time (`>=`): the store's times are to the second, so one
@@ -60,7 +65,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from src import config
-from src.store import food_requests, questions, users, values
+from src.store import bookings, food_requests, questions, users, values
 from src.store.access import NotFound, role_of
 from src.store.db import transaction
 
@@ -77,6 +82,10 @@ Kind = Literal[
     "message_received",
     "food_requested",
     "food_request_answered",
+    "booking_requested",
+    "booking_confirmed",
+    "booking_declined",
+    "booking_cancelled",
 ]
 
 # The user's own relationships, either side, their status read as a value from ended_at (never a
@@ -139,7 +148,19 @@ _ORDER: dict[str, int] = {
     "message_received": 8,
     "food_requested": 9,
     "food_request_answered": 10,
-    "ended": 11,
+    "booking_requested": 11,
+    "booking_confirmed": 12,
+    "booking_declined": 13,
+    "booking_cancelled": 14,
+    "ended": 15,
+}
+
+# A booking event's kind (src/store/bookings.py) as the notification's.
+_BOOKING_KINDS: dict[str, Kind] = {
+    "requested": "booking_requested",
+    "confirmed": "booking_confirmed",
+    "declined": "booking_declined",
+    "cancelled": "booking_cancelled",
 }
 
 
@@ -153,6 +174,8 @@ class Notification:
     scopes: tuple[str, ...] = ()
     week: str | None = None
     unread: bool = True
+    # A booking's slot start (T11.39), shown in Berlin time; None for every other kind.
+    slot_at: str | None = None
     # Tells notifications apart within the session (each toast once): the kind, the row's ID and
     # its time; never shown, logged or put in a URL.
     key: tuple[str, int, str] = ("", 0, "")
@@ -238,6 +261,7 @@ def _with_unread(found: list[Notification], mark: str | None) -> list[Notificati
             n.scopes,
             n.week,
             since is None or _moment(n.at) >= since,
+            n.slot_at,
             n.key,
         )
         for n in ordered
@@ -367,6 +391,23 @@ def list_notifications(
             found.append(
                 Notification(
                     kind, event["created_at"], other, key=(kind, event["id"], event["created_at"])
+                )
+            )
+        for event in bookings.notification_events(conn, user_id):
+            # A booking and its events are made only within a relationship, and go with either
+            # side's deletion (T11.39); the other side's name and the slot's time, nothing more.
+            try:
+                other = name_of(event["other_id"])
+            except NotFound:
+                continue
+            kind = _BOOKING_KINDS[event["kind"]]
+            found.append(
+                Notification(
+                    kind,
+                    event["created_at"],
+                    other,
+                    slot_at=event["starts_at"],
+                    key=(kind, event["id"], event["created_at"]),
                 )
             )
         mark = conn.execute(_LATEST_MARK, (user_id,)).fetchone()

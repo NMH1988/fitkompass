@@ -228,7 +228,16 @@ def test_a_notification_holds_no_value_or_review_text(people):
     users.set_consent(people, GYM, rel, "nutrition", True)
     _review(people, COACH, GYM, date(2026, 10, 5), "approve")
     fields = {field.name for field in dataclasses.fields(notifications.Notification)}
-    assert fields == {"kind", "at", "other_name", "scopes", "week", "unread", "key"}
+    assert fields == {
+        "kind",
+        "at",
+        "other_name",
+        "scopes",
+        "week",
+        "unread",
+        "slot_at",
+        "key",
+    }
     for found in notifications.list_notifications(people, GYM):
         assert "CANARY-REVIEW-TEXT" not in repr(found)
 

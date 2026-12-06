@@ -11,8 +11,8 @@ import pytest
 from src.config import paths
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKAGES = (ROOT / "src" / "config", ROOT / "src" / "i18n")
-# The most lines a module of either package may have (T10.8, Sprint 3 review point 4).
+PACKAGES = (ROOT / "src" / "config", ROOT / "src" / "i18n", ROOT / "src" / "chat")
+# The most lines a module of these packages may have (T10.8, T10.10, Sprint 3 review point 4).
 MAX_MODULE_LINES = 600
 # The public names of the config module before T10.8 split it into a package (at 0051dba): the
 # package must still give every one of them as config.<NAME>, and no other.
@@ -284,6 +284,12 @@ NEW_NAMES = frozenset(
         "FOOD_REQUEST_MAX_OPEN",
         "FOOD_REQUEST_REASONS",
         "RATING_COMMENT_MAX_CHARS",  # T11.25: a gymer's comment beside a recipe's stars
+        # T11.39: the booking calendar's slot lengths and limits.
+        "BOOKING_SLOT_MINUTES",
+        "BOOKING_HORIZON_DAYS",
+        "BOOKING_MAX_OPEN_SLOTS",
+        "BOOKING_MIN_NOTICE_MINUTES",
+        "BOOKING_MAX_ACTIVE",
     }
 )
 
@@ -362,7 +368,7 @@ def test_the_paths_resolve_to_the_gitignored_folders_at_the_repository_root():
 
 @pytest.mark.parametrize("package", PACKAGES, ids=lambda path: path.name)
 def test_no_module_of_the_package_is_over_the_size_limit(package):
-    """Every module of src/config and src/i18n has at most MAX_MODULE_LINES lines."""
+    """Every module of src/config, src/i18n and src/chat has at most MAX_MODULE_LINES lines."""
     modules = sorted(package.glob("*.py"))
     assert len(modules) > 1
     sizes = {path.name: len(path.read_text(encoding="utf-8").splitlines()) for path in modules}

@@ -245,6 +245,21 @@ WHERE message.sender_id = ? ORDER BY drafted.message_id
 # The gymer's model-backed dish suggestions of the Berlin day of the latest one, one row each
 # (T11.9): the earlier days' rows are deleted when a new one is counted.
 _DISH_COUNTS = "SELECT * FROM dish_suggestion_counts WHERE user_id = ? ORDER BY id"
+# The booking calendar (T11.39): a coach's own slots, withdrawn ones too; every booking the user
+# is a side of and its events, as both sides read a booking, also after the relationship ended.
+_BOOKING_SLOTS = "SELECT * FROM booking_slots WHERE coach_id = ? ORDER BY id"
+# Each booking carries its slot's start and length: a gymer's export holds no slot of its own, and a
+# booking without its time would not be a usable copy of it.
+_BOOKINGS = """
+SELECT booking.*, slot.starts_at, slot.minutes FROM bookings AS booking
+JOIN booking_slots AS slot ON slot.id = booking.slot_id
+WHERE booking.coach_id = ? OR booking.client_id = ? ORDER BY booking.id
+"""
+_BOOKING_EVENTS = """
+SELECT event.* FROM booking_events AS event
+JOIN bookings AS booking ON booking.id = event.booking_id
+WHERE booking.coach_id = ? OR booking.client_id = ? ORDER BY event.id
+"""
 
 # The delete, children before parents. The threads under the reviews about or by the user go with
 # them, and every question or answer the user wrote (T9.25).
@@ -316,6 +331,15 @@ WHERE coach_id = ?
     OR request_id IN (SELECT id FROM food_requests WHERE client_id = ? OR coach_id = ?)
 """
 _DELETE_FOOD_REQUESTS = "DELETE FROM food_requests WHERE client_id = ? OR coach_id = ?"
+# The bookings the user is a side of (a coach's: every booking of their slots) with their events,
+# and a coach's slots (T11.39); before the relationships the bookings name.
+_DELETE_BOOKING_EVENTS = """
+DELETE FROM booking_events
+WHERE actor_id = ?
+    OR booking_id IN (SELECT id FROM bookings WHERE coach_id = ? OR client_id = ?)
+"""
+_DELETE_BOOKINGS = "DELETE FROM bookings WHERE coach_id = ? OR client_id = ?"
+_DELETE_BOOKING_SLOTS = "DELETE FROM booking_slots WHERE coach_id = ?"
 # Every thread the user is a side of, with both sides' messages (T11.3), and any message the user
 # sent (always in one of those threads; named too, so the delete never depends on it).
 _DELETE_MESSAGES = """
@@ -440,6 +464,9 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
                 *(dict(r) for r in conn.execute(_GYMER_FOOD_ANSWERS, one)),
                 *(dict(r) for r in conn.execute(_COACH_FOOD_ANSWERS, one)),
             ],
+            "booking_slots": [dict(r) for r in conn.execute(_BOOKING_SLOTS, one)],
+            "bookings": [dict(r) for r in conn.execute(_BOOKINGS, both)],
+            "booking_events": [dict(r) for r in conn.execute(_BOOKING_EVENTS, both)],
         }
     return json.dumps(document, ensure_ascii=False, indent=2)
 
@@ -480,6 +507,9 @@ def delete_user_data(
         conn.execute(_DELETE_AUDIT, both)
         conn.execute(_DELETE_FOOD_ANSWERS, (user_id, user_id, user_id))
         conn.execute(_DELETE_FOOD_REQUESTS, both)
+        conn.execute(_DELETE_BOOKING_EVENTS, (user_id, user_id, user_id))
+        conn.execute(_DELETE_BOOKINGS, both)
+        conn.execute(_DELETE_BOOKING_SLOTS, one)
         conn.execute(_DELETE_MESSAGE_DRAFTS, (user_id, user_id, user_id))
         conn.execute(_DELETE_MESSAGES, (user_id, user_id, user_id))
         conn.execute(_DELETE_AI_CONSENTS, (user_id, user_id, user_id))

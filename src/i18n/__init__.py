@@ -12,6 +12,7 @@ AC-5).
 
 from src.i18n import (
     account,
+    calendar,
     chat,
     coach_thread,
     dashboards,
@@ -25,6 +26,7 @@ from src.i18n import (
     recipes,
     reviews,
     shared,
+    suggestions_ai,
     thread,
 )
 from src.i18n.core import (
@@ -57,6 +59,8 @@ PAGES = (
     media,
     dishes,
     food_requests,
+    calendar,
+    suggestions_ai,
 )
 for _page in PAGES:
     add_texts(_page.__name__, _page.EN, _page.DE)

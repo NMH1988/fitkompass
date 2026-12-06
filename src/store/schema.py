@@ -900,16 +900,82 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 17;
 """
 
-# T11.15 (migration 18): a list the coach saved from an AI draft they approved carries the flag,
+# T11.39 (migration 18): the booking calendar. A coach's open time is a slot (its UTC start and its
+# length); it changes once, when the coach withdraws it (`withdrawn_at`, as ai_consents.withdrawn_at
+# is set), and a trigger refuses any other change. A gymer's booking of a slot names the
+# relationship it was made in, so its end closes the booking by the status rule with no write
+# (src/store/bookings.py). The coach's confirm or decline and either side's cancel are events of
+# their own, so no booking row is changed in place; the status is worked out from them. No row holds
+# free text. They go with either side's data (my_data.delete_user_data()).
+_V18 = """
+CREATE TABLE booking_slots (
+    id INTEGER PRIMARY KEY,
+    coach_id TEXT NOT NULL REFERENCES users (id),
+    starts_at TEXT NOT NULL
+        CHECK (starts_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(starts_at) IS substr(starts_at, 1, 10)),
+    minutes INTEGER NOT NULL CHECK (minutes IN (30, 45, 60)),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10)),
+    withdrawn_at TEXT CHECK (
+        withdrawn_at IS NULL
+        OR withdrawn_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(withdrawn_at) IS substr(withdrawn_at, 1, 10)
+    )
+) STRICT;
+CREATE INDEX booking_slots_coach ON booking_slots (coach_id, starts_at);
+CREATE TRIGGER booking_slots_only_withdrawn BEFORE UPDATE ON booking_slots
+WHEN OLD.withdrawn_at IS NOT NULL OR NEW.withdrawn_at IS NULL OR NEW.id IS NOT OLD.id
+    OR NEW.coach_id IS NOT OLD.coach_id OR NEW.starts_at IS NOT OLD.starts_at
+    OR NEW.minutes IS NOT OLD.minutes OR NEW.created_at IS NOT OLD.created_at
+BEGIN SELECT RAISE(ABORT, 'a slot only changes when it is withdrawn'); END;
+
+CREATE TABLE bookings (
+    id INTEGER PRIMARY KEY,
+    slot_id INTEGER NOT NULL REFERENCES booking_slots (id),
+    relationship_id INTEGER NOT NULL REFERENCES coach_clients (id),
+    coach_id TEXT NOT NULL REFERENCES users (id),
+    client_id TEXT NOT NULL REFERENCES users (id),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10)),
+    CHECK (client_id <> coach_id)
+) STRICT;
+CREATE INDEX bookings_slot ON bookings (slot_id);
+CREATE INDEX bookings_client ON bookings (client_id);
+CREATE INDEX bookings_coach ON bookings (coach_id);
+CREATE INDEX bookings_relationship ON bookings (relationship_id);
+CREATE TRIGGER bookings_never_changed BEFORE UPDATE ON bookings
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE booking_events (
+    id INTEGER PRIMARY KEY,
+    booking_id INTEGER NOT NULL REFERENCES bookings (id),
+    actor_id TEXT NOT NULL REFERENCES users (id),
+    kind TEXT NOT NULL CHECK (kind IN ('confirmed', 'declined', 'cancelled')),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10))
+) STRICT;
+CREATE INDEX booking_events_booking ON booking_events (booking_id);
+CREATE INDEX booking_events_actor ON booking_events (actor_id);
+CREATE TRIGGER booking_events_never_changed BEFORE UPDATE ON booking_events
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 18;
+"""
+
+# T11.15 (migration 19): a list the coach saved from an AI draft they approved carries the flag,
 # which shows the gymer the "AI draft approved by the coach" label. It is part of the list's row:
 # in the gymer's export (food_suggestion_lists.*) and deleted with the list. Lists stored before
 # are 0. Only suggestions.add_client_suggestions() sets it, after checking in its own write
 # transaction that the client's consent (b) `foods` use is on under the current text.
-_V18 = """
+_V19 = """
 ALTER TABLE food_suggestion_lists ADD COLUMN from_ai_draft INTEGER NOT NULL DEFAULT 0
     CHECK (from_ai_draft IN (0, 1));
 
-PRAGMA user_version = 18;
+PRAGMA user_version = 19;
 """
 
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
@@ -932,4 +998,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V16,
     _V17,
     _V18,
+    _V19,
 )
