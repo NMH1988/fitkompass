@@ -197,9 +197,9 @@ class ClientReport(BaseModel):
     """What the client reported about the week's exercise, food, body, sleep or recovery."""
 
     # T11.14. The docstring and the descriptions reach the model in the schema, so their wording
-    # is the owner's (O25 and O29, as the other review models' is O18's): change it only with the
-    # owner. They name the same areas as the prompt's rules, so a message that bears on none of
-    # them (scheduling, thanks, greetings) gets no statement (T11.37).
+    # is approved by the owner (O25 and O29, as the other review models' is O18's): change it only
+    # with the owner. They name the same areas as the prompt's rules, so a message that bears on
+    # none of them (scheduling, thanks, greetings) gets no statement (T11.37).
     model_config = ConfigDict(frozen=True)
 
     text: str = Field(

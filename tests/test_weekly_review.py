@@ -978,6 +978,8 @@ def test_the_prompt_asks_for_a_gap_as_a_change():
     """O15, round 5: the prompt says how to write a gap to the target."""
     text = config.REVIEW_PROMPT_PATH.read_text(encoding="utf-8")
     assert "Write a gap to the target as a change" in text
+    # A client above a fat-loss target needs a cut: the wording names both directions.
+    assert "how much intake should change (raise or reduce)" in text
 
 
 def test_the_share_logged_from_suggestions_is_not_sent_to_the_model():
