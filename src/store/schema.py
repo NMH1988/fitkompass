@@ -900,13 +900,79 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 17;
 """
 
-# T11.16 (migration 18): the coach's notes about a client, drafted by the AI from the client's own
+# T11.39 (migration 18): the booking calendar. A coach's open time is a slot (its UTC start and its
+# length); it changes once, when the coach withdraws it (`withdrawn_at`, as ai_consents.withdrawn_at
+# is set), and a trigger refuses any other change. A gymer's booking of a slot names the
+# relationship it was made in, so its end closes the booking by the status rule with no write
+# (src/store/bookings.py). The coach's confirm or decline and either side's cancel are events of
+# their own, so no booking row is changed in place; the status is worked out from them. No row holds
+# free text. They go with either side's data (my_data.delete_user_data()).
+_V18 = """
+CREATE TABLE booking_slots (
+    id INTEGER PRIMARY KEY,
+    coach_id TEXT NOT NULL REFERENCES users (id),
+    starts_at TEXT NOT NULL
+        CHECK (starts_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(starts_at) IS substr(starts_at, 1, 10)),
+    minutes INTEGER NOT NULL CHECK (minutes IN (30, 45, 60)),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10)),
+    withdrawn_at TEXT CHECK (
+        withdrawn_at IS NULL
+        OR withdrawn_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(withdrawn_at) IS substr(withdrawn_at, 1, 10)
+    )
+) STRICT;
+CREATE INDEX booking_slots_coach ON booking_slots (coach_id, starts_at);
+CREATE TRIGGER booking_slots_only_withdrawn BEFORE UPDATE ON booking_slots
+WHEN OLD.withdrawn_at IS NOT NULL OR NEW.withdrawn_at IS NULL OR NEW.id IS NOT OLD.id
+    OR NEW.coach_id IS NOT OLD.coach_id OR NEW.starts_at IS NOT OLD.starts_at
+    OR NEW.minutes IS NOT OLD.minutes OR NEW.created_at IS NOT OLD.created_at
+BEGIN SELECT RAISE(ABORT, 'a slot only changes when it is withdrawn'); END;
+
+CREATE TABLE bookings (
+    id INTEGER PRIMARY KEY,
+    slot_id INTEGER NOT NULL REFERENCES booking_slots (id),
+    relationship_id INTEGER NOT NULL REFERENCES coach_clients (id),
+    coach_id TEXT NOT NULL REFERENCES users (id),
+    client_id TEXT NOT NULL REFERENCES users (id),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10)),
+    CHECK (client_id <> coach_id)
+) STRICT;
+CREATE INDEX bookings_slot ON bookings (slot_id);
+CREATE INDEX bookings_client ON bookings (client_id);
+CREATE INDEX bookings_coach ON bookings (coach_id);
+CREATE INDEX bookings_relationship ON bookings (relationship_id);
+CREATE TRIGGER bookings_never_changed BEFORE UPDATE ON bookings
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE booking_events (
+    id INTEGER PRIMARY KEY,
+    booking_id INTEGER NOT NULL REFERENCES bookings (id),
+    actor_id TEXT NOT NULL REFERENCES users (id),
+    kind TEXT NOT NULL CHECK (kind IN ('confirmed', 'declined', 'cancelled')),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10))
+) STRICT;
+CREATE INDEX booking_events_booking ON booking_events (booking_id);
+CREATE INDEX booking_events_actor ON booking_events (actor_id);
+CREATE TRIGGER booking_events_never_changed BEFORE UPDATE ON booking_events
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 18;
+"""
+
+# T11.16 (migration 19): the coach's notes about a client, drafted by the AI from the client's own
 # messages and stored only after the coach approved them, with the client's consent (e) for this
 # relationship. A note belongs to the relationship (so the end of the relationship and the
 # withdrawal of (e) delete it, src/store/notes.py) and is never changed in place: a changed note
 # is a new row that replaces the earlier one (`replaces`), and a delete removes the whole chain.
 # The audit action note_set is added by building audit_log again, as _V16 did.
-_V18 = """
+_V19 = """
 CREATE TABLE client_notes (
     id INTEGER PRIMARY KEY,
     relationship_id INTEGER NOT NULL REFERENCES coach_clients (id),
@@ -928,7 +994,7 @@ CREATE INDEX client_notes_coach ON client_notes (coach_id);
 CREATE TRIGGER client_notes_never_changed BEFORE UPDATE ON client_notes
 BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 
-CREATE TABLE audit_log_v18 (
+CREATE TABLE audit_log_v19 (
     id INTEGER PRIMARY KEY,
     actor_id TEXT NOT NULL REFERENCES users (id),
     subject_id TEXT REFERENCES users (id),
@@ -942,16 +1008,16 @@ CREATE TABLE audit_log_v18 (
         CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
             AND date(created_at) IS substr(created_at, 1, 10))
 ) STRICT;
-INSERT INTO audit_log_v18 (id, actor_id, subject_id, action, resource_type, resource_id, created_at)
+INSERT INTO audit_log_v19 (id, actor_id, subject_id, action, resource_type, resource_id, created_at)
 SELECT id, actor_id, subject_id, action, resource_type, resource_id, created_at FROM audit_log;
 DROP TABLE audit_log;
-ALTER TABLE audit_log_v18 RENAME TO audit_log;
+ALTER TABLE audit_log_v19 RENAME TO audit_log;
 CREATE INDEX audit_log_actor ON audit_log (actor_id);
 CREATE INDEX audit_log_subject ON audit_log (subject_id);
 CREATE TRIGGER audit_log_never_changed BEFORE UPDATE ON audit_log
 BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 
-PRAGMA user_version = 18;
+PRAGMA user_version = 19;
 """
 
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
@@ -974,4 +1040,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V16,
     _V17,
     _V18,
+    _V19,
 )

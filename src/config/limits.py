@@ -96,6 +96,15 @@ FOOD_REQUEST_NAME_MAX_CHARS = 80
 FOOD_REQUEST_NOTE_MAX_CHARS = 300
 FOOD_REQUEST_MAX_OPEN = 10
 FOOD_REQUEST_REASONS = ("in_table", "not_buildable", "unclear")
+# The booking calendar (T11.39): a coach opens slots of one of these lengths (minutes), within the
+# next BOOKING_HORIZON_DAYS days, at most BOOKING_MAX_OPEN_SLOTS future open ones at a time; a gymer
+# books one of their current coach's starting at least BOOKING_MIN_NOTICE_MINUTES from now, with at
+# most BOOKING_MAX_ACTIVE future active bookings. The store checks them all.
+BOOKING_SLOT_MINUTES = (30, 45, 60)
+BOOKING_HORIZON_DAYS = 60
+BOOKING_MAX_OPEN_SLOTS = 200
+BOOKING_MIN_NOTICE_MINUTES = 60
+BOOKING_MAX_ACTIVE = 5
 # A recipe's average rating shows to its coach, and to the coach's current clients (T11.29), only
 # once at least this many clients who share nutrition with the coach have rated it (T11.8); below
 # it no one sees the count either.

@@ -278,6 +278,12 @@ NEW_NAMES = frozenset(
         "FOOD_REQUEST_MAX_OPEN",
         "FOOD_REQUEST_REASONS",
         "RATING_COMMENT_MAX_CHARS",  # T11.25: a gymer's comment beside a recipe's stars
+        # T11.39: the booking calendar's slot lengths and limits.
+        "BOOKING_SLOT_MINUTES",
+        "BOOKING_HORIZON_DAYS",
+        "BOOKING_MAX_OPEN_SLOTS",
+        "BOOKING_MIN_NOTICE_MINUTES",
+        "BOOKING_MAX_ACTIVE",
         # T11.16: the coach's notes about a client, their drafting model, prompt and limits.
         "MAX_NOTE_CHARS",
         "NOTE_DRAFT_DAYS",

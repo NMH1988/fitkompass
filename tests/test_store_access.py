@@ -314,6 +314,23 @@ RECIPE_FUNCTIONS = {
     "video_clicks.open_video",
     "video_clicks.click_counts",
 }
+# T11.39: the booking calendar, checked by the relationship as a thread is: a coach's own slots,
+# a booking read and acted on by its two sides only (a stranger, another coach's client, a former
+# client and a malformed ID get NotFound, nothing written), the coach's free slots read by their
+# current clients, none of it audited; the two pure helpers read no store. Tested in
+# tests/test_store_bookings.py.
+BOOKING_FUNCTIONS = {
+    "bookings.plan_slots",
+    "bookings.add_slots",
+    "bookings.withdraw_slot",
+    "bookings.book_slot",
+    "bookings.status_of",
+    "bookings.confirm_booking",
+    "bookings.decline_booking",
+    "bookings.cancel_booking",
+    "bookings.calendar",
+    "bookings.notification_events",
+}
 
 
 # SQL that filters on a relationship being active or not ended (a comparison, IN, LIKE, GLOB or
@@ -451,6 +468,7 @@ def test_every_public_store_function_is_classified():
         set(COACH_WRITES),
         THREAD_FUNCTIONS,
         RECIPE_FUNCTIONS,
+        BOOKING_FUNCTIONS,
         NOTE_FUNCTIONS,
     ]
     assert found == set().union(*groups)
