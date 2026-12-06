@@ -86,6 +86,10 @@ EVENTS = frozenset(
         # check's code and counts (messages read, left out by the guard); never a message, the
         # coach's note, the draft, a name or a user.
         "reply_draft",
+        # A run or a decision of a coach's suggested foods draft (T11.15): its outcome code and
+        # counts (messages read, left out by the guard, foods kept and dropped); never a message,
+        # a food, a target, a name or a user.
+        "foods_draft",
         LOG_FAILED_EVENT,
     }
 )
@@ -127,6 +131,7 @@ ALLOWED_FIELDS = frozenset(
         "prompt_media",
         "prompt_dishes",
         "prompt_reply",
+        "prompt_foods",
         # The weekly review (T9.16): how many drafts were asked for, and the failed checks' codes.
         "attempts",
         "checks",

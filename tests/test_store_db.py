@@ -356,7 +356,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 17
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 18
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -1989,7 +1989,7 @@ def test_upgrading_a_version_16_file_adds_an_empty_comment_table(tmp_path):
     path = tmp_path / "old.sqlite3"
     _old_file(path, 16)
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == 17
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
         assert conn.execute("SELECT count(*) FROM recipe_comments").fetchone()[0] == 0
         # _old_file() seeded the users and the recipe the comment refers to.
         _insert(conn, "recipe_comments", VALID_ROWS["recipe_comments"])
@@ -2013,3 +2013,28 @@ def test_a_blank_comment_is_refused_by_the_table_too(store_conn, text):
     _seed(store_conn)
     with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
         _insert(store_conn, "recipe_comments", {**VALID_ROWS["recipe_comments"], "text": text})
+
+
+# --- A list saved from an AI draft (T11.15, migration 18) -----------------------------------------
+
+
+def test_upgrading_a_version_17_file_keeps_every_list_unflagged(tmp_path):
+    """The new column starts at 0 for the lists already stored; no row is lost."""
+    path = tmp_path / "old.sqlite3"
+    _old_file(path, 17)
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
+        rows = conn.execute("SELECT from_ai_draft FROM food_suggestion_lists").fetchall()
+        assert rows and [row[0] for row in rows] == [0] * len(rows)
+
+
+@pytest.mark.parametrize("bad", [2, -1])
+def test_the_ai_flag_of_a_list_is_zero_or_one(store_conn, bad):
+    """Anything but 0 or 1 is refused by the column's check."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        _insert(
+            store_conn,
+            "food_suggestion_lists",
+            {**VALID_ROWS["food_suggestion_lists"], "from_ai_draft": bad},
+        )

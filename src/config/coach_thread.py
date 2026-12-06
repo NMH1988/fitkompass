@@ -126,6 +126,34 @@ REPLY_KCAL_CUT_AROUND_PATTERNS: tuple[str, ...] = (
 # is refused, which fails safe.
 REPLY_KCAL_INCREASE_AFTER: tuple[str, ...] = ("more", "surplus", "higher", "mehr", "überschuss")
 REPLY_KCAL_BY_WINDOW = 3
+# The suggested foods draft (T11.15): the most steps one run may take (a start, a decision), and the
+# owner's instruction (O25) with the text shown when it is missing.
+FOODS_MAX_STEPS = 40
+FOODS_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "foods_draft_system.md"
+FOODS_PROMPT_MISSING_MESSAGE = (
+    "The instruction for suggested foods drafts (`src/prompts/foods_draft_system.md`) is missing "
+    "or empty, so no draft is made. It is the owner's to write (O25)."
+)
+# A draft proposes foods, not supplements: the USDA table also holds protein powders, nutritional
+# shakes and powders, meal replacements, energy and sports drinks and fluid replacements, which the
+# instruction forbids and the code drops too. A proposed name or the matched table food that one of
+# these matches (case ignored) is dropped like a name with no match. The table's plain foods (milk,
+# soy milk, yogurt, oats, cheese, juices "with added vitamin C") match none of them.
+FOODS_EXCLUDED_PATTERNS: tuple[str, ...] = (
+    r"\bprotein\s+(powder|isolate|concentrate|shake|bar)",
+    r"\bwhey\s+(protein|based)",
+    r"\bnutrition(al)?\s+(drink|shake|powder|bar)",
+    r"\bmeal\s+(supplement|replacement)",
+    r"\bsupplement",
+    r"\bshake\s+mix",
+    r"\b(energy|sports)\s+drink",
+    r"\bfluid\s+replacement",
+    r"\bcreatine",
+    r"\bamino\s+acid",
+    r"\bbcaa",
+    r"\b(mass|weight)\s+gainer",
+    r"\bpre-?\s?workout",
+)
 # The owner's instruction (owner task O21); the page says it is missing until the file has text.
 REPLY_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "reply_draft_system.md"
 REPLY_PROMPT_MISSING_MESSAGE = (

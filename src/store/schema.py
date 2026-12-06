@@ -900,6 +900,18 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 17;
 """
 
+# T11.15 (migration 18): a list the coach saved from an AI draft they approved carries the flag,
+# which shows the gymer the "AI draft approved by the coach" label. It is part of the list's row:
+# in the gymer's export (food_suggestion_lists.*) and deleted with the list. Lists stored before
+# are 0. Only suggestions.add_client_suggestions() sets it, after checking in its own write
+# transaction that the client's consent (b) `foods` use is on under the current text.
+_V18 = """
+ALTER TABLE food_suggestion_lists ADD COLUMN from_ai_draft INTEGER NOT NULL DEFAULT 0
+    CHECK (from_ai_draft IN (0, 1));
+
+PRAGMA user_version = 18;
+"""
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -919,4 +931,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V15,
     _V16,
     _V17,
+    _V18,
 )

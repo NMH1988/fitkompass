@@ -48,6 +48,12 @@ def review_model():
 
 
 @st.cache_resource(show_spinner=False)
+def foods_model():
+    """Build the suggested foods draft model's client once per app process (T11.15), pinned."""
+    return coach_thread.build_foods_model()
+
+
+@st.cache_resource(show_spinner=False)
 def draft_model():
     """Build the model that drafts log entries from a gymer's messages once per process (T11.5)."""
     return drafting.build_model()

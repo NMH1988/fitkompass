@@ -51,6 +51,10 @@ QUERY_TRANSLATION_MAX_TOKENS = DEFAULT_MAX_TOKENS
 # it (on the allowlist, built by build_chat_model()) and its token cap.
 REVIEW_MODEL = DEFAULT_ANSWER_MODEL
 REVIEW_MAX_TOKENS = DEFAULT_MAX_TOKENS
+# The suggested foods draft (T11.15, src/foods_draft.py, src/agent/food_drafts.py): its model (on
+# the allowlist, built by coach_thread.build_foods_model()) and its token cap.
+FOODS_MODEL = DEFAULT_ANSWER_MODEL
+FOODS_MAX_TOKENS = DEFAULT_MAX_TOKENS
 
 # Token usage and cost (T5.1, Medium 5; docs/ARCHITECTURE.md section 9). Prices come from
 # OpenRouter's public model lists (no key sent): the chat models are in the first, the embedding
