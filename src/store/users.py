@@ -16,7 +16,7 @@ the relationship itself and is not audited (T9.12).
 import sqlite3
 from typing import Literal, get_args
 
-from src.store import reviews, values
+from src.store import notes, reviews, values
 from src.store.access import SCOPES, NotFound, Scope, role_of
 from src.store.db import checkpoint, transaction
 
@@ -218,6 +218,8 @@ def end_relationship(conn: sqlite3.Connection, actor_id: str, relationship_id: i
         conn.execute(_REVOKE_ALL, (now, relationship_id))
         conn.execute(_END, (now, relationship_id))
         threads = reviews.discard_reported_pending(conn, row["coach_id"], row["client_id"])
-    if threads:
+        # The end reads as a withdrawal of consent (e): the coach's notes go too (T11.16).
+        deleted = notes.delete_for_relationship(conn, relationship_id)
+    if threads or deleted:
         checkpoint(conn)
     return threads

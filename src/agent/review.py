@@ -56,6 +56,7 @@ from langgraph.types import Command, interrupt
 from src import (
     account,
     chat,
+    client_notes,
     coach_thread,
     config,
     dashboard,
@@ -132,6 +133,9 @@ class ReviewState(TypedDict, total=False):
     # out, and the failed checks of its client_reported statements (run in that step, where the
     # messages are); never a message's text, which only the draft may word.
     message_ids: list[int]
+    # T11.16: the IDs of the coach's notes the last draft step sent, which the save checks are
+    # still current; never a note's text.
+    note_ids: list[int]
     messages_left_out: int
     report_errors: list[str]
     # Why the last reply gave no draft, as check codes (cut off, a text too long, too many items,
@@ -268,8 +272,16 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
     found, left_out = review_messages.read(
         runtime.context.store_path, state["coach_id"], state["client_id"], _monday(state)
     )
+    # The coach's approved notes about the client (T11.16), read on every attempt too, with consent
+    # (e) checked again; a draft that was given any is marked, and goes with (e) and with any
+    # note deleted before the save.
+    read_notes = review_messages.read_notes(
+        runtime.context.store_path, state["coach_id"], state["client_id"]
+    )
+    given_notes = [(topic, text) for _, topic, text in read_notes]
     sent = {
         "message_ids": [message.id for message in found],
+        "note_ids": [note_id for note_id, _, _ in read_notes],
         "messages_left_out": left_out,
         "report_errors": [],
         "reply_errors": [],
@@ -281,6 +293,7 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
         state["language"],
         state.get("errors", ()),
         client_messages=found,
+        client_notes=given_notes,
     )
     model = runtime.context.chat_model()
     # With no training source found, the schema offers nutrition recommendations only, as a
@@ -326,6 +339,8 @@ def draft(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]
             # The IDs of the messages its statements cite, kept with the text as its sources are.
             "messages": wr.cited_messages(drafted, found),
             "messages_left_out": left_out,
+            # Set only when the notes were sent: the store then ties the draft to consent (e).
+            **({reviews.NOTES_KEY: True} if given_notes else {}),
         },
         "attempts": attempts,
         **sent,
@@ -380,6 +395,8 @@ def save(state: ReviewState, runtime: Runtime[ReviewContext]) -> dict[str, Any]:
                 evidence_refs=wr.evidence_refs(stored, chunks_of(state)),
                 scopes=state["scopes"],
                 thread_id=state["thread_id"],
+                notes_version=client_notes.version(),
+                note_ids=state.get("note_ids", []),
             )
     except NotFound:
         return {"outcome": "not_found"}
@@ -506,6 +523,7 @@ def _decide_in_store(state: ReviewState, context: ReviewContext) -> dict[str, An
                 answer["decision"],
                 final,
                 review_use_version=coach_thread.use_version(review_messages.USE),
+                notes_version=client_notes.version(),
             )
     except NotFound:
         # Decided in another tab: the run ends. A scope revoked (AC-22): it waits again.
@@ -754,6 +772,7 @@ def _reject_without_run(context: ReviewContext, coach_id: str, review_id: int) -
                 review_id,
                 "reject",
                 review_use_version=coach_thread.use_version(review_messages.USE),
+                notes_version=client_notes.version(),
             )
     except NotFound:
         return RunResult(outcome="not_found", review_id=review_id)

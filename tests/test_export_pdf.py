@@ -15,7 +15,7 @@ from reportlab.pdfbase import pdfmetrics
 from src import chat, config, export_pdf, guardrails, i18n
 from src.guardrails import Concern
 from src.rag.sources import ARTICLE_CHANGES_NOTE, Source
-from src.tools import client_thread, coach_clients, food_api, meal_plan, registry
+from src.tools import client_notes, client_thread, coach_clients, food_api, meal_plan, registry
 from src.tools.energy import FORMULA_SOURCES, MACRO_SOURCES, TDEE_METHOD
 from src.tools.food import lookup_food_nutrition
 from src.tools.registry import (
@@ -529,7 +529,13 @@ def test_every_turn_kind_has_a_label():
 def test_tool_titles_match_the_tools():
     """Every tool, and a refused call (None), has a heading in the app and the PDF."""
     # A coach's chat only (T9.17, T11.6a).
-    coach = {coach_clients.LIST_TOOL, coach_clients.WEEK_TOOL, client_thread.THREAD_TOOL}
+    coach = {
+        coach_clients.LIST_TOOL,
+        coach_clients.WEEK_TOOL,
+        client_thread.THREAD_TOOL,
+        # T11.16: the coach's notes about a client.
+        client_notes.NOTES_TOOL,
+    }
     assert set(registry.TOOL_TITLES) == {
         TDEE_TOOL,
         MACRO_TOOL,

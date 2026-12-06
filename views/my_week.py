@@ -37,9 +37,19 @@ def _confirm_key(review: dict) -> str:
     return f"my_week_confirm_delete_{review['id']}"
 
 
+def _deletable(review: dict) -> bool:
+    """Return whether the gymer may delete this approved review whole (T11.14, T11.16)."""
+    final = review["final"]
+    return store_reviews.holds_reports(final) or store_reviews.holds_notes(final)
+
+
 def _delete(user: dict, review: dict) -> None:
-    """Offer to delete a review holding statements from the gymer's messages, once confirmed."""
-    st.caption(t("my_week.delete_note"))
+    """Offer to delete a review drawn from the gymer's messages or notes, once confirmed."""
+    if store_reviews.holds_reports(review["final"]):
+        st.caption(t("my_week.delete_note"))
+    if store_reviews.holds_notes(review["final"]):
+        # T11.16: a review drafted with the coach's notes about the gymer may word one of them.
+        st.caption(t("my_week.delete_note_notes"))
     confirmed = st.checkbox(t("my_week.confirm_delete"), key=_confirm_key(review))
     if not st.button(
         t("my_week.delete_button"),
@@ -80,7 +90,7 @@ def _reviews(
             st.divider()
             thread = [row for row in rows if row["review_id"] == review["id"]]
             questions.gymer_thread(user, review, thread, askable)
-            if store_reviews.holds_reports(review["final"]):
+            if _deletable(review):
                 st.divider()
                 _delete(user, review)
 
@@ -102,7 +112,7 @@ def _reported_without_profile(user: dict) -> None:
         return
     except NotFound:
         return  # the account was deleted in another tab: the next run shows the welcome page
-    reported = [row for row in found if store_reviews.holds_reports(row["final"])]
+    reported = [row for row in found if _deletable(row)]
     if reported:
         st.subheader(t("my_week.reviews"))
     flash = st.session_state.pop(FLASH_KEY, None)

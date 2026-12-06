@@ -966,6 +966,60 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 18;
 """
 
+# T11.16 (migration 19): the coach's notes about a client, drafted by the AI from the client's own
+# messages and stored only after the coach approved them, with the client's consent (e) for this
+# relationship. A note belongs to the relationship (so the end of the relationship and the
+# withdrawal of (e) delete it, src/store/notes.py) and is never changed in place: a changed note
+# is a new row that replaces the earlier one (`replaces`), and a delete removes the whole chain.
+# The audit action note_set is added by building audit_log again, as _V16 did.
+_V19 = """
+CREATE TABLE client_notes (
+    id INTEGER PRIMARY KEY,
+    relationship_id INTEGER NOT NULL REFERENCES coach_clients (id),
+    coach_id TEXT NOT NULL REFERENCES users (id),
+    client_id TEXT NOT NULL REFERENCES users (id),
+    kind TEXT NOT NULL
+        CHECK (kind IN ('food_preference', 'food_dislike', 'eating_schedule',
+            'training_schedule_equipment', 'goal_context')),
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0 AND length(text) <= 200),
+    replaces INTEGER REFERENCES client_notes (id),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10)),
+    CHECK (client_id <> coach_id)
+) STRICT;
+CREATE INDEX client_notes_relationship ON client_notes (relationship_id);
+CREATE INDEX client_notes_client ON client_notes (client_id);
+CREATE INDEX client_notes_coach ON client_notes (coach_id);
+CREATE TRIGGER client_notes_never_changed BEFORE UPDATE ON client_notes
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE audit_log_v19 (
+    id INTEGER PRIMARY KEY,
+    actor_id TEXT NOT NULL REFERENCES users (id),
+    subject_id TEXT REFERENCES users (id),
+    action TEXT NOT NULL
+        CHECK (action IN ('read', 'review_approved', 'review_edited', 'review_rejected',
+            'review_answered', 'target_set', 'suggestions_set', 'meal_plan_set',
+            'food_request_answered', 'note_set')),
+    resource_type TEXT NOT NULL CHECK (length(resource_type) > 0),
+    resource_id INTEGER,
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10))
+) STRICT;
+INSERT INTO audit_log_v19 (id, actor_id, subject_id, action, resource_type, resource_id, created_at)
+SELECT id, actor_id, subject_id, action, resource_type, resource_id, created_at FROM audit_log;
+DROP TABLE audit_log;
+ALTER TABLE audit_log_v19 RENAME TO audit_log;
+CREATE INDEX audit_log_actor ON audit_log (actor_id);
+CREATE INDEX audit_log_subject ON audit_log (subject_id);
+CREATE TRIGGER audit_log_never_changed BEFORE UPDATE ON audit_log
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 19;
+"""
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -986,4 +1040,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V16,
     _V17,
     _V18,
+    _V19,
 )

@@ -15,6 +15,7 @@ from src.store import questions as store_questions
 from src.store.access import NotFound
 from views import (
     account,
+    client_notes,
     client_targets,
     food_requests,
     header,
@@ -123,3 +124,5 @@ def page() -> None:
         food_requests.coach_section(user, picked)
         # The week's review: start it, decide it, or read it (T9.16).
         weekly_review.coach_section(user, picked, monday, week, threads)
+        # The notes about the client, drafted by the AI and approved by the coach (T11.16).
+        client_notes.coach_section(user, picked)
