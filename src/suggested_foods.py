@@ -51,9 +51,14 @@ def save_suggestions(
     client_id: str,
     rows: Iterable[tuple[object, object, object]],
     table: Sequence[Food] | None = None,
+    *,
+    ai_use_version: str | None = None,
 ) -> int:
     """Save the coach's rows as the client's new list (the store checks access); return its ID."""
-    return suggestions.add_client_suggestions(conn, coach_id, client_id, build_items(rows, table))
+    # `ai_use_version` marks a list saved from an AI draft (T11.15): the store then checks the use.
+    return suggestions.add_client_suggestions(
+        conn, coach_id, client_id, build_items(rows, table), ai_use_version=ai_use_version
+    )
 
 
 def _table(table: Sequence[Food] | None) -> Sequence[Food] | None:

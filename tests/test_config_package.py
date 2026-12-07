@@ -196,6 +196,13 @@ NEW_NAMES = frozenset(
         "REPLY_KCAL_DECREASE_PATTERN",
         "REPLY_PROMPT_PATH",
         "REPLY_PROMPT_MISSING_MESSAGE",
+        # T11.15: a coach's suggested foods drafts.
+        "FOODS_MODEL",
+        "FOODS_MAX_TOKENS",
+        "FOODS_MAX_STEPS",
+        "FOODS_PROMPT_PATH",
+        "FOODS_PROMPT_MISSING_MESSAGE",
+        "FOODS_EXCLUDED_PATTERNS",
         # T11.24: a client's name the coach types, read as the chat's reference.
         "CLIENT_NAME_MIN_LETTERS",
         # ...and a week the coach names relative to now, counted in code (weeks_ago).

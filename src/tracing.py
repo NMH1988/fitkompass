@@ -108,6 +108,8 @@ PROMPT_DISHES_KEY = "prompt_dishes"
 PROMPT_REPLY_KEY = "prompt_reply"
 # The owner's instruction for client note drafts (T11.16).
 PROMPT_NOTES_KEY = "prompt_notes"
+# The owner's instruction for a coach's suggested foods drafts (T11.15).
+PROMPT_FOODS_KEY = "prompt_foods"
 PROMPT_VERSION_KEYS = frozenset(
     {
         PROMPT_ANSWER_KEY,
@@ -117,6 +119,7 @@ PROMPT_VERSION_KEYS = frozenset(
         PROMPT_DISHES_KEY,
         PROMPT_REPLY_KEY,
         PROMPT_NOTES_KEY,
+        PROMPT_FOODS_KEY,
     }
 )
 _PROMPT_VERSION = re.compile(rf"[0-9a-f]{{{config.PROMPT_VERSION_LENGTH}}}")

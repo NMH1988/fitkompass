@@ -5,7 +5,7 @@ from typing import get_args
 import pytest
 
 from src import config
-from src.store import access, records, suggestions, users, values
+from src.store import access, ai_consents, records, suggestions, users, values
 from tests import store_world as world
 
 OATS = suggestions.SuggestedFood("breakfast", 9001, "Oats, rolled", 80.0)
@@ -253,3 +253,67 @@ def test_a_gymer_has_no_way_to_delete_a_list(store_conn, relationships):
     assert not any("suggestion" in kind for kind in records.RECORD_KINDS)
     with pytest.raises(values.StoreValueError):
         records.delete_record(store_conn, world.SHARED, "food_suggestion_lists", 1)
+
+
+# --- A list saved from an AI draft (T11.15, migration 20) ---------------------------------------
+
+VERSION = "0123456789ab"
+
+
+def _give_use(conn, relationships, use="foods", version=VERSION):
+    """Give the shared client's consent (b) for a use under a text version."""
+    ai_consents.give(conn, world.SHARED, "coach_thread", version, relationships[world.SHARED], use)
+
+
+def test_a_list_has_no_ai_flag_unless_it_was_saved_from_a_draft(store_conn, relationships):
+    """A hand-made list reads back unflagged, for both sides."""
+    suggestions.add_client_suggestions(store_conn, world.COACH_A, world.SHARED, [OATS])
+    own = suggestions.current_suggestions(store_conn, world.SHARED, world.SHARED)
+    by_coach = suggestions.current_suggestions(store_conn, world.COACH_A, world.SHARED)
+    assert own["from_ai_draft"] is False and by_coach["from_ai_draft"] is False
+
+
+def test_a_list_saved_from_a_draft_carries_the_flag_while_the_use_is_on(store_conn, relationships):
+    """With the `foods` use on under the text's version, the list is saved and flagged."""
+    _give_use(store_conn, relationships)
+    suggestions.add_client_suggestions(
+        store_conn, world.COACH_A, world.SHARED, [OATS], ai_use_version=VERSION
+    )
+    own = suggestions.current_suggestions(store_conn, world.SHARED, world.SHARED)
+    assert own["from_ai_draft"] is True
+    assert [i["fdc_id"] for i in own["items"]] == [9001]
+    assert [a["action"] for a in _audit(store_conn)] == ["suggestions_set"]
+
+
+@pytest.mark.parametrize("state", ["off", "never", "other_version", "ended", "other_use"])
+def test_a_draft_is_not_saved_without_the_use_at_the_save(store_conn, relationships, state):
+    """Use off, never given, an older text, an ended relationship or another use: nothing saved."""
+    relationship = relationships[world.SHARED]
+    if state == "other_use":
+        _give_use(store_conn, relationships, use="review")
+    elif state != "never":
+        _give_use(
+            store_conn,
+            relationships,
+            version="ba9876543210" if state == "other_version" else VERSION,
+        )
+    if state == "off":
+        ai_consents.withdraw(store_conn, world.SHARED, "coach_thread", relationship, "foods")
+    if state == "ended":
+        users.end_relationship(store_conn, world.SHARED, relationship)
+    with pytest.raises(access.NotFound):
+        suggestions.add_client_suggestions(
+            store_conn, world.COACH_A, world.SHARED, [OATS], ai_use_version=VERSION
+        )
+    assert store_conn.execute("SELECT count(*) FROM food_suggestion_lists").fetchone()[0] == 0
+    assert _audit(store_conn) == []
+
+
+def test_the_ai_use_version_must_be_a_version(store_conn, relationships):
+    """A value that is no consent text's version is refused by the field's name, nothing written."""
+    with pytest.raises(values.StoreValueError) as caught:
+        suggestions.add_client_suggestions(
+            store_conn, world.COACH_A, world.SHARED, [OATS], ai_use_version="nope"
+        )
+    assert caught.value.field == "ai_use_version"
+    assert _audit(store_conn) == []
