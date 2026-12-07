@@ -14,9 +14,11 @@ own video link has a button naming its site (T11.11): under `streamlit run serve
 through the counting redirect by a relative path, and its help says the coach sees the count;
 without the redirect it opens the link directly, uncounted. A link from an answered food request
 (T11.21) opens the page on that one recipe by a query parameter, which only picks among the
-recipes the store returned, with a button back to the whole list. Every read and write goes
-through the store with the session's own user ID (`views/account.py`), and nothing here reaches a
-model. The display helpers here are shared with the coach's Recipe library.
+recipes the store returned, with a button back to the whole list. From two recipes on, a search
+box above the list (T11.34, `views/recipe_search.py`) shows one picked recipe alone and open.
+Every read and write goes through the store with the session's own user ID (`views/account.py`),
+and nothing here reaches a model. The display helpers here are shared with the coach's Recipe
+library.
 """
 
 import sqlite3
@@ -34,7 +36,7 @@ from src.store import ratings, recipe_comments, users
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.tools.food import source_for
-from views import account, brand_motion, header, suggestions, tables
+from views import account, brand_motion, header, recipe_search, suggestions, tables
 from views.text import label_of, lang, n, plain, t
 
 URL_PATH = "recipes"
@@ -56,6 +58,8 @@ WRITTEN_KEY = "recipes_rating_written"
 # recipe's ID only, which picks one of the recipes the store already returned for this gymer, so an
 # unknown or foreign ID shows the whole list. Streamlit drops it when the gymer opens another page.
 FOCUS_PARAM = "recipe"
+# The search box's keys start with this (views/recipe_search.py).
+SEARCH_SCOPE = "recipes"
 
 
 def page_ref() -> st.Page:
@@ -410,25 +414,33 @@ def page() -> None:
             key="recipes_meal",
             width="stretch",
         )
-        focused = _focused(recipes)
-        if focused and st.button(
-            t("recipes.show_all"), icon=":material/list:", key="recipes_show_all"
-        ):
-            del st.query_params[FOCUS_PARAM]
-            st.rerun()
+        link = _focused(recipes)
+        link_id = link[0]["id"] if link else None
+        picked = recipe_search.picker(
+            recipes, scope=SEARCH_SCOPE, link_id=link_id, param=FOCUS_PARAM
+        )
+        if link_id is not None and picked == link_id:
+            st.button(
+                t("recipes.show_all"),
+                icon=":material/list:",
+                key="recipes_show_all",
+                on_click=recipe_search.show_all,
+                args=(SEARCH_SCOPE, FOCUS_PARAM),
+            )
+        # A recipe a link opened or the box picked stays open while it is the only one shown; a
+        # single recipe has no box, so a link still opens it.
+        alone = picked is not None or (len(recipes) < 2 and link_id is not None)
+        shown = recipes if picked is None else [r for r in recipes if r["id"] == picked]
         kept_open = st.session_state.get(OPEN_KEY, frozenset())
-        for recipe in focused or recipes:
-            # A recipe a link opened stays open while it is the only one shown, as a rated one does.
+        for recipe in shown:
             with st.expander(
                 label(recipe, summaries.get(recipe["id"])),
-                expanded=bool(focused) or recipe["id"] in kept_open,
+                expanded=alone or recipe["id"] in kept_open,
                 icon=":material/menu_book:",
             ):
                 _log_form(user, recipe, day, meal)
                 show_steps(recipe["steps"])
                 video_button(recipe, coach=False)
                 _rating(user, recipe, *rated[recipe["id"]])
-        source = source_for(
-            item["fdc_id"] for recipe in focused or recipes for item in recipe["ingredients"]
-        )
+        source = source_for(item["fdc_id"] for recipe in shown for item in recipe["ingredients"])
         st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")

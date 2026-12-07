@@ -17,7 +17,7 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from src import chat, config, diary, i18n, metrics
+from src import chat, config, demo, diary, i18n, metrics
 from src import recipes as recipe_service
 from src.realtime import server as realtime_server
 from src.store import db, ratings, recipe_comments, records, users, video_clicks
@@ -25,10 +25,11 @@ from src.store import recipes as store_recipes
 from tests.fakes import filters_by_substring
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
 from tests.test_app_meal_plan import PECANS
+from tests.test_app_my_data import demo_store_is_fresh, start_demo  # noqa: F401 (a fixture)
 from tests.test_app_sharing import open_page
 from tests.test_app_today import POLLOCK, SUNDAY
 from tests.test_brand_motion import LogoLog, logo_states
-from views import navigation
+from views import account, navigation
 from views import recipes as recipes_view
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
@@ -1327,3 +1328,312 @@ def test_a_store_failure_on_a_rating_plays_nothing(monkeypatch, coached):
     at = at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(3).run(timeout=30)
     assert at.error and log.drawn == []
     assert logo_states(at.run(timeout=30)) == []
+
+
+# --- The search box above the recipes (T11.34) ----------------------------------------------------
+
+
+def _boxes(at: AppTest) -> list:
+    """Return the page's search boxes (none below two recipes)."""
+    return [item for item in at.selectbox if item.label in ("Find a recipe", "Rezept suchen")]
+
+
+def _box(at: AppTest):
+    """Return the page's one search box."""
+    (found,) = _boxes(at)
+    return found
+
+
+def _shown_ids(at: AppTest) -> list[int]:
+    """Return the IDs of the recipes the page draws, read from their portion sliders' keys."""
+    return [int(item.key.rsplit("_", 1)[1]) for item in at.select_slider]
+
+
+def _named(*names: str) -> list[int]:
+    """Save the coach's recipes with these names in this order; return their IDs."""
+    with db.connect() as conn:
+        return [_recipe(conn, name=name) for name in names]
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_the_box_picks_one_recipe_open_and_a_clear_shows_all_closed(monkeypatch, coached, language):
+    """From two recipes a box offers them; a pick shows one open and a clear shows all closed."""
+    (second,) = _named(SECOND)
+    at = _recipes_page(monkeypatch, language)
+    box = _box(at)
+    assert (box.label, box.placeholder) == (
+        ("Find a recipe", "All recipes") if language == "en" else ("Rezept suchen", "Alle Rezepte")
+    )
+    assert box.value is None
+    assert box.options == [NAME, SECOND]
+    assert [e.proto.expanded for e in at.expander] == [False, False]
+    at = _box(at).select(second).run(timeout=30)
+    assert _shown_ids(at) == [second]
+    assert [e.proto.expanded for e in at.expander] == [True]
+    at = _box(at).select(None).run(timeout=30)
+    assert _shown_ids(at) == [coached["recipe"], second]
+    assert [e.proto.expanded for e in at.expander] == [False, False]
+
+
+def test_there_is_no_box_with_one_recipe(monkeypatch, coached):
+    """One recipe needs no search."""
+    assert not _boxes(_recipes_page(monkeypatch))
+
+
+def test_recipes_with_the_same_name_have_their_own_labels(monkeypatch, coached):
+    """Picking the first of two equal names shows the first, not the last (labels are unique)."""
+    (twin,) = _named(NAME)
+    at = _recipes_page(monkeypatch)
+    assert _box(at).options == [NAME, f"{NAME} (2)"]
+    assert _shown_ids(_box(at).select(coached["recipe"]).run(timeout=30)) == [coached["recipe"]]
+    assert _shown_ids(_box(at).select(twin).run(timeout=30)) == [twin]
+
+
+def test_a_number_in_brackets_is_never_another_recipe_s_name(monkeypatch, coached):
+    """Oats, Oats and Oats (2) give three different labels, and the second picks the second."""
+    with db.connect() as conn:
+        store_recipes.delete_recipe(conn, COACH, coached["recipe"])
+    first, second, third = _named("Oats", "Oats", "Oats (2)")
+    at = _recipes_page(monkeypatch)
+    labels = _box(at).options
+    assert labels == ["Oats", "Oats (3)", "Oats (2)"] and len(set(labels)) == 3
+    at = _box(at).select(second).run(timeout=30)
+    assert _shown_ids(at) == [second]
+
+
+def test_a_link_and_the_box_agree(monkeypatch, coached):
+    """The link's recipe is the box's value; a change or a clear drops the link for good."""
+    (second,) = _named(SECOND)
+    at = _focused_page(monkeypatch, str(coached["recipe"]))
+    assert _box(at).value == coached["recipe"]
+    assert _shown_ids(at) == [coached["recipe"]]
+    at = _box(at).select(second).run(timeout=30)
+    assert recipes_view.FOCUS_PARAM not in at.query_params
+    assert _shown_ids(at) == [second]
+    at = _box(at).select(None).run(timeout=30)
+    assert _shown_ids(at) == [coached["recipe"], second]
+    assert not [item for item in at.button if item.label == "Show all recipes"]
+
+
+def test_show_all_after_a_link_empties_the_box(monkeypatch, coached):
+    """Show all clears the pick and the parameter; the box is empty and the list whole."""
+    (second,) = _named(SECOND)
+    at = _focused_page(monkeypatch, str(coached["recipe"]))
+    at = button(at, "Show all recipes").click().run(timeout=30)
+    assert _box(at).value is None
+    assert recipes_view.FOCUS_PARAM not in at.query_params
+    assert _shown_ids(at) == [coached["recipe"], second]
+
+
+def test_there_is_no_show_all_for_a_pick_made_in_the_box(monkeypatch, coached):
+    """After a pick in the box, the clear is the way back: Show all belongs to the link only."""
+    (second,) = _named(SECOND)
+    at = _box(_recipes_page(monkeypatch)).select(second).run(timeout=30)
+    assert not [item for item in at.button if item.label == "Show all recipes"]
+
+
+def test_a_recipe_shown_alone_still_logs_and_stays_open_after_a_rating(monkeypatch, coached):
+    """The log form and the rating work on a recipe the box picked; it stays open after a rating."""
+    (second,) = _named(SECOND)
+    at = _box(_recipes_page(monkeypatch)).select(coached["recipe"]).run(timeout=30)
+    at = at.segmented_control(key="recipes_meal").set_value("lunch").run(timeout=30)
+    at = at.button(key=f"recipe_log_{coached['recipe']}").click().run(timeout=30)
+    assert len(_gymer_items()) == 2
+    at = at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(3).run(timeout=30)
+    with db.connect() as conn:
+        assert ratings.own_rating(conn, USER_ID, coached["recipe"]) == 4
+    at = _box(at).select(None).run(timeout=30)
+    assert [e.proto.expanded for e in at.expander] == [True, False]
+
+
+def test_a_picked_recipe_deleted_in_the_store_leaves_the_box_empty(monkeypatch, coached):
+    """With Oats, Oats and Rice, the first Oats picked then deleted: box empty, two recipes."""
+    with db.connect() as conn:
+        store_recipes.delete_recipe(conn, COACH, coached["recipe"])
+    first, second, rice = _named("Oats", "Oats", "Rice")
+    at = _box(_recipes_page(monkeypatch)).select(first).run(timeout=30)
+    with db.connect() as conn:
+        store_recipes.delete_recipe(conn, COACH, first)
+    at = at.run(timeout=30)
+    assert _box(at).value is None
+    assert _shown_ids(at) == [second, rice]
+
+
+def test_a_pick_is_forgotten_when_only_one_recipe_is_left(monkeypatch, coached):
+    """With the other recipe deleted the box is gone and the one left shows, not hidden."""
+    (second,) = _named(SECOND)
+    at = _box(_recipes_page(monkeypatch)).select(second).run(timeout=30)
+    with db.connect() as conn:
+        store_recipes.delete_recipe(conn, COACH, coached["recipe"])
+    at = at.run(timeout=30)
+    assert not _boxes(at)
+    assert _shown_ids(at) == [second]
+
+
+def test_a_picked_recipe_renamed_in_the_store_stays_picked(monkeypatch, coached):
+    """A rename gives the browser the new label of the same recipe, and the pick stays."""
+    (second,) = _named(SECOND)
+    at = _box(_recipes_page(monkeypatch)).select(second).run(timeout=30)
+    with db.connect() as conn:
+        recipe_service.save_recipe(
+            conn, COACH, second, name="Renamed bake", steps=STEPS, rows=[(PECANS, 50.0)]
+        )
+    at = at.run(timeout=30)
+    box = _box(at)
+    assert box.value == second
+    assert box.proto.raw_value == "Renamed bake" and box.proto.set_value
+    assert _shown_ids(at) == [second]
+
+
+def test_the_pick_is_gone_after_another_page_and_back(monkeypatch, coached):
+    """Leaving the page drops the box's state, so coming back shows the whole list."""
+    (second,) = _named(SECOND)
+    at = _box(_recipes_page(monkeypatch)).select(second).run(timeout=30)
+    at = open_page(at, navigation.TODAY)
+    at = open_page(at, navigation.RECIPES)
+    assert _box(at).value is None
+    assert _shown_ids(at) == [coached["recipe"], second]
+
+
+@pytest.mark.usefixtures("demo_store_is_fresh")
+def test_a_switch_of_demo_user_forgets_the_pick(monkeypatch):
+    """A pick, then a switch to another client of the same demo coach, shows the whole list."""
+    at = start_demo(monkeypatch)
+    at.selectbox(key="demo_user_start").set_value(demo.SHARING_GYMER.id).run(timeout=30)
+    at = open_page(at, navigation.RECIPES)
+    ids = _shown_ids(at)
+    assert len(ids) >= 2
+    at = _box(at).select(ids[1]).run(timeout=30)
+    assert _shown_ids(at) == [ids[1]]
+    at = at.selectbox(key="demo_user").set_value(demo.RATERS[0].id).run(timeout=30)
+    assert _box(at).value is None
+    assert _shown_ids(at) == ids
+    assert not {"recipes_pick", "recipes_find"} & account.KEPT_KEYS
+
+
+def _own_named(*names: str) -> list[int]:
+    """Save the canary coach's recipes with these names in this order; return their IDs."""
+    with db.connect() as conn:
+        return [_recipe(conn, USER_ID, name=name) for name in names]
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_the_coach_s_box_picks_one_recipe_open_and_a_clear_shows_all_closed(monkeypatch):
+    """No box with one recipe; from two, a pick shows one open with its Edit and Delete."""
+    (first,) = _own_named(NAME)
+    assert not _boxes(_library(monkeypatch))
+    (second,) = _own_named(SECOND)
+    at = _library(monkeypatch)
+    assert _box(at).options == [NAME, SECOND]
+    assert [e.proto.expanded for e in at.expander if e.label in (NAME, SECOND)] == [False, False]
+    at = _box(at).select(second).run(timeout=30)
+    assert [(e.label, e.proto.expanded) for e in at.expander if e.label in (NAME, SECOND)] == [
+        (SECOND, True)
+    ]
+    assert button(at, "Edit") and button(at, "Delete")
+    at = _box(at).select(None).run(timeout=30)
+    assert [e.proto.expanded for e in at.expander if e.label in (NAME, SECOND)] == [False, False]
+    assert first
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_the_coach_s_box_in_german_and_equal_names(monkeypatch):
+    """The label is German, equal names get their own labels and the first picks the first."""
+    first, second = _own_named(NAME, NAME)
+    at = _library(monkeypatch, "de")
+    box = _box(at)
+    assert (box.label, box.placeholder) == ("Rezept suchen", "Alle Rezepte")
+    assert box.options == [NAME, f"{NAME} (2)"]
+    at = _box(at).select(first).run(timeout=30)
+    assert [
+        button_.key for button_ in at.button if (button_.key or "").startswith("recipe_edit_")
+    ] == [f"recipe_edit_{first}"]
+    assert second
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_recipe_shown_alone_can_be_deleted_with_the_confirmation(monkeypatch):
+    """Delete and its confirmation work on the picked recipe; the box is then gone with one left."""
+    first, second = _own_named(NAME, SECOND)
+    at = _box(_library(monkeypatch)).select(first).run(timeout=30)
+    at = button(at, "Delete").click().run(timeout=30)
+    at = button(at, "Delete for good").click().run(timeout=30)
+    assert [r["id"] for r in _own_recipes()] == [second]
+    assert not _boxes(at)
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_picked_recipe_renamed_or_deleted_in_the_store_follows_its_id(monkeypatch):
+    """A rename keeps the pick under the new label; a deletion empties the box (three recipes)."""
+    first, second, rice = _own_named("Oats", "Oats", "Rice")
+    at = _box(_library(monkeypatch)).select(first).run(timeout=30)
+    with db.connect() as conn:
+        recipe_service.save_recipe(
+            conn, USER_ID, first, name="Porridge", steps=STEPS, rows=[(PECANS, 50.0)]
+        )
+    at = at.run(timeout=30)
+    box = _box(at)
+    assert box.value == first
+    assert box.proto.raw_value == "Porridge" and box.proto.set_value
+    with db.connect() as conn:
+        store_recipes.delete_recipe(conn, USER_ID, first)
+    at = at.run(timeout=30)
+    assert _box(at).value is None
+    assert sorted(e.label for e in at.expander if e.label in ("Oats", "Rice")) == ["Oats", "Rice"]
+    assert second and rice
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_the_coach_s_pick_is_gone_after_another_page_and_back(monkeypatch):
+    """Leaving the library drops the pick, so coming back shows the whole list."""
+    _own_named(NAME, SECOND)
+    (second,) = [r["id"] for r in _own_recipes() if r["name"] == SECOND]
+    at = _box(_library(monkeypatch)).select(second).run(timeout=30)
+    at = open_page(at, navigation.TODAY)
+    at = open_page(at, navigation.RECIPE_LIBRARY)
+    assert _box(at).value is None
+    assert [e.proto.expanded for e in at.expander if e.label in (NAME, SECOND)] == [False, False]
+
+
+ABIYUCH = "Abiyuch, raw"  # a row of the committed USDA table from SR Legacy, not Foundation Foods
+
+
+def _source_line(at: AppTest) -> str:
+    """Return the USDA credit line under the recipes, the one caption that starts with the note."""
+    (line,) = [c.value for c in at.caption if "Source: USDA FoodData Central" in str(c.value)]
+    return str(line)
+
+
+def _two_datasets(coach: str) -> tuple[int, int]:
+    """Save a Foundation Foods recipe and an SR Legacy recipe for the coach; return their IDs."""
+    with db.connect() as conn:
+        foundation = _recipe(conn, coach, name="Foundation bake")
+        legacy = recipe_service.save_recipe(
+            conn, coach, None, name="Legacy mix", steps=STEPS, rows=[(ABIYUCH, 100.0)]
+        )
+    return foundation, legacy
+
+
+def test_the_gymer_s_source_line_follows_the_recipe_shown(monkeypatch, coached):
+    """Picking one recipe credits only its data type; a clear credits both again."""
+    foundation, legacy = _two_datasets(COACH)
+    at = _recipes_page(monkeypatch)
+    assert "Foundation Foods" in _source_line(at) and "SR Legacy" in _source_line(at)
+    at = _box(at).select(legacy).run(timeout=30)
+    assert "SR Legacy" in _source_line(at) and "Foundation Foods" not in _source_line(at)
+    at = _box(at).select(foundation).run(timeout=30)
+    assert "Foundation Foods" in _source_line(at) and "SR Legacy" not in _source_line(at)
+    at = _box(at).select(None).run(timeout=30)
+    assert "SR Legacy" in _source_line(at) and "Foundation Foods" in _source_line(at)
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_the_coach_s_source_line_follows_the_recipe_shown(monkeypatch):
+    """The same on the coach's page."""
+    _, legacy = _two_datasets(USER_ID)
+    at = _library(monkeypatch)
+    assert "Foundation Foods" in _source_line(at) and "SR Legacy" in _source_line(at)
+    at = _box(at).select(legacy).run(timeout=30)
+    assert "SR Legacy" in _source_line(at) and "Foundation Foods" not in _source_line(at)
+    at = _box(at).select(None).run(timeout=30)
+    assert "SR Legacy" in _source_line(at) and "Foundation Foods" in _source_line(at)
