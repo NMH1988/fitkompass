@@ -1630,11 +1630,10 @@ def test_the_gymer_s_source_line_follows_the_recipe_shown(monkeypatch, coached):
 @pytest.mark.usefixtures("coach_account")
 def test_the_coach_s_source_line_follows_the_recipe_shown(monkeypatch):
     """The same on the coach's page."""
-    foundation, legacy = _two_datasets(USER_ID)
+    _, legacy = _two_datasets(USER_ID)
     at = _library(monkeypatch)
     assert "Foundation Foods" in _source_line(at) and "SR Legacy" in _source_line(at)
     at = _box(at).select(legacy).run(timeout=30)
     assert "SR Legacy" in _source_line(at) and "Foundation Foods" not in _source_line(at)
     at = _box(at).select(None).run(timeout=30)
     assert "SR Legacy" in _source_line(at) and "Foundation Foods" in _source_line(at)
-    assert foundation
