@@ -1,6 +1,7 @@
 """A coach's client-note drafts (T11.16): consent (e), the drop rules, the coach's decision."""
 
 import json
+import re
 
 import pytest
 
@@ -356,3 +357,37 @@ def test_the_owner_s_instruction_names_the_limits_the_code_checks():
     # it describes.
     for name in ("<kinds>", "<client_messages>", "`label`", "`day`", "NoteDrafts"):
         assert name in text
+
+
+# A number of topics, up to two words before "topics", "topic values" or "topic names" ("five
+# allowed topic names", "5 note topics"); "one ... topic" names a note's single one.
+TOPIC_COUNT = (
+    r"\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|"
+    r"fifteen|sixteen|seventeen|eighteen|nineteen|twenty|\d+)"
+    r"(?:\s+\w+){0,2}?\s+topic(?:s|\s+(?:values|names))\b"
+)
+
+
+@pytest.mark.parametrize(
+    ("line", "counted"),
+    [
+        ("Use only the following five topics, matching", True),
+        ("One of the 5 allowed topic values, written", True),
+        ("`<kinds>`: The five allowed topic names for proposed notes.", True),
+        ("Use one of the eleven note topics.", True),
+        ("Use only the following topics, matching", False),
+        ("Use exactly one allowed topic.", False),
+    ],
+)
+def test_a_count_of_topics_is_found_in_words_or_digits(line, counted):
+    """The scan below finds a number of topics, and not a note's single topic."""
+    assert bool(re.search(TOPIC_COUNT, line, re.IGNORECASE)) is counted
+
+
+def test_the_owner_s_instruction_names_no_count_of_topics():
+    """O25 lists the topics and names no count, so a topic added in config leaves no wrong one."""
+    # The list under "Topics" and the <kinds> block name every topic;
+    # test_the_owner_s_instruction_names_the_limits_the_code_checks fails when config.NOTE_KINDS
+    # holds one the list lacks, and a count in words is what no test could tie.
+    text = config.NOTE_PROMPT_PATH.read_text(encoding="utf-8")
+    assert re.search(TOPIC_COUNT, text, re.IGNORECASE) is None
