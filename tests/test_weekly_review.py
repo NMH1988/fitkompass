@@ -1201,6 +1201,130 @@ def test_with_no_messages_passed_any_client_reported_statement_is_refused():
     assert wr.check_client_reports(draft, ()) == ["unknown_message"]
 
 
+def _passes_against(message: str, statement: str) -> bool:
+    """Return whether a statement passes against one message (refused only by report_number)."""
+    # Anything else failing would make a refused row pass for the wrong reason.
+    messages = (wr.ClientMessage(id=70, day="2026-10-20", text=message),)
+    errors = wr.check_client_reports(_reported({"text": statement, "messages": ["M1"]}), messages)
+    assert errors in ([], ["report_number"])
+    return errors == []
+
+
+@pytest.mark.parametrize(
+    ("message", "statement", "passes"),
+    [
+        ("nach 20 Uhr", "nach 20 Uhr", True),
+        ("nach 20 Uhr", "nach 20:00 Uhr", True),  # refused before
+        ("nach 20 Uhr", "nach 20.00 Uhr", True),
+        ("nach 20 Uhr", "nach 20.00Uhr", True),
+        ("nach 20Uhr", "nach 20:00 Uhr", True),  # refused before
+        ("ab 20 gegessen", "ab 20:00", False),
+        ("ate 20 g protein", "at 20:00", False),
+        ("ate 20 g protein", "at 20.00 Uhr", False),  # passed before
+        ("ate 20 g protein", "at 20 Uhr", True),
+        ("lifted 6.40 kg", "um 6.40 Uhr", False),  # passed before
+        ("ate 640 kcal", "um 6.40 Uhr", False),  # passed before
+        ("trained 1 h 30 min", "trained 1:30 h", False),  # passed before
+        ("um 8 Uhr", "at 8:00 pm", True),  # refused before
+        ("um 21 Uhr", "um 21:00 Uhr", True),  # refused before
+        ("um 6:40 Uhr", "6:40 Uhr", True),
+        ("um 6:40 Uhr", "6.40 Uhr", True),  # refused before
+        ("um 6:40 Uhr", "06:40 Uhr", True),
+        ("um 6.40 Uhr", "6:40 Uhr", True),  # refused before
+        ("at 8 pm", "at 20:00", False),
+        ("at 8 pm", "at 8:00 pm", False),
+        ("slept 7 h", "slept 7.0 h", True),
+        ("trained 1.5 h", "trained 1.50 h", True),
+        ("slept 7.3 h", "slept 7.30 h", True),
+        ("trained 1.30 h", "trained 1:30", False),
+    ],
+)
+def test_the_offline_cases_a_clock_time_in_a_statement_is_checked_on(message, statement, passes):
+    """T11.40's planned cases; the rows marked "refused before" or "passed before" moved."""
+    assert _passes_against(message, statement) is passes
+
+
+@pytest.mark.parametrize(
+    ("message", "statement"),
+    [
+        ("nach 20 Uhr", "um 20:00"),
+        ("nach 20 Uhr", "20.00 Uhr"),
+        ("nach 20:00", "20:00 Uhr"),
+        ("nach 20:00", "20.00 Uhr"),
+        ("nach 20.00 Uhr", "20:00"),
+        ("nach 20:00", "nach 20 Uhr"),
+        ("um 21 Uhr", "um 21:00 Uhr"),
+        ("um 6:40 Uhr", "um 06:40 Uhr"),
+        ("um 06:40", "um 6:40 Uhr"),
+        ("um 6:40 Uhr", "um 6.40 UHR"),
+        ("um 6:40 Uhr", "um 6.40uhr"),
+        ("um 0:05 Uhr", "um 00:05 Uhr"),
+        ("um 6:40 Uhr", "um 6.40\u00a0Uhr"),
+        ("am 2026-10-20 um 20 Uhr", "am 2026-10-20 um 20:00 Uhr"),
+        ("am 20.10.2026 um 20 Uhr", "am 20.10.2026 um 20:00 Uhr"),
+        ("um 20:00:00", "um 20:00 Uhr"),
+    ],
+)
+def test_a_clock_time_in_another_standard_form_passes(message, statement):
+    """A whole hour and its ":00" form, ":" or "." between hours and minutes: the same time."""
+    assert _passes_against(message, statement)
+
+
+@pytest.mark.parametrize(
+    ("message", "statement"),
+    [
+        ("ate 20 g", "um 20:00"),
+        ("ab 20 gegessen", "um 20:00"),
+        ("at 8 pm", "at 8:00 pm"),
+        ("at 8 pm", "at 20:00"),
+        ("6 eggs and 40 minutes on the bike", "at 6:40"),
+        ("lifted 6.40 kg", "um 6.40 Uhr"),
+        ("ate 640 kcal", "um 6.40 Uhr"),
+        ("ate 20 g", "um 20.00 Uhr"),
+        ("walked 2000 Schritte", "um 20.00 Uhr"),
+        ("trained 1 h 30 min", "trained 1:30 h"),
+        ("trained 1.30 h", "trained 1:30"),
+        ("um 6:40 Uhr", "um 6:45 Uhr"),
+        ("um 20 Uhr", "um 21:00 Uhr"),
+        # A time is never read out of a longer number.
+        ("um 16.20 Uhr", "um 20:00 Uhr"),
+        ("um 16:20", "um 6:20"),
+        ("Raum 120 Uhr", "um 20:00"),
+    ],
+)
+def test_a_clock_time_a_message_does_not_hold_as_a_time_is_refused(message, statement):
+    """A statement's time needs that time in a cited message, never two numbers or a bare hour."""
+    assert not _passes_against(message, statement)
+
+
+@pytest.mark.parametrize(
+    ("message", "statement", "passes"),
+    [
+        # A "." form not right before "Uhr" is a number, read as before.
+        ("lifted 6.4 kg", "lifted 6.40 kg", True),
+        ("trained 1.5 h", "trained 1.50 h", True),
+        ("slept 730 min", "slept 7.30 h", True),
+        ("lifted 6.40 kg", "lifted 6.4 kg", True),
+        # Outside 0:00 to 23:59, the ":" form is two numbers, as before.
+        ("6 sets of 75 reps", "6:75", True),
+        ("24 sets with 00 rest", "24:00", True),
+        ("um 6 Uhr", "6:75", False),
+        # A time with seconds is no "H:MM" form: its numbers are read as before.
+        ("um 20:00:00", "20:00:00", True),
+        # A bare hour in a statement stays a number.
+        ("ate 20 g", "at 20 Uhr", True),
+    ],
+)
+def test_numbers_outside_the_clock_time_forms_are_read_as_before(message, statement, passes):
+    """No loosening beyond the time forms: other numbers keep today's readings."""
+    assert _passes_against(message, statement) is passes
+
+
+def test_numbers_in_still_reads_a_clock_time_as_its_numbers():
+    """numbers_in(), used by the other checks, is unchanged: "20:00" is 20 and 0."""
+    assert wr.numbers_in("um 20:00 Uhr, 6.40 Uhr") == [{20.0}, {0.0}, {6.4, 640.0}]
+
+
 def test_a_date_or_a_label_in_a_client_reported_statement_is_no_number():
     """The day a message was sent and its label are not numbers the messages must hold."""
     draft = _reported(
