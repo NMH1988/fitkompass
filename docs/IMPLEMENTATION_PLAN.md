@@ -276,7 +276,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.36](tickets/T11.36.md) | NMH1988/fitkompass#116 | (P1) A rating the store cannot save is tried once, and the stars show the saved rating again | S | none | - | done |
 | [T11.38](tickets/T11.38.md) | NMH1988/fitkompass#125 | (P2) A draft-cards test that failed once in a full run: find its cause and make it fail only on a real defect | S | none | - | done |
 | [T11.39](tickets/T11.39.md) | NMH1988/fitkompass#130 | (P2) A booking calendar: the coach opens times, the gymer books one, the coach confirms | L | T11.3, T9.29 | - | done |
-| [T11.40](tickets/T11.40.md) | NMH1988/fitkompass#135 | (P2) The weekly review's client statements: a clock time the model writes in another standard form reads as the message's time | S | T11.14, T11.37 (order only) | - | in review |
+| [T11.40](tickets/T11.40.md) | NMH1988/fitkompass#135 | (P2) The weekly review's client statements: a clock time the model writes in another standard form reads as the message's time | S | T11.14, T11.37 (order only) | - | done |
 | [T11.41](tickets/T11.41.md) | NMH1988/fitkompass#138 | (P1) A booking test that fails from 2026-12-07: its times follow the real clock | S | T11.39 | - | done |
 | [T11.42](tickets/T11.42.md) | NMH1988/fitkompass#140 | (P2) The client notes instruction names no count of topics | S | T11.16 | - | done |
 | **Last** | | | | | | |
