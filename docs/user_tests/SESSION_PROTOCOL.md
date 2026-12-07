@@ -2,7 +2,7 @@
 
 # FitKompass user test: how to run a session
 
-Drafted by Claude for T11.12b; the owner ran the three sessions by it (O23).
+Drafted by Claude for T11.12b; the owner ran the three sessions by it (O23), except that masked tracing was not checked (its step 3).
 
 ## Before the first tester
 
