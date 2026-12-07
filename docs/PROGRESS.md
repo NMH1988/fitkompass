@@ -22,6 +22,10 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-04 · T11.15 A suggested foods draft from the client's messages · NMH1988/fitkompass#134 (closes NMH1988/fitkompass#30)](progress/2026-12-04-T11.15.md)
+- [2026-12-07 · T11.42 The client notes instruction names no count of topics · NMH1988/fitkompass#141 (closes NMH1988/fitkompass#140)](progress/2026-12-07-T11.42.md)
+- [2026-12-07 · T11.40 Plan: a clock time in a client statement reads as the message's time · NMH1988/fitkompass#137 (closes NMH1988/fitkompass#136)](progress/2026-12-07-T11.40.md)
+- [2026-12-05 · T11.37 The weekly review's prompt cites only what bears on the week and writes no metric field name · NMH1988/fitkompass#132 (closes NMH1988/fitkompass#118)](progress/2026-12-05-T11.37.md)
+- [2026-12-07 · T11.41 A booking test that fails from 2026-12-07: its times follow the real clock · NMH1988/fitkompass#139 (closes NMH1988/fitkompass#138)](progress/2026-12-07-T11.41.md)
 - [2026-12-04 · T11.16 Client notes: the coach's AI remembers what a client said, with the coach's approval and the client's consent · NMH1988/fitkompass#133 (closes NMH1988/fitkompass#31)](progress/2026-12-04-T11.16.md)
 - [2026-12-05 · T11.39 A booking calendar: the coach opens times, the gymer books one, the coach confirms · NMH1988/fitkompass#131 (closes NMH1988/fitkompass#130)](progress/2026-12-05-T11.39.md)
 - [2026-12-04 · T11.38 A draft-cards test that failed once in a full run: not reproduced, closed · NMH1988/fitkompass#129 (closes NMH1988/fitkompass#125)](progress/2026-12-04-T11.38-2.md)
