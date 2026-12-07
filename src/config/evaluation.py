@@ -89,11 +89,12 @@ FLOW_EVAL_SCHEMA_VERSION = 1
 # How far a rate may fall below the baseline's before the check fails, per part, by T8.4's rule
 # (the largest distance of one asking from the average, rounded up) on each baseline's three
 # askings, with T11.12a's floor of 0.05. The rule gives 0 for the chat part and 0.03 for the
-# media part (63ba3f6), so both keep the floor. The review part's askings spread widely (4d5187f:
-# the first-attempt rate 1.00, 0.00 and 0.33, as a retry depends on the model's wording), so its
-# rule gives 0.56, applied to every rate of the part: its check catches a review that stops
-# storing drafts or reads other messages, or a rate lost altogether, not a drift
-# (docs/TESTING.md).
-FLOW_EVAL_TOLERANCES: dict[str, float] = {"chat": 0.05, "media": 0.05, "review": 0.56}
+# media part (63ba3f6), so both keep the floor. The review part's askings spread widely (061a114:
+# the first-attempt rate 0.67, 1.00 and 0.33, and recall 0.50, 1.00 and 0.50, as a retry depends
+# on the model's wording and a run that ends invalid cites nothing), so its rule gives 0.34,
+# applied to every rate of the part: its check catches a review that stops storing drafts, reads
+# other messages or cites again what bears on nothing of the week (precision and quiet below
+# 0.66), or a rate lost altogether, not a small drift (docs/TESTING.md).
+FLOW_EVAL_TOLERANCES: dict[str, float] = {"chat": 0.05, "media": 0.05, "review": 0.34}
 # The parts the evaluation measures, each with its own fixture, results file and baseline.
 FLOW_EVAL_PARTS: tuple[str, ...] = ("chat", "media", "review")

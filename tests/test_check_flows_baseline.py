@@ -237,9 +237,9 @@ def test_a_review_retry_lowers_the_first_attempt_rate(tmp_path, capsys):
 
 
 def test_each_part_has_its_own_tolerance():
-    """The chat and media parts keep the floor; the review part's askings spread to 0.56."""
+    """The chat and media parts keep the floor; the review part's askings spread to 0.34."""
     assert set(config.FLOW_EVAL_TOLERANCES) == set(config.FLOW_EVAL_PARTS)
-    assert config.FLOW_EVAL_TOLERANCES == {"chat": 0.05, "media": 0.05, "review": 0.56}
+    assert config.FLOW_EVAL_TOLERANCES == {"chat": 0.05, "media": 0.05, "review": 0.34}
 
 
 def test_the_check_uses_the_results_part_s_tolerance(tmp_path, capsys, monkeypatch):
