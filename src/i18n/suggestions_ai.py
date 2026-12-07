@@ -4,7 +4,8 @@ EN: dict[str, str] = {
     "suggestions.ai_intro": (
         "The AI can draft this list from the client's own messages of this week and their target, "
         "only if the client switched this use on. You edit the draft and approve it before "
-        "anything is saved. Messages are sent through OpenRouter to {provider}."
+        "anything is saved. The client's messages and their target are sent through OpenRouter to "
+        "{provider}."
     ),
     "suggestions.ai_button": "Draft from the client's messages",
     "suggestions.ai_drafting": "Drafting the list...",
@@ -34,8 +35,8 @@ DE: dict[str, str] = {
     "suggestions.ai_intro": (
         "Die KI kann diese Liste aus den eigenen Nachrichten des Klienten dieser Woche und seinem "
         "Ziel entwerfen, nur wenn der Klient diese Nutzung eingeschaltet hat. Sie bearbeiten den "
-        "Entwurf und geben ihn frei, bevor etwas gespeichert wird. Die Nachrichten werden über "
-        "OpenRouter an {provider} gesendet."
+        "Entwurf und geben ihn frei, bevor etwas gespeichert wird. Die Nachrichten des Klienten "
+        "und sein Ziel werden über OpenRouter an {provider} gesendet."
     ),
     "suggestions.ai_button": "Aus den Nachrichten des Klienten entwerfen",
     "suggestions.ai_drafting": "Die Liste wird entworfen ...",

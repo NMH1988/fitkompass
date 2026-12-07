@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from src import coach_thread, config
+from src import account, coach_thread, config, suggested_foods
 from src.store import ai_consents, db, messages, suggestions, users
 from tests.fakes import ScriptedTranslator
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
@@ -117,6 +117,8 @@ def test_the_button_is_offered_only_while_nutrition_is_shared(monkeypatch, model
     """Alex shares nutrition: the button is there; Bo shares training only: no button, no form."""
     at = _client_week(monkeypatch, chosen=ALEX)
     assert [item for item in at.button if item.label == DRAFT_BUTTON]
+    # The note before the press names everything that is sent (compliance run 1).
+    assert "The client's messages and their target are sent through OpenRouter" in _page_text(at)
     at = _client_week(monkeypatch, chosen=BO)
     assert not [item for item in at.button if item.label == DRAFT_BUTTON]
 
@@ -166,6 +168,7 @@ def test_the_draft_is_labelled_in_german(monkeypatch, model):
 
     at = open_page(at, navigation.CLIENT_WEEK)
     at.selectbox(key=client_week.PICK_KEY).set_value(ALEX).run(timeout=30)
+    assert "Die Nachrichten des Klienten und sein Ziel werden über OpenRouter" in _page_text(at)
     at = button(at, "Aus den Nachrichten des Klienten entwerfen").click().run(timeout=30)
     text = _page_text(at)
     assert "KI-generierter Entwurf." in text
@@ -226,6 +229,27 @@ def test_a_use_switched_off_before_the_save_saves_nothing_and_says_one_thing(mon
     # The refused draft's rows left the editor (back to the saved list, here none): a second Save
     # stores none of the AI's foods as an unlabelled list.
     assert OATS not in _page_text(at)
+    at = button(at, "Save the list").click().run(timeout=30)
+    assert _item_count() == 0
+
+
+@coach
+def test_a_failed_ai_save_leaves_no_rows_a_second_save_could_store(monkeypatch, model):
+    """A store failure at the AI save ends the run; its rows leave the editor too."""
+    _foods_on()
+    _alex_says(CLIENT_TEXT)
+    at = _drafted(monkeypatch)
+
+    def unavailable(*args, **kwargs):
+        """Fail as a store that cannot be opened does."""
+        raise account.StoreUnavailable
+
+    working = suggested_foods.save_suggestions
+    monkeypatch.setattr(suggested_foods, "save_suggestions", unavailable)
+    at = button(at, "Save the list").click().run(timeout=30)
+    assert _list_count() == 0
+    assert OATS not in _page_text(at)
+    monkeypatch.setattr(suggested_foods, "save_suggestions", working)
     at = button(at, "Save the list").click().run(timeout=30)
     assert _item_count() == 0
 
