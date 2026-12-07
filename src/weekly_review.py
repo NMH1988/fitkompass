@@ -53,6 +53,15 @@ _MESSAGE_LABEL = re.compile(r"M\d+")
 _MESSAGE_LABEL_IN_TEXT = re.compile(r"\[?\bM\d+\b\]?")
 _DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+# A clock time in a client_reported statement or a message it cites (T11.40): "H:MM" wherever it
+# stands, "H.MM" only right before "Uhr" (elsewhere "1.50 h" is a length of time, read as a number)
+# and, in a message only, a whole hour right before "Uhr". A match outside 0:00 to 23:59 is no time.
+_CLOCK_COLON = re.compile(r"(?<![\d.,:])(\d{1,2}):(\d{2})(?!\d|[:.,]\d)")
+# A message's "H:MM:SS" holds H:MM, so a statement's H:MM still passes against it; in a statement
+# it stays numbers, as only the forms above are read as times there.
+_CLOCK_SECONDS = re.compile(r"(?<![\d.,:])(\d{1,2}):(\d{2}):\d{2}(?!\d|[:.,]\d)")
+_CLOCK_DOT = re.compile(r"(?<![\d.,:])(\d{1,2})\.(\d{2})(?=\s?uhr\b)", re.IGNORECASE)
+_HOUR_BEFORE_UHR = re.compile(r"(?<![\d.,:])(\d{1,2})(?=\s?uhr\b)", re.IGNORECASE)
 _DASHES = re.compile(r"[‐-―−-]")
 _TO_BETWEEN_NUMBERS = re.compile(r"(?<=\d)\s*(?:to|bis)\s*(?=\d)")
 _SPACE_AROUND_DASH = re.compile(r"\s*-\s*")
@@ -682,11 +691,56 @@ def _message_values(messages: Iterable[ClientMessage]) -> set[float]:
     return found
 
 
+def _clock_time(match: re.Match[str]) -> tuple[int, int] | None:
+    """Return a matched clock time as (hours, minutes), or None outside 0:00 to 23:59."""
+    hours = int(match[1])
+    minutes = int(match[2]) if match.re.groups > 1 else 0
+    return (hours, minutes) if hours <= 23 and minutes <= 59 else None
+
+
+def _without_dates(text: str) -> str:
+    """Return the text with its dates and [S#] labels blanked, as numbers_in() reads it."""
+    return _LABEL.sub(" ", _DATE.sub(" ", text))
+
+
+def _message_times(messages: Iterable[ClientMessage]) -> set[tuple[int, int]]:
+    """Return every clock time written in the messages' texts, a whole hour before "Uhr" too."""
+    found: set[tuple[int, int]] = set()
+    for message in messages:
+        text = _without_dates(message.text)
+        for pattern in (_CLOCK_COLON, _CLOCK_SECONDS, _CLOCK_DOT, _HOUR_BEFORE_UHR):
+            for match in pattern.finditer(text):
+                time = _clock_time(match)
+                if time is not None:
+                    found.add(time)
+    return found
+
+
+def _statement_times(text: str) -> tuple[list[tuple[int, int]], str]:
+    """Return a statement's clock times and its text with them blanked, for numbers_in()."""
+    # A bare hour before "Uhr" stays a number here: the time forms are only ever more exact.
+    times: list[tuple[int, int]] = []
+
+    def take(match: re.Match[str]) -> str:
+        """Keep a valid time and blank it; leave anything else to be read as numbers."""
+        time = _clock_time(match)
+        if time is None:
+            return match[0]
+        times.append(time)
+        return " "
+
+    text = _without_dates(text)
+    for pattern in (_CLOCK_COLON, _CLOCK_DOT):
+        text = pattern.sub(take, text)
+    return times, text
+
+
 def check_client_reports(review: Mapping, messages: Sequence[ClientMessage]) -> list[str]:
     """Return the failed checks of the client_reported statements against the messages sent."""
     # Run in the draft step, the only place the messages' texts are (never in the run's state):
     # each statement cites at least one message passed to it, and states no number those cited
-    # messages do not hold (a date, as elsewhere, is not a number).
+    # messages do not hold (a date, as elsewhere, is not a number). A clock time is one value
+    # (T11.40): it passes only if a cited message writes that time, in any of the forms read.
     by_label = message_labels(messages)
     errors: list[str] = []
     for item in _reports(review):
@@ -695,9 +749,12 @@ def check_client_reports(review: Mapping, messages: Sequence[ClientMessage]) -> 
             errors.append("report_uncited")
         if any(label not in by_label for label in labels):
             errors.append("unknown_message")
-        held = _message_values(by_label[label] for label in labels if label in by_label)
+        cited = [by_label[label] for label in labels if label in by_label]
+        held = _message_values(cited)
         text = _MESSAGE_LABEL_IN_TEXT.sub(" ", str(item.get("text", "")))
-        if any(not (values & held) for values in numbers_in(text)):
+        times, text = _statement_times(text)
+        unheld_number = any(not (values & held) for values in numbers_in(text))
+        if unheld_number or not set(times) <= _message_times(cited):
             errors.append("report_number")
     return list(dict.fromkeys(errors))
 
