@@ -106,6 +106,10 @@ PROMPT_DRAFTS_KEY = "prompt_drafts"
 PROMPT_DISHES_KEY = "prompt_dishes"
 # The owner's instruction for a coach's reply drafts (T11.6b).
 PROMPT_REPLY_KEY = "prompt_reply"
+# The owner's instruction for client note drafts (T11.16).
+PROMPT_NOTES_KEY = "prompt_notes"
+# The owner's instruction for a coach's suggested foods drafts (T11.15).
+PROMPT_FOODS_KEY = "prompt_foods"
 PROMPT_VERSION_KEYS = frozenset(
     {
         PROMPT_ANSWER_KEY,
@@ -114,6 +118,8 @@ PROMPT_VERSION_KEYS = frozenset(
         PROMPT_DRAFTS_KEY,
         PROMPT_DISHES_KEY,
         PROMPT_REPLY_KEY,
+        PROMPT_NOTES_KEY,
+        PROMPT_FOODS_KEY,
     }
 )
 _PROMPT_VERSION = re.compile(rf"[0-9a-f]{{{config.PROMPT_VERSION_LENGTH}}}")
@@ -205,7 +211,7 @@ def tool_names() -> frozenset[str]:
     # Imported here: these modules import much of the app, which imports this one.
     from src import preferences
     from src.agent import search
-    from src.tools import client_thread, coach_clients, registry
+    from src.tools import client_notes, client_thread, coach_clients, registry
 
     return frozenset(
         {
@@ -220,6 +226,8 @@ def tool_names() -> frozenset[str]:
             coach_clients.WEEK_TOOL,
             # T11.6a: the coach's thread tool; its messages are masked as any other result.
             client_thread.THREAD_TOOL,
+            # T11.16: the coach's notes tool; its notes are masked as any other result.
+            client_notes.NOTES_TOOL,
         }
     )
 

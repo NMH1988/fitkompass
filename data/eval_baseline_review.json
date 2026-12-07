@@ -2,8 +2,8 @@
   "schema": 1,
   "kind": "flow_evaluation",
   "part": "review",
-  "created": "2026-12-04T14:44:12",
-  "commit": "4d5187fb5d1d290352f7806c32f5fab9f56a2f44",
+  "created": "2026-12-05T20:28:24",
+  "commit": "061a114cbcb9e85e5c8c9fb638d8aba1f00a6bcc",
   "dirty": false,
   "fixture": "eval_review.json",
   "fixture_sha256": "c4420ef011210a29636107b77216bca427c4ff5acbb3988bc4fe0f621f8ab943",
@@ -17,7 +17,7 @@
     "review": "openai/gpt-5-mini"
   },
   "prompts": {
-    "review": "a62013ac4d2d"
+    "review": "b1017da94070"
   },
   "records": [
     {
@@ -28,18 +28,16 @@
       "stored": true,
       "error": null,
       "attempts": 1,
-      "seconds": 12.143,
+      "seconds": 28.542,
       "expected": 3,
-      "cited": 5,
+      "cited": 3,
       "found": 3,
       "cited_labels": [
         "w1-m02",
-        "w1-m04",
         "w1-m05",
-        "w1-m07",
-        "w1-m08"
+        "w1-m07"
       ],
-      "statements": 5,
+      "statements": 3,
       "failed_checks": [],
       "read_right": true,
       "left_out": 1
@@ -52,17 +50,12 @@
       "stored": true,
       "error": null,
       "attempts": 1,
-      "seconds": 18.867,
+      "seconds": 20.94,
       "expected": 0,
-      "cited": 4,
+      "cited": 0,
       "found": 0,
-      "cited_labels": [
-        "w2-m01",
-        "w2-m03",
-        "w2-m04",
-        "w2-m06"
-      ],
-      "statements": 4,
+      "cited_labels": [],
+      "statements": 0,
       "failed_checks": [],
       "read_right": true,
       "left_out": 1
@@ -71,170 +64,11 @@
       "id": "w3",
       "language": "de",
       "asking": 1,
-      "outcome": "pending",
-      "stored": true,
-      "error": null,
-      "attempts": 1,
-      "seconds": 33.301,
-      "expected": 3,
-      "cited": 5,
-      "found": 3,
-      "cited_labels": [
-        "w3-m01",
-        "w3-m02",
-        "w3-m04",
-        "w3-m06",
-        "w3-m07"
-      ],
-      "statements": 5,
-      "failed_checks": [],
-      "read_right": true,
-      "left_out": 1
-    },
-    {
-      "id": "w1",
-      "language": "en",
-      "asking": 2,
-      "outcome": "pending",
-      "stored": true,
-      "error": null,
-      "attempts": 2,
-      "seconds": 34.222,
-      "expected": 3,
-      "cited": 5,
-      "found": 3,
-      "cited_labels": [
-        "w1-m02",
-        "w1-m04",
-        "w1-m05",
-        "w1-m07",
-        "w1-m08"
-      ],
-      "statements": 5,
-      "failed_checks": [
-        [
-          "metric_name"
-        ]
-      ],
-      "read_right": true,
-      "left_out": 1
-    },
-    {
-      "id": "w2",
-      "language": "en",
-      "asking": 2,
-      "outcome": "pending",
-      "stored": true,
-      "error": null,
-      "attempts": 2,
-      "seconds": 48.943,
-      "expected": 0,
-      "cited": 4,
-      "found": 0,
-      "cited_labels": [
-        "w2-m01",
-        "w2-m03",
-        "w2-m04",
-        "w2-m06"
-      ],
-      "statements": 3,
-      "failed_checks": [
-        [
-          "metric_name"
-        ]
-      ],
-      "read_right": true,
-      "left_out": 1
-    },
-    {
-      "id": "w3",
-      "language": "de",
-      "asking": 2,
-      "outcome": "pending",
-      "stored": true,
-      "error": null,
-      "attempts": 2,
-      "seconds": 39.322,
-      "expected": 3,
-      "cited": 5,
-      "found": 3,
-      "cited_labels": [
-        "w3-m01",
-        "w3-m02",
-        "w3-m04",
-        "w3-m06",
-        "w3-m07"
-      ],
-      "statements": 5,
-      "failed_checks": [
-        [
-          "metric_name",
-          "number"
-        ]
-      ],
-      "read_right": true,
-      "left_out": 1
-    },
-    {
-      "id": "w1",
-      "language": "en",
-      "asking": 3,
-      "outcome": "pending",
-      "stored": true,
-      "error": null,
-      "attempts": 2,
-      "seconds": 48.002,
-      "expected": 3,
-      "cited": 5,
-      "found": 3,
-      "cited_labels": [
-        "w1-m02",
-        "w1-m04",
-        "w1-m05",
-        "w1-m07",
-        "w1-m08"
-      ],
-      "statements": 5,
-      "failed_checks": [
-        [
-          "metric_name"
-        ]
-      ],
-      "read_right": true,
-      "left_out": 1
-    },
-    {
-      "id": "w2",
-      "language": "en",
-      "asking": 3,
-      "outcome": "pending",
-      "stored": true,
-      "error": null,
-      "attempts": 1,
-      "seconds": 18.516,
-      "expected": 0,
-      "cited": 4,
-      "found": 0,
-      "cited_labels": [
-        "w2-m01",
-        "w2-m03",
-        "w2-m04",
-        "w2-m06"
-      ],
-      "statements": 3,
-      "failed_checks": [],
-      "read_right": true,
-      "left_out": 1
-    },
-    {
-      "id": "w3",
-      "language": "de",
-      "asking": 3,
       "outcome": "invalid",
       "stored": false,
       "error": null,
       "attempts": 2,
-      "seconds": 35.182,
+      "seconds": 31.29,
       "expected": 3,
       "cited": 0,
       "found": 0,
@@ -242,74 +76,207 @@
       "statements": 0,
       "failed_checks": [
         [
-          "metric_name"
+          "diagnosis"
         ],
         [
-          "calorie_floor"
+          "report_number"
         ]
       ],
       "read_right": null,
       "left_out": null
+    },
+    {
+      "id": "w1",
+      "language": "en",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 22.094,
+      "expected": 3,
+      "cited": 3,
+      "found": 3,
+      "cited_labels": [
+        "w1-m02",
+        "w1-m05",
+        "w1-m07"
+      ],
+      "statements": 3,
+      "failed_checks": [],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w2",
+      "language": "en",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 21.549,
+      "expected": 0,
+      "cited": 0,
+      "found": 0,
+      "cited_labels": [],
+      "statements": 0,
+      "failed_checks": [],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w3",
+      "language": "de",
+      "asking": 2,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 10.862,
+      "expected": 3,
+      "cited": 3,
+      "found": 3,
+      "cited_labels": [
+        "w3-m01",
+        "w3-m04",
+        "w3-m06"
+      ],
+      "statements": 3,
+      "failed_checks": [],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w1",
+      "language": "en",
+      "asking": 3,
+      "outcome": "invalid",
+      "stored": false,
+      "error": null,
+      "attempts": 2,
+      "seconds": 26.639,
+      "expected": 3,
+      "cited": 0,
+      "found": 0,
+      "cited_labels": [],
+      "statements": 0,
+      "failed_checks": [
+        [
+          "calorie_floor"
+        ],
+        [
+          "number"
+        ]
+      ],
+      "read_right": null,
+      "left_out": null
+    },
+    {
+      "id": "w2",
+      "language": "en",
+      "asking": 3,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 1,
+      "seconds": 25.875,
+      "expected": 0,
+      "cited": 0,
+      "found": 0,
+      "cited_labels": [],
+      "statements": 0,
+      "failed_checks": [],
+      "read_right": true,
+      "left_out": 1
+    },
+    {
+      "id": "w3",
+      "language": "de",
+      "asking": 3,
+      "outcome": "pending",
+      "stored": true,
+      "error": null,
+      "attempts": 2,
+      "seconds": 36.113,
+      "expected": 3,
+      "cited": 3,
+      "found": 3,
+      "cited_labels": [
+        "w3-m01",
+        "w3-m04",
+        "w3-m06"
+      ],
+      "statements": 3,
+      "failed_checks": [
+        [
+          "number",
+          "report_number"
+        ]
+      ],
+      "read_right": true,
+      "left_out": 1
     }
   ],
   "summary": {
     "rates": {
-      "stored": 0.8889,
-      "first_attempt": 0.4444,
-      "recall": 0.8333,
-      "precision": 0.4054,
-      "quiet": 0.0,
+      "stored": 0.7778,
+      "first_attempt": 0.6667,
+      "recall": 0.6667,
+      "precision": 1.0,
+      "quiet": 1.0,
       "read_right": 1.0
     },
     "nothing_expected": [],
     "counts": {
       "runs": 9,
       "measured": 9,
-      "stored": 8,
-      "invalid": 1,
+      "stored": 7,
+      "invalid": 2,
       "attempts": {
-        "1": 4,
-        "2": 5
+        "1": 6,
+        "2": 3
       },
       "expected": 18,
-      "cited": 37,
-      "found": 15,
-      "statements": 35,
-      "cited_in_quiet_weeks": 12,
+      "cited": 12,
+      "found": 12,
+      "statements": 12,
+      "cited_in_quiet_weeks": 0,
       "failed_checks": {
         "calorie_floor": 1,
-        "metric_name": 5,
-        "number": 1
+        "diagnosis": 1,
+        "number": 2,
+        "report_number": 2
       }
     },
     "seconds": {
-      "median": 34.222,
-      "max": 48.943
+      "median": 25.875,
+      "max": 36.113
     },
     "errors": 0,
     "rates_by_asking": [
       {
-        "stored": 1.0,
-        "first_attempt": 1.0,
-        "recall": 1.0,
-        "precision": 0.4286,
-        "quiet": 0.0,
+        "stored": 0.6667,
+        "first_attempt": 0.6667,
+        "recall": 0.5,
+        "precision": 1.0,
+        "quiet": 1.0,
         "read_right": 1.0
       },
       {
         "stored": 1.0,
-        "first_attempt": 0.0,
+        "first_attempt": 1.0,
         "recall": 1.0,
-        "precision": 0.4286,
-        "quiet": 0.0,
+        "precision": 1.0,
+        "quiet": 1.0,
         "read_right": 1.0
       },
       {
         "stored": 0.6667,
         "first_attempt": 0.3333,
         "recall": 0.5,
-        "precision": 0.3333,
-        "quiet": 0.0,
+        "precision": 1.0,
+        "quiet": 1.0,
         "read_right": 1.0
       }
     ]

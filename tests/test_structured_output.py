@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from src import config, llm, weekly_review
 from src.dishes import DishFood, DishIdea, DishIdeas
 from src.drafting import DraftEntries, FoodEntry, SetGroup, WeightEntry
+from src.foods_draft import FoodIdea, FoodsDraft
 from src.rag.query_translation import QueryPlan
 from src.weekly_review import (
     ClientReport,
@@ -38,6 +39,8 @@ MODELS = (
     DishIdeas,
     DishIdea,
     DishFood,
+    FoodsDraft,
+    FoodIdea,
 )
 PROMPTS = sorted((config.PROJECT_ROOT / "src" / "prompts").glob("*.md"))
 FAKE_KEY = "sk-test-not-a-real-key"
@@ -154,7 +157,7 @@ def test_every_model_and_field_has_a_description(model):
 
 @pytest.mark.parametrize(
     "model",
-    [QueryPlan, WeeklyReview, NutritionOnlyReview, DraftEntries, DishIdeas],
+    [QueryPlan, WeeklyReview, NutritionOnlyReview, DraftEntries, DishIdeas, FoodsDraft],
     ids=lambda model: model.__name__,
 )
 def test_the_strict_schema_sent_keeps_every_description(model):

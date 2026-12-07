@@ -20,7 +20,7 @@ from datetime import date
 from typing import Literal
 
 from src import config
-from src.store import messages, values
+from src.store import messages, notes, values
 from src.store.access import SCOPES, NotFound, audit, authorise_read, authorised_read, role_of
 from src.store.db import StoreError, checkpoint, transaction
 
@@ -29,6 +29,9 @@ Decision = Literal["approve", "edit", "reject"]
 # they cite (T11.14; src/weekly_review.py writes them).
 REPORTS_KEY = "client_reported"
 MESSAGE_IDS_KEY = "messages"
+# Set on a draft whose model call was given the coach's notes about the client (T11.16): such a
+# draft may word what a note holds, so it goes with consent (e) and cannot be rejected into a row.
+NOTES_KEY = "notes_used"
 # The status and audit action each decision leads to.
 _OUTCOMES: dict[str, tuple[str, str]] = {
     "approve": ("APPROVED", "review_approved"),
@@ -238,9 +241,15 @@ def save_review(
     evidence_refs: Sequence[tuple[str, str]] = (),
     scopes: Sequence[str] = ("nutrition",),
     thread_id: str | None = None,
+    notes_version: str | None = None,
+    note_ids: Sequence[int] = (),
 ) -> int:
     """Save a drafted review as PENDING_REVIEW with its evidence and scopes; return its ID."""
     # prompt_version: the version of the review prompt that drafted it (T10.4), beside the model.
+    # A draft given notes (T11.16) is saved only while consent (e) is open under notes_version
+    # and each note it was given (note_ids) is still current, checked in the insert's
+    # transaction: a withdrawal or a note's delete during the model call found no pending review
+    # to discard, so the save must not store one after it.
     used = _ordered_scopes(scopes)
     week = values.date_text(period_start, "period_start")
     row = (
@@ -263,6 +272,10 @@ def save_review(
         for scope in used:
             if not authorise_read(conn, coach_id, client_id, scope):
                 raise NotFound
+        if holds_notes(draft) and not notes.are_current_in(
+            conn, coach_id, client_id, notes_version, list(note_ids)
+        ):
+            raise NotFound
         _check_no_open_review(conn, coach_id, client_id, week)
         review_id = conn.execute(_INSERT_REVIEW, (client_id, coach_id, *row)).lastrowid
         for ref in refs:
@@ -276,6 +289,11 @@ def holds_reports(text: object) -> bool:
     """Return True if a review text holds a statement drawn from the client's messages (T11.14)."""
     found = text.get(REPORTS_KEY) if isinstance(text, Mapping) else None
     return isinstance(found, list | tuple) and len(found) > 0
+
+
+def holds_notes(text: object) -> bool:
+    """Return True if a review text was drafted with the coach's notes about the client (T11.16)."""
+    return isinstance(text, Mapping) and text.get(NOTES_KEY) is True
 
 
 def _without_reports(text: Mapping) -> dict:
@@ -318,6 +336,24 @@ def _save_again(conn: sqlite3.Connection, review_id: int, draft: Mapping) -> int
     return new_id
 
 
+def _discard_if_notes_closed(
+    conn: sqlite3.Connection, coach_id: str, review_id: int, notes_version: str | None
+) -> bool:
+    """Delete the coach's pending review drafted with notes when (e) no longer holds; say if so."""
+    with transaction(conn):
+        review = conn.execute(_REVIEW, (review_id,)).fetchone()
+        if review is None or review["coach_id"] != coach_id or review["status"] != "PENDING_REVIEW":
+            return False
+        if not holds_notes(json.loads(review["draft"])):
+            return False
+        if notes.is_open_in(conn, coach_id, review["client_id"], notes_version):
+            return False
+        conn.execute(_DISCARD_REFS, (review_id,))
+        conn.execute(_DISCARD_SCOPES, (review_id,))
+        conn.execute(_DISCARD, (review_id,))
+    return True
+
+
 def decide_review(
     conn: sqlite3.Connection,
     coach_id: str,
@@ -326,6 +362,7 @@ def decide_review(
     final: Mapping | None = None,
     *,
     review_use_version: str | None = None,
+    notes_version: str | None = None,
 ) -> int:
     """Approve, edit or reject a pending review, with an audit row; return the decided row's ID."""
     # review_use_version: the current version of consent (b)'s review use (T11.14). Statements
@@ -338,12 +375,22 @@ def decide_review(
     # which nothing depends on, as a pending review has no audit row or question), and with the
     # use off the coach's edit loses them too. No version (a caller that cannot tell) counts as the
     # use off.
+    # notes_version: the current version of consent (e) (T11.16). A draft written with the coach's
+    # notes is decided only while (e) is open under it: otherwise the pending row is deleted first
+    # and NotFound raised (the caller then finds it gone and deletes its run thread); an edit keeps
+    # the mark, and a rejection deletes the row, as the model's draft cannot be stripped of what a
+    # note gave it. No version counts as (e) closed.
     values.choice(decision, "decision", tuple(_OUTCOMES))
     if (decision == "edit") != (final is not None):
         raise values.StoreValueError("final", "is given with an edit and only then")
     if final is not None:
         _json_text(final, "final")  # a final the store cannot keep is refused before anything
     if not values.is_row_id(review_id):
+        raise NotFound
+    if _discard_if_notes_closed(conn, coach_id, review_id, notes_version):
+        # The draft words what a note gave it and (e) no longer holds (a changed text, or a
+        # withdrawal that raced the run's save): the review is gone, as at a withdrawal.
+        checkpoint(conn)
         raise NotFound
     status, action = _OUTCOMES[decision]
     replaced = False
@@ -358,7 +405,18 @@ def decide_review(
             authorise_read(conn, coach_id, review["client_id"], used["scope"])
         draft_text = review["draft"]
         draft = json.loads(draft_text)
-        if holds_reports(draft) or holds_reports(final):
+        dropped = False
+        if holds_notes(draft):
+            if not notes.is_open_in(conn, coach_id, review["client_id"], notes_version):
+                raise NotFound
+            if final is not None:
+                final = {**final, NOTES_KEY: True}
+            dropped = decision == "reject"
+        if dropped:
+            conn.execute(_DISCARD_REFS, (review_id,))
+            conn.execute(_DISCARD_SCOPES, (review_id,))
+            conn.execute(_DISCARD, (review_id,))
+        elif holds_reports(draft) or holds_reports(final):
             use_on = messages.ai_use_is_on(
                 conn, coach_id, review["client_id"], "review", review_use_version
             )
@@ -369,12 +427,20 @@ def decide_review(
                 draft_text = _json_text(draft, "draft")
                 review_id = _save_again(conn, review_id, draft)
                 replaced = True
-        edited = None if final is None else _json_text(final, "final")
-        final_text = {"approve": draft_text, "edit": edited, "reject": None}[decision]
-        conn.execute(
-            _DECIDE,
-            (status, final_text, int(decision == "edit"), coach_id, values.utc_text(), review_id),
-        )
+        if not dropped:
+            edited = None if final is None else _json_text(final, "final")
+            final_text = {"approve": draft_text, "edit": edited, "reject": None}[decision]
+            conn.execute(
+                _DECIDE,
+                (
+                    status,
+                    final_text,
+                    int(decision == "edit"),
+                    coach_id,
+                    values.utc_text(),
+                    review_id,
+                ),
+            )
         audit(
             conn,
             coach_id,
@@ -383,7 +449,7 @@ def decide_review(
             subject_id=review["client_id"],
             resource_id=review_id,
         )
-    if replaced:
+    if replaced or dropped:
         # The earlier draft's copies leave the write-ahead log now, or at a later checkpoint.
         checkpoint(conn)
     return review_id
@@ -410,7 +476,28 @@ def discard_reported_pending(conn: sqlite3.Connection, coach_id: str, client_id:
         raise StoreError("discard_reported_pending() runs inside the caller's transaction.")
     threads: list[str] = []
     for row in conn.execute(_PENDING_OF_PAIR, (coach_id, client_id)).fetchall():
-        if not holds_reports(json.loads(row["draft"])):
+        draft = json.loads(row["draft"])
+        if not (holds_reports(draft) or holds_notes(draft)):
+            continue
+        conn.execute(_DISCARD_REFS, (row["id"],))
+        conn.execute(_DISCARD_SCOPES, (row["id"],))
+        conn.execute(_DISCARD, (row["id"],))
+        if row["thread_id"] is not None:
+            threads.append(row["thread_id"])
+    return threads
+
+
+def discard_noted_pending(conn: sqlite3.Connection, coach_id: str, client_id: str) -> list[str]:
+    """Delete the coach's pending reviews of the client drafted with notes; return their threads."""
+    # Inside the transaction that withdraws consent (e) (ai_consents.withdraw_notes()), deletes
+    # one note (notes.delete_own_note()) or ends the relationship: such a draft may word what a
+    # note gave it, so it goes with the notes, with its evidence and scopes;
+    # the caller deletes the run threads returned. No audit row: nothing was decided.
+    if not conn.in_transaction:
+        raise StoreError("discard_noted_pending() runs inside the caller's transaction.")
+    threads: list[str] = []
+    for row in conn.execute(_PENDING_OF_PAIR, (coach_id, client_id)).fetchall():
+        if not holds_notes(json.loads(row["draft"])):
             continue
         conn.execute(_DISCARD_REFS, (row["id"],))
         conn.execute(_DISCARD_SCOPES, (row["id"],))
@@ -435,7 +522,9 @@ def delete_own_review(conn: sqlite3.Connection, gymer_id: str, review_id: object
         if (
             row is None
             or row["client_id"] != gymer_id
-            or not holds_reports(json.loads(row["final"]))
+            or not (
+                holds_reports(json.loads(row["final"])) or holds_notes(json.loads(row["final"]))
+            )
         ):
             raise NotFound
         conn.execute(_DELETE_QUESTIONS_OF, (review_id,))

@@ -30,6 +30,8 @@ EVENTS = frozenset(
         "turn",
         # T11.6a: a thread check that could not read the store (it fails closed).
         "thread_check_failed",
+        # T11.16: a notes check that could not read the store (it fails closed too).
+        "notes_check_failed",
         "turn_error",
         "llm_error",
         "guard_rejected",
@@ -86,6 +88,14 @@ EVENTS = frozenset(
         # check's code and counts (messages read, left out by the guard); never a message, the
         # coach's note, the draft, a name or a user.
         "reply_draft",
+        # A run or a decision of a coach's client-note draft (T11.16): its outcome code, a failed
+        # check's code and counts (messages read, left out by the guard, notes kept and dropped,
+        # notes saved); never a message, a note, a name or a user.
+        "note_draft",
+        # A run or a decision of a coach's suggested foods draft (T11.15): its outcome code and
+        # counts (messages read, left out by the guard, foods kept and dropped); never a message,
+        # a food, a target, a name or a user.
+        "foods_draft",
         LOG_FAILED_EVENT,
     }
 )
@@ -127,6 +137,8 @@ ALLOWED_FIELDS = frozenset(
         "prompt_media",
         "prompt_dishes",
         "prompt_reply",
+        "prompt_notes",
+        "prompt_foods",
         # The weekly review (T9.16): how many drafts were asked for, and the failed checks' codes.
         "attempts",
         "checks",

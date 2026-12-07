@@ -21,10 +21,10 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from src import account, coach_thread, config, guard
+from src import account, client_notes, coach_thread, config, guard
 from src import weekly_review as wr
 from src.prompt_data import newest_fitting
-from src.store import messages
+from src.store import messages, notes
 from src.store.access import NotFound
 
 USE = "review"
@@ -43,9 +43,11 @@ def _berlin_day(created_at: str) -> str:
 
 
 def read(
-    store_path: Path, coach_id: str, client_id: str, monday: date
+    store_path: Path, coach_id: str, client_id: str, monday: date, use: str = USE
 ) -> tuple[list[wr.ClientMessage], int]:
     """Return the week's guarded messages of the client and how many the guards left out."""
+    # `use` is the consent (b) use the read is made under: the review's, or the suggested foods
+    # draft's (T11.15), which reads the same kind of window on the same terms.
     start = _berlin_midnight(monday).astimezone(UTC)
     end = _berlin_midnight(monday + timedelta(days=7)).astimezone(UTC)
     try:
@@ -54,8 +56,8 @@ def read(
                 conn,
                 coach_id,
                 client_id,
-                USE,
-                coach_thread.use_version(USE),
+                use,
+                coach_thread.use_version(use),
                 start=start,
                 end=end,
                 limit=config.THREAD_MESSAGES_TO_MODEL,
@@ -75,3 +77,17 @@ def read(
     # the cost of every draft. The older ones are simply not sent, as a message past the limit.
     first = newest_fitting([message.text for message in kept], config.THREAD_CHARS_TO_MODEL)
     return kept[first:], left_out
+
+
+def read_notes(store_path: Path, coach_id: str, client_id: str) -> list[tuple[int, str, str]]:
+    """Return the coach's approved notes about the client as (ID, topic, text), or none (T11.16)."""
+    # Read right before each model call, with consent (e) and the relationship checked again in the
+    # store read's own transaction (audited as the coach's read); a refused read looks like no note.
+    # The topics and texts stay in the draft step's memory; the state keeps the IDs only, which
+    # the save checks are still current.
+    try:
+        with account.open_store(store_path) as conn:
+            rows = notes.list_client_notes(conn, coach_id, client_id, client_notes.version())
+    except NotFound:
+        return []
+    return [(row["id"], row["kind"], row["text"]) for row in rows]

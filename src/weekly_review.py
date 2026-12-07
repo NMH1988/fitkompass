@@ -194,17 +194,20 @@ class Statement(BaseModel):
 
 
 class ClientReport(BaseModel):
-    """Something the client reported in their own messages, with the labels of those messages."""
+    """What the client reported about the week's exercise, food, body, sleep or recovery."""
 
     # T11.14. The docstring and the descriptions reach the model in the schema, so their wording
-    # is the owner's (O25, as the other review models' is O18's): change it only with the owner.
+    # is approved by the owner (O25 and O29, as the other review models' is O18's): change it only
+    # with the owner. They name the same areas as the prompt's rules, so a message that bears on
+    # none of them (scheduling, thanks, greetings) gets no statement (T11.37).
     model_config = ConfigDict(frozen=True)
 
     text: str = Field(
         description=(
-            "One thing the client reported in <client_messages> (for example poor sleep or a busy "
-            "week), worded as what the client reported, not as a fact or a diagnosis, with no "
-            "message label in the text; in the review's language."
+            "One thing the client reported in <client_messages> about the review week's exercise, "
+            "food intake, body, sleep or recovery (for example poor sleep), worded as what the "
+            "client reported, not as a fact or a diagnosis, with no message label in the text; "
+            "in the review's language."
         )
     )
     messages: tuple[str, ...] = Field(
@@ -586,6 +589,16 @@ def client_messages_block(messages: Sequence[ClientMessage]) -> str:
     )
 
 
+def client_notes_block(client_notes: Sequence[tuple[str, str]]) -> str:
+    """Return the coach's approved notes as a delimited, escaped block of (topic, text) data."""
+    rows = [{"topic": topic, "text": text} for topic, text in client_notes]
+    return (
+        "<client_notes>\n"
+        + escape_prompt_data(json.dumps(rows, ensure_ascii=False))
+        + "\n</client_notes>"
+    )
+
+
 def build_messages(
     system_prompt: str,
     metrics: Mapping,
@@ -593,6 +606,7 @@ def build_messages(
     language: str,
     errors: Sequence[str] = (),
     client_messages: Sequence[ClientMessage] = (),
+    client_notes: Sequence[tuple[str, str]] = (),
 ) -> list[SystemMessage | HumanMessage]:
     """Return the owner's prompt and one user message with the delimited blocks (data only)."""
     # The metrics are numbers and fixed keys, escaped all the same; the chunks are escaped by
@@ -608,6 +622,9 @@ def build_messages(
     ]
     if client_messages:
         parts.append(client_messages_block(client_messages))
+    if client_notes:
+        # The coach's approved notes about the client (T11.16), only with consent (e).
+        parts.append(client_notes_block(client_notes))
     if errors:
         lines = "\n".join(f"- {ERROR_TEXTS[code]}" for code in errors)
         parts.append(f"<validation_errors>\n{lines}\n</validation_errors>")

@@ -26,7 +26,7 @@ from typing import Literal, get_args
 
 from src.store import values
 from src.store.access import NotFound, role_of
-from src.store.db import transaction
+from src.store.db import StoreError, checkpoint, transaction
 
 Purpose = Literal["message_drafts", "coach_thread", "media", "dish_suggestions", "client_notes"]
 PURPOSES: tuple[str, ...] = get_args(Purpose)
@@ -125,15 +125,52 @@ def withdraw(
     use: Use | None = None,
 ) -> bool:
     """Withdraw the gymer's open consent; return whether one was open, NotFound for a bad target."""
+    # Consent (e) goes only through withdraw_notes(), whose caller must delete the run threads of
+    # the pending reviews it discards: dropped here, a draft's wording would stay in their file.
+    if purpose == "client_notes":
+        raise StoreError("Withdraw consent (e) with withdraw_notes().")
+    return _withdraw(conn, user_id, purpose, relationship_id, use)[0]
+
+
+def withdraw_notes(conn: sqlite3.Connection, user_id: str, relationship_id: int) -> list[str]:
+    """Withdraw consent (e); return the run threads of the pending reviews it made void."""
+    # The caller deletes the threads (src/agent/review_threads.py), which hold the same drafts.
+    return _withdraw(conn, user_id, "client_notes", relationship_id, None)[1]
+
+
+def _withdraw(
+    conn: sqlite3.Connection,
+    user_id: str,
+    purpose: Purpose,
+    relationship_id: int | None,
+    use: Use | None,
+) -> tuple[bool, list[str]]:
+    """Withdraw an open consent; return whether one was open and the review threads to delete."""
     # A (b) or (e) of an ended relationship already counts as none, so it is not withdrawn here.
     # For (b), only the named use: the other uses stay as they are.
+    # Withdrawing (e) deletes the coach's notes of this relationship and the coach's pending
+    # reviews drafted with them, in the same transaction (T11.16), then checkpoints the log after
+    # the commit.
+    from src.store import notes, reviews
+
+    deleted = 0
+    threads: list[str] = []
     with transaction(conn):
         user_id, purpose, key, kind = _target(conn, user_id, purpose, relationship_id, use)
         current = conn.execute(_OPEN, (user_id, purpose, key, kind)).fetchone()
         if current is None:
-            return False
+            return False, []
         conn.execute(_WITHDRAW, (values.utc_text(), current["id"]))
-        return True
+        if purpose == notes.PURPOSE:
+            deleted = notes.delete_for_relationship(conn, key)
+            pair = conn.execute(
+                "SELECT coach_id, client_id FROM coach_clients WHERE id = ?", (key,)
+            ).fetchone()
+            if pair is not None:
+                threads = reviews.discard_noted_pending(conn, pair["coach_id"], pair["client_id"])
+    if deleted or threads:
+        checkpoint(conn)
+    return True, threads
 
 
 def current(

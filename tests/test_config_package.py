@@ -11,8 +11,8 @@ import pytest
 from src.config import paths
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKAGES = (ROOT / "src" / "config", ROOT / "src" / "i18n")
-# The most lines a module of either package may have (T10.8, Sprint 3 review point 4).
+PACKAGES = (ROOT / "src" / "config", ROOT / "src" / "i18n", ROOT / "src" / "chat")
+# The most lines a module of these packages may have (T10.8, T10.10, Sprint 3 review point 4).
 MAX_MODULE_LINES = 600
 # The public names of the config module before T10.8 split it into a package (at 0051dba): the
 # package must still give every one of them as config.<NAME>, and no other.
@@ -43,7 +43,8 @@ OLD_NAMES = frozenset(
     EXERCISES_PATH MUSCLE_GROUPS EXERCISE_NAME_MAX_CHARS WORKOUT_REPS_RANGE WORKOUT_WEIGHT_KG_RANGE
     WORKOUT_RPE_RANGE WORKOUT_RPE_STEP WORKOUT_MAX_SETS WORKOUT_DEFAULT_REPS WORKOUT_WEIGHT_STEP
     WEIGHT_TREND_WEEKS DASHBOARD_CHART_HEIGHT_PX FOLLOW_UP_MIN_LOGGED_DAYS TARGET_INPUT_MAX_KCAL
-    TARGET_INPUT_MAX_GRAMS MAX_SUGGESTED_FOODS NOTIFICATIONS_MAX_SHOWN NOTIFICATIONS_MAX_TOASTS
+    TARGET_INPUT_MAX_GRAMS MAX_SUGGESTED_FOODS NOTIFICATIONS_MAX_SHOWN
+    NOTIFICATIONS_MAX_TOASTS
     NOTIFICATIONS_SAME_EVENT_SECONDS TRAINING_ADVICE_WORDS ANSWER_PROMPT_PATH
     ANSWER_LANGUAGE_PROMPT_PATHS ANSWER_COACH_PROMPT_PATH PROMPT_VERSION_LENGTH
     PROMPT_VERSION_UNKNOWN QUERY_TRANSLATION_PROMPT_PATH QUERY_TRANSLATION_MAX_TOKENS QUERY_REWRITES
@@ -195,6 +196,13 @@ NEW_NAMES = frozenset(
         "REPLY_KCAL_DECREASE_PATTERN",
         "REPLY_PROMPT_PATH",
         "REPLY_PROMPT_MISSING_MESSAGE",
+        # T11.15: a coach's suggested foods drafts.
+        "FOODS_MODEL",
+        "FOODS_MAX_TOKENS",
+        "FOODS_MAX_STEPS",
+        "FOODS_PROMPT_PATH",
+        "FOODS_PROMPT_MISSING_MESSAGE",
+        "FOODS_EXCLUDED_PATTERNS",
         # T11.24: a client's name the coach types, read as the chat's reference.
         "CLIENT_NAME_MIN_LETTERS",
         # ...and a week the coach names relative to now, counted in code (weeks_ago).
@@ -277,6 +285,22 @@ NEW_NAMES = frozenset(
         "FOOD_REQUEST_MAX_OPEN",
         "FOOD_REQUEST_REASONS",
         "RATING_COMMENT_MAX_CHARS",  # T11.25: a gymer's comment beside a recipe's stars
+        # T11.39: the booking calendar's slot lengths and limits.
+        "BOOKING_SLOT_MINUTES",
+        "BOOKING_HORIZON_DAYS",
+        "BOOKING_MAX_OPEN_SLOTS",
+        "BOOKING_MIN_NOTICE_MINUTES",
+        "BOOKING_MAX_ACTIVE",
+        # T11.16: the coach's notes about a client, their drafting model, prompt and limits.
+        "MAX_NOTE_CHARS",
+        "NOTE_DRAFT_DAYS",
+        "NOTE_KINDS",
+        "NOTE_MAX_PROPOSALS",
+        "NOTE_MAX_STEPS",
+        "NOTE_MAX_TOKENS",
+        "NOTE_MODEL",
+        "NOTE_PROMPT_MISSING_MESSAGE",
+        "NOTE_PROMPT_PATH",
     }
 )
 
@@ -355,7 +379,7 @@ def test_the_paths_resolve_to_the_gitignored_folders_at_the_repository_root():
 
 @pytest.mark.parametrize("package", PACKAGES, ids=lambda path: path.name)
 def test_no_module_of_the_package_is_over_the_size_limit(package):
-    """Every module of src/config and src/i18n has at most MAX_MODULE_LINES lines."""
+    """Every module of src/config, src/i18n and src/chat has at most MAX_MODULE_LINES lines."""
     modules = sorted(package.glob("*.py"))
     assert len(modules) > 1
     sizes = {path.name: len(path.read_text(encoding="utf-8").splitlines()) for path in modules}

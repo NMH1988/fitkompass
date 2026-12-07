@@ -53,6 +53,7 @@ from src.rag.sources import (
     Source,
 )
 from src.tools import coach_clients, meal_plan, registry
+from src.tools.client_notes import NotesResult
 from src.tools.client_thread import ThreadResult
 from src.tools.energy import FORMULA_SOURCES, MACRO_SOURCES, FormulaSource, Macro, TdeeResult
 from src.tools.food import (
@@ -593,11 +594,14 @@ def _tool_run_flowables(
         body = _meal_plan_flowables(result, lang)
     elif isinstance(
         result,
-        coach_clients.ClientListResult | coach_clients.ClientWeekResult | ThreadResult,
+        coach_clients.ClientListResult
+        | coach_clients.ClientWeekResult
+        | ThreadResult
+        | NotesResult,
     ):
-        # A coach's client tools (T9.17) and a client's thread (T11.6a): their table is in the
-        # app, never in the PDF; the answer above names the clients, and the message written for
-        # the model is not repeated.
+        # A coach's client tools (T9.17), a client's thread (T11.6a) and notes (T11.16): their
+        # table is in the app, never in the PDF; the answer above names the clients, and the
+        # message written for the model is not repeated.
         body = [_para(i18n.t("pdf.client_tool", lang), "small")]
     else:
         # A refused or failed call: the fixed message, never what the model sent.

@@ -13,7 +13,7 @@ from src import account as accounts
 from src import chat, config
 from src.agent import review_threads
 from src.store import my_data, records
-from views import account, header, tables
+from views import account, client_notes, header, tables
 from views.text import lang, t
 
 EXPORT_KEY = account.MY_DATA_EXPORT_KEY
@@ -187,5 +187,7 @@ def page() -> None:
         if stored:
             _records(stored)
             _delete_one(user, stored)
+        if user["role"] == "gymer":
+            client_notes.gymer_section(user)
         _export(user)
         _delete_all()

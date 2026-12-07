@@ -54,6 +54,20 @@ EN: dict[str, str] = {
         "{coach} keeps those statements in its saved draft until {coach} decides, when they are "
         "left out, or until your coaching ends, when that draft is deleted."
     ),
+    # T11.15: the suggested foods use. Only the gymer's own messages and their current target.
+    "coach_ai.use_foods": (
+        "**{coach}'s suggested foods drafts read your own messages.** When {coach} drafts a list "
+        "of suggested foods for you, your own messages of the current week (Monday to Sunday), at "
+        "most {count} (the newest), also messages written before you switched this on, and your "
+        "current calorie and macro target are sent as above; {coach}'s messages are not. The "
+        "draft proposes foods with amounts from the USDA table, which {coach} edits and approves "
+        'before anything is saved; a list saved from an AI draft shows you the label "AI draft '
+        'approved by the coach", and the app keeps that label with the list. The app checks no '
+        "allergy or intolerance in a draft. A draft {coach} does not save is not stored. A list "
+        "{coach} saved stays, with its label, after you switch this off or your coaching ends "
+        "(until it is replaced or you delete your data); switched off, no new draft reads your "
+        "messages and a draft {coach} already has cannot be saved."
+    ),
     "coach_ai.on": "On",
     "coach_ai.off": "Off",
     "coach_ai.turn_on": "Switch on",
@@ -64,6 +78,7 @@ EN: dict[str, str] = {
     "coach_ai.turned_on": "Switched on.",
     "coach_ai.turned_off": "Switched off: your messages are not sent to an AI model for this use.",
     "tool.title.get_client_thread": "A client's messages",
+    "tool.title.get_client_notes": "Notes about a client",
     "answer.search_off": config.SEARCH_OFF_MESSAGE,
     "memory.refused.thread": (
         "No preference is saved in a chat that holds a client's messages: start a new chat to "
@@ -167,6 +182,7 @@ EN: dict[str, str] = {
     "replies.reason.client_reference": "it names a client by a chat reference (client-N)",
     "replies.reason.link": "it holds a link, a web address or a host name",
     "prompt.reply_missing": config.REPLY_PROMPT_MISSING_MESSAGE,
+    "prompt.foods_missing": config.FOODS_PROMPT_MISSING_MESSAGE,
 }
 
 DE: dict[str, str] = {
@@ -220,6 +236,22 @@ DE: dict[str, str] = {
         "gespeicherten Entwurf, bis {coach} entscheidet, dann werden sie weggelassen, oder bis "
         "Ihr Coaching endet, dann wird dieser Entwurf gelöscht."
     ),
+    "coach_ai.use_foods": (
+        "**Die Entwürfe von {coach} für Lebensmittelvorschläge lesen Ihre eigenen Nachrichten.** "
+        "Wenn {coach} eine Liste vorgeschlagener Lebensmittel für Sie entwerfen lässt, werden "
+        "Ihre eigenen Nachrichten der aktuellen Woche (Montag bis Sonntag), höchstens {count} "
+        "(die neuesten), auch vor dem Einschalten geschriebene, und Ihr aktuelles Kalorien- und "
+        "Makroziel wie oben gesendet; die Nachrichten von {coach} nicht. Der Entwurf schlägt "
+        "Lebensmittel mit Mengen aus der USDA-Tabelle vor, die {coach} bearbeitet und freigibt, "
+        "bevor etwas gespeichert wird; eine aus einem KI-Entwurf gespeicherte Liste zeigt Ihnen "
+        "die Kennzeichnung „KI-Entwurf, vom Coach freigegeben“, und die App speichert diese "
+        "Kennzeichnung mit der Liste. Die App prüft in einem Entwurf keine Allergie und keine "
+        "Unverträglichkeit. Ein Entwurf, den {coach} nicht speichert, wird nicht gespeichert. "
+        "Eine von {coach} gespeicherte Liste bleibt mit ihrer Kennzeichnung bestehen, auch nachdem "
+        "Sie dies ausschalten oder Ihr Coaching endet (bis sie ersetzt wird oder Sie Ihre Daten "
+        "löschen); ausgeschaltet liest kein neuer Entwurf Ihre Nachrichten, und einen Entwurf, "
+        "den {coach} schon hat, kann {coach} nicht mehr speichern."
+    ),
     "coach_ai.on": "Ein",
     "coach_ai.off": "Aus",
     "coach_ai.turn_on": "Einschalten",
@@ -233,6 +265,7 @@ DE: dict[str, str] = {
         "Ausgeschaltet: Ihre Nachrichten werden für diese Nutzung nicht an ein KI-Modell gesendet."
     ),
     "tool.title.get_client_thread": "Nachrichten eines Klienten",
+    "tool.title.get_client_notes": "Notizen zu einem Klienten",
     "answer.search_off": (
         "Die Recherche ist in einem Chat mit Nachrichten eines Klienten ausgeschaltet, daher "
         "wurde diese Frage nicht in unseren Quellen nachgeschlagen, und es wird keine "
@@ -349,6 +382,11 @@ DE: dict[str, str] = {
     "replies.reason.client_name": "er nennt einen anderen Ihrer Klienten",
     "replies.reason.client_reference": "er nennt einen Klienten mit einem Chat-Verweis (client-N)",
     "replies.reason.link": "er enthält einen Link, eine Webadresse oder einen Hostnamen",
+    "prompt.foods_missing": (
+        "Die Anweisung für Lebensmittelentwürfe (`src/prompts/foods_draft_system.md`) fehlt oder "
+        "ist leer, daher kann die KI keinen Entwurf erstellen. Sie ist vom Eigentümer zu schreiben "
+        "(O25)."
+    ),
     "prompt.reply_missing": (
         "Die Anweisung für Antwortentwürfe (`src/prompts/reply_draft_system.md`) fehlt oder ist "
         "leer, daher kann die KI keine Antwort entwerfen. Stellen Sie die Datei wieder her und "

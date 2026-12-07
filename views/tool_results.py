@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from src.tools import client_thread, coach_clients, meal_plan, registry
+from src.tools import client_notes, client_thread, coach_clients, meal_plan, registry
 from src.tools.energy import TdeeResult
 from src.tools.food import FoodLookupResult, food_source_line
 from src.tools.meal_plan import MealPlanResult
@@ -19,6 +19,7 @@ TOOL_ICONS = {
     coach_clients.LIST_TOOL: ":material/groups:",
     coach_clients.WEEK_TOOL: ":material/calendar_month:",
     client_thread.THREAD_TOOL: ":material/forum:",
+    client_notes.NOTES_TOOL: ":material/sticky_note_2:",
     None: ":material/block:",
 }
 
@@ -138,6 +139,18 @@ def show_tool_run(run: registry.ToolRun, key: str, names: dict[str, str] | None 
         )
         st.dataframe(
             tables.client_thread_tool_table(result, lang()), hide_index=True, width="stretch"
+        )
+    elif isinstance(result, client_notes.NotesResult):
+        # The coach's own notes, as the model got them: plain text cells, never Markdown.
+        st.dataframe(
+            {
+                t("client_notes.topic"): [
+                    t(f"client_notes.kind.{note.topic}") for note in result.notes
+                ],
+                t("table.value"): [note.text for note in result.notes],
+            },
+            hide_index=True,
+            width="stretch",
         )
     else:
         # A refused or failed call: the fixed message the model got, never what it sent.
