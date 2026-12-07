@@ -2,7 +2,7 @@
 
 # FitKompass user test: information sheet and agreement
 
-Draft for the owner's approval (T11.12b). Give each tester this sheet in writing before the session. Not legal advice.
+Drafted by Claude for T11.12b; each of the three testers read it and agreed before their session. Give each tester this sheet in writing before the session. Not legal advice.
 
 ## What this is
 

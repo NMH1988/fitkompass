@@ -2,7 +2,7 @@
 
 # FitKompass user test: how to run a session
 
-Draft for the owner's approval (T11.12b). The owner runs it (O23).
+Drafted by Claude for T11.12b; the owner ran the three sessions by it (O23).
 
 ## Before the first tester
 
