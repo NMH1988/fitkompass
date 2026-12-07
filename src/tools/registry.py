@@ -20,7 +20,8 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from src import config
 from src.profile import UserProfile
 from src.prompt_data import escape_prompt_data
-from src.tools import client_thread, coach_clients
+from src.tools import client_notes, client_thread, coach_clients
+from src.tools.client_notes import NotesResult
 from src.tools.client_thread import ThreadResult
 from src.tools.coach_clients import (
     ClientListResult,
@@ -107,6 +108,8 @@ TOOL_TITLES: dict[str | None, str] = {
     coach_clients.WEEK_TOOL: "A client's week",
     # A coach's chat only (T11.6a).
     client_thread.THREAD_TOOL: "A client's messages",
+    # A coach's chat only (T11.16).
+    client_notes.NOTES_TOOL: "Notes about a client",
     None: "Tool call not run",
 }
 
@@ -145,6 +148,7 @@ ToolResult = (
     | ClientWeekResult
     | ClientNotice
     | ThreadResult
+    | NotesResult
 )
 
 
@@ -267,6 +271,8 @@ def build_tools(
         # their threads, with each client's consent (b) for the chat (T11.6a).
         tools.update(coach_clients.build_tools(clients, _no_arguments_message))
         tools[client_thread.THREAD_TOOL] = client_thread.build_tool(clients)
+        # The coach's approved notes about a client, with the client's consent (e) (T11.16).
+        tools[client_notes.NOTES_TOOL] = client_notes.build_tool(clients)
     return tools
 
 
@@ -279,6 +285,7 @@ _INVALID_MESSAGES: dict[str, Callable[[ValidationError], str]] = {
     coach_clients.LIST_TOOL: _no_arguments_message,
     coach_clients.WEEK_TOOL: coach_clients.invalid_week_message,
     client_thread.THREAD_TOOL: client_thread.invalid_thread_message,
+    client_notes.NOTES_TOOL: client_notes.invalid_notes_message,
 }
 
 

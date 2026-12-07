@@ -19,7 +19,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_core.tracers.langchain import wait_for_all_tracers
 from langsmith import utils as ls_utils
 
-from src import coach_thread, config, llm, observability, preferences, tracing
+from src import client_notes, coach_thread, config, llm, observability, preferences, tracing
 from src.agent import search
 from src.agent.memory import Conversation
 from src.config import tracing_requested as real_tracing_requested
@@ -31,6 +31,7 @@ from tests import test_agent_clients as clients_tests
 from tests import test_agent_dishes as dishes_tests
 from tests import test_agent_drafts as drafts_tests
 from tests import test_agent_media_drafts as media_tests
+from tests import test_agent_notes as notes_tests
 from tests import test_agent_replies as replies_tests
 from tests import test_agent_review as review_tests
 from tests import test_observability as obs
@@ -895,6 +896,55 @@ def test_a_reply_draft_run_and_its_approval_are_masked_and_carry_their_turn_id(s
         assert canary not in logged, canary
 
 
+NOTE_CANARIES = (
+    "CANARY",
+    world.SHARED,
+    world.COACH_A,
+    "Coach A",
+    notes_tests.PROMPT,
+    "oats",
+    "dumbbells",
+)
+
+
+def test_a_note_draft_run_and_its_decision_are_masked_and_carry_their_turn_id(store_conn, traced):
+    """The client's messages, the notes, the edit, the prompt and the IDs stay out (T11.16)."""
+    relationships = world.build(store_conn)
+    ai_consents.give(
+        store_conn,
+        world.SHARED,
+        client_notes.PURPOSE,
+        client_notes.version(),
+        relationships[world.SHARED],
+    )
+    stream = io.StringIO()
+    observability.configure_logging(stream=stream)
+    notes_tests._send(store_conn, relationships, notes_tests.CLIENT_TEXT)
+    model = notes_tests._model(notes_tests._plan(notes_tests.GOOD, notes_tests.EQUIPMENT))
+    drafter, started = notes_tests._start(model)
+    assert started.outcome == "pending"
+    start_runs = traced.runs()
+    traced.sent.clear()
+    done = drafter.decide(
+        notes_tests._context(model),
+        [{"action": "edit", "text": "CANARY-EDIT likes oats"}, {"action": "reject", "text": ""}],
+    )
+    assert done.outcome == "saved"
+    decide_runs = traced.runs()
+    lines = [json.loads(line) for line in stream.getvalue().splitlines()]
+    ids = [line["turn_id"] for line in lines if line["event"] == "note_draft"]
+    assert len(ids) == 2 and ids[0] != ids[1]
+    assert start_runs and {meta.get("turn_id") for meta in _metadata(start_runs)} == {ids[0]}
+    assert decide_runs and {meta.get("turn_id") for meta in _metadata(decide_runs)} == {ids[1]}
+    version = notes_tests.chat.Prompt(notes_tests.PROMPT).version
+    assert {meta.get(tracing.PROMPT_NOTES_KEY) for meta in _metadata(start_runs)} == {version}
+    searched = _searched(start_runs + decide_runs)
+    logged = stream.getvalue()
+    for canary in NOTE_CANARIES:
+        assert canary not in searched, canary
+        assert canary not in logged, canary
+
+
 DISH_CANARIES = (
     "CANARY",
     world.SHARED,
@@ -1177,6 +1227,73 @@ def test_a_turn_that_reads_a_thread_leaves_no_message_in_a_trace(
         return
     assert found == []
     for canary in CLIENT_CANARIES:
+        assert canary not in searched, canary
+
+
+# --- A client's notes in the coach's chat and in the weekly review (T11.16) ----------------------
+
+
+@pytest.mark.parametrize("masked", [True, False])
+def test_a_turn_that_reads_a_clients_notes_leaves_no_note_in_a_trace(
+    relationships, index_path, traced, monkeypatch, masked, store_conn
+):
+    """The notes the tool gives and the answer quoting them never reach a trace."""
+    from src.store import notes
+    from src.tools import client_notes as notes_tool
+
+    if not masked:
+        # The check itself: with the mask switched off, the same search finds the note.
+        monkeypatch.setattr(tracing, "_mask_value", lambda value, key: value)
+    version = client_notes.version()
+    ai_consents.give(
+        store_conn, world.SHARED, client_notes.PURPOSE, version, relationships[world.SHARED]
+    )
+    notes.add_client_note(
+        store_conn, world.COACH_A, world.SHARED, "food_preference", "CANARYNOTE oats", version
+    )
+    result, _ = clients_tests._turn(
+        index_path,
+        clients_tests._clients(),
+        tool_reply((coach_clients.LIST_TOOL, {})),
+        tool_reply((notes_tool.NOTES_TOOL, {"client": "client-1"})),
+        AIMessage("client-1 likes CANARYANSWER oats."),
+        question="What do we know about client-1?",
+    )
+    assert [(run.name, run.status) for run in result.tool_runs][-1] == (
+        notes_tool.NOTES_TOOL,
+        "ok",
+    )
+    searched = _searched(traced.runs())
+    found = [canary for canary in ("CANARYNOTE", "CANARYANSWER") if canary in searched]
+    if not masked:
+        assert found == ["CANARYNOTE", "CANARYANSWER"]
+        return
+    assert found == []
+    for canary in CLIENT_CANARIES:
+        assert canary not in searched, canary
+
+
+@pytest.mark.parametrize("masked", [True, False])
+def test_a_weekly_review_drafted_with_notes_leaves_no_note_in_a_trace(
+    store_conn, traced, monkeypatch, masked
+):
+    """The <client_notes> block the review model gets, and its notes, never reach a trace."""
+    from tests import test_agent_review_notes as review_notes_tests
+
+    if not masked:
+        monkeypatch.setattr(tracing, "_mask_value", lambda value, key: value)
+    relationships = world.build(store_conn)
+    review_notes_tests._give_notes(store_conn, relationships)
+    model = review_tests._model(review_tests._draft())
+    started = review_tests._start(review_tests._context(model))
+    assert started.outcome == "pending"
+    # The model did receive the note, so the trace had it to mask.
+    assert any("CANARY-NOTE" in str(m.content) for call in model.calls for m in call)
+    searched = _searched(traced.runs())
+    if not masked:
+        assert "CANARY-NOTE" in searched
+        return
+    for canary in (*REVIEW_CANARIES, "CANARY-NOTE", "client_notes"):
         assert canary not in searched, canary
 
 

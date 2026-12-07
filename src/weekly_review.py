@@ -589,6 +589,16 @@ def client_messages_block(messages: Sequence[ClientMessage]) -> str:
     )
 
 
+def client_notes_block(client_notes: Sequence[tuple[str, str]]) -> str:
+    """Return the coach's approved notes as a delimited, escaped block of (topic, text) data."""
+    rows = [{"topic": topic, "text": text} for topic, text in client_notes]
+    return (
+        "<client_notes>\n"
+        + escape_prompt_data(json.dumps(rows, ensure_ascii=False))
+        + "\n</client_notes>"
+    )
+
+
 def build_messages(
     system_prompt: str,
     metrics: Mapping,
@@ -596,6 +606,7 @@ def build_messages(
     language: str,
     errors: Sequence[str] = (),
     client_messages: Sequence[ClientMessage] = (),
+    client_notes: Sequence[tuple[str, str]] = (),
 ) -> list[SystemMessage | HumanMessage]:
     """Return the owner's prompt and one user message with the delimited blocks (data only)."""
     # The metrics are numbers and fixed keys, escaped all the same; the chunks are escaped by
@@ -611,6 +622,9 @@ def build_messages(
     ]
     if client_messages:
         parts.append(client_messages_block(client_messages))
+    if client_notes:
+        # The coach's approved notes about the client (T11.16), only with consent (e).
+        parts.append(client_notes_block(client_notes))
     if errors:
         lines = "\n".join(f"- {ERROR_TEXTS[code]}" for code in errors)
         parts.append(f"<validation_errors>\n{lines}\n</validation_errors>")

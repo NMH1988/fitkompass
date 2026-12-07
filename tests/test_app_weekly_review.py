@@ -789,6 +789,62 @@ def test_a_gymer_without_a_profile_still_reads_and_deletes_a_review_with_stateme
     assert "The review was deleted." in page_text(at)
 
 
+def _gymer_noted_review() -> int:
+    """Store the signed-in gymer's coach and one approved review drafted with notes."""
+    from src import client_notes
+    from src.store import ai_consents, notes
+
+    store_account("gymer", profile=PROFILE)
+    with db.connect() as conn:
+        users.create_user(conn, "coach-kai", "coach", "Coach Kai")
+        thread = _pair(conn, "coach-kai", USER_ID, ("nutrition",))
+        version = client_notes.version()
+        ai_consents.give(conn, USER_ID, "client_notes", version, thread)
+        note = notes.add_client_note(
+            conn, "coach-kai", USER_ID, "food_preference", "Likes oats.", version
+        )
+        found = reviews.save_review(
+            conn,
+            "coach-kai",
+            USER_ID,
+            period_start=MONDAY,
+            metrics={},
+            data_quality={},
+            draft={
+                **json.loads(GOOD),
+                "language": "en",
+                "sources": {},
+                reviews.NOTES_KEY: True,
+            },
+            model_version=config.REVIEW_MODEL,
+            prompt_version="0123456789ab",
+            notes_version=version,
+            note_ids=[note],
+        )
+        reviews.decide_review(conn, "coach-kai", found, "approve", notes_version=version)
+    return found
+
+
+@pytest.mark.parametrize(
+    ("language", "button"), [("en", "Delete review"), ("de", "Bericht löschen")]
+)
+def test_the_gymer_may_delete_a_review_drafted_with_notes(monkeypatch, language, button):
+    """A review drafted with notes, with no statement, says so and is deleted once confirmed."""
+    _gymer_noted_review()
+    at = open_page(start(monkeypatch, user=signed_in(), language=language), navigation.MY_WEEK)
+    page = page_text(at)
+    assert i18n.t("my_week.delete_note_notes", language) in page
+    # How to keep the notes out of the week's next draft: the notes' own switch.
+    switch = {"en": "Your coach's notes about you", "de": "Die Notizen Ihres Coachs"}
+    assert switch[language] in i18n.t("my_week.delete_note_notes", language)
+    assert i18n.t("my_week.delete_note", language) not in page
+    [box] = at.main.checkbox
+    box.check().run(timeout=30)
+    [delete] = [item for item in at.main.button if item.label == button]
+    delete.click().run(timeout=30)
+    assert _stored() == []
+
+
 def test_a_gymer_without_a_profile_sees_no_review_without_statements(monkeypatch):
     """Only the reviews the consent text promises are shown before a profile is saved."""
     _gymer_review(with_report=False, profile=False)

@@ -5,7 +5,18 @@ from pathlib import Path
 
 import streamlit as st
 
-from src import account, chat, coach_thread, config, demo, dishes, drafting, llm, media
+from src import (
+    account,
+    chat,
+    coach_thread,
+    config,
+    demo,
+    dishes,
+    drafting,
+    llm,
+    media,
+    note_drafting,
+)
 from src.rag import hybrid, store
 
 
@@ -33,6 +44,12 @@ def chat_model():
 def coach_chat_model():
     """Build a coach's answer model's client once per process, pinned as consent (b) says."""
     return coach_thread.build_chat_model()
+
+
+@st.cache_resource(show_spinner=False)
+def note_model():
+    """Build the client note drafts' model client once per process, pinned as consent (e) says."""
+    return note_drafting.build_model()
 
 
 @st.cache_resource(show_spinner=False)

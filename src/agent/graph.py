@@ -86,7 +86,7 @@ from src.rag.hybrid import KeywordIndex
 from src.rag.query_translation import Domain
 from src.rag.retriever import RetrievedChunk
 from src.rag.sources import Source
-from src.tools import client_thread, coach_clients, registry
+from src.tools import client_notes, client_thread, coach_clients, registry
 from src.tools.coach_clients import ClientRefs
 from src.tools.registry import ToolRun
 from src.usage import UsageRecorder
@@ -373,11 +373,10 @@ def _thread_marks(
 
 
 def _notice(message: ToolMessage) -> ToolMessage:
-    """Return the thread tool's fixed notice in place of a thread result, its call id kept."""
-    # The call keeps an answer, so the request stays valid; the answer holds no message.
-    return registry.tool_message(
-        message.tool_call_id, client_thread.not_available(), client_thread.THREAD_TOOL
-    )
+    """Return the fixed notice for a thread's or notes' result, its call id and tool kept."""
+    # The call keeps an answer, so the request stays valid; the answer holds no message or note.
+    name = message.name or client_thread.THREAD_TOOL
+    return registry.tool_message(message.tool_call_id, client_thread.not_available(), name)
 
 
 def _closed_result(message: ToolMessage, context: TurnContext, closed: set[str]) -> bool:
@@ -629,6 +628,12 @@ def run_checked_call(request: ToolCallRequest, execute: Callable[..., Any]) -> C
             and round_refusal(calls, place) is None
         ):
             context.thread_calls.add(client_thread.reference_of(other["args"]))
+        elif other["name"] == client_notes.NOTES_TOOL and client_notes.NOTES_TOOL in offered:
+            # Notes are held like a thread: the same tools are off, and consent (e) is checked
+            # again before every later call, by the mark (T11.16).
+            context.thread_calls.add(
+                client_notes.mark_of(client_thread.reference_of(other["args"]))
+            )
     if refusal is None and call["name"] == search.SEARCH_TOOL and context.thread_calls:
         # Not offered then; a call all the same is refused before its query goes anywhere.
         refusal = config.THREAD_SEARCH_OFF_MESSAGE
@@ -666,6 +671,11 @@ def run_checked_call(request: ToolCallRequest, execute: Callable[..., Any]) -> C
         if isinstance(run.result, client_thread.ThreadResult):
             # Its messages reached the model: checked again before every later call (T11.6a).
             context.thread_log.setdefault(call["id"] or "", set()).add(run.result.client)
+        elif isinstance(run.result, client_notes.NotesResult):
+            # The notes reached the model: checked again before every later call (T11.16).
+            context.thread_log.setdefault(call["id"] or "", set()).add(
+                client_notes.mark_of(run.result.client, run.result.note_ids)
+            )
     if run is None:
         return Command(update={"messages": [message]})
     # Each run is reported as it ends, so a turn that fails later still logs it (T8.2).
@@ -687,6 +697,8 @@ def tool_node() -> ToolNode:
         *coach_clients.tool_definitions(),
         # A coach's thread tool (T11.6a): the same.
         client_thread.tool_definition(),
+        # A coach's notes tool (T11.16): the same.
+        client_notes.tool_definition(),
     ]
     return ToolNode(definitions, wrap_tool_call=run_checked_call, handle_tool_errors=False)
 

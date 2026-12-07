@@ -50,6 +50,9 @@ QUERY_TRANSLATION_MAX_TOKENS = DEFAULT_MAX_TOKENS
 # The weekly review (T9.16, D17; src/weekly_review.py, src/agent/review.py): the model that drafts
 # it (on the allowlist, built by build_chat_model()) and its token cap.
 REVIEW_MODEL = DEFAULT_ANSWER_MODEL
+# The model and the cap of a coach's note drafts from a client's messages (T11.16).
+NOTE_MODEL = DEFAULT_ANSWER_MODEL
+NOTE_MAX_TOKENS = 800
 REVIEW_MAX_TOKENS = DEFAULT_MAX_TOKENS
 
 # Token usage and cost (T5.1, Medium 5; docs/ARCHITECTURE.md section 9). Prices come from

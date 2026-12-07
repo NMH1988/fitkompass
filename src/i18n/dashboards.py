@@ -167,6 +167,13 @@ EN: dict[str, str] = {
         "week again. To keep your messages out of a new draft, switch off the weekly review use "
         "on the Messages page first."
     ),
+    "my_week.delete_note_notes": (
+        "This review was drafted with your coach's notes about you, so it may word one of them. "
+        "You can delete the whole review, with its questions and answers; your coach then no "
+        "longer sees it either, and may draft that week again with the notes. To keep the "
+        'notes out of a new draft, switch off "Your coach\'s notes about you" on the '
+        "Messages page first."
+    ),
     "my_week.confirm_delete": "Yes, delete this review",
     "my_week.delete_button": "Delete review",
     "my_week.deleted": "The review was deleted.",
@@ -403,6 +410,14 @@ DE: dict[str, str] = {
         "löschen, mit seinen Fragen und Antworten; Ihr Coach sieht ihn dann auch nicht mehr und "
         "kann diese Woche erneut entwerfen lassen. Damit Ihre Nachrichten nicht in einen neuen "
         "Entwurf gelangen, schalten Sie vorher die Nutzung für Wochenberichte auf der Seite "
+        "Nachrichten aus."
+    ),
+    "my_week.delete_note_notes": (
+        "Dieser Bericht wurde mit den Notizen Ihres Coachs über Sie entworfen und kann daher eine "
+        "davon wiedergeben. Sie können den ganzen Bericht löschen, mit seinen Fragen und "
+        "Antworten; Ihr Coach sieht ihn dann auch nicht mehr und kann diese Woche erneut mit "
+        "den Notizen entwerfen lassen. Damit die Notizen nicht in einen neuen Entwurf "
+        "gelangen, schalten Sie vorher „Die Notizen Ihres Coachs über Sie“ auf der Seite "
         "Nachrichten aus."
     ),
     "my_week.confirm_delete": "Ja, diesen Bericht löschen",

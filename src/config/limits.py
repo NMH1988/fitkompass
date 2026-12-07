@@ -211,3 +211,14 @@ HISTORY_MAX_TOKENS = 2000
 PREFERENCE_MAX_CHARS = 200
 MAX_PREFERENCE_PROPOSALS_PER_TURN = 1
 MEMORY_PREFERENCES_IN_PROMPT = 20
+# Client notes (T11.16): the kinds of note the coach's AI may draft from a client's messages, a
+# fixed list (no injury, condition, allergy or intolerance), and the longest note. The store checks
+# both, so a model's or a form's value outside them is never kept.
+NOTE_KINDS = (
+    "food_preference",
+    "food_dislike",
+    "eating_schedule",
+    "training_schedule_equipment",
+    "goal_context",
+)
+MAX_NOTE_CHARS = 200

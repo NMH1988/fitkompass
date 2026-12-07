@@ -64,6 +64,7 @@ EN: dict[str, str] = {
     "coach_ai.turned_on": "Switched on.",
     "coach_ai.turned_off": "Switched off: your messages are not sent to an AI model for this use.",
     "tool.title.get_client_thread": "A client's messages",
+    "tool.title.get_client_notes": "Notes about a client",
     "answer.search_off": config.SEARCH_OFF_MESSAGE,
     "memory.refused.thread": (
         "No preference is saved in a chat that holds a client's messages: start a new chat to "
@@ -233,6 +234,7 @@ DE: dict[str, str] = {
         "Ausgeschaltet: Ihre Nachrichten werden für diese Nutzung nicht an ein KI-Modell gesendet."
     ),
     "tool.title.get_client_thread": "Nachrichten eines Klienten",
+    "tool.title.get_client_notes": "Notizen zu einem Klienten",
     "answer.search_off": (
         "Die Recherche ist in einem Chat mit Nachrichten eines Klienten ausgeschaltet, daher "
         "wurde diese Frage nicht in unseren Quellen nachgeschlagen, und es wird keine "

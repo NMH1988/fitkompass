@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-05 · T11.37 The weekly review's prompt cites only what bears on the week and writes no metric field name · NMH1988/fitkompass#132 (closes NMH1988/fitkompass#118)](progress/2026-12-05-T11.37.md)
+- [2026-12-04 · T11.16 Client notes: the coach's AI remembers what a client said, with the coach's approval and the client's consent · NMH1988/fitkompass#133 (closes NMH1988/fitkompass#31)](progress/2026-12-04-T11.16.md)
 - [2026-12-05 · T11.39 A booking calendar: the coach opens times, the gymer books one, the coach confirms · NMH1988/fitkompass#131 (closes NMH1988/fitkompass#130)](progress/2026-12-05-T11.39.md)
 - [2026-12-04 · T11.38 A draft-cards test that failed once in a full run: not reproduced, closed · NMH1988/fitkompass#129 (closes NMH1988/fitkompass#125)](progress/2026-12-04-T11.38-2.md)
 - [2026-12-04 · T11.38 Plan: a draft-cards test that failed once in a full run · NMH1988/fitkompass#128 (closes NMH1988/fitkompass#126)](progress/2026-12-04-T11.38.md)
