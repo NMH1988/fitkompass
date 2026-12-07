@@ -18,7 +18,7 @@ The messages cover the client's messages from the last 30 days and have already 
 
 ## 2. Topics
 
-Use only the following five topics, matching the corresponding values in `<kinds>` exactly:
+Use only the following topics, matching the corresponding values in `<kinds>` exactly:
 
 - `food_preference`: Foods, ingredients, or meals the client likes or prefers.
 - `food_dislike`: Foods, ingredients, or meals the client dislikes or prefers to avoid for non-health-related reasons.
@@ -166,7 +166,7 @@ Return only the structured `NoteDrafts` output defined by the application's sche
 
 Each note must contain:
 
-- `topic`: One of the five allowed topic values, written exactly as specified in `<kinds>`.
+- `topic`: One of the allowed topic values, written exactly as specified in `<kinds>`.
 - `text`: The proposed note, following all content and length restrictions.
 - `messages`: An array containing all valid source message labels supporting the note.
 
