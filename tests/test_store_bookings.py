@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
-from src import config
+from src import booking_calendar, config
 from src.store import bookings, my_data, notifications, users
 from src.store.access import NotFound
 from src.store.values import StoreValueError
@@ -239,16 +239,28 @@ def test_the_status_is_worked_out(kinds, ended, now, status):
 
 def test_an_ended_relationship_closes_its_future_bookings(store_conn, relationships):
     """The end reads `ended` for both sides, frees the slot and allows no more actions."""
-    [slot, _] = _open(store_conn)
-    booking = bookings.book_slot(store_conn, world.SHARED, slot, now=NOW)
+    # end_relationship() stamps the end with the real clock, so this test's times follow it too:
+    # the booking stays in the future of the end on any date the suite runs (T11.41).
+    current = datetime.now(UTC)
+    day = booking_calendar.berlin_today(current) + timedelta(days=7)
+    [slot, _] = bookings.add_slots(
+        store_conn, world.COACH_A, day, time(9), time(10), 30, now=current
+    )
+    booking = bookings.book_slot(store_conn, world.SHARED, slot, now=current)
     users.end_relationship(store_conn, world.SHARED, relationships[world.SHARED])
-    [seen] = _calendar(store_conn, world.SHARED)["bookings"]
+    window = (current, current + timedelta(days=14))
+
+    def calendar(user):
+        """Return the user's calendar of the next two weeks at the real clock's time."""
+        return bookings.calendar(store_conn, user, *window, now=current)
+
+    [seen] = calendar(world.SHARED)["bookings"]
     assert (seen["status"], seen["can_cancel"], seen["other_name"]) == ("ended", False, "Coach A")
-    assert _calendar(store_conn, world.SHARED)["slots"] == []
-    coach = _calendar(store_conn, world.COACH_A)
+    assert calendar(world.SHARED)["slots"] == []
+    coach = calendar(world.COACH_A)
     assert [s["booking_id"] for s in coach["slots"]] == [None, None]
     with pytest.raises(bookings.BookingClosed):
-        bookings.cancel_booking(store_conn, world.COACH_A, booking, now=NOW)
+        bookings.cancel_booking(store_conn, world.COACH_A, booking, now=current)
 
 
 def test_who_sees_what(store_conn, relationships):
