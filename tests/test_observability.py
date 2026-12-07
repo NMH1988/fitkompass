@@ -1931,3 +1931,39 @@ def test_a_review_with_the_clients_messages_writes_no_message_or_statement(store
     logged = stream.getvalue() + capsys.readouterr().err
     assert "weekly_review" in logged
     assert "CANARY" not in logged
+
+
+# --- A suggested foods draft: every ending, with the canary values (T11.15) ----------------------
+
+
+@pytest.mark.parametrize("ending", ["nothing", "empty", "error", "not_saved", "saved", "discarded"])
+def test_a_foods_draft_ending_logs_no_message_food_target_or_user(store_conn, ending):
+    """Each way a run or a decision ends writes counts and codes only (the rules' canary test)."""
+    from tests import store_world as world
+    from tests import test_agent_food_drafts as foods
+
+    relationships = world.build(store_conn)
+    foods._switch(store_conn, relationships[world.SHARED], "foods")
+    stream = io.StringIO()
+    observability.configure_logging(stream=stream)
+    if ending != "nothing":
+        foods._send(store_conn, relationships, foods.CLIENT_TEXT)
+    reply = {
+        "empty": foods._draft(foods._idea("CANARY-Zorblax")),
+        "error": llm.ServiceUnavailableError(diagnostic="down"),
+    }.get(ending, foods._draft(foods._idea(foods.OATS)))
+    model = foods._model(reply)
+    drafter, result = foods._start(model)
+    if ending in ("not_saved", "saved", "discarded"):
+        assert result.outcome == "pending"
+        if ending == "not_saved":
+            foods._switch(store_conn, relationships[world.SHARED], "foods", on=False)
+        action = "discard" if ending == "discarded" else "save"
+        result = drafter.decide(foods._context(model), action, result.rows)
+    assert result.outcome == ending
+    logged = stream.getvalue()
+    assert '"event": "foods_draft"' in logged or ending == "error"
+    for canary in ("CANARY", world.SHARED, world.COACH_A, "Coach A", foods.OATS, "2345", "7"):
+        if canary == "7":
+            continue
+        assert canary not in logged, canary

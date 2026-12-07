@@ -70,9 +70,10 @@ def test_the_chat_use_names_the_coach_and_recipients_and_switches_in_one_click(
     _buttons(at, switch_on)[0].click()
     at.run(timeout=30)
     assert _chat_on(thread) and not _use_on(thread, "reply") and not _use_on(thread, "review")
-    # The chat use is on, the reply (T11.6b) and review (T11.14) uses still off: switching one use
-    # leaves the others as they are.
-    assert len(_buttons(at, switch_off)) == 1 and len(_buttons(at, switch_on)) == 2
+    assert not _use_on(thread, "foods")
+    # The chat use is on, the reply (T11.6b), review (T11.14) and foods (T11.15) uses still off:
+    # switching one use leaves the others as they are.
+    assert len(_buttons(at, switch_off)) == 1 and len(_buttons(at, switch_on)) == 3
     _buttons(at, switch_off)[0].click()
     at.run(timeout=30)
     assert not _chat_on(thread)
@@ -311,8 +312,8 @@ def test_the_review_use_is_asked_on_its_own_and_starts_off(
         assert words in page, words
     assert _use_on(thread, "chat") and not _use_on(thread, "review")
     switch_on = {"en": "Switch on", "de": "Einschalten"}[language]
-    # The switches on are the reply use's (T11.6b) and then the review use's.
-    [_, button] = _buttons(at, switch_on)
+    # The switches on are the reply use's (T11.6b), the review use's and the foods use's.
+    [_, button, _] = _buttons(at, switch_on)
     button.click()
     at.run(timeout=30)
     assert _use_on(thread, "review") and _use_on(thread, "chat")
@@ -321,3 +322,56 @@ def test_the_review_use_is_asked_on_its_own_and_starts_off(
 def test_the_review_use_has_a_version_of_its_own():
     """Adding the review use left the chat use's version, and so its switches, as they were."""
     assert coach_thread.use_version("review") != coach_thread.use_version("chat")
+
+
+@pytest.mark.parametrize(
+    ("language", "title", "said"),
+    [
+        (
+            "en",
+            "Coach Ola's suggested foods drafts read your own messages.",
+            (
+                "your own messages of the current week",
+                "current calorie and macro target",
+                "Coach Ola's messages are not",
+                "The app checks no allergy or intolerance in a draft",
+                "stays, with its label, after you switch this off",
+            ),
+        ),
+        (
+            "de",
+            "Die Entwürfe von Coach Ola für Lebensmittelvorschläge lesen Ihre eigenen Nachrichten.",
+            (
+                "Ihre eigenen Nachrichten der aktuellen Woche",
+                "Ihr aktuelles Kalorien- und Makroziel",
+                "Die App prüft in einem Entwurf keine Allergie",
+            ),
+        ),
+    ],
+)
+def test_the_foods_use_is_asked_on_its_own_and_starts_off(
+    monkeypatch, thread, language, title, said
+):
+    """T11.15: its own text and switch; the chat use already on stays on, under its own text."""
+    with db.connect() as conn:
+        ai_consents.give(
+            conn, USER_ID, "coach_thread", coach_thread.use_version("chat"), thread, "chat"
+        )
+    at = _run(monkeypatch, language=language)
+    page = texts(at)
+    assert title in page
+    for words in said:
+        assert words in page, words
+    assert _use_on(thread, "chat") and not _use_on(thread, "foods")
+    switch_on = {"en": "Switch on", "de": "Einschalten"}[language]
+    # The switches on are the reply use's, the review use's and then the foods use's.
+    [_, _, button] = _buttons(at, switch_on)
+    button.click()
+    at.run(timeout=30)
+    assert _use_on(thread, "foods") and _use_on(thread, "chat") and not _use_on(thread, "reply")
+
+
+def test_the_foods_use_has_a_version_of_its_own():
+    """Adding the foods use left the other uses' versions, and so their switches, as they were."""
+    versions = {use: coach_thread.use_version(use) for use in coach_thread.USE_TEXT_KEYS}
+    assert len(set(versions.values())) == len(versions)

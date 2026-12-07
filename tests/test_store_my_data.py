@@ -273,6 +273,7 @@ def test_a_gymers_export_holds_all_their_rows_as_json(full_world):
     # T9.34: the list coach A suggested to this gymer, with its item; never coach B's.
     [listed] = document["food_suggestion_lists"]
     assert (listed["client_id"], listed["coach_id"]) == (world.SHARED, world.COACH_A)
+    assert listed["from_ai_draft"] == 0  # T11.15: the AI flag is part of the row, in the export
     [item] = document["food_suggestion_items"]
     assert (item["list_id"], item["food_name"]) == (listed["id"], SUGGESTED.food_name)
     # T11.7: the plan coach A wrote for this gymer, with its item; never coach B's.

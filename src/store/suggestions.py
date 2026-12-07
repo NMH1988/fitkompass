@@ -25,14 +25,19 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from src import config
-from src.store import values
+from src.store import messages, values
 from src.store.access import NotFound, audit, authorise_read, authorised_read, role_of
 from src.store.db import transaction
 
 # The meal slots, as meal_items has them (records.Meal); a test checks they are the same.
 MEALS: tuple[str, ...] = ("breakfast", "lunch", "dinner", "snack")
+# The use of consent (b) a list saved from an AI draft needs (T11.15).
+AI_USE = "foods"
 
-_ADD_LIST = "INSERT INTO food_suggestion_lists (client_id, coach_id, created_at) VALUES (?, ?, ?)"
+_ADD_LIST = """
+INSERT INTO food_suggestion_lists (client_id, coach_id, created_at, from_ai_draft)
+VALUES (?, ?, ?, ?)
+"""
 _ADD_ITEM = """
 INSERT INTO food_suggestion_items (list_id, meal, fdc_id, food_name, grams)
 VALUES (?, ?, ?, ?, ?)
@@ -42,7 +47,7 @@ _CLIENT_RELATIONSHIPS = (
     "SELECT coach_id, ended_at FROM coach_clients WHERE client_id = ? ORDER BY id"
 )
 _NEWEST_LIST = """
-SELECT id, coach_id, created_at FROM food_suggestion_lists
+SELECT id, coach_id, created_at, from_ai_draft FROM food_suggestion_lists
 WHERE client_id = ? AND coach_id = ? ORDER BY id DESC LIMIT 1
 """
 _ITEMS = """
@@ -90,22 +95,38 @@ def _checked_items(items: object) -> list[tuple]:
 
 
 def add_client_suggestions(
-    conn: sqlite3.Connection, coach_id: str, client_id: str, items: Sequence[SuggestedFood]
+    conn: sqlite3.Connection,
+    coach_id: str,
+    client_id: str,
+    items: Sequence[SuggestedFood],
+    *,
+    ai_use_version: str | None = None,
 ) -> int:
     """Save a coach's new list of suggested foods for a client sharing nutrition; return its ID."""
     # The items are checked before the transaction, so a bad value writes nothing. The share check,
     # the inserts and the audit row are one transaction; anything but a coach of a gymer with an
     # active relationship and nutrition shared (the coach's own ID included, for which
     # authorise_read() returns False) is the same NotFound, with no row and no audit row.
+    # A list saved from an AI draft (T11.15) names the version of consent (b)'s `foods` text the
+    # page shows now: the same transaction checks the use is on under it and the relationship is
+    # active, else the same NotFound, so a use switched off after the draft saves nothing.
     try:
         values.user_id(client_id)
     except values.StoreValueError:
         raise NotFound from None  # as a read of a subject that is not an ID
+    if ai_use_version is not None:
+        values.prompt_version(ai_use_version, "ai_use_version")
     rows = _checked_items(items)
     with transaction(conn):
         if authorise_read(conn, coach_id, client_id, "nutrition") is not True:
             raise NotFound
-        list_id = conn.execute(_ADD_LIST, (client_id, coach_id, values.utc_text())).lastrowid
+        if ai_use_version is not None and not messages.ai_use_is_on(
+            conn, coach_id, client_id, AI_USE, ai_use_version
+        ):
+            raise NotFound
+        list_id = conn.execute(
+            _ADD_LIST, (client_id, coach_id, values.utc_text(), int(ai_use_version is not None))
+        ).lastrowid
         for row in rows:
             conn.execute(_ADD_ITEM, (list_id, *row))
         # Who wrote what kind of record about whom and when, never a value (PRD, Audit).
@@ -134,7 +155,7 @@ def _list_with_items(conn: sqlite3.Connection, client_id: str, coach_id: str) ->
     if found is None:
         return None
     items = [dict(row) for row in conn.execute(_ITEMS, (found["id"],))]
-    return {**dict(found), "items": items}
+    return {**dict(found), "from_ai_draft": bool(found["from_ai_draft"]), "items": items}
 
 
 def current_suggestions(conn: sqlite3.Connection, actor_id: str, subject_id: str) -> dict | None:

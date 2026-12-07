@@ -17,11 +17,12 @@ from src import config, i18n, llm
 from src.store import ai_consents
 
 PURPOSE = ai_consents.WITH_USES
-# The uses built so far, each with its text's key; T11.15 adds `foods`.
+# The uses built so far, each with its text's key.
 USE_TEXT_KEYS: dict[str, str] = {
     "chat": "coach_ai.use_chat",
     "reply": "coach_ai.use_reply",
     "review": "coach_ai.use_review",
+    "foods": "coach_ai.use_foods",
 }
 INTRO_KEY = "coach_ai.consent_intro"
 # What stands for the coach's name when a version is worked out.
@@ -48,6 +49,15 @@ def build_review_model():
     # knows whether it will, so every review draft is pinned the same way.
     return llm.build_chat_model(
         config.REVIEW_MODEL, config.REVIEW_MAX_TOKENS, providers=config.COACH_CHAT_PROVIDERS
+    )
+
+
+def build_foods_model():
+    """Build the suggested foods draft's model: its model, its cap, and the providers (b) names."""
+    # The draft sends the client's own messages and target with the foods use on (T11.15), and
+    # consent (b)'s text names one provider, so the model is pinned as the review's is.
+    return llm.build_chat_model(
+        config.FOODS_MODEL, config.FOODS_MAX_TOKENS, providers=config.COACH_CHAT_PROVIDERS
     )
 
 

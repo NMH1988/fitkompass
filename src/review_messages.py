@@ -43,9 +43,11 @@ def _berlin_day(created_at: str) -> str:
 
 
 def read(
-    store_path: Path, coach_id: str, client_id: str, monday: date
+    store_path: Path, coach_id: str, client_id: str, monday: date, use: str = USE
 ) -> tuple[list[wr.ClientMessage], int]:
     """Return the week's guarded messages of the client and how many the guards left out."""
+    # `use` is the consent (b) use the read is made under: the review's, or the suggested foods
+    # draft's (T11.15), which reads the same kind of window on the same terms.
     start = _berlin_midnight(monday).astimezone(UTC)
     end = _berlin_midnight(monday + timedelta(days=7)).astimezone(UTC)
     try:
@@ -54,8 +56,8 @@ def read(
                 conn,
                 coach_id,
                 client_id,
-                USE,
-                coach_thread.use_version(USE),
+                use,
+                coach_thread.use_version(use),
                 start=start,
                 end=end,
                 limit=config.THREAD_MESSAGES_TO_MODEL,

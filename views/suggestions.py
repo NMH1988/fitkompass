@@ -22,7 +22,7 @@ from src.store import suggestions as store_suggestions
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import food_names, source_for
-from views import account, tables
+from views import account, suggestions_ai, tables
 from views.text import label_of, n, percent, plain, t
 
 # The coach's draft: {"for": the client's ID, "rows": [{meal, fdc_id, food_name, grams}]}. Kept in
@@ -70,6 +70,9 @@ def gymer_section(user: dict, day: date, write: Callable[..., None]) -> None:
         st.caption(t("suggestions.gymer_intro"))
         # The coach's advice, as their targets (T9.17): the app vouches for no coach (PRD).
         st.caption(f":material/info: {t('sharing.unverified')}")
+        if active.get("from_ai_draft"):
+            # A list saved from an AI draft the coach approved (T11.15), as AC-41's label.
+            st.caption(f":material/smart_toy: {t('suggestions.ai_approved')}")
         for meal in tables.MEALS:
             in_meal = [item for item in items if item["meal"] == meal]
             if not in_meal:
@@ -166,8 +169,28 @@ def _add(rows: list[dict], meal: object, name: object, grams: object) -> NoRetur
     st.rerun()
 
 
+def _save_ai(user: dict, client_id: str, rows: list[dict]) -> NoReturn | None:
+    """Save the rows through a waiting AI draft's run; None when no AI draft is loaded."""
+    result = suggestions_ai.save(user["id"], client_id, rows)
+    if result is None:
+        return None
+    if result.outcome == "saved":
+        st.session_state.pop(DRAFT_KEY, None)  # read again from the saved list
+        _flash("saved", "suggestions.saved")
+    if result.outcome == "pending":
+        _flash("error", result.error or "suggestions.invalid")  # the run waits for a better edit
+    # The run has ended unsaved: its rows leave the editor too, so a second Save cannot store them
+    # as a hand-made list, unlabelled and past the store's check of the use.
+    st.session_state.pop(DRAFT_KEY, None)
+    if result.outcome == "not_saved":
+        # The store refused (the use, the share or the relationship): one message, whichever.
+        _flash("error", "suggestions.refused")
+    _flash("error", result.error_code or "account.store_unavailable")
+
+
 def _save(user: dict, client_id: str, rows: list[dict]) -> None:
     """Save the draft as the client's new list; keep the outcome for the next run."""
+    _save_ai(user, client_id, rows)
     try:
         with accounts.open_store(account.store_path()) as conn:
             suggested_foods.save_suggestions(
@@ -253,6 +276,8 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
         return
     st.caption(_share_line(week))
     st.caption(t("suggestions.coach_intro"))
+    # The AI draft's button or label first: a press loads its rows into the editor (T11.15).
+    suggestions_ai.section(user, client_id, DRAFT_KEY)
     rows = _draft(user, client_id)
     meal_label = label_of("my_data.meal")
     if not rows:
