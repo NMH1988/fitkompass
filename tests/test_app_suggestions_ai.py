@@ -100,6 +100,12 @@ def _list_count() -> int:
         return conn.execute("SELECT count(*) FROM food_suggestion_lists").fetchone()[0]
 
 
+def _item_count() -> int:
+    """Return how many foods the stored suggestion lists hold in all."""
+    with db.connect() as conn:
+        return conn.execute("SELECT count(*) FROM food_suggestion_items").fetchone()[0]
+
+
 def _drafted(monkeypatch, language="en"):
     """Open Alex's week, press the draft button and return the page after the run."""
     at = _client_week(monkeypatch, chosen=ALEX)
@@ -217,6 +223,11 @@ def test_a_use_switched_off_before_the_save_saves_nothing_and_says_one_thing(mon
     at = button(at, "Save the list").click().run(timeout=30)
     assert "The list was not saved: you cannot suggest foods to this client now." in _page_text(at)
     assert _list_count() == 0
+    # The refused draft's rows left the editor (back to the saved list, here none): a second Save
+    # stores none of the AI's foods as an unlabelled list.
+    assert OATS not in _page_text(at)
+    at = button(at, "Save the list").click().run(timeout=30)
+    assert _item_count() == 0
 
 
 @coach

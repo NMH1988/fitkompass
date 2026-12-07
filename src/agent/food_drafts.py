@@ -370,7 +370,7 @@ class FoodsDrafter:
         return self._run(resume, context, "decision")
 
     def drop(self) -> None:
-        """Forget the run and its draft at once (the coach left the client or the page)."""
+        """Forget the run and its draft at once (the coach picked another client)."""
         self._forget()
 
 

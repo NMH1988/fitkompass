@@ -135,7 +135,8 @@ FOODS_PROMPT_MISSING_MESSAGE = (
     "or empty, so no draft is made. It is the owner's to write (O25)."
 )
 # A draft proposes foods, not supplements: the USDA table also holds protein powders, nutritional
-# shakes and powders, meal replacements, energy and sports drinks and fluid replacements, which the
+# shakes and powders, meal replacements, instant breakfast powders, formulated bars, energy and
+# sports drinks and fluid replacements, which the
 # instruction forbids and the code drops too. A proposed name or the matched table food that one of
 # these matches (case ignored) is dropped like a name with no match. The table's plain foods (milk,
 # soy milk, yogurt, oats, cheese, juices "with added vitamin C") match none of them.
@@ -153,6 +154,8 @@ FOODS_EXCLUDED_PATTERNS: tuple[str, ...] = (
     r"\bbcaa",
     r"\b(mass|weight)\s+gainer",
     r"\bpre-?\s?workout",
+    r"\binstant\s+breakfast",
+    r"\bformulated\s+bar",
 )
 # The owner's instruction (owner task O21); the page says it is missing until the file has text.
 REPLY_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "reply_draft_system.md"

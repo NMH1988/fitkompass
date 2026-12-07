@@ -303,6 +303,8 @@ def test_a_name_with_a_medical_claim_an_injection_or_a_link_is_dropped(
         "Mass gainer",
         "Pre-workout",
         "Fish oil supplement",
+        "Instant breakfast powder",
+        "Formulated bar",
     ],
 )
 def test_a_supplement_is_dropped_whether_named_or_matched(store_conn, relationships, name):
@@ -330,7 +332,15 @@ def test_no_plain_food_of_the_usda_table_counts_as_a_supplement():
     assert all(
         any(
             word in name.lower()
-            for word in ("protein", "nutrition", "supplement", "drink", "fluid")
+            for word in (
+                "protein",
+                "nutrition",
+                "supplement",
+                "drink",
+                "fluid",
+                "instant breakfast",
+                "formulated bar",
+            )
         )
         for name in excluded
     )

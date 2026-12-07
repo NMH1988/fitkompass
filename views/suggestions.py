@@ -179,6 +179,9 @@ def _save_ai(user: dict, client_id: str, rows: list[dict]) -> NoReturn | None:
         _flash("saved", "suggestions.saved")
     if result.outcome == "pending":
         _flash("error", result.error or "suggestions.invalid")  # the run waits for a better edit
+    # The run has ended unsaved: its rows leave the editor too, so a second Save cannot store them
+    # as a hand-made list, unlabelled and past the store's check of the use.
+    st.session_state.pop(DRAFT_KEY, None)
     if result.outcome == "not_saved":
         # The store refused (the use, the share or the relationship): one message, whichever.
         _flash("error", "suggestions.refused")

@@ -20,8 +20,7 @@ from src.agent import graph
 from views import account, resources
 from views.text import t
 
-# The run's client while a draft is loaded in the editor, and the outcome of the last press.
-STATE_KEY = "suggestions_ai"
+# The outcome of the last press, shown once on the next run.
 FLASH_KEY = "suggestions_ai_flash"
 
 
@@ -56,7 +55,6 @@ def leave_other_clients(user_id: str, client_id: str) -> None:
     drafter = st.session_state.get(f"suggestions_ai_drafter_{user_id}")
     if isinstance(drafter, workflow.FoodsDrafter) and drafter.client_id not in (None, client_id):
         drafter.drop()
-        st.session_state.pop(STATE_KEY, None)
 
 
 def _flash(result: workflow.RunResult) -> None:
@@ -113,7 +111,6 @@ def _start(user: dict, client_id: str, draft_key: str) -> None:
     if result.outcome == "pending":
         # The draft's rows become the editor's rows; the coach changes them there.
         st.session_state[draft_key] = {"for": client_id, "rows": result.rows}
-        st.session_state[STATE_KEY] = {"user": user["id"], "client": client_id}
     st.rerun()
 
 
@@ -145,7 +142,6 @@ def section(user: dict, client_id: str, draft_key: str) -> None:
     if st.button(t("suggestions.ai_discard"), key=f"suggestions_ai_discard_{client_id}"):
         result = _drafter(user["id"]).decide(_context(_drafter(user["id"]).prompt), "discard")
         _flash(result)
-        st.session_state.pop(STATE_KEY, None)
         st.session_state.pop(draft_key, None)
         st.rerun()
 
@@ -161,6 +157,4 @@ def save(user_id: str, client_id: str, rows: list[dict]) -> workflow.RunResult |
     if pending(user_id, client_id) is None:
         return None
     result = drafter.decide(_context(drafter.prompt), "save", rows)
-    if result.outcome != "pending":
-        st.session_state.pop(STATE_KEY, None)
     return result
