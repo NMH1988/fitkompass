@@ -10,7 +10,7 @@ The Capstone builds on the Sprint 3 project (owner, 2026-11-19): the repository 
 
 ## What the Capstone brief asks for
 
-One project that brings together what the course taught (LLM APIs, embeddings, retrieval-augmented generation, agents and AI security) to build, deploy and improve an application on a large language model, with tools such as OpenRouter, LangChain, Streamlit and ChromaDB. The learner picks one of five cases or proposes an own idea that meets the same requirements (to be checked with the JTL or STL when unsure). The brief points to a course guide on choosing a problem, testing an idea and planning the time, and to the course showcase for examples.
+One project that brings together what the course taught (LLM APIs, embeddings, retrieval-augmented generation, agents and AI security) to build, deploy and improve an application on a large language model, with tools such as OpenRouter, LangChain, Streamlit and ChromaDB. The learner picks one of five cases or proposes an own idea that meets the same requirements (to be checked with the course's team leads when unsure). The brief points to a course guide on choosing a problem, testing an idea and planning the time, and to the course showcase for examples.
 
 **README requirement (R):** the project's `README.md` has a short paragraph on the goal, the problem it solves and how the project works; the showcase link, if there is one, goes near its top (E5).
 
@@ -87,5 +87,5 @@ Why not the others: Case 1 and Case 3 are mostly what Sprint 2 built (advanced R
 ## Using this file
 
 - At the start of every ticket, name the Capstone items it serves by the numbers above (Case 2 step n, Case 4 step n, E n with its letter, K n, R, or presentation point n), or "none"; write "beyond the brief (owner's request)" only when no brief covers the work. Name a Sprint 3 item (`docs/BRIEF_SPRINT3.md`) or a Sprint 2 item (`docs/BRIEF.md`) only when the ticket changes something one of them covers (for example a Sprint 3 review point still open, such as T10.10); otherwise write "none" for each. The PR description's Brief section, the plan's **Serves** line and the PROGRESS **Brief:** line carry the same numbers.
-- Tickets written before T11.44 cite E1-E5 as the earlier brief named them: E2b then read "prompt engineering" where it now reads "AI engineering", and E3 "ethical and privacy" where it now reads "security, privacy and quality"; their numbers still point to the same items.
+- Tickets written before T11.44 cite E1-E5 as the earlier brief named them: E2b then read "prompt engineering" where it now reads "AI engineering", and E3 "ethical and privacy" where it now reads "security, privacy and quality"; E1 was "outcome quality" and E2 "learning application", E2a's examples were ChromaDB and LLM APIs where they are now Claude Code and OpenRouter, and E4, the presentation, was scored and is not now. Their numbers still point to the same items.
 - If a ticket contradicts this brief, the PRD or the copyright policy, or changes what the product does, say so and ask the owner.
