@@ -21,7 +21,7 @@ from src.rag.query_translation import Domain
 from src.rag.retriever import RetrievedChunk
 from src.rag.sources import Source
 from src.rag.store import IndexNotReadyError
-from src.tools import client_thread, registry
+from src.tools import client_notes, client_thread, registry
 from src.tools.coach_clients import CoachClients
 from src.tools.food import FoodLookupResult
 from src.tools.food_api import FOOD_API_FAILURES, FoodSearch
@@ -152,6 +152,15 @@ class TurnCallbacks:
     on_tool_calls: Callable[[Sequence[Mapping[str, Any]]], None] | None = None
 
 
+def _reference_open(clients: Any, reference: str, *, turn_id: str = "") -> bool:
+    """Return whether a client's thread, or their notes (a `notes:` mark), may reach the model."""
+    # One check per mark: consent (b)'s chat use for a thread, consent (e) for the notes (T11.16).
+    if reference.startswith(client_notes.MARK_PREFIX):
+        plain = reference[len(client_notes.MARK_PREFIX) :]
+        return client_notes.is_open(clients, plain, turn_id=turn_id)
+    return client_thread.is_open(clients, reference, turn_id=turn_id)
+
+
 def _no_thread_open(_reference: str) -> bool:
     """Answer that no client's thread may reach the model (a turn with no coach's session)."""
     return False
@@ -258,7 +267,7 @@ def run_turn(
             thread_open=(
                 _no_thread_open
                 if deps.clients is None
-                else partial(client_thread.is_open, deps.clients, turn_id=turn_id)
+                else partial(_reference_open, deps.clients, turn_id=turn_id)
             ),
             # A client's name the coach types is read as this chat's reference (T11.24).
             refs=deps.clients.refs if deps.clients is not None else None,

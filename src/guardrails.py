@@ -13,6 +13,7 @@ validation (T9.16) and, since T10.5, the chat answer's program check
 """
 
 import re
+import unicodedata
 from collections.abc import Iterable, Sequence
 from enum import StrEnum
 
@@ -827,6 +828,23 @@ def names_a_ped(text: str) -> bool:
     # A coach's reply draft (T11.6b) has no reason to name one: find_concern() needs a use word
     # from a question, which an imperative reply ("Take Anavar daily") does not hold.
     return bool(_PED_TERMS_RE.search(" ".join(text.casefold().split())))
+
+
+# An allergy or an intolerance, in English and German (compound words such as "Nussallergie" and
+# "Laktoseintoleranz" included): a note about a client never holds one (T11.16), as the app checks
+# no allergen and a note could be read as an assurance that a food is safe.
+_ALLERGY_RE = re.compile(
+    r"\w*(?:allerg|intoleran|unverträglich|unvertraeglich|anaphyla|zöliaki|zoeliaki)\w*"
+    r"|\b(?:celiac|coeliac|epipen|gluten[- ]?sensitiv\w*)\b",
+    re.IGNORECASE,
+)
+
+
+def mentions_allergy_or_intolerance(text: str) -> bool:
+    """Return True if the text names an allergy or an intolerance (never kept in a client note)."""
+    # Not part of find_concern(): a client may still ask the chat about a food while naming an
+    # allergy, but a note the coach's AI keeps about them must not state one (T11.16).
+    return bool(_ALLERGY_RE.search(unicodedata.normalize("NFKC", text)))
 
 
 def matches_any(patterns: Sequence[str], texts: Iterable[str]) -> bool:

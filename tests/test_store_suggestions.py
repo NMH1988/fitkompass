@@ -255,7 +255,7 @@ def test_a_gymer_has_no_way_to_delete_a_list(store_conn, relationships):
         records.delete_record(store_conn, world.SHARED, "food_suggestion_lists", 1)
 
 
-# --- A list saved from an AI draft (T11.15, migration 19) ---------------------------------------
+# --- A list saved from an AI draft (T11.15, migration 20) ---------------------------------------
 
 VERSION = "0123456789ab"
 
