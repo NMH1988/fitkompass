@@ -272,7 +272,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.36](tickets/T11.36.md) | NMH1988/fitkompass#116 | (P1) A rating the store cannot save is tried once, and the stars show the saved rating again | S | none | - | done |
 | [T11.38](tickets/T11.38.md) | NMH1988/fitkompass#125 | (P2) A draft-cards test that failed once in a full run: find its cause and make it fail only on a real defect | S | none | - | done |
 | [T11.39](tickets/T11.39.md) | NMH1988/fitkompass#130 | (P2) A booking calendar: the coach opens times, the gymer books one, the coach confirms | L | T11.3, T9.29 | - | done |
-| [T11.41](tickets/T11.41.md) | NMH1988/fitkompass#138 | (P1) A booking test that fails from 2026-12-07: its times follow the real clock | S | T11.39 | - | in review |
+| [T11.41](tickets/T11.41.md) | NMH1988/fitkompass#138 | (P1) A booking test that fails from 2026-12-07: its times follow the real clock | S | T11.39 | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
