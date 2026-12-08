@@ -14,7 +14,7 @@ The owner writes in Vietnamese: reply in Vietnamese. Everything in the repo is i
 
 | File | What it holds |
 |---|---|
-| `docs/BRIEF_CAPSTONE.md` | Summary of the Capstone brief (the primary brief): the cases, Case 2 and Case 4 steps, evaluation, presentation, the case chosen and why |
+| `docs/BRIEF_CAPSTONE.md` | Summary of the Capstone brief (the primary brief): the cases, Case 2 and Case 4 steps, the review topics (K1-K6), evaluation, presentation, the case chosen and why |
 | `docs/BRIEF_SPRINT3.md` | Summary of the Sprint 3 brief (the agent) and of the reviewers' feedback on Sprint 2 and Sprint 3 |
 | `docs/BRIEF.md` | Summary of the Sprint 2 course brief (requirements, optional tasks, evaluation) |
 | `docs/PRD.md` | Product decisions, features, guardrails, product-level acceptance criteria |
