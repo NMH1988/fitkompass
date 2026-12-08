@@ -162,7 +162,8 @@ EN: dict[str, str] = {
     ),
     "meal_plan.none": "Your coach has not set a meal plan for you.",
     "meal_plan.no_coach": (
-        "You have no meal plan. A meal plan comes from the coach you are connected with."
+        "You have no meal plan. A meal plan comes from the coach you are connected with. "
+        "Connect with your coach on Coach and sharing."
     ),
     "meal_plan.usda_note": (
         "Energy and nutrients are worked out from the USDA table when the coach saved the plan."
@@ -440,7 +441,7 @@ DE: dict[str, str] = {
     "meal_plan.none": "Ihr Coach hat noch keinen Ernährungsplan für Sie festgelegt.",
     "meal_plan.no_coach": (
         "Sie haben keinen Ernährungsplan. Ein Ernährungsplan kommt von dem Coach, mit dem Sie "
-        "verbunden sind."
+        "verbunden sind. Verbinden Sie sich unter „Coach und Freigaben“ mit Ihrem Coach."
     ),
     "meal_plan.usda_note": (
         "Energie und Nährstoffe werden aus der USDA-Tabelle berechnet, als der Coach den Plan "

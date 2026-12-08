@@ -3,7 +3,7 @@
 import streamlit as st
 
 from src import chat, config
-from views import resources
+from views import getting_started, resources
 from views.text import t
 
 
@@ -49,8 +49,10 @@ def about_button(manifest) -> None:
     opened = st.button(
         t("about.title"), icon=":material/menu_book:", width="stretch", key="about_open"
     )
-    # Streamlit allows one dialog per run: with the profile form open, a press changes nothing.
-    if opened and not st.session_state.get("profile_form_open"):
+    # Streamlit allows one dialog per run: with the profile form or the welcome dialog (T11.46)
+    # open, a press changes nothing.
+    welcome_open = st.session_state.get(getting_started.WELCOME_OPEN_KEY)
+    if opened and not st.session_state.get("profile_form_open") and not welcome_open:
         # Built in the run of the press, so the dialog's title is in the language chosen now.
         st.dialog(t("about.title"), width="large")(content)(manifest)
 

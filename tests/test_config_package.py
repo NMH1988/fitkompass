@@ -301,6 +301,7 @@ NEW_NAMES = frozenset(
         "NOTE_MODEL",
         "NOTE_PROMPT_MISSING_MESSAGE",
         "NOTE_PROMPT_PATH",
+        "GETTING_STARTED_DIARY_DAYS",  # T11.46: the getting started box's diary window
     }
 )
 

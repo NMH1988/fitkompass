@@ -2,7 +2,18 @@
 
 import streamlit as st
 
-from views import account, chat, details, export, food, header, profile_form, sidebar, targets
+from views import (
+    account,
+    chat,
+    details,
+    export,
+    food,
+    getting_started,
+    header,
+    profile_form,
+    sidebar,
+    targets,
+)
 from views.text import t
 
 PROFILE_URL_PATH = "profile"
@@ -57,6 +68,8 @@ def profile_page() -> None:
     with header.main_column():
         header.show()
         account.store_notice()
+        # A new gymer's first steps, until they are done or hidden (T11.46).
+        getting_started.box(account.current_user())
         # The target the gymer's coach set, if it is the active one (T9.17): read-only.
         targets.coach_target_notice()
         targets.tab()
@@ -78,6 +91,8 @@ def chat_page() -> None:
     with header.main_column():
         header.show()
         account.store_notice()
+        # A new coach's first steps (T11.46); a guest, who also has this page, gets none.
+        getting_started.box(account.current_user())
         _tabs()
     with download_slot.container():
         export.summary_download()

@@ -24,7 +24,7 @@ from src import booking_calendar, chat, config
 from src.store import bookings
 from src.store.access import NotFound
 from src.store.values import StoreValueError
-from views import account, header
+from views import account, header, links
 from views.text import t
 
 URL_PATH = "calendar"
@@ -214,6 +214,7 @@ def _day_list(user: dict, found: dict, picked: date, today: date) -> None:
     items = booking_calendar.day_items(found, picked)
     if user["role"] == "gymer" and not found.get("has_coach"):
         st.info(t("calendar.no_coach"), icon=":material/person_search:")
+        links.link(links.SHARING)
     if not items:
         st.caption(t("calendar.nothing"))
         return
