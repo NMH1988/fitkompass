@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-08 · T11.13 The presentation outline and its slide deck (closes NMH1988/fitkompass#20)](progress/2026-12-08-T11.13-2.md)
+- [2026-12-08 · T11.13 The presentation outline and its slide deck · NMH1988/fitkompass#153 (closes NMH1988/fitkompass#20)](progress/2026-12-08-T11.13-2.md)
 - [2026-12-08 · T11.13 The README and the Capstone report: one section per review topic (K1-K6) · NMH1988/fitkompass#152 (closes NMH1988/fitkompass#151)](progress/2026-12-08-T11.13.md)
 - [2026-12-07 · T11.45 The diagrams follow the Capstone app, with a UML class diagram of the store · NMH1988/fitkompass#150 (closes NMH1988/fitkompass#148)](progress/2026-12-07-T11.45.md)
 - [2026-12-07 · T11.12b The user tests' results: three testers, both roles · NMH1988/fitkompass#149 (closes NMH1988/fitkompass#87)](progress/2026-12-07-T11.12b.md)
