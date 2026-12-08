@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-07 · T11.45 The diagrams follow the Capstone app, with a UML class diagram of the store · PR to come (closes NMH1988/fitkompass#148)](progress/2026-12-07-T11.45.md)
+- [2026-12-07 · T11.45 The diagrams follow the Capstone app, with a UML class diagram of the store · NMH1988/fitkompass#150 (closes NMH1988/fitkompass#148)](progress/2026-12-07-T11.45.md)
 - [2026-12-04 · T11.34 A search box to find a recipe on both recipe pages · NMH1988/fitkompass#101](progress/2026-12-04-T11.34.md)
 - [2026-12-07 · T11.40 A clock time in a client statement reads as the message's time · NMH1988/fitkompass#142 (closes NMH1988/fitkompass#135)](progress/2026-12-07-T11.40-2.md)
 - [2026-12-04 · T11.15 A suggested foods draft from the client's messages · NMH1988/fitkompass#134 (closes NMH1988/fitkompass#30)](progress/2026-12-04-T11.15.md)

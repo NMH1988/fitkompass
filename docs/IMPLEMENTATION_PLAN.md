@@ -281,7 +281,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.40](tickets/T11.40.md) | NMH1988/fitkompass#135 | (P2) The weekly review's client statements: a clock time the model writes in another standard form reads as the message's time | S | T11.14, T11.37 (order only) | - | done |
 | [T11.41](tickets/T11.41.md) | NMH1988/fitkompass#138 | (P1) A booking test that fails from 2026-12-07: its times follow the real clock | S | T11.39 | - | done |
 | [T11.42](tickets/T11.42.md) | NMH1988/fitkompass#140 | (P2) The client notes instruction names no count of topics | S | T11.16 | - | done |
-| [T11.45](tickets/T11.45.md) | NMH1988/fitkompass#148 | Docs: the diagrams follow the Capstone app, with a UML class diagram of the store | M | T1.16 | - | in progress |
+| [T11.45](tickets/T11.45.md) | NMH1988/fitkompass#148 | Docs: the diagrams follow the Capstone app, with a UML class diagram of the store | M | T1.16 | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
