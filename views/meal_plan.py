@@ -247,7 +247,7 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
     _add_form(rows)
     if rows:
         _remove_row(rows)
-    save_column, remove_column = st.columns(2)
+    save_column = remove_column = st.container(horizontal=True, gap="small")
     if save_column.button(
         t("meal_plan.save"),
         type="primary",

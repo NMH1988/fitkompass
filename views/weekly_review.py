@@ -229,7 +229,7 @@ def _edit_form(user: dict, row: dict) -> None:
                         )
                 if name == "recommendations":
                     _kcal_inputs(row, index, item)
-        save, cancel = st.columns(2)
+        save = cancel = st.container(horizontal=True, gap="small")
         submitted = save.form_submit_button(t("review.save_edit"), type="primary")
         cancelled = cancel.form_submit_button(t("review.cancel_edit"))
     if cancelled:
@@ -268,7 +268,7 @@ def _pending(user: dict, row: dict) -> None:
         return
     show_text(row["draft"])
     _message_lines(row["draft"])
-    approve, edit, reject = st.columns(3)
+    approve = edit = reject = st.container(horizontal=True, gap="small")
     if approve.button(
         t("review.approve"), type="primary", key=f"weekly_review_approve_{row['id']}"
     ):
