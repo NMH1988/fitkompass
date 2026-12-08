@@ -249,6 +249,8 @@ The Capstone's evaluation and user testing (T11.12; Case 2 step 5, E2c, K2) and 
 
 ### Acceptance criteria (product level, Capstone)
 
+**What was built (T11.13, 2026-12-08):** every Capstone feature (30-42) was built, and none was cut. AC-45 to AC-52 and AC-55 to AC-59 are met by their tickets' tests (`docs/IMPLEMENTATION_PLAN.md`). AC-53 is met (T11.12a, T11.12b, T11.12c, `docs/TESTING.md`), except that the photo drafts are measured after the Capstone (owner's decision, 2026-12-03), as only the voice notes were measured in time. AC-54 is T11.13's: the README and the report are done (`README.md`, `docs/REPORT.md`), and the presentation and the showcase link are still to come.
+
 | ID | Criterion |
 |---|---|
 | AC-45 | (Feature 30) A coach and their active client exchange text messages that reach the other side's open page without a reload; nobody else reads the thread (the store refuses every other case with the same "not found"); the chat server accepts a connection only with a valid, unexpired token for that user and thread; messages are in both exports and deleted with either side's data (AC-34); a new message gives a notification that holds no text. |

@@ -27,6 +27,8 @@ The owner writes in Vietnamese: reply in Vietnamese. Everything in the repo is i
 | `docs/SOURCES.md` | Approved and excluded knowledge base sources with licences |
 | `docs/DEPLOYMENT.md` | Deploy notes and the checklist for copying the repo to the course repository |
 | `docs/PROGRESS.md` | The progress log's index: one line per entry, newest first |
+| `docs/REPORT.md` | The Capstone report: what the agent does, how it is built, its evaluation, security and privacy, one section per review topic K1-K6 (T11.13) |
+| `docs/USER_GUIDE.md` | Every page per role, the use cases, the optional settings and scripts (moved from the README by T11.13) |
 | `docs/progress/` | One file per entry (`<date>-<ticket ID>.md`): what each PR did and why |
 | `app.py`, `views/` | The Streamlit UI: `app.py` only composes the page (at most 150 lines); `views/` holds one module per concern (`chat`, `targets`, `food`, `details`, `sidebar`, `profile_form`, `sources`, `tool_results`, `usage_view`, `about`, `export`, `header`, `account`, `navigation`, `pages`, `my_data`, `messages` (its browser component's JavaScript and styles in `views/components/`), `today`, `workouts`, `clients`, `sharing`, `client_week`, `client_targets`, `my_week`, `week_view`, `weekly_review`, `questions`, `notifications`, `suggestions`, `meal_plan`, `recipes`, `recipe_library`, `drafts`, `coach_ai_consent`, `media_drafts`, `reply_drafts`, `dishes`, `calendar` (its grid's JavaScript and styles in `views/components/`), `client_notes`, `client_notes_consent`, plus `text` and `resources`); `views/charts.py` and `views/tables.py` build chart specs and table rows and import no streamlit (T8.1) |
 | `.claude/rules/` | Copyright, workflow, security and privacy, testing rules |
