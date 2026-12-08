@@ -285,6 +285,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.42](tickets/T11.42.md) | NMH1988/fitkompass#140 | (P2) The client notes instruction names no count of topics | S | T11.16 | - | done |
 | [T11.44](tickets/T11.44.md) | NMH1988/fitkompass#146 | (P1) The Capstone brief's summary follows the course's revised brief | S | none | 12-07 | done |
 | [T11.45](tickets/T11.45.md) | NMH1988/fitkompass#148 | Docs: the diagrams follow the Capstone app, with a UML class diagram of the store | M | T1.16 | - | done |
+| [T11.47](tickets/T11.47.md) | NMH1988/fitkompass#160 | (P2) UI: tidy the button groups and make the consent ON/OFF stand out | S | T11.6a | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
@@ -500,3 +501,4 @@ Added on 2026-11-19 by T11.1 for the Capstone (`docs/BRIEF_CAPSTONE.md`; what we
 - [T11.42 (P2) The client notes instruction names no count of topics (S)](tickets/T11.42.md)
 - [T11.44 (P1) The Capstone brief's summary follows the course's revised brief (S)](tickets/T11.44.md)
 - [T11.45 Docs: the diagrams follow the Capstone app, with a UML class diagram of the store (M)](tickets/T11.45.md)
+- [T11.47 (P2) UI: tidy the button groups and make the consent ON/OFF stand out (S)](tickets/T11.47.md)
