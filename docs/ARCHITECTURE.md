@@ -6,7 +6,7 @@
 
 ## 1. Overview
 
-Since Sprint 3 the app is a coach-first workspace with two AI parts, both built with LangGraph (section 17 explains them side by side). The overview diagram, with one knowledge base search, the tool-calling loop and the store's sharing rule, is in [`DIAGRAMS.md`](DIAGRAMS.md) (T1.16; until then a simpler overview was drawn here), redrawn for the Capstone in T11.45 with the real-time messages, a gymer's drafts, a coach's reply draft and a UML class diagram of the store's main tables.
+Since Sprint 3 the app is a coach-first workspace with two AI parts, both built with LangGraph (section 17 explains them side by side); the Capstone added six more fixed workflows of the same kind as the review (the drafts from a message, a photo or a voice note, the reply drafts, the dish ideas, the suggested foods draft and the client notes), listed with their steps, state and limits in [`REPORT.md`](REPORT.md), section 7. The overview diagram, with one knowledge base search, the tool-calling loop and the store's sharing rule, is in [`DIAGRAMS.md`](DIAGRAMS.md) (T1.16; until then a simpler overview was drawn here), redrawn for the Capstone in T11.45 with the real-time messages, a gymer's drafts, a coach's reply draft and a UML class diagram of the store's main tables.
 
 - **The chat agent** (guests and coaches; D9-D12, sections 2 and 17): each turn passes the input guard, then the model decides in a loop whether to search the knowledge base, call a tool, both, or answer, and stops when it has an answer with a basis or reaches the round limit. The session's earlier turns are its short-term memory; a coach's approved working preferences are its long-term memory. The UI shows the answer with its sources, the tool results, the searches it ran and the token cost.
 - **The weekly review** (coaches; D17, section 16): a fixed workflow, not a free agent. It checks access, computes the week's figures in code, searches the evidence for the topics the figures raise, has the model draft the review once (twice if the checks fail), validates the draft in code and pauses until the coach approves, edits or rejects it; only then does the gymer read it.
@@ -656,7 +656,7 @@ The Sprint 3 brief asks how agents work, how they differ, and how function calli
 
 ### 17.1 How the two AI parts work
 
-The app has two AI parts. The **chat** is an agent: the model chooses its next step from what its tools return. The **weekly review** is a workflow: the code fixes the steps and the model writes one of them.
+The app had two AI parts in Sprint 3, and the Capstone's six other AI flows are workflows like the review ([`REPORT.md`](REPORT.md), section 7). The **chat** is an agent: the model chooses its next step from what its tools return. The **weekly review** is a workflow: the code fixes the steps and the model writes one of them.
 
 | | The chat (guests and coaches; D9-D12, T9.2-T9.7, T9.17, T9.20) | The weekly review (coaches; D17, T9.16) |
 |---|---|---|
