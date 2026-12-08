@@ -2,7 +2,7 @@
 
 # FitKompass user test: tasks, questions and notes
 
-**Status: draft by Claude from T11.12b's ticket, for the owner to change and approve (O22); the owner dry-runs it once and fixes any page or button name that differs.** Page names are the English UI's. Everything the tester sees is demo data; nothing real is typed.
+**Status: drafted by Claude from T11.12b's ticket and approved by the owner as it is (O22, 2026-12-07); used for the three sessions of T11.12b.** Page names are the English UI's. Everything the tester sees is demo data; nothing real is typed.
 
 ## Gymer tasks (Demo gymer Sam)
 
