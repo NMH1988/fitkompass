@@ -2,7 +2,7 @@
 
 # FitKompass user test: how to run a session
 
-Drafted by Claude for T11.12b; the owner ran the three sessions by it (O23), except as the setup in `docs/TESTING.md` says (masked tracing not checked, its step 3; no check for a leftover store after the last tester; the restart before the third tester's session not recorded).
+Drafted by Claude for T11.12b; the owner ran the three sessions by it (O23), except as the setup in `docs/TESTING.md` says (masked tracing not checked, its step 3; whether anyone spoke while a voice note recorded not recorded, step 4 of a session; no check for a leftover store after the last tester).
 
 ## Before the first tester
 
