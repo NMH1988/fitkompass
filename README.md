@@ -26,20 +26,20 @@
 
 **Always:** what the AI drafted stays labelled once approved (a reply sent from a draft reads "AI draft approved by the coach" on both sides; a review and a client note carry labels of their own). A message reaches a model only after the input guard and the domain guardrails pass it. The app writes no training program and keeps a 1,200 kcal/day floor in code. It refers pain, injuries, pregnancy, under 18s, medical conditions and signs of disordered eating to a professional. English and German, light and dark mode.
 
-These screenshots come from demo mode, with made-up users and data (the Sprint 3 pages; [`docs/TESTING.md`](docs/TESTING.md), "README images (T9.27)", says how they are captured):
+These screenshots come from demo mode, with made-up users and data ([`docs/TESTING.md`](docs/TESTING.md), "README images (T9.27)" and "The presentation deck (T11.13)", says how they are captured):
 
 <table>
 <tr>
-<td width="50%"><img src="docs/media/chat.jpg" alt="The demo coach's chat: the end of an answer about daily protein with numbered citations such as [S2, S3], and the open Sources list with an article's title, authors, journal, year and CC BY 4.0 licence"><br><sub>The coach's chat: answers cite the research they use, listed under Sources.</sub></td>
-<td width="50%"><img src="docs/media/clients.jpg" alt="The Clients page of the demo coach: a table with the made-up client Demo gymer Sam, since when, a follow-up flag for few days logged, this week's logged days and average kcal against the target"><br><sub>Clients: each client's week at a glance, with a flag for whom to follow up.</sub></td>
+<td width="50%"><img src="docs/media/drafts.jpg" alt="The gymer's Messages page: the message 'Breakfast was 80 g of oats with two eggs, and I weighed 82.4 kg this morning' turned into draft cards, the first for rolled oats with what the AI read, its nutrients from USDA FoodData Central, a note that the same food is already logged that day, and the buttons Approve and Reject"><br><sub>A gymer's message turned into draft entries from USDA's data, approved card by card.</sub></td>
+<td width="50%"><img src="docs/media/reply-sent.jpg" alt="The coach's conversation with Demo gymer Sam: the coach's reply drafted by the AI and sent, labelled 'AI draft approved by the coach', and below it the AI reply draft section saying one message was left out by the app's checks"><br><sub>The coach's reply, drafted by the AI, approved and sent with its label.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/media/client-week.jpg" alt="A client's week, 2026-11-02 to 2026-11-08: 6 of 7 days logged, a bar chart of kcal per day against a dashed target line with Thursday not logged, the average macros against their targets, and the latest weight"><br><sub>Client week: one client's logged days and intake against the target, from what the client shares.</sub></td>
+<td><img src="docs/media/chat.jpg" alt="The demo coach's chat: the end of an answer about daily protein with numbered citations such as [S1, S2, S5], and the open Sources list with an article's title, authors, journal, year and CC BY 4.0 licence"><br><sub>The coach's chat: answers cite the research they use, listed under Sources.</sub></td>
+<td><img src="docs/media/clients.jpg" alt="The Clients page of the demo coach: a table with the made-up clients Demo gymer Sam, Jo and Lee, since when, a follow-up flag for few days logged, this week's logged days, average kcal against the target, sessions, the latest weight and the weekly review"><br><sub>Clients: each client's week at a glance, with a flag for whom to follow up.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/media/client-week.jpg" alt="A client's week, 2026-11-30 to 2026-12-06: 6 of 7 days logged, a bar chart of kcal per day against a dashed target line with Thursday not logged, and the average macros against their targets"><br><sub>Client week: one client's logged days and intake against the target, from what the client shares.</sub></td>
 <td><img src="docs/media/review.jpg" alt="A weekly review drafted by an AI model for the coach: observations, possible reasons and recommendations with sources, and the buttons Approve, Edit and Reject"><br><sub>A weekly review drafted by an AI model: the coach approves, edits or rejects it; the client sees it only once approved.</sub></td>
-</tr>
-<tr>
-<td><img src="docs/media/my-week.jpg" alt="The gymer's My week page: the weekly review labelled AI draft, approved by the coach"><br><sub>The gymer's My week: the review, labelled as an AI draft approved by the coach.</sub></td>
-<td><img src="docs/media/notifications.jpg" alt="The gymer's Notifications page: the coach approved the weekly review for the week of 2026-11-02, and the connection with the coach"><br><sub>Notifications: what changed with the other side, never the text of a review.</sub></td>
 </tr>
 </table>
 
