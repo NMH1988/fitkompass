@@ -33,6 +33,15 @@ The presentation video's screenshots (T9.28): the same steps with `--video` (no 
 take them as PNGs, add the gymer's Today page and shoot the weekly review three times (the draft,
 its buttons, approved); `scripts/make_video.py` then builds the video from that folder
 (`docs/TESTING.md`, "Presentation video (T9.28)").
+
+The Capstone deck's screenshots (T11.13): `--deck` (no `--ffmpeg` needed) needs the app started
+with `streamlit run serve.py` and a chat token secret, so its Messages page can send. As the
+demo gymer, it sends one made-up message, gives the consent to drafts from messages and turns on
+the coach's reply drafts, then drafts entries from the messages. As the demo coach, it drafts a
+reply and sends it once approved. It takes three PNGs: the gymer's draft cards, the coach's reply
+draft, and the sent reply with its label. Each draft is one model call; restart the app before a
+second run, so the demo database is seeded again. `scripts/make_deck.py` then builds the deck from
+the images chosen into `docs/presentation/`.
 """
 
 import argparse
@@ -78,6 +87,31 @@ REVIEW_TRIES = 3
 PICK_TRIES = 3
 # The app's words when its checks refuse a draft (src/i18n/reviews.py, review.outcome.invalid).
 REFUSED_DRAFT = "did not pass the app's checks"
+# The deck's made-up message from the demo gymer, with foods, amounts and a weight to draft from.
+DECK_MESSAGE = "Breakfast was 80 g of oats with two eggs, and I weighed 82.4 kg this morning."
+# The app's own English words the deck's capture finds on the Messages page (src/i18n/thread.py,
+# src/i18n/drafts.py, src/i18n/coach_thread.py), checked against them in the tests.
+MESSAGE_PLACEHOLDER = "Write a message (Ctrl+Enter sends)"
+CONVERSATION = "Conversation"
+# Room above the first draft card for the message it was drafted from.
+CARD_HEADROOM = 190
+# Scroll the element to the top, then its scrolling box back up by the given pixels.
+SCROLL_TO_TOP = """(element, above) => {
+    element.scrollIntoView({block: 'start'});
+    let box = element.parentElement;
+    while (box && box.scrollHeight <= box.clientHeight) box = box.parentElement;
+    if (box) box.scrollBy(0, -above);
+}"""
+REPLY_TITLE = "AI reply draft"
+REPLY_APPROVE = "Approve and send"
+AI_LABEL = "AI draft approved by the coach"
+# The Streamlit keys of the buttons it presses (views/drafts.py, views/coach_ai_consent.py,
+# views/reply_drafts.py); a key is a class on the button's box (`st-key-<key>`).
+GIVE_DRAFT_CONSENT = "drafts_give"
+TURN_ON_REPLIES = "coach_ai_reply_"
+DRAFT_ENTRIES = "drafts_start"
+DRAFT_REPLY = "replies_draft_"
+DRAFT_CARD = "draft_card_"
 # Run in the page: put an element in the middle of the nearest box that scrolls around it.
 CENTRE_IN_SCROLL_BOX = """element => {
     let box = element.parentElement;
@@ -172,16 +206,24 @@ def gif_command(ffmpeg: Path, frames: Path, frame_count: int, out: Path) -> list
 
 
 def _parse(args: Sequence[str] | None) -> argparse.Namespace:
-    """Read the command line: the app's address, the browser, FFmpeg and the video mode."""
-    parser = argparse.ArgumentParser(description="Capture the README images (T9.27).")
+    """Read the command line: the app's address, the browser, FFmpeg and the video or deck mode."""
+    parser = argparse.ArgumentParser(
+        description="Capture the README images (T9.27), the video's (T9.28) or the deck's (T11.13)."
+    )
     parser.add_argument("--url", default=APP_URL, help="the app (only http://localhost:8501)")
     parser.add_argument("--browser", type=Path, required=True, help="Chromium's chrome.exe")
     parser.add_argument("--ffmpeg", type=Path, help="FFmpeg's ffmpeg.exe (for the GIF)")
     parser.add_argument("--headed", action="store_true", help="show the browser while it runs")
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
         "--video",
         action="store_true",
         help="the presentation video's screenshots instead of the README's (T9.28)",
+    )
+    modes.add_argument(
+        "--deck",
+        action="store_true",
+        help="the Capstone deck's screenshots instead of the README's (T11.13)",
     )
     return parser.parse_args(args)
 
@@ -197,18 +239,21 @@ def main(args: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
-    if not options.video and options.ffmpeg is None:
+    images_only = options.video or options.deck
+    if not images_only and options.ffmpeg is None:
         print("--ffmpeg is needed for the README's GIF", file=sys.stderr)
         return 2
-    tools = [options.browser] if options.video else [options.browser, options.ffmpeg]
+    tools = [options.browser] if images_only else [options.browser, options.ffmpeg]
     for tool in tools:
         if not tool.is_file():
             print(f"not found: {tool}", file=sys.stderr)
             return 2
     out = OUTPUT_ROOT / datetime.now().strftime("%Y%m%d-%H%M%S")
     (out / "frames").mkdir(parents=True)
-    count = capture(url, options.browser, out, headed=options.headed, video=options.video)
-    if not options.video:
+    count = capture(
+        url, options.browser, out, headed=options.headed, video=options.video, deck=options.deck
+    )
+    if not images_only:
         gif = gif_command(options.ffmpeg, out / "frames", count, out / "chat.gif")
         subprocess.run(gif, check=True)
     print(f"written: {out}")
@@ -226,7 +271,13 @@ def context_options() -> dict:
 
 
 def capture(
-    url: str, browser_path: Path, out: Path, *, headed: bool = False, video: bool = False
+    url: str,
+    browser_path: Path,
+    out: Path,
+    *,
+    headed: bool = False,
+    video: bool = False,
+    deck: bool = False,
 ) -> int:
     """Drive the app through the coach's and the gymer's pages; return the chat's frame count."""
     # Imported here, so the address check and its tests run without Playwright (CI installs only
@@ -244,6 +295,10 @@ def capture(
         )
         page = context.new_page()
         page.goto(url)
+        if deck:
+            _deck(page, out)
+            browser.close()
+            return 0
         _pick(page, "Demo user", COACH)
         count = _chat(page, out, ext)
         _open(page, "Clients")
@@ -445,6 +500,64 @@ def _review(page, out: Path, video: bool = False) -> None:
     page.set_viewport_size(VIEWPORT)
     approve.click()
     _settle(page)
+
+
+def _press(page, key: str) -> None:
+    """Press the first button whose Streamlit key starts with this one, then wait for the run."""
+    page.locator(f"[class*='st-key-{key}'] button").first.click()
+    _settle(page)
+
+
+def _to_top(locator, above: int = 0) -> None:
+    """Scroll the page so this element is at the top of the window, `above` pixels below it."""
+    locator.evaluate(SCROLL_TO_TOP, above)
+    locator.page.wait_for_timeout(600)
+
+
+def _wait_or_stop(page, locator, step: str) -> None:
+    """Wait for this element, but stop at once if the page shows an error instead."""
+    error = page.get_by_test_id("stAlertContentError")
+    locator.or_(error).first.wait_for(timeout=REVIEW_TIMEOUT_MS)
+    if error.count() and error.first.is_visible():
+        raise RuntimeError(f"The app showed an error at {step}; its log says why.")
+
+
+def _deck(page, out: Path) -> None:
+    """Take the deck's images: the gymer's draft cards, the coach's reply draft, the sent reply."""
+    _pick(page, "Demo user", GYMER)
+    _open(page, "Messages")
+    box = page.get_by_placeholder(MESSAGE_PLACEHOLDER)
+    box.fill(DECK_MESSAGE)
+    box.press("Control+Enter")
+    page.get_by_text(DECK_MESSAGE, exact=True).last.wait_for()
+    _press(page, GIVE_DRAFT_CONSENT)
+    _press(page, TURN_ON_REPLIES)
+    _press(page, DRAFT_ENTRIES)
+    # Each message is one model call; the cards show once the run is done.
+    _wait_or_stop(page, page.locator(f"[class*='st-key-{DRAFT_CARD}']"), "the entry drafts")
+    _settle(page)
+    # The message and its first card, not the consent text above them.
+    _to_top(page.locator(f"[class*='st-key-{DRAFT_CARD}']").first, above=CARD_HEADROOM)
+    _shot(page, out / "drafts.png")
+    _pick(page, "Demo user", COACH)
+    _open(page, "Messages")
+    # The coach has several clients; only the gymer's own conversation has reply drafts on.
+    _pick(page, CONVERSATION, GYMER)
+    _settle(page)
+    _press(page, DRAFT_REPLY)
+    approve = page.get_by_role("button", name=REPLY_APPROVE, exact=True)
+    _wait_or_stop(page, approve, "the reply draft")
+    _settle(page)
+    _to_top(page.get_by_text(REPLY_TITLE, exact=True).last)
+    _shot(page, out / "reply.png")
+    approve.click()
+    _settle(page)
+    label = page.get_by_text(AI_LABEL, exact=True).last
+    label.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    label.evaluate(CENTRE_IN_SCROLL_BOX)
+    label.evaluate("element => element.scrollIntoView({block: 'center'})")
+    page.wait_for_timeout(600)
+    _shot(page, out / "reply-sent.png")
 
 
 if __name__ == "__main__":

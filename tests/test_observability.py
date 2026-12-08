@@ -1432,6 +1432,11 @@ def test_every_script_configures_logging_first_in_main(script):
         # it writes no log lines and runs no model. tests/test_make_video.py checks it imports
         # no `src`.
         pytest.skip("imports nothing of the app (T9.28)")
+    if script.name == "make_deck.py":
+        # T11.13's deck build runs with the deck tools' own Python, which lacks the app's
+        # packages; it writes no log lines and runs no model. tests/test_make_deck.py checks it
+        # imports no `src`.
+        pytest.skip("imports nothing of the app (T11.13)")
     assert _first_statement_of_main(script) == "observability.configure_logging()"
 
 

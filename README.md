@@ -77,7 +77,7 @@ The design and its decisions are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.m
 | E2b best practices | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), section 13 (decisions with the alternatives weighed); REPORT, sections 6-7 |
 | E2c evaluations | REPORT, section 4 (K2) |
 | E3 security, privacy and quality | REPORT, section 6 (K4); [`docs/SECURITY.md`](docs/SECURITY.md) |
-| E4 presentation (optional) | To come (T11.13) |
+| E4 presentation (optional) | [`docs/PRESENTATION.md`](docs/PRESENTATION.md) (the outline: SCR and one SMART goal) and its slide deck, [`docs/presentation/FitKompass.pptx`](docs/presentation/FitKompass.pptx) |
 | E5 showcase (optional) | To come (O23) |
 | K1 Deployment | REPORT, section 3 |
 | K2 AI evaluations | REPORT, section 4 |
@@ -117,6 +117,7 @@ Stop the app before rebuilding the index and start it again afterwards. If a com
 |---|---|
 | [`docs/REPORT.md`](docs/REPORT.md) | The Capstone report: the agent, its evaluation, security and privacy, K1-K6 |
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | Every page per role, the use cases, the optional settings and scripts |
+| [`docs/PRESENTATION.md`](docs/PRESENTATION.md) | The Capstone talk's outline; its slide deck is [`docs/presentation/FitKompass.pptx`](docs/presentation/FitKompass.pptx) |
 | [`docs/BRIEF_CAPSTONE.md`](docs/BRIEF_CAPSTONE.md) | Summary of the Capstone course brief and the case chosen |
 | [`docs/BRIEF.md`](docs/BRIEF.md), [`docs/BRIEF_SPRINT3.md`](docs/BRIEF_SPRINT3.md) | Summaries of the Sprint 2 and Sprint 3 briefs and their reviews |
 | [`docs/PRD.md`](docs/PRD.md) | What we build: features, guardrails, acceptance criteria |

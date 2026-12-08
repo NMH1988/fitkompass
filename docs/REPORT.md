@@ -37,7 +37,7 @@ The workspace around the agent has no AI. It covers sign-in and roles, invitatio
 | Store | SQLite with constant SQL and `?` parameters, 20 migrations, one sharing rule (`open_shares`), an audit log | `src/store/` (D25) |
 | Models | Through OpenRouter: `openai/gpt-5-mini` (answers, review, drafts, dishes, replies, notes, foods, photos), `openai/gpt-5-nano` (query translation), `openai/gpt-audio-mini` (voice notes), `qwen/qwen3-embedding-8b` (embeddings); the flows that send a gymer's data are pinned to OpenAI with no fallback, the provider the consents name | `src/config/models.py`, `src/llm.py` |
 
-**Data.** The knowledge base is 31 open-access sources under CC BY: 20 sports nutrition articles, 1 correction notice and 10 resistance training reviews. They are downloaded through the Europe PMC API and split into 2,302 chunks, as the 2026-11-09 fresh build counted them. Each chunk carries its licence and citation ([`SOURCES.md`](SOURCES.md), [`../ATTRIBUTION.md`](../ATTRIBUTION.md)). Food values come from USDA FoodData Central's Foundation, SR Legacy and Survey data (CC0): 11,646 foods in `data/usda_foods.csv`. Users' data stays in the local store. The demo seeds a synthetic coach, four gymers, messages, a plan and recipes (`src/demo.py`).
+**Data.** The knowledge base is 31 open-access sources under CC BY: 20 sports nutrition articles, 1 correction notice and 10 resistance training reviews. They are downloaded through the Europe PMC API and split into 2,302 chunks, as the 2026-11-09 fresh build counted them. Each chunk carries its licence and citation ([`SOURCES.md`](SOURCES.md), [`../ATTRIBUTION.md`](../ATTRIBUTION.md)). Food values come from USDA FoodData Central's Foundation, SR Legacy and Survey data (CC0): 11,643 foods in `data/usda_foods.csv`. Users' data stays in the local store. The demo seeds a synthetic coach, four gymers, messages, a plan and recipes (`src/demo.py`).
 
 **Diagrams.** [`DIAGRAMS.md`](DIAGRAMS.md) draws the whole app, one search, the tool-calling loop, the store's sharing rule, and from the Capstone the real-time messages, a gymer's drafts from a message, photo or voice note, a coach's reply draft and a UML class diagram of the store's main tables (T11.45). [`ARCHITECTURE.md`](ARCHITECTURE.md) section 13 holds every decision with the alternative weighed: D24-D31 are the Capstone's, all built.
 
@@ -262,7 +262,7 @@ The suite has more than 12,000 tests, with every model and network call mocked, 
 
 - **Measure by code, then look at the misses.** The two biggest improvements, T11.30's matcher and T11.37's prompt, came from reading why each miss happened. The first miss was in our own code, not in the model.
 - **Make every AI output a proposal.** A person's approval, labels, and checks in code made the flows testable and fit for the user tests. The user tests found the reading of drafts to be the main effort for a coach.
-- **Privacy shapes the design.** Consent per use, no names to the model, masked traces and untraced media cost work in every flow, and they are what handling real people's health data would need.
+- **Privacy shapes the design.** Consent per use, no names added by the app to what the model reads (a name written in a message goes as written), masked traces and untraced media cost work in every flow, and they are what handling real people's health data would need.
 - **With more time:**
   - measure food photos (part B);
   - grow the fixtures from real, consented messages;
