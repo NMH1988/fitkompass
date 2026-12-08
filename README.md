@@ -120,7 +120,8 @@ Stop the app before rebuilding the index and start it again afterwards. If a com
 | [`docs/BRIEF_CAPSTONE.md`](docs/BRIEF_CAPSTONE.md) | Summary of the Capstone course brief and the case chosen |
 | [`docs/BRIEF.md`](docs/BRIEF.md), [`docs/BRIEF_SPRINT3.md`](docs/BRIEF_SPRINT3.md) | Summaries of the Sprint 2 and Sprint 3 briefs and their reviews |
 | [`docs/PRD.md`](docs/PRD.md) | What we build: features, guardrails, acceptance criteria |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md) | Technical design, decisions and diagrams |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Technical design and decisions; how the agents work (section 17) |
+| [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md) | Diagrams: the whole app, one knowledge base search, the tool-calling loop, the store and who may read what, real-time messages, a gymer's drafts from a message, photo or voice note, a coach's reply draft, and a UML class diagram of the store's main tables |
 | [`docs/UI_DESIGN.md`](docs/UI_DESIGN.md) | Layout, tabs, language and themes |
 | [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | Tickets, order and status; one file per ticket in [`docs/tickets/`](docs/tickets/) |
 | [`docs/TESTING.md`](docs/TESTING.md) | Test strategy, evaluation results, user tests and live checks |

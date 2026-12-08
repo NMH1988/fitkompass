@@ -39,7 +39,7 @@ The workspace around the agent has no AI. It covers sign-in and roles, invitatio
 
 **Data.** The knowledge base is 31 open-access sources under CC BY: 20 sports nutrition articles, 1 correction notice and 10 resistance training reviews. They are downloaded through the Europe PMC API and split into 2,302 chunks, as the 2026-11-09 fresh build counted them. Each chunk carries its licence and citation ([`SOURCES.md`](SOURCES.md), [`../ATTRIBUTION.md`](../ATTRIBUTION.md)). Food values come from USDA FoodData Central's Foundation, SR Legacy and Survey data (CC0): 11,646 foods in `data/usda_foods.csv`. Users' data stays in the local store. The demo seeds a synthetic coach, four gymers, messages, a plan and recipes (`src/demo.py`).
 
-**Diagrams.** [`DIAGRAMS.md`](DIAGRAMS.md) draws the whole app, one search, the tool-calling loop and the store's sharing rule. [`ARCHITECTURE.md`](ARCHITECTURE.md) section 13 holds every decision with the alternative weighed: D24-D31 are the Capstone's, all built.
+**Diagrams.** [`DIAGRAMS.md`](DIAGRAMS.md) draws the whole app, one search, the tool-calling loop, the store's sharing rule, and from the Capstone the real-time messages, a gymer's drafts from a message, photo or voice note, a coach's reply draft and a UML class diagram of the store's main tables (T11.45). [`ARCHITECTURE.md`](ARCHITECTURE.md) section 13 holds every decision with the alternative weighed: D24-D31 are the Capstone's, all built.
 
 ## 3. K1 Deployment
 
