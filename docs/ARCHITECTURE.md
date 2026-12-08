@@ -6,7 +6,7 @@
 
 ## 1. Overview
 
-Since Sprint 3 the app is a coach-first workspace with two AI parts, both built with LangGraph (section 17 explains them side by side). The overview diagram, with one knowledge base search, the tool-calling loop and the store's sharing rule, is in [`DIAGRAMS.md`](DIAGRAMS.md) (T1.16; until then a simpler overview was drawn here).
+Since Sprint 3 the app is a coach-first workspace with two AI parts, both built with LangGraph (section 17 explains them side by side). The overview diagram, with one knowledge base search, the tool-calling loop and the store's sharing rule, is in [`DIAGRAMS.md`](DIAGRAMS.md) (T1.16; until then a simpler overview was drawn here), redrawn for the Capstone in T11.45 with the real-time messages, a gymer's drafts, a coach's reply draft and a UML class diagram of the store's main tables.
 
 - **The chat agent** (guests and coaches; D9-D12, sections 2 and 17): each turn passes the input guard, then the model decides in a loop whether to search the knowledge base, call a tool, both, or answer, and stops when it has an answer with a basis or reaches the round limit. The session's earlier turns are its short-term memory; a coach's approved working preferences are its long-term memory. The UI shows the answer with its sources, the tool results, the searches it ran and the token cost.
 - **The weekly review** (coaches; D17, section 16): a fixed workflow, not a free agent. It checks access, computes the week's figures in code, searches the evidence for the topics the figures raise, has the model draft the review once (twice if the checks fail), validates the draft in code and pauses until the coach approves, edits or rejects it; only then does the gymer read it.
