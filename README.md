@@ -93,7 +93,7 @@ What the user does, and what the app and its AI do in each.
 
 ## How it works
 
-Six parts, two of them AI (the chat agent and the weekly review, both built with LangGraph; [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), sections 1, 2, 16 and 17; drawn in [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md): the whole app, one search, the tool-calling loop and the store's sharing rule):
+Six parts, two of them AI (the chat agent and the weekly review, both built with LangGraph; [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), sections 1, 2, 16 and 17; drawn in [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md): the whole app, one search, the tool-calling loop and the store's sharing rule, and since the Capstone the real-time messages, a gymer's drafts, a coach's reply draft and a UML class diagram of the store):
 
 1. **Input guard** (`src/guard.py`, `src/guardrails.py`): cleans the text and rejects empty, too long or prompt-injection input and high-risk requests before any API call.
 2. **The chat agent** (`src/agent/`): a ReAct loop. The chat model gets the question, after the conversation's latest earlier questions and answers (T9.4) and, for a coach, the approved preferences, and calls the search, a tool, both, or answers; a food or calculator question searches nothing. A reply with nothing to rest on (no passage found, no tool run) is not shown: the app says the sources do not cover the question. Each call is checked against its schema before it runs, at most 4 rounds and 2 searches a turn.
@@ -214,7 +214,7 @@ These are not needed to run the app:
 | [`docs/BRIEF_SPRINT3.md`](docs/BRIEF_SPRINT3.md) | Summary of the Sprint 3 course brief and of the review of Sprint 2 |
 | [`docs/PRD.md`](docs/PRD.md) | What we build: features, guardrails, acceptance criteria |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Technical design and decisions; how the agents work (section 17) |
-| [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md) | Diagrams: the whole app, one knowledge base search, the tool-calling loop, the store and who may read what |
+| [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md) | Diagrams: the whole app, one knowledge base search, the tool-calling loop, the store and who may read what, real-time messages, a gymer's drafts from a message, photo or voice note, a coach's reply draft, and a UML class diagram of the store's main tables |
 | [`docs/UI_DESIGN.md`](docs/UI_DESIGN.md) | Layout, tabs, language and themes |
 | [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | Tickets, order and status: the index, one file per ticket with its acceptance criteria in [`docs/tickets/`](docs/tickets/) |
 | [`docs/TESTING.md`](docs/TESTING.md) | Test strategy, evaluation results, known problems and live checks |
