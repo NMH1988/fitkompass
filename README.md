@@ -26,7 +26,7 @@
 
 **Always:** what the AI drafted stays labelled once approved (a reply sent from a draft reads "AI draft approved by the coach" on both sides; a review and a client note carry labels of their own). A message reaches a model only after the input guard and the domain guardrails pass it. The app writes no training program and keeps a 1,200 kcal/day floor in code. It refers pain, injuries, pregnancy, under 18s, medical conditions and signs of disordered eating to a professional. English and German, light and dark mode.
 
-These screenshots come from demo mode, with made-up users and data ([`docs/TESTING.md`](docs/TESTING.md), "README images (T9.27)" and "The presentation deck (T11.13)", says how they are captured):
+These screenshots come from demo mode, with made-up users and data ([`docs/TESTING.md`](docs/TESTING.md), "README images (T9.27)" and "The presentation deck (T11.13)", say how they are captured):
 
 <table>
 <tr>
