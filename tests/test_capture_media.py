@@ -114,6 +114,63 @@ def test_the_refused_draft_words_are_the_apps_own():
     assert capture_media.REFUSED_DRAFT in i18n.TEXT["en"]["review.outcome.invalid"]
 
 
+def test_the_deck_capture_needs_no_ffmpeg_and_is_its_own_mode(monkeypatch, tmp_path):
+    """The deck's capture runs with a browser and no FFmpeg, and not with --video (T11.13)."""
+    monkeypatch.setattr(capture_media, "OUTPUT_ROOT", tmp_path / "capture")
+    browser = tmp_path / "chrome.exe"
+    browser.write_text("")
+    taken = []
+    monkeypatch.setattr(capture_media, "capture", lambda *args, **kwargs: taken.append(kwargs))
+
+    def no_ffmpeg(*args, **kwargs):
+        """Fail the test if the GIF's FFmpeg is started."""
+        raise AssertionError("FFmpeg was started")
+
+    monkeypatch.setattr(capture_media.subprocess, "run", no_ffmpeg)
+    assert capture_media.main(["--deck", "--browser", str(browser)]) == 0
+    assert taken == [{"headed": False, "video": False, "deck": True}]
+    missing = str(tmp_path / "missing.exe")
+    with pytest.raises(SystemExit):
+        capture_media.main(["--deck", "--video", "--browser", missing])
+
+
+def test_the_deck_words_are_the_apps_own():
+    """The deck's capture finds the Messages page's parts by the app's English words."""
+    from src import i18n
+
+    english = i18n.TEXT["en"]
+    assert capture_media.MESSAGE_PLACEHOLDER == english["messages.placeholder"]
+    assert capture_media.CONVERSATION == english["messages.pick"]
+    assert capture_media.REPLY_TITLE == english["replies.title"]
+    assert capture_media.REPLY_APPROVE == english["replies.approve"]
+    assert capture_media.AI_LABEL == english["messages.ai_draft"]
+
+
+def test_the_deck_keys_are_the_pages_own():
+    """The button keys the deck's capture presses are the ones the pages give their buttons."""
+    from views import drafts
+
+    root = Path(__file__).resolve().parents[1]
+    sources = {
+        name: (root / "views" / f"{name}.py").read_text(encoding="utf-8")
+        for name in ("drafts", "coach_ai_consent", "reply_drafts")
+    }
+    assert f'key="{capture_media.GIVE_DRAFT_CONSENT}"' in sources["drafts"]
+    assert f'key="{capture_media.DRAFT_ENTRIES}"' in sources["drafts"]
+    assert 'f"coach_ai_{use}_{thread_id}"' in sources["coach_ai_consent"]
+    assert capture_media.TURN_ON_REPLIES == "coach_ai_reply_"
+    assert "key=f\"replies_draft_{thread['id']}\"" in sources["reply_drafts"]
+    assert capture_media.DRAFT_REPLY == "replies_draft_"
+    assert capture_media.DRAFT_CARD == drafts.CARD_KEY_PREFIX
+
+
+def test_the_deck_message_passes_the_guard():
+    """The made-up message the deck's gymer sends passes the input guard, so it is drafted."""
+    from src import guard
+
+    assert guard.check_text(capture_media.DECK_MESSAGE).allowed
+
+
 def test_playwright_is_imported_only_where_the_browser_starts():
     """No top-level import of Playwright, so the script's tests run in CI without it."""
     tree = ast.parse(SCRIPT.read_text(encoding="utf-8"))

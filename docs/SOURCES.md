@@ -134,6 +134,28 @@ Ruled out for the narration (T9.28, 2026-11-09): **Kokoro-82M**. Its weights are
 
 Not used: `playwright install chromium`. Its dry run (`playwright install --dry-run chromium`) showed it downloads Google's "Chrome for Testing" 156 build, a Chrome Headless Shell, Playwright's own FFmpeg build and winldd from `cdn.playwright.dev` (fallback `playwright.download.prss.microsoft.com`); no page we found states the licence of those binaries (the Apache-2.0 of https://github.com/GoogleChromeLabs/chrome-for-testing covers that repository's scripts), so they are excluded (rule 2; owner's choice, 2026-11-09). The capture script records no video with Playwright (which would need its FFmpeg build): it takes screenshots, and the approved FFmpeg above joins them into the GIF.
 
+**The presentation deck (T11.13).** Read on 2026-12-08 and installed the same day with the owner's approval (T11.13's Question phase, the choice of python-pptx with PowerPoint for the slide images). They are installed in a virtual environment of their own outside the repo (`../tools/deck/venv`), never in the project's `.venv` or `pyproject.toml`. Playwright 1.64.1 and its greenlet and pyee (the rows above) go into the same environment, with the Chromium build above, to take the deck's screenshots. The deck's images are rendered by the owner's own Microsoft PowerPoint, already on the machine, so nothing is downloaded for that. None of these tools puts a condition on what it outputs.
+
+| Tool | Version | Licence | Read on (2026-12-08) | Where it comes from | Use |
+|---|---|---|---|---|---|
+| python-pptx | 1.0.2 | MIT ("Copyright (c) 2013 Steve Canny") | https://pypi.org/project/python-pptx/ and the `LICENSE` of https://github.com/scanny/python-pptx ; the installed metadata (`License: MIT`) | `python_pptx-1.0.2-py3-none-any.whl` (472.8 kB, sha256 `160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba`) from PyPI, with pip into `../tools/deck/venv` | `scripts/make_deck.py` writes `docs/presentation/FitKompass.pptx` |
+| lxml (pulled in by python-pptx) | 6.2.1 | BSD-3-Clause; its Windows wheel carries libxml2 and libxslt, MIT | the `LICENSE.txt` of https://github.com/lxml/lxml and https://lxml.de/ ("shipped under a BSD license"; "libxml2 and libxslt2 itself are shipped under the MIT license"); the installed metadata (`License: BSD-3-Clause`) | PyPI, with python-pptx | python-pptx's XML |
+| Pillow (pulled in by python-pptx) | 13.0.0 | MIT-CMU | https://pypi.org/project/pillow/ (`License-Expression: MIT-CMU`) and the `LICENSE` of https://github.com/python-pillow/Pillow | PyPI, with python-pptx | reads the images' sizes |
+| XlsxWriter (pulled in by python-pptx) | 3.3.5 | BSD-2-Clause | https://pypi.org/project/XlsxWriter/ (`License-Expression: BSD-2-Clause`) | PyPI, with python-pptx | python-pptx's chart data |
+| typing_extensions (pulled in by python-pptx and Playwright's pyee) | 4.16.0 | PSF-2.0 | https://pypi.org/project/typing-extensions/ (`License-Expression: PSF-2.0`) | PyPI, with python-pptx | type hints |
+| tzdata | 2026.6 | Apache-2.0 | the installed metadata (`License-Expression: Apache-2.0`), the same version the project's `.venv` already holds as a runtime dependency (`tests/test_dependency_licences.py`) | PyPI, with pip into `../tools/deck/venv` | the time zone the capture script works out last week in, as Windows has no time zone database of its own |
+
+**What the deck holds of python-pptx.** `docs/presentation/FitKompass.pptx` is built on python-pptx's default template, so it holds the template's theme, slide master, layouts, thumbnail and printer settings (a paper size, nothing else), which come with python-pptx under its MIT licence. The slides' text, shapes, chart and images are ours. The notice, as python-pptx 1.0.2 ships it (`LICENSE` in its package):
+
+> The MIT License (MIT)\
+> Copyright (c) 2013 Steve Canny, https://github.com/scanny
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 ## Excluded
 
 ### Needs permission, restricted or unverified licence
