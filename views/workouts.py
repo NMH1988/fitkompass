@@ -271,7 +271,7 @@ def _log_form(system: units.UnitSystem, agreed: bool) -> None:
         st.dataframe(tables.sets_table(draft, system, lang()), hide_index=True)
     else:
         st.caption(t("workouts.no_sets_yet"))
-    save, remove, cancel = st.columns(3)
+    save = remove = cancel = st.container(horizontal=True, gap="small")
     save.button(
         t("workouts.save" if editing is None else "workouts.save_edit"),
         type="primary",
@@ -319,7 +319,7 @@ def _week(user: dict, system: units.UnitSystem) -> None:
             st.markdown(tables.session_line(session, system, lang()))
             if session["sets"]:
                 st.dataframe(tables.sets_table(session["sets"], system, lang()), hide_index=True)
-            edit, delete = st.columns(2)
+            edit = delete = st.container(horizontal=True, gap="small")
             edit.button(
                 t("workouts.edit"),
                 icon=":material/edit:",

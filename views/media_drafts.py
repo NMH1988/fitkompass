@@ -107,7 +107,7 @@ def _consent(user_id: str) -> bool:
         return True
     if current is not None:
         st.warning(t("media.consent_changed"), icon=":material/update:")
-    give, withdraw = st.columns(2)
+    give = withdraw = st.container(horizontal=True, gap="small")
     if give.button(t("drafts.consent_give"), key="media_give", type="primary"):
         _set_consent(user_id, give=True)
     # A consent to an older text still open is withdrawn here too, not only renewed.
