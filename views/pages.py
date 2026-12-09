@@ -41,7 +41,7 @@ def _tabs() -> None:
 
 def _profile_dialog() -> None:
     """Open the "Your details" dialog when the profile form is open."""
-    if st.session_state.get("profile_form_open"):
+    if st.session_state.get(account.PROFILE_FORM_OPEN_KEY):
         # Built on each run, so the dialog's title is in the language chosen now.
         st.dialog(t("profile.dialog_title"), on_dismiss=profile_form.close_form)(
             profile_form.show

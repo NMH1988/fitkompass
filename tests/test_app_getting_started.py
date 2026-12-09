@@ -1,29 +1,26 @@
 """The getting started box on each role's home and the welcome dialog (T11.46, criteria A and C)."""
 
 import pytest
-import streamlit as st
 from streamlit.testing.v1 import AppTest
-from streamlit.util import calc_hash
 
 from src import account as accounts
 from src import demo, i18n, metrics, onboarding
 from src.store import db, invitations, records, users
 from src.store.access import SCOPES, NotFound
 from tests.test_app_account import (
-    APP,
-    AUTH,
     PROFILE,
-    SECRET,
     USER_ID,
+    button,
     signed_in,
     start,
     store_account,
 )
 from tests.test_app_my_data import demo_store_is_fresh, start_demo  # noqa: F401  (a fixture)
 from tests.test_app_today import open_today
-from views import getting_started, links, navigation
+from views import account, getting_started, links, navigation
 
-pytestmark = pytest.mark.usefixtures("no_env_key")
+# The welcome dialog runs here as in the app; conftest leaves it out of every other page test.
+pytestmark = [pytest.mark.usefixtures("no_env_key"), pytest.mark.welcome_dialog]
 
 COACH = "coach-t1146"
 TITLE = {"en": "Getting started", "de": "Erste Schritte"}
@@ -147,7 +144,7 @@ def test_a_gymer_with_every_step_done_sees_no_box(monkeypatch):
 
 
 def test_hide_hides_the_box_for_the_rest_of_the_session(monkeypatch):
-    """After Hide the box stays away on the next runs, and nothing is stored."""
+    """After Hide the box stays away on the next runs; the mark is a session flag only."""
     _gymer()
     at = _home(monkeypatch)
     [hide] = [item for item in at.button if item.key == "getting_started_hide"]
@@ -271,18 +268,15 @@ def test_start_closes_the_dialog_and_opens_the_home(monkeypatch):
 
 
 def test_the_dialog_waits_while_the_profile_form_is_open(monkeypatch):
-    """With the profile form's dialog open, the welcome opens on a later run instead."""
+    """On My profile with both dialogs due, the profile form opens and the welcome waits."""
     _gymer()
-    monkeypatch.setattr(st, "user", signed_in())
-    at = AppTest.from_file(str(APP))
-    at.secrets["auth"] = dict(AUTH)
-    at.secrets["account"] = {"user_key_secret": SECRET}
-    at.session_state["language"] = "en"
-    at.session_state[getting_started.PROFILE_FORM_OPEN_KEY] = True
-    at._page_hash = calc_hash(navigation.TODAY)  # Today draws no profile form of its own
-    at = at.run(timeout=30)
+    at = start(monkeypatch, user=signed_in())
+    assert _welcome(at)
+    at = button(at, "Edit details").click().run(timeout=30)
+    assert at.session_state[account.PROFILE_FORM_OPEN_KEY]
+    assert any(item.key == "profile_form_weight" for item in at.number_input)
     assert not _welcome(at) and not at.exception
-    at.session_state[getting_started.PROFILE_FORM_OPEN_KEY] = False
+    at.session_state[account.PROFILE_FORM_OPEN_KEY] = False  # what the form's on_dismiss does
     assert _welcome(at.run(timeout=30))
 
 

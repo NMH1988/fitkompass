@@ -1,6 +1,6 @@
 """The getting started steps worked out from a user's own data (T11.46, criterion A)."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -140,6 +140,15 @@ def test_a_coach_whose_code_was_used_has_both_code_steps_done(world):
     assert invitations.list_invitations(world, COACH) == []
     marks = _marks(_steps(world, COACH, "coach"))
     assert marks == {"code": True, "client": True, "recipe": False}
+
+
+def test_a_coach_whose_only_code_expired_has_no_code_step_done(world, monkeypatch):
+    """An unused code past its expiry no longer counts as a code made."""
+    invitations.create_invitation(world, COACH)
+    assert _marks(_steps(world, COACH, "coach"))["code"] is True
+    later = datetime.now(UTC) + timedelta(days=config.INVITE_TTL_DAYS, seconds=1)
+    monkeypatch.setattr(invitations, "_now", lambda: later)
+    assert _marks(_steps(world, COACH, "coach"))["code"] is False
 
 
 def test_a_coach_who_cancelled_their_only_code_has_no_code_step_done(world):

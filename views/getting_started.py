@@ -21,8 +21,6 @@ ROLES = ("coach", "gymer")
 HIDDEN_KEY = "getting_started_hidden"
 WELCOME_SHOWN_KEY = "welcome_shown"
 WELCOME_OPEN_KEY = "welcome_open"
-# The profile form's dialog (views/pages.py): Streamlit opens one dialog per run.
-PROFILE_FORM_OPEN_KEY = "profile_form_open"
 # Each step's link: the page where it is done.
 STEP_PAGES = {
     "profile": links.PROFILE,
@@ -105,6 +103,7 @@ def welcome(user: dict | None, home: st.Page) -> None:
         st.session_state[WELCOME_SHOWN_KEY] = True
         st.session_state[WELCOME_OPEN_KEY] = True
     # Streamlit opens one dialog per run: with the profile form open, a later run opens this one.
-    if st.session_state.get(WELCOME_OPEN_KEY) and not st.session_state.get(PROFILE_FORM_OPEN_KEY):
+    form_open = st.session_state.get(account.PROFILE_FORM_OPEN_KEY)
+    if st.session_state.get(WELCOME_OPEN_KEY) and not form_open:
         # Built on each run, so the dialog's title is in the language chosen now.
         st.dialog(t("welcome.title"), on_dismiss=_close_welcome)(_welcome_body)(user["role"], home)

@@ -67,7 +67,10 @@ def read_steps(conn: sqlite3.Connection, user_id: str, role: str, today: date) -
         )
     if role == "coach":
         return coach_steps(
-            unused_codes=len(invitations.list_invitations(conn, user_id)),
+            # An expired code can no longer bring a client in, so it does not count as made.
+            unused_codes=sum(
+                not code["expired"] for code in invitations.list_invitations(conn, user_id)
+            ),
             relationships=users.list_relationships(conn, user_id),
             recipe_count=len(recipes.list_recipes(conn, user_id)),
         )

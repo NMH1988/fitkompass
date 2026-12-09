@@ -118,4 +118,7 @@ filterwarnings = [
     "ignore::DeprecationWarning:deepeval",
     "ignore:'return' in a 'finally' block:SyntaxWarning",
 ]
-markers = ["turn_error: the test expects a turn to end in the catch-all's turn.error (T1.8)"]
+markers = [
+    "turn_error: the test expects a turn to end in the catch-all's turn.error (T1.8)",
+    "welcome_dialog: the test draws the welcome dialog, which other tests leave out (T11.46)",
+]

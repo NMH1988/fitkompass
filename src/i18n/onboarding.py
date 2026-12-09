@@ -27,7 +27,7 @@ EN: dict[str, str] = {
     "welcome.gymer": (
         "Here you keep your details, your food and your workouts, and work with your coach: "
         "you message them, book their free times and follow the meal plan and recipes they set. "
-        "Your coach sees only what you choose to share."
+        "On Coach and sharing you choose which of your data your coach can see."
     ),
     "welcome.coach": (
         "Here you coach your clients: invite them with a code, keep a recipe library, set meal "
@@ -71,7 +71,8 @@ DE: dict[str, str] = {
     "welcome.gymer": (
         "Hier führen Sie Ihre Angaben, Ihr Essen und Ihr Training und arbeiten mit Ihrem Coach: "
         "Sie schreiben ihm, buchen seine freien Zeiten und folgen dem Ernährungsplan und den "
-        "Rezepten, die er festlegt. Ihr Coach sieht nur, was Sie freigeben."
+        "Rezepten, die er festlegt. Unter „Coach und Freigaben“ wählen Sie, welche Ihrer Daten "
+        "Ihr Coach sehen kann."
     ),
     "welcome.coach": (
         "Hier betreuen Sie Ihre Klienten: Sie laden sie mit einem Code ein, führen eine "
