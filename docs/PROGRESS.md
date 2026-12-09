@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-09 · T11.49 Plan: a presentation video of FitKompass · NMH1988/fitkompass#167 (closes NMH1988/fitkompass#166)](progress/2026-12-09-T11.49.md)
+- [2026-12-09 · T11.48 Records: the course repository's updates of 2026-12-09 · NMH1988/fitkompass#169 (closes NMH1988/fitkompass#168)](progress/2026-12-09-T11.48-2.md)
 - [2026-12-09 · T11.48 Docs: a plain-language overview of the app · NMH1988/fitkompass#164 (closes NMH1988/fitkompass#163)](progress/2026-12-09-T11.48.md)
 - [2026-12-08 · T11.13 The README's screenshots from the Capstone's UI, and the copy into the course repository · NMH1988/fitkompass#156 (closes NMH1988/fitkompass#155)](progress/2026-12-08-T11.13-3.md)
 - [2026-12-08 · T11.46 Getting started: a checklist on each role's home, empty states that lead on, a welcome dialog · NMH1988/fitkompass#162 (closes NMH1988/fitkompass#157)](progress/2026-12-08-T11.46-2.md)
