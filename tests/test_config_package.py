@@ -387,6 +387,22 @@ def test_no_module_of_the_package_is_over_the_size_limit(package):
     assert {name: size for name, size in sizes.items() if size > MAX_MODULE_LINES} == {}
 
 
+def test_every_model_reply_budget_is_at_least_the_default():
+    """No model's token cap is below the default: gpt-5 reasoning comes out of it too (T11.52)."""
+    from src import config
+
+    # HISTORY_MAX_TOKENS trims the chat's history; it is no reply budget.
+    budgets = {
+        name: getattr(config, name)
+        for name in dir(config)
+        if name.endswith("_MAX_TOKENS") and name != "HISTORY_MAX_TOKENS"
+    }
+    assert {"NOTE_MAX_TOKENS", "REVIEW_MAX_TOKENS", "DRAFT_MAX_TOKENS"} <= set(budgets)
+    low = {name: value for name, value in budgets.items() if value < config.DEFAULT_MAX_TOKENS}
+    assert low == {}
+    assert all(value <= config.MAX_TOKENS_CAP for value in budgets.values())
+
+
 def _called_inside_environment() -> set[str]:
     """Return the public functions of config.environment that another of its functions calls."""
     tree = ast.parse((ROOT / "src" / "config" / "environment.py").read_text(encoding="utf-8"))

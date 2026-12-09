@@ -50,9 +50,10 @@ QUERY_TRANSLATION_MAX_TOKENS = DEFAULT_MAX_TOKENS
 # The weekly review (T9.16, D17; src/weekly_review.py, src/agent/review.py): the model that drafts
 # it (on the allowlist, built by build_chat_model()) and its token cap.
 REVIEW_MODEL = DEFAULT_ANSWER_MODEL
-# The model and the cap of a coach's note drafts from a client's messages (T11.16).
+# The model and the cap of a coach's note drafts from a client's messages (T11.16): the default, as
+# gpt-5 reasoning tokens come out of it too (a cap of 800 cut every draft that had a note, T11.52).
 NOTE_MODEL = DEFAULT_ANSWER_MODEL
-NOTE_MAX_TOKENS = 800
+NOTE_MAX_TOKENS = DEFAULT_MAX_TOKENS
 REVIEW_MAX_TOKENS = DEFAULT_MAX_TOKENS
 # The suggested foods draft (T11.15, src/foods_draft.py, src/agent/food_drafts.py): its model (on
 # the allowlist, built by coach_thread.build_foods_model()) and its token cap.
