@@ -287,7 +287,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.42](tickets/T11.42.md) | NMH1988/fitkompass#140 | (P2) The client notes instruction names no count of topics | S | T11.16 | - | done |
 | [T11.44](tickets/T11.44.md) | NMH1988/fitkompass#146 | (P1) The Capstone brief's summary follows the course's revised brief | S | none | 12-07 | done |
 | [T11.45](tickets/T11.45.md) | NMH1988/fitkompass#148 | Docs: the diagrams follow the Capstone app, with a UML class diagram of the store | M | T1.16 | - | done |
-| [T11.46](tickets/T11.46.md) | NMH1988/fitkompass#157 | (P2) Getting started: a checklist on each role's home, empty states that lead on, and a welcome dialog | M | none | - | in review |
+| [T11.46](tickets/T11.46.md) | NMH1988/fitkompass#157 | (P2) Getting started: a checklist on each role's home, empty states that lead on, and a welcome dialog | M | none | - | done |
 | [T11.47](tickets/T11.47.md) | NMH1988/fitkompass#160 | (P2) UI: tidy the button groups and make the consent ON/OFF stand out | S | T11.6a | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
