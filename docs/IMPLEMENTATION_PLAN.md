@@ -289,6 +289,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.45](tickets/T11.45.md) | NMH1988/fitkompass#148 | Docs: the diagrams follow the Capstone app, with a UML class diagram of the store | M | T1.16 | - | done |
 | [T11.46](tickets/T11.46.md) | NMH1988/fitkompass#157 | (P2) Getting started: a checklist on each role's home, empty states that lead on, and a welcome dialog | M | none | - | todo |
 | [T11.47](tickets/T11.47.md) | NMH1988/fitkompass#160 | (P2) UI: tidy the button groups and make the consent ON/OFF stand out | S | T11.6a | - | done |
+| [T11.48](tickets/T11.48.md) | NMH1988/fitkompass#163 | (P2) Docs: a plain-language overview of the app | S | - | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
@@ -506,3 +507,4 @@ Added on 2026-11-19 by T11.1 for the Capstone (`docs/BRIEF_CAPSTONE.md`; what we
 - [T11.45 Docs: the diagrams follow the Capstone app, with a UML class diagram of the store (M)](tickets/T11.45.md)
 - [T11.46 (P2) Getting started: a checklist on each role's home, empty states that lead on, and a welcome dialog (M)](tickets/T11.46.md)
 - [T11.47 (P2) UI: tidy the button groups and make the consent ON/OFF stand out (S)](tickets/T11.47.md)
+- [T11.48 (P2) Docs: a plain-language overview of the app (S)](tickets/T11.48.md)
