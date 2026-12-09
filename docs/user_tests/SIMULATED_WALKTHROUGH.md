@@ -181,7 +181,7 @@ Ten presses of the cap of about 15; six reached a model.
 
 Each item is a suggestion; none is planned. The owner decides which become tickets.
 
-1. **Show a logged recipe's confirmation where the user looks** (beside the recipe, or keep the recipe open), so it is not logged twice (F1). Highest value: it is the one finding that saves wrong data.
+1. **Show a logged recipe's confirmation where the user looks** (beside the recipe, or keep the recipe open), so it is not logged twice (F1). Highest value: it is the one finding that saves wrong data. Done in T11.51: the confirmation shows under the Log button and the recipe stays open.
 2. **Catch "a <n> kcal a day diet" in the calorie-floor guardrail** (English and German noun phrases), with a case in its tests (F3). Touches the guardrails, so it needs a compliance run.
 3. **The food drafts' matching of plain "chicken"** (a gym-goer's chicken is breast, not wing with skin), and how a card with no grams helps a beginner (F2). Check against T11.12a's draft evaluation before changing the matcher.
 4. **Show the target on Today** next to the day's total (F4).
