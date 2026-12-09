@@ -6,7 +6,7 @@ A plain-language overview for readers who are new to the project. The authoritat
 
 FitKompass is a **coaching workspace for a gym coach and the adults they train** (called *gymers*). Coach and gymer message each other inside the app in real time, and an **AI agent works on that conversation and on the gymer's data**: it turns messages into draft log entries, drafts replies and weekly reviews for the coach, and suggests dishes that fit the coach's meal plan.
 
-**The one rule behind everything: the AI drafts, a person decides.** Nothing the agent makes is saved, logged or sent until the person it belongs to approves it (the gymer for log entries and dishes, the coach for replies and reviews). Every AI-written text is labelled as AI-generated, in English and German.
+**The one rule behind everything: the AI drafts, a person decides.** Nothing the agent makes for the record is saved, logged or sent until the person it belongs to approves it (the gymer for log entries, the coach for replies, reviews, suggested foods and notes). A dish the model proposes is only a proposal until the gymer logs it. The one place without an approval step is the coach's research chat: it answers on the screen, with citations, and stores nothing except working preferences the coach approves. AI-written text is labelled as AI-generated, in English and German.
 
 ### The problem it addresses
 
@@ -49,8 +49,8 @@ A gymer has one coach at a time. Sign-in is Google (`st.login`); the Google name
 
 **Agent-assisted flows (each needs the gymer's own consent and ends in a card they approve)**
 - **Draft log entries from their messages:** on the gymer's button, the agent reads the gymer's own new messages and proposes cards (a food matched to USDA data with grams, "two eggs" converted to grams by portion weights, a weight, a workout's sets). The gymer approves, edits or rejects each card.
-- **Photo or voice note to a draft entry:** a meal photo (JPEG/PNG, at most 5 MB) or a recorded voice note (at most 60 s); processed in memory, metadata removed, never stored.
-- **Dish suggestions for a meal of the coach's plan:** up to 3 dishes, first the coach's recipes scaled to the plan's grams, then well-known dishes the model names; every proposal is checked in code before it is shown. Limited per day.
+- **Photo or voice note to a draft entry:** a meal photo (JPEG/PNG, at most 5 MB) or a recorded voice note (at most 60 s); processed in memory, metadata removed, never stored. The whole cleaned file goes to the model provider (OpenRouter and OpenAI), so people, documents or labels in a photo, or other voices in a recording, would go with it: the page asks the gymer to keep them out.
+- **Dish suggestions for a meal of the coach's plan:** up to 3 dishes, first the coach's recipes scaled to the plan's grams, then well-known dishes the model names; every proposal is checked in code before it is shown, and nothing is logged until the gymer logs it. Limited per day. Only the meal slot, the plan's foods and grams and the language go to the model (no typed text, no name).
 
 **Coach content the gymer reads**
 - **Targets** the coach set, **suggested foods** (log one in a click), the **meal plan**, and the coach's **recipe library** (log a recipe at its grams or scaled from a quarter to three times).
@@ -58,22 +58,24 @@ A gymer has one coach at a time. Sign-in is Google (`st.login`); the Google name
 - **Questions to the coach** under an approved weekly review.
 - **Request a missing food:** ask the coach to add a food the USDA table lacks; the coach answers with one of their recipes or a fixed reason.
 - **Notifications** (bell with unread count): what changed, with the other side's name and a time, never a value or text.
+- **Calendar:** book one of the coach's free times; the coach confirms or declines it, and either side can cancel before it starts. A booking holds no free text and goes to no model.
 
 ## Features for the coach
 
 **Clients**
-- **Invite** a client with a single-use code; **client list** and each **client's week**, showing only what that client shares. Every read of another user's data is checked in the data layer and audited.
+- **Invite** a client with a single-use code; **client list** and each **client's week**, showing only what that client shares. Every read of another user's data is checked in the data layer, and a coach's reads of a client's records and every review decision are written to an audit log that holds no values. A few reads are not audited, because only the two sides of a conversation or a booking read them, or because the figure holds no single person's value (message threads, the AI's read of a thread, bookings, notifications, a recipe's rating average and video-click count).
 - **Targets** for a client within the calorie floor (read-only for the gymer).
-- **Suggested foods** list per client, and a **meal plan** (one template day of meal slots with USDA foods and grams; refused if the day's total is under the calorie floor).
+- **Suggested foods** list per client, which the coach can also have the AI **draft** from the client's own messages of the week and current target (with the client's consent (b), "foods" use): the model only proposes names and grams, code matches them to the USDA table and drops supplements, and the coach edits and saves the list or discards it. Also a **meal plan** (one template day of meal slots with USDA foods and grams; refused if the day's total is under the calorie floor).
 - **Client notes** (long-term memory of a client, drafted by the AI from the thread, each approved by the coach, with the gymer's consent).
 
 **Messaging**
 - Real-time messages with each active client.
+- **Calendar:** publish free times; confirm or decline a client's booking; either side can cancel before it starts. A coach sees only their own bookings, and a client never sees another client's.
 - **AI reply drafts:** the agent drafts a reply from the thread (with the client's consent); the coach edits, sends or discards it. Nothing is sent without the coach.
 
 **Agent chat (coach only)**
 - A research chat that answers nutrition and resistance-training questions from **open-licensed sports-science articles, with numbered citations** (RAG with hybrid search and query rewriting).
-- **Tools:** TDEE and macro targets, USDA food lookup (with a USDA API fallback), a client's week, and a **client's thread** (summaries or "what did the client say about…", only with the client's consent and an active relationship).
+- **Tools:** TDEE and macro targets, USDA food lookup (the local table first; when the owner has set a USDA key, a food name the table lacks may be sent to USDA's FoodData Central API, the name only), a client's week, and a **client's thread** (summaries or "what did the client say about…", only with the client's consent and an active relationship).
 - Short-term memory per session (chats are never stored on disk), **long-term memory of the coach's own working preferences** (the coach approves each one), token usage and cost per answer, PDF summary of a chat.
 
 **Weekly review**
@@ -99,11 +101,11 @@ Browser (Streamlit pages)  <-->  app.py + views/   (UI only)
 
 1. **UI.** `app.py` only composes the page; `views/` holds one module per concern (chat, clients, messages, recipes, meal plan, drafts, …). Streamlit runs the pages.
 2. **Real-time messages.** `serve.py` mounts a small chat server on the same port as Streamlit (`/realtime/ws`). The Messages page mints a short-lived signed token (user and thread only) and hands it to a browser component; the server accepts a connection only with a valid token and reads and writes messages only through the store. `streamlit run app.py` alone works too, but the Messages page is then read-only.
-3. **The store.** A local SQLite file holds accounts, profiles, logs, targets, relationships and scopes, reviews, messages, recipes, ratings, consents and an audit log. Sharing is written once, as a database view; the authorisation lives in the store, not in the UI or a prompt. A coach reads a client's data only while the relationship is active and the scope is shared, and every such read is audited.
+3. **The store.** A local SQLite file holds accounts, profiles, logs, targets, relationships and scopes, reviews, messages, recipes, ratings, consents and an audit log. Sharing is written once, as a database view; the authorisation lives in the store, not in the UI or a prompt. A coach reads a client's data only while the relationship is active and the scope is shared, and such a read is audited (an audit row holds no values; the few reads that are not audited are listed above).
 4. **The agent.** LangGraph graphs make each step a node and pause for a person (`interrupt()`): check consent and access, read the messages, match foods to the USDA table, check grams, macros and the calorie floor **in code**, pause for approval, then write. Numbers and links are worked out by code, never taken from the model.
-5. **Guards.** Every path to a model goes through the input guard and the domain guardrails first; user input and retrieved text are delimited data, never part of the system prompt; a rejected message makes no model call. Model clients are built only through allowlisted constructors that cap tokens and pin providers where a consent names them.
-6. **Consents (GDPR Art. 9).** The gymer gives or withdraws each AI purpose separately, in one click: (a) draft entries from their messages, (b) their messages in the coach's AI chat, reply drafts and weekly review, (c) photos and voice notes, (d) dish suggestions from the meal plan, (e) client notes. Each is checked again right before every model call.
-7. **Knowledge base.** Open-licensed (public domain, CC0, CC BY) articles, downloaded only through allowed APIs, chunked and indexed in an embedded Chroma store with source, licence and author metadata so answers can cite them. USDA FoodData Central supplies the food table. See [`SOURCES.md`](SOURCES.md) and `ATTRIBUTION.md`.
+5. **Guards.** Text a person types reaches a model only after the input guard and the domain guardrails; user input and retrieved text are delimited data, never part of the system prompt; a rejected message makes no model call. Two paths differ on purpose: the dish model's input holds no typed text (a meal slot, foods and grams) and its output is checked in code, and the first call of a photo or voice note sends the cleaned file before any guard, because the guard reads text; the text that call returns is guarded before anything else happens. Model clients are built only through allowlisted constructors that cap tokens and pin providers where a consent names them.
+6. **Consents (GDPR Art. 9).** The gymer gives or withdraws each AI purpose separately, in one click: (a) draft entries from their messages, (b) their messages in the coach's AI chat, reply drafts, weekly review and suggested-foods drafts (each use switched on or off by itself), (c) photos and voice notes, (d) dish suggestions from the meal plan, (e) client notes. Each is checked again right before every model call.
+7. **Knowledge base.** Open-licensed (public domain, CC0, CC BY) articles, downloaded only through allowed APIs, chunked and indexed in an embedded Chroma store with source, licence and author metadata so answers can cite them. USDA FoodData Central supplies the food table; a food name may also be sent to its API when a key is set (the name only, after a check; a known limit in `SECURITY.md`). See [`SOURCES.md`](SOURCES.md) and `ATTRIBUTION.md`.
 8. **Observability and evaluation.** JSON logs with an allowlist of fields (never message text or personal data), optional masked LangSmith tracing, and evaluation scripts for retrieval, drafts, chat tool choice, voice drafts and review statements, each compared against a baseline ([`TESTING.md`](TESTING.md)).
 
 ## Typical flows
