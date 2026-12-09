@@ -399,5 +399,19 @@ def test_the_capstone_capture_writes_every_screenshot_the_video_shows():
     """Each screenshot the Capstone script may show is one the --capstone capture writes."""
     from scripts import make_video
 
-    written = set(re.findall(r'out / "([a-z-]+)\.png"', SCRIPT.read_text(encoding="utf-8")))
+    source = SCRIPT.read_text(encoding="utf-8")
+    functions = {
+        node.name: node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)
+    }
+    # Only `_capstone` and the module's functions it calls, so a shot another mode takes of the
+    # same name cannot stand in for one the Capstone capture lost.
+    called = {
+        node.func.id
+        for node in ast.walk(functions["_capstone"])
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    }
+    written = set()
+    for name in {"_capstone"} | (called & functions.keys()):
+        segment = ast.get_source_segment(source, functions[name])
+        written |= set(re.findall(r'out / "([a-z-]+)\.png"', segment))
     assert make_video.CAPSTONE_SHOTS <= written

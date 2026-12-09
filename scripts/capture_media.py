@@ -49,12 +49,14 @@ synthetic voice note made offline with Piper (`docs/TESTING.md`, "Presentation v
 Capstone (T11.49)"), kept outside the repo or in the gitignored `data/eval_media/` or
 `data/capture/`. The browser plays the WAV as its microphone, once, and the recording stops before
 `config.VOICE_MAX_SECONDS`. Two windows, the demo gymer's and the demo coach's, side by side in one
-browser, so the coach's page shows the gymer's message with no reload. It writes twelve PNGs, the
-names `scripts/make_video.py`'s `CAPSTONE_SHOTS` lists. The model calls it makes, all through the
-app's own pages and the consents the gymer gives in them: drafts from messages, one per undrafted
-message of the gymer's; the voice note, two (the transcript, then the cards); the reply draft, one;
-the client notes and the weekly review, one per try each, up to `REVIEW_TRIES`. A run costs a few
-cents; restart the app before a second run, so the demo database is seeded again.
+browser, so the coach's page shows the gymer's message with no reload. It writes thirteen PNGs:
+the twelve `scripts/make_video.py`'s `CAPSTONE_SHOTS` lists and `review-decide.png`. The model
+calls it makes, all through the app's own pages and the consents the gymer gives in them: drafts
+from messages, one per undrafted message of the gymer's; the voice note, two (the transcript, then
+the cards); the reply draft, one; the client notes, one per try, up to `REVIEW_TRIES` tries while
+the draft has no note; the weekly review, per try one embedding request and up to
+`config.REVIEW_MAX_DRAFTS` (2) draft calls, up to `REVIEW_TRIES` tries. A run costs a few cents;
+restart the app before a second run, so the demo database is seeded again.
 """
 
 import argparse
@@ -289,9 +291,12 @@ def gif_command(ffmpeg: Path, frames: Path, frame_count: int, out: Path) -> list
 
 
 def _parse(args: Sequence[str] | None) -> argparse.Namespace:
-    """Read the command line: the app's address, the browser, FFmpeg and the video or deck mode."""
+    """Read the command line: the app's address, the browser, FFmpeg and the mode."""
     parser = argparse.ArgumentParser(
-        description="Capture the README images (T9.27), the video's (T9.28) or the deck's (T11.13)."
+        description=(
+            "Capture the README images (T9.27), the video's (T9.28), the deck's (T11.13) or the "
+            "Capstone video's (T11.49)."
+        )
     )
     parser.add_argument("--url", default=APP_URL, help="the app (only http://localhost:8501)")
     parser.add_argument("--browser", type=Path, required=True, help="Chromium's chrome.exe")
@@ -639,6 +644,15 @@ def _press(page, key: str) -> None:
     _settle(page)
 
 
+def _switch_on(page, key: str) -> None:
+    """Press a consent's button only while it gives or switches on (the primary one), never off."""
+    # The same key switches a use off once it is on, so a second press would undo the consent.
+    button = page.locator(f"[class*='st-key-{key}'] button[data-testid='stBaseButton-primary']")
+    if button.count():
+        button.first.click()
+        _settle(page)
+
+
 def _to_top(locator, above: int = 0) -> None:
     """Scroll the page so this element is at the top of the window, `above` pixels below it."""
     locator.evaluate(SCROLL_TO_TOP, above)
@@ -692,7 +706,7 @@ def _deck(page, out: Path) -> None:
 
 
 def _capstone(context, gymer, url: str, out: Path, record_seconds: float) -> None:
-    """Take the Capstone video's twelve screenshots, in the order of its scenes (T11.49)."""
+    """Take the Capstone video's screenshots, in the order of its scenes (T11.49)."""
     _pick_user(gymer, GYMER)
     _open(gymer, "Messages")
     # The coach in a second window, so the gymer's message reaches an open page with no reload.
@@ -740,7 +754,7 @@ def _messages(gymer, coach, out: Path) -> None:
 def _consents(gymer, out: Path) -> None:
     """The gymer gives the consents the scenes need, then the switches are shot from the top."""
     for key in (GIVE_DRAFT_CONSENT, TURN_ON_REPLIES, TURN_ON_REVIEWS, ALLOW_NOTES):
-        _press(gymer, key)
+        _switch_on(gymer, key)
     _to_top(gymer.get_by_text(COACH_AI_TITLE, exact=True).first, above=CARD_HEADROOM)
     _shot(gymer, out / "consents.png")
 
@@ -817,7 +831,7 @@ def _reply(coach, out: Path) -> None:
     label = coach.get_by_text(AI_LABEL, exact=True).last
     label.wait_for(timeout=ANSWER_TIMEOUT_MS)
     label.evaluate(CENTRE_IN_SCROLL_BOX)
-    label.evaluate("element => element.scrollIntoView({block: 'center'})")
+    label.evaluate(CENTRE_ON_PAGE)
     coach.wait_for_timeout(600)
     _shot(coach, out / "reply-sent.png")
 
@@ -827,11 +841,13 @@ def _notes(coach, out: Path) -> None:
     save = coach.get_by_role("button", name=NOTES_SAVE, exact=True)
     error = coach.get_by_test_id("stAlertContentError")
     nothing = coach.get_by_text(NOTES_NOTHING, exact=True)
-    # A draft the model cut off, or one with no note, shows a line and the button to draft again:
-    # try again, a few times at most (each try is one model call), as the weekly review does.
+    # A draft with no note shows a line and the button to draft again: try again, a few times at
+    # most (each try is one model call). An error stops at once, as `_wait_or_stop` does.
     for _ in range(REVIEW_TRIES):
         _press(coach, DRAFT_NOTES)
         save.or_(error).or_(nothing).first.wait_for(timeout=REVIEW_TIMEOUT_MS)
+        if error.count() and error.first.is_visible():
+            raise RuntimeError("The app showed an error at the notes draft; its log says why.")
         if save.count():
             break
     else:
