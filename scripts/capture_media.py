@@ -42,11 +42,25 @@ reply and sends it once approved. It takes three PNGs: the gymer's draft cards, 
 draft, and the sent reply with its label. Each draft is one model call; restart the app before a
 second run, so the demo database is seeded again. `scripts/make_deck.py` then builds the deck from
 the images chosen into `docs/presentation/`.
+
+The Capstone video's screenshots (T11.49): `--capstone --voice-note <wav>` (no `--ffmpeg` needed)
+needs the app started with `streamlit run serve.py` and a chat token secret, as `--deck` does, and a
+synthetic voice note made offline with Piper (`docs/TESTING.md`, "Presentation video of the
+Capstone (T11.49)"), kept outside the repo or in the gitignored `data/eval_media/` or
+`data/capture/`. The browser plays the WAV as its microphone, once, and the recording stops before
+`config.VOICE_MAX_SECONDS`. Two windows, the demo gymer's and the demo coach's, side by side in one
+browser, so the coach's page shows the gymer's message with no reload. It writes twelve PNGs, the
+names `scripts/make_video.py`'s `CAPSTONE_SHOTS` lists. The model calls it makes, all through the
+app's own pages and the consents the gymer gives in them: drafts from messages, one per undrafted
+message of the gymer's; the voice note, two (the transcript, then the cards); the reply draft, one;
+the client notes and the weekly review, one per try each, up to `REVIEW_TRIES`. A run costs a few
+cents; restart the app before a second run, so the demo database is seeded again.
 """
 
 import argparse
 import subprocess
 import sys
+import wave
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -89,6 +103,13 @@ PICK_TRIES = 3
 REFUSED_DRAFT = "did not pass the app's checks"
 # The deck's made-up message from the demo gymer, with foods, amounts and a weight to draft from.
 DECK_MESSAGE = "Breakfast was 80 g of oats with two eggs, and I weighed 82.4 kg this morning."
+# The Capstone video's second made-up message (T11.49), sent after the entry drafts, so the coach's
+# notes have something of the kinds a note keeps (config.NOTE_KINDS): the demo's own messages hold
+# none, and the note model then drafts nothing.
+NOTES_MESSAGE = (
+    "I can only train in the evenings this month, and I don't like fish, so please keep it out "
+    "of my plan."
+)
 # The app's own English words the deck's capture finds on the Messages page (src/i18n/thread.py,
 # src/i18n/drafts.py, src/i18n/coach_thread.py), checked against them in the tests.
 MESSAGE_PLACEHOLDER = "Write a message (Ctrl+Enter sends)"
@@ -128,6 +149,37 @@ CENTRE_IN_SCROLL_BOX = """element => {
         box.scrollTop += inner.top - outer.top - outer.height / 2;
     }
 }"""
+# The Capstone video's capture (T11.49). The keys of the consents the gymer gives on the Messages
+# page (views/coach_ai_consent.py, views/client_notes_consent.py) and on Today
+# (views/media_drafts.py), of the voice note's widgets and of the coach's notes button
+# (views/client_notes.py); the voice note's file must be one of these folders when it is inside the
+# repo, as both are gitignored.
+TURN_ON_REVIEWS = "coach_ai_review_"
+ALLOW_NOTES = "client_notes_"
+GIVE_MEDIA_CONSENT = "media_give"
+DRAFT_FROM_MEDIA = "media_start"
+DRAFT_NOTES = "client_notes_draft"
+COACH_AI_TITLE = "Your coach's AI and your conversation"
+DRAFTS_AI_LABEL = "Drafted by an AI model"
+CHANGE_VALUES = "Change the values"
+ALREADY_LOGGED = "Already logged on"
+VOICE_SOURCE = "Record a voice note"
+DECISION_APPROVE = "Approve"
+DECISION_REJECT = "Reject"
+DECISIONS_SAVE = "Save decisions"
+NOTES_SAVE = "Save my decisions"
+NOTES_TITLE = "Notes about this client"
+NOTES_NOTHING = "No notes could be drafted now."
+MEDIA_TITLE = "AI drafts of log entries from a photo or a voice note"
+VOICE_NOTE_FOLDERS = (ROOT / "data" / "eval_media", OUTPUT_ROOT)
+# The recording stops this long after the voice note's own end, and always before the app's limit
+# (src/config/media.py VOICE_MAX_SECONDS, 60), as a fake microphone's file may play on.
+VOICE_TAIL_SECONDS = 1.5
+VOICE_LIMIT_SECONDS = 60
+# The grams the gymer writes into one food card, so the video shows a card edited.
+EDITED_GRAMS = "100"
+# Centre an element in its scroll box, then the box in the window.
+CENTRE_ON_PAGE = "element => element.scrollIntoView({block: 'center'})"
 
 
 def check_app_url(url: str) -> str:
@@ -164,6 +216,34 @@ def is_app_request(url: str) -> bool:
         and port == 8501
         and parts.username is None
     )
+
+
+def check_voice_note(path: Path) -> tuple[Path, float]:
+    """Return a voice note's path and recording time if it is a WAV kept out of git, else raise."""
+    note = path.resolve()
+    inside_repo = note.is_relative_to(ROOT.resolve())
+    if inside_repo and not any(note.is_relative_to(f.resolve()) for f in VOICE_NOTE_FOLDERS):
+        raise ValueError("the voice note must be outside the repo, in data/eval_media/ or capture")
+    if note.suffix.lower() != ".wav" or not note.is_file():
+        raise ValueError("the voice note must be a WAV file")
+    try:
+        with wave.open(str(note), "rb") as audio:
+            seconds = audio.getnframes() / audio.getframerate()
+    except (wave.Error, EOFError) as exc:
+        raise ValueError("the voice note must be a WAV file") from exc
+    record = seconds + VOICE_TAIL_SECONDS
+    if seconds <= 0 or record >= VOICE_LIMIT_SECONDS:
+        raise ValueError(f"the voice note must last less than {VOICE_LIMIT_SECONDS} seconds")
+    return note, record
+
+
+def fake_microphone_args(voice_note: Path) -> list[str]:
+    """Return Chromium's switches that play this WAV, once, as the page's microphone."""
+    return [
+        "--use-fake-ui-for-media-stream",
+        "--use-fake-device-for-media-stream",
+        f"--use-file-for-fake-audio-capture={voice_note}%noloop",
+    ]
 
 
 def last_monday(today: date) -> date:
@@ -228,6 +308,14 @@ def _parse(args: Sequence[str] | None) -> argparse.Namespace:
         action="store_true",
         help="the Capstone deck's screenshots instead of the README's (T11.13)",
     )
+    modes.add_argument(
+        "--capstone",
+        action="store_true",
+        help="the Capstone video's screenshots instead of the README's (T11.49)",
+    )
+    parser.add_argument(
+        "--voice-note", type=Path, help="a synthetic WAV for the microphone (only with --capstone)"
+    )
     return parser.parse_args(args)
 
 
@@ -242,10 +330,21 @@ def main(args: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
-    images_only = options.video or options.deck
+    images_only = options.video or options.deck or options.capstone
     if not images_only and options.ffmpeg is None:
         print("--ffmpeg is needed for the README's GIF", file=sys.stderr)
         return 2
+    extra = {}
+    if options.capstone != (options.voice_note is not None):
+        print("--voice-note goes with --capstone, and only with it", file=sys.stderr)
+        return 2
+    if options.capstone:
+        try:
+            voice_note, record_seconds = check_voice_note(options.voice_note)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        extra = {"capstone": True, "voice_note": voice_note, "record_seconds": record_seconds}
     tools = [options.browser] if images_only else [options.browser, options.ffmpeg]
     for tool in tools:
         if not tool.is_file():
@@ -254,7 +353,13 @@ def main(args: Sequence[str] | None = None) -> int:
     out = OUTPUT_ROOT / datetime.now().strftime("%Y%m%d-%H%M%S")
     (out / "frames").mkdir(parents=True)
     count = capture(
-        url, options.browser, out, headed=options.headed, video=options.video, deck=options.deck
+        url,
+        options.browser,
+        out,
+        headed=options.headed,
+        video=options.video,
+        deck=options.deck,
+        **extra,
     )
     if not images_only:
         gif = gif_command(options.ffmpeg, out / "frames", count, out / "chat.gif")
@@ -281,6 +386,9 @@ def capture(
     headed: bool = False,
     video: bool = False,
     deck: bool = False,
+    capstone: bool = False,
+    voice_note: Path | None = None,
+    record_seconds: float = 0.0,
 ) -> int:
     """Drive the app through the coach's and the gymer's pages; return the chat's frame count."""
     # Imported here, so the address check and its tests run without Playwright (CI installs only
@@ -289,17 +397,30 @@ def capture(
 
     # The README's images are JPEGs; the video's PNGs, as the video encodes them once more.
     ext = "png" if video else "jpg"
+    # Only the Capstone video's capture has a microphone: the synthetic voice note's file.
+    # English numbers too (100.00, not the system's 100,00) in the Capstone video's number fields.
+    switches = []
+    if capstone and voice_note:
+        switches = [*fake_microphone_args(voice_note), "--lang=en-US"]
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=str(browser_path), headless=not headed)
+        browser = playwright.chromium.launch(
+            executable_path=str(browser_path), headless=not headed, args=switches
+        )
         context = browser.new_context(**context_options())
         context.route(
             "**/*",
             lambda route: route.continue_() if is_app_request(route.request.url) else route.abort(),
         )
+        if capstone:
+            context.grant_permissions(["microphone"], origin=url.rstrip("/"))
         page = context.new_page()
         page.goto(url)
         if deck:
             _deck(page, out)
+            browser.close()
+            return 0
+        if capstone:
+            _capstone(context, page, url, out, record_seconds)
             browser.close()
             return 0
         _pick_user(page, COACH)
@@ -568,6 +689,158 @@ def _deck(page, out: Path) -> None:
     label.evaluate("element => element.scrollIntoView({block: 'center'})")
     page.wait_for_timeout(600)
     _shot(page, out / "reply-sent.png")
+
+
+def _capstone(context, gymer, url: str, out: Path, record_seconds: float) -> None:
+    """Take the Capstone video's twelve screenshots, in the order of its scenes (T11.49)."""
+    _pick_user(gymer, GYMER)
+    _open(gymer, "Messages")
+    # The coach in a second window, so the gymer's message reaches an open page with no reload.
+    coach = context.new_page()
+    coach.goto(url)
+    _pick_user(coach, COACH)
+    _open(coach, "Messages")
+    _pick(coach, CONVERSATION, GYMER)
+    _messages(gymer, coach, out)
+    _consents(gymer, out)
+    _entry_drafts(gymer, out)
+    # Sent after the drafts were saved, so no entry is drafted from it; the notes read it.
+    _send(gymer, NOTES_MESSAGE)
+    _voice(gymer, out, record_seconds)
+    _open(coach, "Messages")
+    _pick(coach, CONVERSATION, GYMER)
+    _reply(coach, out)
+    _open(coach, "Client week")
+    _pick(coach, "Client", GYMER)
+    _week(coach, "Client week")
+    _notes(coach, out)
+    _review(coach, out, video=True)
+
+
+def _send(gymer, text: str) -> None:
+    """The gymer types this made-up message and sends it, then waits until it shows."""
+    box = gymer.get_by_placeholder(MESSAGE_PLACEHOLDER)
+    box.fill(text)
+    box.press("Control+Enter")
+    gymer.get_by_text(text, exact=True).last.wait_for(timeout=ANSWER_TIMEOUT_MS)
+
+
+def _messages(gymer, coach, out: Path) -> None:
+    """The gymer sends the made-up message; the coach's open page shows it with no reload."""
+    _send(gymer, DECK_MESSAGE)
+    for page, shot in ((gymer, out / "messages-gymer.png"), (coach, out / "messages-coach.png")):
+        message = page.get_by_text(DECK_MESSAGE, exact=True).last
+        message.wait_for(timeout=ANSWER_TIMEOUT_MS)
+        message.evaluate(CENTRE_IN_SCROLL_BOX)
+        message.evaluate(CENTRE_ON_PAGE)
+        page.wait_for_timeout(600)
+        _shot(page, shot)
+
+
+def _consents(gymer, out: Path) -> None:
+    """The gymer gives the consents the scenes need, then the switches are shot from the top."""
+    for key in (GIVE_DRAFT_CONSENT, TURN_ON_REPLIES, TURN_ON_REVIEWS, ALLOW_NOTES):
+        _press(gymer, key)
+    _to_top(gymer.get_by_text(COACH_AI_TITLE, exact=True).first, above=CARD_HEADROOM)
+    _shot(gymer, out / "consents.png")
+
+
+def _entry_drafts(gymer, out: Path) -> None:
+    """Draft entries from a message, edit one card, reject the one already logged, save."""
+    _press(gymer, DRAFT_ENTRIES)
+    cards = gymer.locator(f"[class*='st-key-{DRAFT_CARD}']")
+    _wait_or_stop(gymer, cards, "the entry drafts")
+    _settle(gymer)
+    label = gymer.get_by_test_id("stAlert").filter(has_text=DRAFTS_AI_LABEL).first
+    _to_top(label, above=CARD_HEADROOM)
+    _shot(gymer, out / "drafts.png")
+    count = cards.count()
+    # The card the app marks as already logged is rejected (the last one if none is), and the
+    # first other food card is edited, so the video shows each decision.
+    logged = [cards.nth(i).get_by_text(ALREADY_LOGGED).count() > 0 for i in range(count)]
+    rejected = logged.index(True) if any(logged) else count - 1
+    edited = False
+    for index in range(count):
+        card = cards.nth(index)
+        change = card.get_by_text(CHANGE_VALUES, exact=True)
+        if index != rejected and not edited and change.count():
+            grams = card.locator("[class*='_grams'] input")
+            if grams.count():
+                change.first.click()
+                grams.first.fill(EDITED_GRAMS)
+                grams.first.press("Tab")
+                edited = True
+        choice = DECISION_REJECT if count > 1 and index == rejected else DECISION_APPROVE
+        card.get_by_text(choice, exact=True).last.click()
+        gymer.wait_for_timeout(300)
+    save = gymer.get_by_role("button", name=DECISIONS_SAVE, exact=True).first
+    save.evaluate("element => element.scrollIntoView({block: 'end'})")
+    gymer.wait_for_timeout(600)
+    _shot(gymer, out / "drafts-decided.png")
+    save.click()
+    _settle(gymer)
+
+
+def _voice(gymer, out: Path, record_seconds: float) -> None:
+    """Record the synthetic voice note on Today, then draft entries from it (consent (c))."""
+    _open(gymer, "Today")
+    _press(gymer, GIVE_MEDIA_CONSENT)
+    gymer.get_by_text(VOICE_SOURCE, exact=True).first.click()
+    _settle(gymer)
+    record = gymer.get_by_test_id("stAudioInputActionButton").first
+    record.click()
+    gymer.wait_for_timeout(int(record_seconds * 1000))
+    record.click()
+    start = gymer.locator(f"[class*='st-key-{DRAFT_FROM_MEDIA}'] button").first
+    start.wait_for(timeout=REVIEW_TIMEOUT_MS)
+    _to_top(gymer.get_by_text(MEDIA_TITLE, exact=True).first)
+    _shot(gymer, out / "voice.png")
+    start.click()
+    # Two model calls: the transcript, then the cards.
+    cards = gymer.locator(f"[class*='st-key-{DRAFT_CARD}']")
+    _wait_or_stop(gymer, cards, "the voice note's drafts")
+    _settle(gymer)
+    _to_top(cards.first, above=CARD_HEADROOM)
+    _shot(gymer, out / "voice-cards.png")
+
+
+def _reply(coach, out: Path) -> None:
+    """The coach drafts a reply, shoots it, approves it and shoots the sent, labelled message."""
+    _press(coach, DRAFT_REPLY)
+    approve = coach.get_by_role("button", name=REPLY_APPROVE, exact=True)
+    _wait_or_stop(coach, approve, "the reply draft")
+    _settle(coach)
+    _to_top(coach.get_by_text(REPLY_TITLE, exact=True).last)
+    _shot(coach, out / "reply-draft.png")
+    approve.click()
+    _settle(coach)
+    label = coach.get_by_text(AI_LABEL, exact=True).last
+    label.wait_for(timeout=ANSWER_TIMEOUT_MS)
+    label.evaluate(CENTRE_IN_SCROLL_BOX)
+    label.evaluate("element => element.scrollIntoView({block: 'center'})")
+    coach.wait_for_timeout(600)
+    _shot(coach, out / "reply-sent.png")
+
+
+def _notes(coach, out: Path) -> None:
+    """The coach drafts notes from the client's messages, shoots the cards and saves them."""
+    save = coach.get_by_role("button", name=NOTES_SAVE, exact=True)
+    error = coach.get_by_test_id("stAlertContentError")
+    nothing = coach.get_by_text(NOTES_NOTHING, exact=True)
+    # A draft the model cut off, or one with no note, shows a line and the button to draft again:
+    # try again, a few times at most (each try is one model call), as the weekly review does.
+    for _ in range(REVIEW_TRIES):
+        _press(coach, DRAFT_NOTES)
+        save.or_(error).or_(nothing).first.wait_for(timeout=REVIEW_TIMEOUT_MS)
+        if save.count():
+            break
+    else:
+        raise RuntimeError(f"no notes were drafted in {REVIEW_TRIES} tries")
+    _settle(coach)
+    _to_top(coach.get_by_role("heading", name=NOTES_TITLE, exact=True).first)
+    _shot(coach, out / "notes.png")
+    save.click()
+    _settle(coach)
 
 
 if __name__ == "__main__":

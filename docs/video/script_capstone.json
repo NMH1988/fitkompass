@@ -1,0 +1,206 @@
+{
+  "about": "T11.49's presentation video of FitKompass: the script the owner approved unchanged on 2026-12-09 (draft 1), naming no course, as T9.28's. Each scene shows a title card or the demo's screenshots; 'shows' pairs a screenshot with the sentence it starts at. The sentences are the narration and the subtitles. scripts/make_video.py builds the video from it with --script capstone; tests/test_video_script.py checks what it must and must not say.",
+  "scenes": [
+    {
+      "id": "opening",
+      "card": [
+        "FitKompass",
+        "A coaching workspace with an AI agent",
+        "Demo mode: made-up users and data. Synthetic voice."
+      ],
+      "narration": [
+        "This is FitKompass, a personal portfolio project.",
+        "You are hearing a synthetic voice.",
+        "Everything you see runs locally, in demo mode, with made-up users and data."
+      ]
+    },
+    {
+      "id": "problem",
+      "card": [
+        "The problem",
+        "The coaching conversation happens in messengers",
+        "Logs stay incomplete, and feedback comes late"
+      ],
+      "narration": [
+        "A gym coach follows each client through the logs the client keeps.",
+        "But the real conversation happens in messengers, and what a client writes there has to be typed into the log again.",
+        "So logs stay incomplete, and feedback comes late.",
+        "FitKompass brings that conversation into the app, where an AI agent turns it into drafts a person approves."
+      ]
+    },
+    {
+      "id": "messages",
+      "shows": [
+        [
+          "messages-gymer",
+          0
+        ],
+        [
+          "messages-coach",
+          1
+        ]
+      ],
+      "narration": [
+        "Here the demo gymer, Sam, writes to the demo coach, Alex, about breakfast and this morning's weight.",
+        "The message appears on Alex's page at once, over a connection only these two can use."
+      ]
+    },
+    {
+      "id": "drafts",
+      "shows": [
+        [
+          "drafts",
+          0
+        ],
+        [
+          "drafts-decided",
+          3
+        ]
+      ],
+      "narration": [
+        "With one press, the agent drafts log entries from Sam's own messages.",
+        "The model only reads what was eaten, the amounts and the weight.",
+        "The app matches each food to USDA's data and works out the nutrients in code.",
+        "Sam edits a card, approves the right ones and rejects the rest; nothing is logged before that."
+      ]
+    },
+    {
+      "id": "voice",
+      "shows": [
+        [
+          "voice",
+          0
+        ],
+        [
+          "voice-cards",
+          1
+        ]
+      ],
+      "narration": [
+        "A voice note works the same way; this one is a synthetic recording.",
+        "One model call writes out what was said, the input checks run on that text, and a second call drafts the cards.",
+        "The recording and its transcript are never stored."
+      ]
+    },
+    {
+      "id": "reply",
+      "shows": [
+        [
+          "reply-draft",
+          0
+        ],
+        [
+          "reply-sent",
+          2
+        ]
+      ],
+      "narration": [
+        "On the coach's side, the agent drafts a reply to Sam's latest messages.",
+        "The draft is made by an AI model and checked in code, for example for drug doses, fasting or calories below the floor.",
+        "Alex can edit it or send it as it is; it arrives labelled as an AI draft approved by the coach."
+      ]
+    },
+    {
+      "id": "notes",
+      "shows": [
+        [
+          "notes",
+          0
+        ]
+      ],
+      "narration": [
+        "The coach can also have the agent draft a list of suggested foods, or short notes on what the client said.",
+        "The AI reads those notes later, as its memory of that client.",
+        "Alex decides each note, and Sam can read and delete every one."
+      ]
+    },
+    {
+      "id": "review",
+      "shows": [
+        [
+          "review",
+          0
+        ],
+        [
+          "review-approved",
+          3
+        ]
+      ],
+      "narration": [
+        "At the end of a week, the agent drafts a weekly review.",
+        "Its recommendations cite open-licensed research, and it says what the client reported in their own messages.",
+        "Each of those statements must cite a real message, and the code checks it.",
+        "The draft waits until the coach approves, edits or rejects it, and Sam sees it only after that."
+      ]
+    },
+    {
+      "id": "consents",
+      "shows": [
+        [
+          "consents",
+          0
+        ]
+      ],
+      "narration": [
+        "Each of these AI flows needs the gymer's consent for that purpose, checked again right before every model call.",
+        "A consent can be switched off at any time."
+      ]
+    },
+    {
+      "id": "evaluation",
+      "card": [
+        "Measured against committed baselines",
+        "Drafts from messages: precision and recall 1.00",
+        "Voice-note drafts: food precision and recall 0.91",
+        "Coach chat's tool choice: recall 0.90, precision 1.00",
+        "Weekly review's client statements: precision 1.00",
+        "Research chat: sources found 0.82, cited 0.80"
+      ],
+      "narration": [
+        "Each flow has its own synthetic test set and a committed baseline, and a check script fails any change that falls below it."
+      ]
+    },
+    {
+      "id": "under-the-hood",
+      "card": [
+        "Under the hood",
+        "Streamlit pages and a WebSocket server in one process",
+        "LangGraph: one agent, seven workflows that pause for a person",
+        "Hybrid search over 31 open-licensed sources",
+        "11,643 USDA foods, matched in code",
+        "Input guards, consent checks, logs without personal data",
+        "Python, LangChain, OpenRouter"
+      ],
+      "narration": [
+        "Under the hood, the research chat is a LangGraph agent with tools; every other flow is a fixed workflow that pauses for a person.",
+        "Input guards check every text before it reaches a model, and the app's own log lines hold no personal data."
+      ]
+    },
+    {
+      "id": "closing",
+      "card": [
+        "FitKompass",
+        "General information for healthy adults. Not medical advice.",
+        "github.com/NMH1988/fitkompass"
+      ],
+      "narration": [
+        "FitKompass gives general information for healthy adults.",
+        "It is not medical advice.",
+        "The code and the documentation are on GitHub.",
+        "Thanks for watching."
+      ]
+    },
+    {
+      "id": "credits",
+      "card": [
+        "Credits",
+        "Narration: a synthetic voice made offline with Piper text-to-speech (GPL-3.0-or-later), voice en_US-ljspeech (high), trained on the LJ Speech dataset (public domain).",
+        "Research sources and USDA FoodData Central data, with their credits and licences: https://github.com/NMH1988/fitkompass/blob/main/ATTRIBUTION.md",
+        "Title font: DejaVu Sans. Logo: the app's own.",
+        "Made-up users and data. No author, journal, organisation or service named in the app is affiliated with or endorses it."
+      ],
+      "seconds": 8,
+      "narration": []
+    }
+  ]
+}
