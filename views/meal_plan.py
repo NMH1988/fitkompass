@@ -247,8 +247,8 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
     _add_form(rows)
     if rows:
         _remove_row(rows)
-    save_column, remove_column = st.columns(2)
-    if save_column.button(
+    row = st.container(horizontal=True, gap="small")
+    if row.button(
         t("meal_plan.save"),
         type="primary",
         icon=":material/save:",
@@ -256,7 +256,7 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
         disabled=not rows,
     ):
         _write(user, client_id, rows)
-    if draft["saved"] and remove_column.button(
+    if draft["saved"] and row.button(
         t("meal_plan.remove_plan"), icon=":material/delete:", key="meal_plan_remove_plan"
     ):
         _write(user, client_id, None)
