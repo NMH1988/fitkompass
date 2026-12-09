@@ -25,7 +25,7 @@ from src.store import users
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import food_names, source_for
-from views import account, dishes, header, suggestions, tables
+from views import account, dishes, header, links, suggestions, tables
 from views.text import label_of, plain, t
 
 URL_PATH = "meal-plan"
@@ -298,11 +298,13 @@ def page() -> None:
             return  # the account was deleted in another tab: the next run shows the welcome page
         if found is None:
             st.info(t("meal_plan.profile_first"), icon=":material/person:")
+            links.link(links.PROFILE)
             dishes.standing_consent(user["id"])
             return
         plan, coach_name, has_coach = found
         if not has_coach:
             st.caption(t("meal_plan.no_coach"))
+            links.link(links.SHARING)
             dishes.standing_consent(user["id"])
             return
         if plan is None or not plan["items"]:

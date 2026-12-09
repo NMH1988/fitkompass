@@ -4,7 +4,7 @@ import streamlit as st
 
 from src import config, i18n, observability
 from src.agent import memory
-from views import about, account, navigation, notifications, sidebar
+from views import about, account, getting_started, navigation, notifications, sidebar
 
 # One JSON log handler for the app's lines, set up on every rerun (it keeps a single handler, T8.2).
 observability.configure_logging()
@@ -50,12 +50,17 @@ on_start = account.needs_start(user)
 if not on_start:
     with st.sidebar:
         account.sidebar_block(user)
-current_page = st.navigation(navigation.pages_for(user))
+role_pages = navigation.pages_for(user)
+current_page = st.navigation(role_pages)
 # The bell under the account block, and this run's toasts, once the pages are registered so the
 # bell's link finds its page (T9.29); a guest and the welcome page have none.
 if not on_start:
     notifications.sidebar(user)
 current_page.run()
+# A new user's welcome, once per user and session, after the page so its own dialog goes first;
+# its Start button opens the role's home, where the getting started box is (T11.46).
+if not on_start:
+    getting_started.welcome(user, role_pages[0])
 # Last in the sidebar on every other page: About, then the language control directly below it
 # (the answer prompt's language parts say so, T9.23).
 if not on_start:
