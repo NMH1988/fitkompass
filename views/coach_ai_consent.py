@@ -45,7 +45,11 @@ def _use(user_id: str, thread_id: int, coach: str, use: str, current: dict | Non
     # reads as Markdown, an autolink or a link.
     text_column.markdown(coach_thread.use_text(lang(), tables.one_line(coach), use))
     state = t("coach_ai.on") if on else t("coach_ai.off")
-    switch_column.caption(state)
+    switch_column.badge(
+        f"**{state.upper()}**",
+        color="green" if on else "red",
+        icon=":material/check_circle:" if on else ":material/cancel:",
+    )
     key = f"coach_ai_{use}_{thread_id}"
     if on:
         if switch_column.button(t("coach_ai.turn_off"), key=key):

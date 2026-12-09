@@ -24,7 +24,7 @@ from src import dashboard
 from src.store import questions as store_questions
 from src.store import reviews as store_reviews
 from src.store.access import NotFound
-from views import account, header, questions, tables, week_view, weekly_review
+from views import account, header, links, questions, tables, week_view, weekly_review
 from views.text import lang, t
 
 URL_PATH = "my-week"
@@ -158,6 +158,7 @@ def page() -> None:
             # The week holds the active target, a coach's too: shown only to a gymer who has saved
             # a profile, whose first Save carries the 18+ check, as Today and the meal plan (T11.7).
             st.info(t("my_week.profile_first"), icon=":material/person:")
+            links.link(links.PROFILE)
             _reported_without_profile(user)
             return
         monday = week_view.week_picker(WEEK_KEY)

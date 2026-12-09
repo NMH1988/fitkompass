@@ -36,7 +36,7 @@ from src.store import ratings, recipe_comments, users
 from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.tools.food import source_for
-from views import account, brand_motion, header, recipe_search, suggestions, tables
+from views import account, brand_motion, header, links, recipe_search, suggestions, tables
 from views.text import label_of, lang, n, plain, t
 
 URL_PATH = "recipes"
@@ -385,10 +385,12 @@ def page() -> None:
             return  # the account was deleted in another tab: the next run shows the welcome page
         if found is None:
             st.info(t("recipes.profile_first"), icon=":material/person:")
+            links.link(links.PROFILE)
             return
         recipes, coach_name, has_coach, rated, summaries = found
         if not has_coach:
             st.caption(t("recipes.no_coach"))
+            links.link(links.SHARING)
             return
         if not recipes:
             st.caption(t("recipes.none_gymer"))

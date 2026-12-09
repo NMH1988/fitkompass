@@ -33,6 +33,7 @@ from views import (
     coach_ai_consent,
     drafts,
     header,
+    links,
     reply_drafts,
     tables,
 )
@@ -207,6 +208,8 @@ def page() -> None:
         if not threads:
             reply_drafts.leave_other_threads(user["id"], None)
             st.caption(t(f"messages.none_{user['role']}"))
+            # The next step: a gymer connects with a coach, a coach invites a client (T11.46).
+            links.link(links.SHARING if user["role"] == "gymer" else links.CLIENTS)
             if user["role"] == "gymer":
                 drafts.standing_consent(user["id"])  # withdrawable with no conversation too
             return
