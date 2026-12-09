@@ -800,6 +800,8 @@ Case 2 step 5 asks for the agent's accuracy and responsiveness to be assessed th
 - **Findings:** no tester reported a defect or a problem, so nothing in the app changed after the tests.
 - **Limits:** three testers found by the owner, each introduced to the features first, so "themselves" means without help during a task, not without any explanation; the ratings are a range, not a count per rating; the drafts were rated on demo data, so the test does not show how a reply draft fares with a real client; no task was timed (the owner, 2026-12-07), so responsiveness rests on T11.12a's and T11.12c's measured times; a fully positive result from three testers says the flows can be used as built, not that no problem is left. The owner's checks before the sessions named by the preparation's compliance run (the GDPR text, and OpenRouter's and OpenAI's retention of audio) were not done, so what OpenRouter and OpenAI keep of the sessions' calls is not known; the owner accepted on 2026-12-08 that they were not done.
 
+**A simulated walkthrough (T11.50)**, not user research: on 2026-12-09 Claude played five made-up personas (a busy coach, a beginner gymer, a privacy-minded gymer, a boundary tester, a German speaker on a phone) on T11.12b's tasks and three extra checks (privacy, the guardrails, German on a phone) in demo mode through Claude Code's built-in browser, without G4, G5 and C3, and wrote down each task's outcome and 28 findings with their severity in `docs/user_tests/SIMULATED_WALKTHROUGH.md`. It adds to the three testers above and does not replace them; its findings are leads for the owner, and no app code changed with it.
+
 ## Live checks
 
 Record only what was actually run and observed: date, model, what was checked, result.

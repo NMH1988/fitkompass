@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-09 · T11.49 A presentation video of FitKompass: its script, the build's choice and the capture · NMH1988/fitkompass#175 (closes NMH1988/fitkompass#165)](progress/2026-12-09-T11.49-2.md)
+- [2026-12-09 · T11.50 Simulated-user walkthrough of FitKompass in demo mode, and its evaluation document · NMH1988/fitkompass#171 (closes NMH1988/fitkompass#170)](progress/2026-12-09-T11.50.md)
 - [2026-12-09 · T11.49 Plan: a presentation video of FitKompass · NMH1988/fitkompass#167 (closes NMH1988/fitkompass#166)](progress/2026-12-09-T11.49.md)
 - [2026-12-09 · T11.48 Records: the course repository's updates of 2026-12-09 · NMH1988/fitkompass#169 (closes NMH1988/fitkompass#168)](progress/2026-12-09-T11.48-2.md)
 - [2026-12-09 · T11.48 Docs: a plain-language overview of the app · NMH1988/fitkompass#164 (closes NMH1988/fitkompass#163)](progress/2026-12-09-T11.48.md)
