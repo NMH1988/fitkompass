@@ -192,6 +192,18 @@ def turn_codes_are_keys(monkeypatch, request):
 
 
 @pytest.fixture(autouse=True)
+def welcome_dialog_off(monkeypatch, request):
+    """Keep the welcome dialog (T11.46) out of page tests not marked welcome_dialog."""
+    # The dialog stays open on every page until it is closed, so its text would reach every
+    # test that reads a whole page's text; only the tests that check the dialog draw it.
+    if request.node.get_closest_marker("welcome_dialog") is not None:
+        return
+    from views import getting_started
+
+    monkeypatch.setattr(getting_started, "welcome", lambda *args, **kwargs: None)
+
+
+@pytest.fixture(autouse=True)
 def language_part_files(tmp_path_factory, monkeypatch):
     """Point the answer's language and coach parts at test files, not the owner's text."""
     # A folder of their own: some tests check that their tmp_path stays empty.

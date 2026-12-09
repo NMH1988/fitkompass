@@ -152,7 +152,8 @@ EN: dict[str, str] = {
         "there. Then your coach's recipes show here."
     ),
     "recipes.no_coach": (
-        "You have no recipes. Recipes come from the coach you are connected with."
+        "You have no recipes. Recipes come from the coach you are connected with. Connect with "
+        "your coach on Coach and sharing."
     ),
     "recipes.none_gymer": "Your coach has not written any recipes yet.",
     "recipes.day": "Day",
@@ -380,7 +381,8 @@ DE: dict[str, str] = {
         "Alter wird dort geprüft. Danach erscheinen hier die Rezepte Ihres Coachs."
     ),
     "recipes.no_coach": (
-        "Sie haben keine Rezepte. Rezepte kommen von dem Coach, mit dem Sie verbunden sind."
+        "Sie haben keine Rezepte. Rezepte kommen von dem Coach, mit dem Sie verbunden sind. "
+        "Verbinden Sie sich unter „Coach und Freigaben“ mit Ihrem Coach."
     ),
     "recipes.none_gymer": "Ihr Coach hat noch keine Rezepte geschrieben.",
     "recipes.day": "Tag",

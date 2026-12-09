@@ -23,6 +23,7 @@ from views import (
     brand_motion,
     food_requests,
     header,
+    links,
     media_drafts,
     my_data,
     recipes,
@@ -330,6 +331,7 @@ def page() -> None:
             # The first Save on My profile carries the opt-in tick and the 18+ check, so no food
             # or weight is stored before them (T9.13; the diary checks it too).
             st.info(t("today.profile_first"), icon=":material/person:")
+            links.link(links.PROFILE)
             media_drafts.standing_consent(user["id"])
             return
         flash = st.session_state.pop(FLASH_KEY, None)

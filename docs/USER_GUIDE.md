@@ -60,6 +60,13 @@ Start the app as in the README's [Run locally](../README.md#run-locally). What y
   - **As a coach:** Chat (the research chat with your client tools), Clients (your clients and invitation codes), Messages, Calendar, Client week (one client's week, the weekly review and the questions under it, the meal plan, suggested foods and notes), Recipe library, Notifications and My data.
   - **As a gymer:** My profile (your details and targets; the first Save asks you to agree that they are stored), Today, Meal plan, Recipes, Workouts, My week, Coach and sharing (accept a code, choose the scopes, end the relationship), Messages (and the AI consents), Calendar, Notifications and My data. A gymer has no chat (except as a guest when the data store cannot be opened).
 
+**Your first steps** (T11.46). After you sign in (or pick a demo user), a welcome dialog says what the app does for your role; "Start" opens your first page, "Skip" or the close button leaves you where you are. It opens once per session, and again after you switch demo users. Your first page (the chat for a coach, My profile for a gymer) shows a "Getting started" box with three steps, each marked done or to do, with a link to the page where it is done:
+
+- **Gymer:** save your details on My profile; log a food on Today (a food of the last 14 days counts, so the box comes back if you have logged nothing for two weeks); connect with your coach by their code on Coach and sharing. What you share with your coach, and any AI consent, stays your own choice on those pages: the box never asks for them.
+- **Coach:** create an invitation code on Clients; your first client joins with it; add your first recipe in the Recipe library.
+
+The box is gone once every step is done; "Hide for now" hides it until you sign out or switch users. A page that is empty because a step is missing (no saved details, no coach, no client) links to the page where you take that step.
+
 ## Use cases
 
 What the user does, and what the app and its AI do in each.

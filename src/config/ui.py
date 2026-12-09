@@ -6,6 +6,10 @@ TIME_ZONE = "Europe/Berlin"
 # chosen week's Sunday; each chart is this tall, its axes and legend included.
 WEIGHT_TREND_WEEKS = 8
 DASHBOARD_CHART_HEIGHT_PX = 240
+# The getting started box on a gymer's home (T11.46) counts "log a food" as done when the diary
+# holds a food of the last this many days (today included), so the home never reads the whole
+# diary; a gymer who logged nothing in that time sees the step, and the box, again.
+GETTING_STARTED_DIARY_DAYS = 14
 # Authors named on a source card before "et al." (the full list is in ATTRIBUTION.md).
 CARD_AUTHORS_SHOWN = 3
 # Characters of the question shown on the sidebar's "Last answer" card before "…" (T3.2).
