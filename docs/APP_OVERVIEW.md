@@ -39,8 +39,8 @@ A new coach or gymer finds their first steps in the app itself, without the user
   - gymer: save your details, log a food, connect with your coach by the code they gave you;
   - coach: create an invitation code, your first client joins, add your first recipe.
 
-  The marks are worked out on every page load from the user's own data (a food counts if it was logged in the last 14 days). Nothing is stored for the checklist; it disappears once every step is done, and *Hide* hides it for the session. No step asks for an AI consent or a sharing scope: the gymer chooses those on the Coach and sharing page as before.
-- **Empty states that lead on:** where a page has nothing to show yet (no saved profile, no coach, no conversation, no active client), its message now links to the page where the next step is done.
+  The marks are worked out on every page load from the user's own data (a food counts if its diary day is today or one of the 13 days before). Nothing is stored for the checklist; it disappears once every step is done, and *Hide* hides it for the session. No step asks for an AI consent or a sharing scope: as before, the gymer switches the scopes on the Coach and sharing page and gives each AI consent next to the feature it is for (Messages, Today, Meal plan).
+- **Empty states that lead on:** where a page cannot show anything until a step is done elsewhere (no saved profile, no coach, no conversation, no active client), its message now links to the page where that step is done. A page whose next step is a form on the page itself (the Recipe library with no recipe, Workouts with no workout this week) keeps its message as it was.
 
 Guests, and the start and welcome pages, show neither the dialog nor the checklist.
 
