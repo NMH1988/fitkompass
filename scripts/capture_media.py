@@ -112,6 +112,9 @@ TURN_ON_REPLIES = "coach_ai_reply_"
 DRAFT_ENTRIES = "drafts_start"
 DRAFT_REPLY = "replies_draft_"
 DRAFT_CARD = "draft_card_"
+# The welcome dialog's Skip (views/getting_started.py, T11.46): it opens once a demo user is
+# picked, as each pick starts a new session, and stays over the page until it is closed.
+SKIP_WELCOME = "welcome_skip"
 # Run in the page: put an element in the middle of the nearest box that scrolls around it.
 CENTRE_IN_SCROLL_BOX = """element => {
     let box = element.parentElement;
@@ -299,7 +302,7 @@ def capture(
             _deck(page, out)
             browser.close()
             return 0
-        _pick(page, "Demo user", COACH)
+        _pick_user(page, COACH)
         count = _chat(page, out, ext)
         _open(page, "Clients")
         # The client table is drawn on a canvas after the run.
@@ -313,7 +316,7 @@ def capture(
         _top(page, "Nutrition")
         _shot(page, out / f"client-week.{ext}")
         _review(page, out, video)
-        _pick(page, "Demo user", GYMER)
+        _pick_user(page, GYMER)
         if video:
             # The gymer's diary, for the video's scene on the client's side (T9.28).
             _open(page, "Today")
@@ -361,6 +364,13 @@ def _pick(page, label: str, option: str) -> None:
     else:
         raise RuntimeError(f"the option did not show in {PICK_TRIES} tries")
     _settle(page)
+
+
+def _pick_user(page, name: str) -> None:
+    """Pick this demo user, then close the welcome dialog that opens for them with Skip."""
+    _pick(page, "Demo user", name)
+    _wait_or_stop(page, page.locator(f"[class*='st-key-{SKIP_WELCOME}'] button"), "the welcome")
+    _press(page, SKIP_WELCOME)
 
 
 def _open(page, title: str) -> None:
@@ -524,7 +534,7 @@ def _wait_or_stop(page, locator, step: str) -> None:
 
 def _deck(page, out: Path) -> None:
     """Take the deck's images: the gymer's draft cards, the coach's reply draft, the sent reply."""
-    _pick(page, "Demo user", GYMER)
+    _pick_user(page, GYMER)
     _open(page, "Messages")
     box = page.get_by_placeholder(MESSAGE_PLACEHOLDER)
     box.fill(DECK_MESSAGE)
@@ -539,7 +549,7 @@ def _deck(page, out: Path) -> None:
     # The message and its first card, not the consent text above them.
     _to_top(page.locator(f"[class*='st-key-{DRAFT_CARD}']").first, above=CARD_HEADROOM)
     _shot(page, out / "drafts.png")
-    _pick(page, "Demo user", COACH)
+    _pick_user(page, COACH)
     _open(page, "Messages")
     # The coach has several clients; only the gymer's own conversation has reply drafts on.
     _pick(page, CONVERSATION, GYMER)
