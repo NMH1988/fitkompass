@@ -271,8 +271,8 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
         _add_form(rows)
         if rows:
             _remove_row(rows)
-        save_column = cancel_column = st.container(horizontal=True, gap="small")
-        if save_column.button(
+        row = st.container(horizontal=True, gap="small")
+        if row.button(
             t("recipes.save"),
             type="primary",
             icon=":material/save:",
@@ -283,7 +283,7 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
         if missing:
             needed = ", ".join(t(key) for key in missing)
             st.caption(f":material/info: {t('recipes.still_needed', items=needed)}")
-        if (editing is not None or rows) and cancel_column.button(
+        if (editing is not None or rows) and row.button(
             t("recipes.cancel"), icon=":material/close:", key="recipe_cancel"
         ):
             _clear_draft()
@@ -365,22 +365,20 @@ def _recipe(
             _comments(recipe, comments)
         if st.session_state.get(DELETE_KEY) == recipe["id"]:
             st.warning(t("recipes.delete_confirm"), icon=":material/warning:")
-            yes_column = no_column = st.container(horizontal=True, gap="small")
-            if yes_column.button(
+            row = st.container(horizontal=True, gap="small")
+            if row.button(
                 t("recipes.delete_yes"), type="primary", key=f"recipe_delete_yes_{recipe['id']}"
             ):
                 _delete(user, recipe["id"])
-            if no_column.button(t("recipes.delete_no"), key=f"recipe_delete_no_{recipe['id']}"):
+            if row.button(t("recipes.delete_no"), key=f"recipe_delete_no_{recipe['id']}"):
                 st.session_state.pop(DELETE_KEY, None)
                 st.rerun()
             return
-        edit_column = delete_column = st.container(horizontal=True, gap="small")
-        if edit_column.button(
-            t("recipes.edit"), icon=":material/edit:", key=f"recipe_edit_{recipe['id']}"
-        ):
+        row = st.container(horizontal=True, gap="small")
+        if row.button(t("recipes.edit"), icon=":material/edit:", key=f"recipe_edit_{recipe['id']}"):
             st.session_state[EDIT_KEY] = recipe["id"]
             st.rerun()
-        if delete_column.button(
+        if row.button(
             t("recipes.delete"), icon=":material/delete:", key=f"recipe_delete_{recipe['id']}"
         ):
             st.session_state[DELETE_KEY] = recipe["id"]
