@@ -30,6 +30,20 @@ A coach follows each client's nutrition and training. The conversation usually h
 
 A gymer has one coach at a time. Sign-in is Google (`st.login`); the Google name, email and picture are never stored. The UI is in English and German, with light and dark mode.
 
+## Getting started
+
+A new coach or gymer finds their first steps in the app itself, without the user guide (T11.46):
+
+- **Welcome dialog:** on a user's first page of a session, a short dialog says what the app does for their role, that an AI draft is only a suggestion a person decides on (and nothing is medical advice), and points to the checklist. *Start* goes to the role's first page; *Skip* or closing it ends it for the session.
+- **Getting started checklist:** a box on each role's first page (the coach's chat, the gymer's My profile) lists that role's steps, each marked done or not and each linking to the page where it is done, with an "n of m done" count:
+  - gymer: save your details, log a food, connect with your coach by the code they gave you;
+  - coach: create an invitation code, your first client joins, add your first recipe.
+
+  The marks are worked out on every page load from the user's own data (a food counts if it was logged in the last 14 days). Nothing is stored for the checklist; it disappears once every step is done, and *Hide* hides it for the session. No step asks for an AI consent or a sharing scope: the gymer chooses those on the Coach and sharing page as before.
+- **Empty states that lead on:** where a page has nothing to show yet (no saved profile, no coach, no conversation, no active client), its message now links to the page where the next step is done.
+
+Guests, and the start and welcome pages, show neither the dialog nor the checklist.
+
 ## Features for the gymer
 
 **Own data**
