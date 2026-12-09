@@ -164,6 +164,13 @@ def test_the_deck_keys_are_the_pages_own():
     assert capture_media.DRAFT_CARD == drafts.CARD_KEY_PREFIX
 
 
+def test_the_welcome_skip_key_is_the_dialog_s_own():
+    """The capture closes the welcome dialog (T11.46) by the key its Skip button has."""
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "views" / "getting_started.py").read_text(encoding="utf-8")
+    assert f'key="{capture_media.SKIP_WELCOME}"' in source
+
+
 def test_the_deck_message_passes_the_guard():
     """The made-up message the deck's gymer sends passes the input guard, so it is drafted."""
     from src import guard
