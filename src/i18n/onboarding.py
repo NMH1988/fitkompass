@@ -35,8 +35,8 @@ EN: dict[str, str] = {
         "nutrition and training from open-access research."
     ),
     "welcome.ai": (
-        "An AI draft is only a suggestion: a person reads it and decides before anything is "
-        "saved or sent. AI answers can be wrong, and nothing here is medical advice."
+        "An AI draft is only a suggestion: a person reads it and decides before the draft is "
+        "saved or sent on. AI answers can be wrong, and nothing here is medical advice."
     ),
     "welcome.next": "The Getting started box on your first page lists your first steps.",
     "welcome.start": "Start",
@@ -81,8 +81,8 @@ DE: dict[str, str] = {
         "Forschung."
     ),
     "welcome.ai": (
-        "Ein KI-Entwurf ist nur ein Vorschlag: Ein Mensch liest ihn und entscheidet, bevor etwas "
-        "gespeichert oder gesendet wird. KI-Antworten können falsch sein, und nichts hier ist "
+        "Ein KI-Entwurf ist nur ein Vorschlag: Ein Mensch liest ihn und entscheidet, bevor der "
+        "Entwurf gespeichert oder weitergeschickt wird. KI-Antworten können falsch sein, und nichts hier ist "
         "medizinischer Rat."
     ),
     "welcome.next": (
