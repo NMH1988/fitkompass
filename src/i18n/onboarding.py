@@ -82,8 +82,8 @@ DE: dict[str, str] = {
     ),
     "welcome.ai": (
         "Ein KI-Entwurf ist nur ein Vorschlag: Ein Mensch liest ihn und entscheidet, bevor der "
-        "Entwurf gespeichert oder weitergeschickt wird. KI-Antworten können falsch sein, und nichts hier ist "
-        "medizinischer Rat."
+        "Entwurf gespeichert oder weitergeschickt wird. KI-Antworten können falsch sein, und "
+        "nichts hier ist medizinischer Rat."
     ),
     "welcome.next": (
         "Der Kasten „Erste Schritte“ auf Ihrer ersten Seite zeigt Ihre ersten Schritte."
