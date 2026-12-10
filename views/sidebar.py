@@ -16,6 +16,8 @@ GOAL_ICONS = {
 }
 
 
+# The goal control's key: written from the profile before the control is drawn.
+GOAL_KEY = "sidebar_goal"
 SAVE_FAILED_KEY = account.PROFILE_NOTICE_KEY
 # A notice, not a failure: the goal was kept for the session (shown as a warning).
 NOT_SAVED = "profile.goal_not_saved"
@@ -25,9 +27,16 @@ COACH_TARGET_KEPT = "profile.coach_target_kept"
 
 def change_goal() -> None:
     """Keep the goal picked in the sidebar; a signed-in gymer's goes to the store too (T9.5)."""
-    goal = st.session_state["sidebar_goal"]
+    # Streamlit runs every callback of a rerun one after the other. When an earlier one cleared the
+    # session (a demo user switch, `account.clear_session()`), the key is gone with the profile and
+    # the account: the goal was picked by the user who left, so nothing is kept or saved (T11.57).
+    goal = st.session_state.get(GOAL_KEY)
     current = st.session_state.get("profile")
     if current is None or goal not in get_args(profile.Goal):
+        return
+    # The browser can send the control's last value after a run that drew none (a page without
+    # the profile), which Streamlit reports as a change: the same goal writes no entry (T11.57).
+    if goal == current.goal:
         return
     updated = profile.with_goal(current, goal)
     user = account.current_user()
@@ -89,14 +98,14 @@ def show_profile() -> None:
             privacy_note()
         return
     system = st.session_state["units"]
-    st.session_state["sidebar_goal"] = current.goal
+    st.session_state[GOAL_KEY] = current.goal
     goal_label = label_of("goal")
     st.segmented_control(
         t("profile.goal"),
         get_args(profile.Goal),
         format_func=lambda goal: f"{GOAL_ICONS[goal]} {goal_label(goal)}",
         required=True,
-        key="sidebar_goal",
+        key=GOAL_KEY,
         on_change=change_goal,
         label_visibility="collapsed",
         width="stretch",
