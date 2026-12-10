@@ -314,6 +314,12 @@ def macros_vs_target(week: metrics.WeekMetrics, lang: Language) -> Chart | None:
     return Chart(data, spec, i18n.t("chart.macros_alt", lang, parts=parts))
 
 
+def _weight_label(lang: Language) -> str:
+    """Return the Vega expression for a weight axis label: one decimal at most, German comma."""
+    label = "format(datum.value, '.1~f')"
+    return f"replace({label}, '.', ',')" if lang == "de" else label
+
+
 def weight_trend(
     points: Sequence[tuple[date, float]], system: units.UnitSystem, lang: Language
 ) -> Chart:
@@ -346,6 +352,10 @@ def weight_trend(
                 "type": "quantitative",
                 "scale": {"zero": False},
                 "title": i18n.t("chart.weight_axis", lang, unit=units.weight_unit(system)),
+                # At most one decimal, as weights are kept: with one weight the scale has no width,
+                # and Vega's own format then wrote "77.900000" (T11.55). No ticks closer than the
+                # labels can tell apart (78.0 and 78.2 would read "78", "78", "78.1", ...).
+                "axis": {"labelExpr": _weight_label(lang), "tickMinStep": 0.1},
             },
             # The day as the app wrote it, so no time zone can move it.
             "tooltip": [

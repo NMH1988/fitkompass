@@ -1,6 +1,6 @@
 """The booking calendar's month grid and day list, pure Python (T11.39, src/booking_calendar.py)."""
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 
 import pytest
 
@@ -81,3 +81,38 @@ def test_the_grid_marks_today_the_pick_and_the_month():
         "picked": True,
         "marks": ["pending", "free"],
     }
+
+
+DEC_10 = date(2026, 12, 10)
+
+
+def _berlin(hour: int, minute: int = 0) -> datetime:
+    """Return 2026-12-10 at the given Berlin time."""
+    return datetime(2026, 12, 10, hour, minute, tzinfo=cal.BERLIN)
+
+
+@pytest.mark.parametrize(
+    ("day", "now", "expected"),
+    [
+        # Another day, or today before the usual start: the usual 09:00-12:00.
+        (date(2026, 12, 11), _berlin(15, 38), (date(2026, 12, 11), time(9), time(12))),
+        (DEC_10, _berlin(8, 30), (DEC_10, time(9), time(12))),
+        # Today after it: from the next full hour, as long a span as usual.
+        (DEC_10, _berlin(9, 0), (DEC_10, time(10), time(13))),
+        (DEC_10, _berlin(15, 38), (DEC_10, time(16), time(19))),
+        # Late: the span ends at the day's last time the form offers.
+        (DEC_10, _berlin(21, 10), (DEC_10, time(22), time(23, 45))),
+        # Too late for a 60-minute time today: tomorrow's usual span.
+        (DEC_10, _berlin(22, 30), (date(2026, 12, 11), time(9), time(12))),
+        (DEC_10, _berlin(23, 59), (date(2026, 12, 11), time(9), time(12))),
+    ],
+)
+def test_the_free_times_form_starts_from_a_span_still_ahead(day, now, expected):
+    """The form's default span never starts in the past, so its first press is not refused."""
+    assert cal.default_span(day, now) == expected
+
+
+def test_the_default_span_reads_the_clock_in_berlin():
+    """14:38 UTC is 15:38 in Berlin in winter: the span starts at 16:00."""
+    now = datetime(2026, 12, 10, 14, 38, tzinfo=UTC)
+    assert cal.default_span(DEC_10, now) == (DEC_10, time(16), time(19))

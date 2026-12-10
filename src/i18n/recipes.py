@@ -166,6 +166,7 @@ EN: dict[str, str] = {
     "recipes.find": "Find a recipe",
     "recipes.find_placeholder": "All recipes",
     "recipes.log": "Log this recipe",
+    "recipes.pick_meal": "Pick a meal at the top of the page to log this recipe.",
     "recipes.logged": "Recipe logged.",
     "recipes.video": "Watch on {site}",
     "recipes.video_help": (
@@ -396,6 +397,9 @@ DE: dict[str, str] = {
     "recipes.find": "Rezept suchen",
     "recipes.find_placeholder": "Alle Rezepte",
     "recipes.log": "Dieses Rezept erfassen",
+    "recipes.pick_meal": (
+        "Wählen Sie oben auf der Seite eine Mahlzeit, um dieses Rezept zu erfassen."
+    ),
     "recipes.logged": "Rezept erfasst.",
     "recipes.video": "Auf {site} ansehen",
     "recipes.video_help": (

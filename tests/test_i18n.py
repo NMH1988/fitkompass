@@ -55,6 +55,12 @@ def test_every_key_is_defined_once_across_the_modules(language):
     assert set(written) == set(i18n.TEXT[language.lower()])
 
 
+def test_the_german_texts_call_a_coach_s_clients_klienten():
+    """One word for a client in German: "Klient", never "Kunde" (T11.55, finding B19)."""
+    found = sorted(key for key, text in i18n.TEXT["de"].items() if re.search(r"Kund(e|in)", text))
+    assert found == []
+
+
 @pytest.mark.parametrize("page", i18n.PAGES, ids=lambda page: page.__name__)
 def test_each_page_has_the_same_keys_in_both_languages(page):
     """A page module's English and German dicts have the same keys."""

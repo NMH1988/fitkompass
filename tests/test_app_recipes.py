@@ -130,12 +130,25 @@ def test_the_gymer_logs_the_recipe_at_a_portion(monkeypatch, coached):
     assert {i["from_recipe"] for i in items} == {coached["recipe"]}
 
 
-def test_logging_needs_a_meal(monkeypatch, coached):
-    """The Log button stays off until a meal is picked."""
-    at = _recipes_page(monkeypatch)
-    assert button(at, "Log this recipe").disabled
+@pytest.mark.parametrize(
+    ("language", "log", "hint"),
+    [
+        ("en", "Log this recipe", "Pick a meal at the top of the page to log this recipe."),
+        (
+            "de",
+            "Dieses Rezept erfassen",
+            "Wählen Sie oben auf der Seite eine Mahlzeit, um dieses Rezept zu erfassen.",
+        ),
+    ],
+)
+def test_logging_needs_a_meal_and_says_so(monkeypatch, coached, language, log, hint):
+    """The Log button stays off until a meal is picked, with a line that says why (T11.55)."""
+    at = _recipes_page(monkeypatch, language)
+    assert button(at, log).disabled
+    assert hint in [item.value for item in at.caption]
     at.segmented_control(key="recipes_meal").set_value("dinner").run(timeout=30)
-    assert not button(at, "Log this recipe").disabled
+    assert not button(at, log).disabled
+    assert hint not in [item.value for item in at.caption]
 
 
 @pytest.mark.parametrize(

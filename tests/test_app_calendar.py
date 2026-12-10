@@ -15,6 +15,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
+from src import account as accounts
 from src import booking_calendar, config
 from src.i18n import account as i18n_account
 from src.store import bookings, db, users
@@ -22,6 +23,7 @@ from src.store.notifications import Notification
 from tests.test_app_account import APP, AUTH, SECRET, USER_ID, signed_in, store_account, texts
 from tests.test_app_sharing import open_page
 from views import calendar as calendar_view
+from views import clients as clients_view
 from views import navigation, tables
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
@@ -265,3 +267,151 @@ def test_a_picked_day_past_the_horizon_keeps_the_form_working(monkeypatch):
     assert not at.exception
     last = booking_calendar.berlin_today() + timedelta(days=config.BOOKING_HORIZON_DAYS - 1)
     assert at.date_input[0].value == last
+
+
+def _clock(monkeypatch, hour: int, minute: int, days: int = 0) -> booking_calendar.date:
+    """Fix the calendar's clock at a Berlin time of the real today plus days; return that day."""
+    today = booking_calendar.berlin_today() + timedelta(days=days)
+    fixed = booking_calendar.datetime.combine(
+        today, time(hour, minute), tzinfo=booking_calendar.BERLIN
+    )
+
+    class _Fixed(booking_calendar.datetime):
+        """The real datetime, with now() at the fixed moment."""
+
+        @classmethod
+        def now(cls, tz=None):
+            """Return the fixed moment, in the zone asked for."""
+            return fixed.astimezone(tz) if tz else fixed
+
+    monkeypatch.setattr(booking_calendar, "datetime", _Fixed)
+    return today
+
+
+def _open_form(at: AppTest):
+    """Return the free-times form's expander."""
+    [found] = [item for item in at.expander if item.label == "Open free times"]
+    return found
+
+
+def _on_today(monkeypatch) -> AppTest:
+    """Run the Calendar page as a coach with today picked."""
+    store_account("coach", "Coach Sam")
+    at = _run(monkeypatch)
+    at.session_state[calendar_view.DAY_KEY] = booking_calendar.berlin_today()
+    return at.run(timeout=30)
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "days", "start", "end"),
+    [
+        (8, 30, 0, time(9), time(12)),
+        (15, 38, 0, time(16), time(19)),
+        (22, 30, 1, time(9), time(12)),
+    ],
+)
+def test_the_free_times_form_offers_a_span_still_ahead(monkeypatch, hour, minute, days, start, end):
+    """Today after 09:00 the form starts from the next full hour; late at night, tomorrow."""
+    today = _clock(monkeypatch, hour, minute)
+    at = _on_today(monkeypatch)
+    assert not at.exception
+    assert at.date_input[0].value == today + timedelta(days=days)
+    assert [item.value for item in at.time_input] == [start, end]
+
+
+def test_a_refused_span_is_shown_inside_the_form_which_stays_open(monkeypatch):
+    """A span in the past is refused: the message is in the open form, none above the page."""
+    _clock(monkeypatch, 15, 38)  # the form's day is today at any real time of the run
+    at = _on_today(monkeypatch)
+    at.time_input[0].set_value(time(0))
+    at.time_input[1].set_value(time(1))
+    at.button(key="FormSubmitter:calendar_open-Open these times").click()
+    at = at.run(timeout=30)
+    form = _open_form(at)
+    refusal = "Pick a span in the future, within the next 60 days, long enough for one time."
+    assert [item.value for item in form.error] == [refusal]
+    assert [item.value for item in at.error] == [refusal]  # nowhere else on the page
+    assert form.proto.expanded
+    assert _rows("booking_slots") == []
+    # The outcome shows once: the next run has no message, and the form is still open.
+    at = at.run(timeout=30)
+    assert not at.error and _open_form(at).proto.expanded
+
+
+def test_opened_free_times_are_confirmed_inside_the_form(monkeypatch):
+    """The confirmation of opened times is in the form the coach pressed."""
+    store_account("coach", "Coach Sam")
+    at = _run(monkeypatch)
+    at.date_input[0].set_value(DAY)
+    at.button(key="FormSubmitter:calendar_open-Open these times").click()
+    at = at.run(timeout=30)
+    assert [item.value for item in _open_form(at).success] == ["Free times opened."]
+
+
+def test_a_span_typed_before_the_clock_moves_is_the_one_opened(monkeypatch):
+    """The form's default stays put while the coach types, so the press opens what they typed."""
+    # At 21:59 the default is tonight; from 22:00 it would be tomorrow morning. A default that
+    # moved made the form's fields new ones on the press's run, and the store opened the new one.
+    _clock(monkeypatch, 21, 59)
+    at = _on_today(monkeypatch)
+    at.date_input[0].set_value(DAY)
+    at.time_input[0].set_value(time(15))
+    at.time_input[1].set_value(time(18))
+    _clock(monkeypatch, 22, 1)
+    at.button(key="FormSubmitter:calendar_open-Open these times").click()
+    at = at.run(timeout=30)
+    assert [item.value for item in _open_form(at).success] == ["Free times opened."]
+    starts = [booking_calendar.local_start(row["starts_at"]) for row in _rows("booking_slots")]
+    assert [(start.date(), start.time()) for start in starts] == [
+        (DAY, time(15)),
+        (DAY, time(16)),
+        (DAY, time(17)),
+    ]
+
+
+def test_a_later_visit_offers_a_span_still_ahead(monkeypatch):
+    """Back on Calendar later the same day, the form starts from the clock, not the old span."""
+    _clock(monkeypatch, 8, 30)
+    at = _on_today(monkeypatch)
+    assert [item.value for item in at.time_input] == [time(9), time(12)]
+    at._page_hash = calc_hash(clients_view.URL_PATH)
+    at = at.run(timeout=30)
+    _clock(monkeypatch, 14, 0)
+    at._page_hash = calc_hash(calendar_view.URL_PATH)
+    at = at.run(timeout=30)
+    assert not at.exception
+    assert [item.value for item in at.time_input] == [time(15), time(18)]
+
+
+def test_a_press_after_midnight_is_refused_not_turned_into_the_new_default(monkeypatch):
+    """Tonight's span pressed after midnight is refused; the new day's default is never opened."""
+    _clock(monkeypatch, 21, 0)
+    at = _on_today(monkeypatch)
+    at.time_input[0].set_value(time(23))
+    at.time_input[1].set_value(time(23, 45))
+    _clock(monkeypatch, 0, 5, days=1)
+    at.button(key="FormSubmitter:calendar_open-Open these times").click()
+    at = at.run(timeout=30)
+    assert not at.exception
+    [refusal] = _open_form(at).error
+    assert refusal.value.startswith("Pick a span in the future")
+    assert not _rows("booking_slots")
+
+
+def test_a_press_whose_run_fails_early_leaves_the_next_run_its_default(monkeypatch):
+    """A press whose run stops before the form leaves no mark: the next run fills the default."""
+    _clock(monkeypatch, 15, 38)
+    at = _on_today(monkeypatch)
+
+    def unavailable(*args):
+        """Fail as a store that cannot be opened."""
+        raise accounts.StoreUnavailable
+
+    with monkeypatch.context() as patch:
+        patch.setattr(calendar_view, "_read", unavailable)
+        at.button(key="FormSubmitter:calendar_open-Open these times").click()
+        at = at.run(timeout=30)
+        assert not at.time_input
+    at = at.run(timeout=30)
+    assert not at.exception
+    assert [item.value for item in at.time_input] == [time(16), time(19)]

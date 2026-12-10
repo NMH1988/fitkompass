@@ -105,6 +105,9 @@ BOOKING_HORIZON_DAYS = 60
 BOOKING_MAX_OPEN_SLOTS = 200
 BOOKING_MIN_NOTICE_MINUTES = 60
 BOOKING_MAX_ACTIVE = 5
+# The coach's free-times form starts from this span (whole hours, Berlin time), or later today
+# when its start has passed (T11.55).
+BOOKING_DEFAULT_HOURS = (9, 12)
 # A recipe's average rating shows to its coach, and to the coach's current clients (T11.29), only
 # once at least this many clients who share nutrition with the coach have rated it (T11.8); below
 # it no one sees the count either.

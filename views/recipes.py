@@ -268,6 +268,9 @@ def _log_form(user: dict, recipe: dict, day: date, meal: str | None, flash: Flas
             plays=True,
             recipe_id=recipe["id"],
         )
+    if meal is None:
+        # Why the button is greyed out: the meal is picked once, above the recipes (T11.55).
+        st.caption(t("recipes.pick_meal"))
     _show_flash(flash)
 
 

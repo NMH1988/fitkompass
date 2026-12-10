@@ -279,7 +279,7 @@ DE: dict[str, str] = {
     ),
     "role.coach": "Coach",
     "role.gymer": "Gymer",
-    "role_choice.coach": "Coach · Ich begleite Ernährung und Training meiner Kunden",
+    "role_choice.coach": "Coach · Ich begleite Ernährung und Training meiner Klienten",
     "role_choice.gymer": "Gymer · Ich erfasse meine eigene Ernährung und mein Training",
     "account.sign_in": "Mit Google anmelden",
     "account.sign_out": "Abmelden",
@@ -366,27 +366,26 @@ DE: dict[str, str] = {
     ),
     "my_data.intro_coach": (
         "Alles, was die App über Sie speichert: Ihr Konto, die Arbeitsvorlieben, die Sie im Chat "
-        "gespeichert haben, Ihre Kunden, deren Auswertungen und die Fragen und Antworten darunter, "
-        "sobald Sie welche haben, Ihre Nachrichten mit Ihren Kunden (die beider Seiten, auch mit "
-        "früheren Kunden, mit der Kennzeichnung einer Antwort, die Sie aus einem KI-Entwurf "
-        "gesendet haben), die freien Zeiten, die Sie im Kalender freigegeben haben, und die "
-        "Buchungen Ihrer Klienten dafür (jede Bestätigung, Ablehnung oder Stornierung mit Person "
-        "und Zeitpunkt) und Ihre Lesemarkierung der Benachrichtigungen (wann Sie sie zuletzt "
-        "als gelesen markiert haben); sie stehen im Export. Die Lebensmittel, die Sie "
-        "einem Klienten vorschlagen, und die Ernährungspläne, die Sie für ihn festlegen, werden "
-        "als Daten des Klienten gespeichert: Ihr Export enthält, wann Sie jede Liste und jeden "
-        "Plan gespeichert haben. Die Lebensmittel, um die ein Klient Sie gebeten hat, mit Ihren "
-        "Antworten, sind ebenfalls Daten des Klienten: Ihr Export enthält die, um die ein Klient "
-        "gebeten hat, während er jetzt Ernährung mit Ihnen teilt. Ihre Rezepte mit jeder "
-        "Fassung, jedem Lebensmittel und Videolink und wie oft jede Video-Schaltfläche "
-        "angeklickt wurde, stehen im Export; die Bewertungen und Kommentare Ihrer Klienten "
-        "gehören ihnen: Ihre Rezeptsammlung zeigt den Durchschnitt, nie die Sterne eines "
-        "Klienten, und Ihre Klienten sehen denselben Durchschnitt neben dem Namen des Rezepts; "
-        "sie zeigt einen Kommentar mit dem Namen des Klienten, solange er Ernährung mit Ihnen "
-        "teilt, so dass Sie sehen, wer kommentiert und damit bewertet hat, und Ihr Export "
+        "gespeichert haben, Ihre Klienten, deren Auswertungen und die Fragen und Antworten "
+        "darunter, sobald Sie welche haben, Ihre Nachrichten mit Ihren Klienten (die beider "
+        "Seiten, auch mit früheren Klienten, mit der Kennzeichnung einer Antwort, die Sie aus "
+        "einem KI-Entwurf gesendet haben), die freien Zeiten, die Sie im Kalender freigegeben "
+        "haben, und die Buchungen Ihrer Klienten dafür (jede Bestätigung, Ablehnung oder "
+        "Stornierung mit Person und Zeitpunkt) und Ihre Lesemarkierung der Benachrichtigungen "
+        "(wann Sie sie zuletzt als gelesen markiert haben); sie stehen im Export. Die "
+        "Lebensmittel, die Sie einem Klienten vorschlagen, und die Ernährungspläne, die Sie für "
+        "ihn festlegen, werden als Daten des Klienten gespeichert: Ihr Export enthält, wann Sie "
+        "jede Liste und jeden Plan gespeichert haben. Die Lebensmittel, um die ein Klient Sie "
+        "gebeten hat, mit Ihren Antworten, sind ebenfalls Daten des Klienten: Ihr Export enthält "
+        "die, um die ein Klient gebeten hat, während er jetzt Ernährung mit Ihnen teilt. Ihre "
+        "Rezepte mit jeder Fassung, jedem Lebensmittel und Videolink und wie oft jede "
+        "Video-Schaltfläche angeklickt wurde, stehen im Export; die Bewertungen und Kommentare "
+        "Ihrer Klienten gehören ihnen: Ihre Rezeptsammlung zeigt den Durchschnitt, nie die Sterne "
+        "eines Klienten, und Ihre Klienten sehen denselben Durchschnitt neben dem Namen des "
+        "Rezepts; sie zeigt einen Kommentar mit dem Namen des Klienten, solange er Ernährung mit "
+        "Ihnen teilt, so dass Sie sehen, wer kommentiert und damit bewertet hat, und Ihr Export "
         "enthält nur den Nachweis Ihrer Lesezugriffe auf die Kommentare. Sonst wird von Ihren "
-        "Chats mit der KI nichts "
-        "gespeichert."
+        "Chats mit der KI nichts gespeichert."
     ),
     "my_data.account": "**Konto:** {name} · {role} · angelegt am {created}",
     "my_data.count": "{count} gespeichert",

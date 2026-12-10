@@ -316,3 +316,59 @@ def test_the_coach_s_section_in_german(monkeypatch):
     text = _page_text(at)
     assert "Ernährungsplan" in text
     assert "liegt nie unter 1.200 kcal, der Kaloriengrenze der App" in text
+
+
+# --- Both coach forms on Client week: the meal plan's and the suggested foods' (T11.55) ----------
+
+COACH_FORMS = pytest.mark.parametrize(
+    ("prefix", "add", "remove"),
+    [
+        ("meal_plan", "Add to the plan", "Remove from the plan"),
+        ("suggestions", "Add to the list", "Remove from the list"),
+    ],
+)
+
+
+def _fill(at: AppTest, prefix: str, food: str, grams: float, meal: str | None) -> None:
+    """Fill one of the coach's add forms without pressing it."""
+    at.selectbox(key=f"{prefix}_food").set_value(food)
+    at.number_input(key=f"{prefix}_grams").set_value(grams)
+    if meal is not None:
+        at.segmented_control(key=f"{prefix}_meal").set_value(meal)
+
+
+@pytest.mark.usefixtures("coach_world")
+@COACH_FORMS
+def test_an_add_with_no_meal_keeps_the_food_and_grams(monkeypatch, prefix, add, remove):
+    """A refused add leaves the form as the coach filled it; a done one empties it (B11)."""
+    at = _client_week(monkeypatch, chosen=ALEX)
+    _fill(at, prefix, PECANS, 150.0, None)
+    at = button(at, add).click().run(timeout=30)
+    assert "Choose a meal: breakfast, lunch, dinner or snack." in _page_text(at)
+    assert at.selectbox(key=f"{prefix}_food").value == PECANS
+    assert at.number_input(key=f"{prefix}_grams").value == 150.0
+    at.segmented_control(key=f"{prefix}_meal").set_value("lunch")
+    at = button(at, add).click().run(timeout=30)
+    assert f"{PECANS}, 150 g" in _page_text(at)
+    # Emptied by values set before the fields are drawn, which the browser takes (set_value).
+    food = at.selectbox(key=f"{prefix}_food")
+    assert food.value is None and food.proto.set_value
+    assert at.number_input(key=f"{prefix}_grams").value == config.DIARY_DEFAULT_GRAMS
+    assert at.segmented_control(key=f"{prefix}_meal").value is None
+
+
+@pytest.mark.usefixtures("coach_world")
+@COACH_FORMS
+def test_the_remove_picker_lists_foods_in_meal_order(monkeypatch, prefix, add, remove):
+    """Added snack, dinner, breakfast: the picker lists breakfast, dinner, snack (B10)."""
+    at = _client_week(monkeypatch, chosen=ALEX)
+    for food, meal in ((PECANS, "snack"), (POLLOCK, "dinner"), (PECANS, "breakfast")):
+        _fill(at, prefix, food, 100.0, meal)
+        at = button(at, add).click().run(timeout=30)
+    picker = at.selectbox(key=f"{prefix}_remove_pick")
+    assert [option.split(":")[0] for option in picker.options] == ["Breakfast", "Dinner", "Snack"]
+    # The picked label removes that row, not the one in its place in the order added.
+    at = picker.select_index(len(picker.options) - 1).run(timeout=30)
+    at = button(at, remove).click().run(timeout=30)
+    picker = at.selectbox(key=f"{prefix}_remove_pick")
+    assert [option.split(":")[0] for option in picker.options] == ["Breakfast", "Dinner"]

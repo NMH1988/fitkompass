@@ -199,7 +199,7 @@ def test_a_gymer_s_intro_names_the_messages_and_their_unaudited_reads(
     ("language", "stored"),
     [
         ("en", "with your clients (both sides' messages, former clients' too, with the mark on"),
-        ("de", "mit Ihren Kunden (die beider Seiten, auch mit früheren Kunden, mit der"),
+        ("de", "mit Ihren Klienten (die beider Seiten, auch mit früheren Klienten, mit der"),
     ],
 )
 def test_a_coach_s_intro_names_the_messages(monkeypatch, language, stored):
@@ -567,6 +567,18 @@ def test_leaving_a_demo_user_returns_to_the_start_page(monkeypatch, demo_store_i
     picker.set_value(None).run(timeout=30)
     assert not at.tabs
     assert "pick a made-up user below to try" in texts(at)
+
+
+@pytest.mark.parametrize(
+    ("language", "placeholder"), [("en", "Choose a demo user"), ("de", "Demo-Nutzer wählen")]
+)
+def test_the_sidebar_demo_picker_has_the_app_s_own_placeholder(
+    monkeypatch, demo_store_is_fresh, language, placeholder
+):
+    """The sidebar's picker shows the app's text while one types, not Streamlit's English one."""
+    at = start_demo(monkeypatch, language=language)
+    at.selectbox(key="demo_user_start").set_value(demo.SHARING_GYMER.id).run(timeout=30)
+    assert at.selectbox(key="demo_user").proto.placeholder == placeholder
 
 
 def test_a_prepared_export_leaves_the_session_when_the_account_is_gone(

@@ -786,11 +786,14 @@ def test_aggregates_hold_numbers_for_the_client_and_no_name_or_food():
     assert (nutrition["logged_days"], nutrition["days_in_week"]) == (3, 7)
     assert nutrition["average_per_logged_day"]["kcal"] == 2203.3
     assert nutrition["percent_of_target"] == {
-        "kcal": 88.0,
-        "protein_g": 75.0,
-        "carbohydrate_g": 89.0,
-        "fat_g": 88.0,
+        "kcal": 88,
+        "protein_g": 75,
+        "carbohydrate_g": 89,
+        "fat_g": 88,
     }
+    # Whole numbers, so the model reads "88", never "88.0", which a draft copied as "88.0%".
+    assert all(type(value) is int for value in nutrition["percent_of_target"].values())
+    assert '"kcal": 88,' in json.dumps(nutrition["percent_of_target"])
     # The days not logged are null, never zero.
     assert [day is None for day in nutrition["days"]] == [
         False,

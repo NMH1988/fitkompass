@@ -155,7 +155,7 @@ def test_the_coach_s_question_line_and_intro_in_german(monkeypatch, coach_review
     at = open_page(_signed_in(monkeypatch, language="de"), navigation.NOTIFICATIONS)
     told = "Alex hat eine Frage zum Wochenbericht für die Woche vom 2026-10-19 gestellt."
     assert any(line.endswith(told) for line in _lines(at))
-    assert "gilt das als Zugriff auf die Fragen oder Anfragen dieser Kunden" in texts(at)
+    assert "gilt das als Zugriff auf die Fragen oder Anfragen dieser Klienten" in texts(at)
 
 
 @pytest.mark.parametrize(

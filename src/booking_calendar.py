@@ -22,6 +22,22 @@ def berlin_today(now: datetime | None = None) -> date:
     return (now or datetime.now(UTC)).astimezone(BERLIN).date()
 
 
+def default_span(day: date, now: datetime | None = None) -> tuple[date, time, time]:
+    """Return the free-times form's day, start and end: the usual span, or one still ahead today."""
+    first, last = (time(hour) for hour in config.BOOKING_DEFAULT_HOURS)
+    local = (now or datetime.now(UTC)).astimezone(BERLIN)
+    if day != local.date() or local.time() < first:
+        return day, first, last
+    # The usual start has passed: from the next full hour, so the store does not refuse the whole
+    # span for its past part. The form's times step by 15 minutes, so a day's span ends by 23:45.
+    start = local.hour + 1
+    length = last.hour - first.hour
+    if start + max(config.BOOKING_SLOT_MINUTES) / 60 > 23.75:
+        return day + timedelta(days=1), first, last  # too late for a time today: tomorrow
+    end = time(start + length) if start + length <= 23 else time(23, 45)
+    return day, time(start), end
+
+
 def shift_month(year: int, month: int, delta: int) -> tuple[int, int]:
     """Return the month `delta` months after (or before) the given one."""
     index = year * 12 + (month - 1) + delta
