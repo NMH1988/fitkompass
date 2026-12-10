@@ -8,7 +8,7 @@
 
 ![A coach asks the chat how much protein a day helps build muscle; the answer appears with numbered citations, and the list of cited research articles opens below it](docs/media/chat.gif)
 
-*The demo coach asks a question; the answer cites its sources (demo mode, made-up users; sped up, no sound).* **Video (Sprint 3):** [a three-minute walk-through on YouTube](https://youtu.be/A2SC3zs6ovM) of the coach's chat, Clients, a client's week, a weekly review and the gymer's pages (demo mode, made-up data; a synthetic narrator voice made offline with Piper, with subtitles).
+*The demo coach asks a question; the answer cites its sources (demo mode, made-up users; sped up, no sound).* **Video (Capstone):** [a three-minute walk-through on YouTube](https://youtu.be/kBUkcCu7hh8) of the real-time messages, the log entries drafted from a message and from a voice note, the coach's reply draft, notes about the client, the weekly review and the consents (demo mode, made-up users and data; a synthetic narrator voice made offline with Piper, with subtitles; credits in the video's description). **Video (Sprint 3):** [a three-minute walk-through on YouTube](https://youtu.be/A2SC3zs6ovM) of the coach's chat, Clients, a client's week, a weekly review and the gymer's pages (demo mode, made-up data; a synthetic narrator voice made offline with Piper, with subtitles).
 
 ## What it does
 

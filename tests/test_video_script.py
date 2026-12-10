@@ -244,6 +244,8 @@ def test_the_capstone_description_carries_the_same_credits_and_statements():
     assert "made by an AI model" in description
     assert "waits until the coach approves, edits or rejects it" in description
     assert "synthetic recording" in description
+    # As the narration: the app keeps no recording, but the providers handle it (compliance run 1).
+    assert "OpenRouter and OpenAI handle them under their own terms" in description
     assert "switched off at any time" in description
     assert "not medical advice" in description
 
