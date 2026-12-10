@@ -256,6 +256,10 @@ The code was written with Claude Code, under rules kept in the repository:
 
 The suite has more than 12,000 tests, with every model and network call mocked, and CI also runs ruff and `pip-audit`. The owner merges every PR.
 
+**Looking for defects in the running app** (T11.53, [`TESTING.md`](TESTING.md), "The bug hunt"):
+- `tests/test_app_sweep.py` reads the page table, so it grows with the app. In CI it opens every page of every role in English and German. On demand (`-m sweep`), it presses every button of each page from a fresh run.
+- The `app-tester` agent (`.claude/agents/app-tester.md`) walks the running app in demo mode in Claude Code's built-in browser. It works with a cap on AI presses and reads the console and the server log after each step. Its findings go to [`user_tests/BUG_HUNT.md`](user_tests/BUG_HUNT.md) as leads for the owner. Its first run reported 21 findings, none of them high, not yet checked by hand.
+
 **Limits.** Review by an agent can miss what a test does not pin, so some rules are checked by review only, such as docstrings and wording. Everything still goes through the owner's approval of criteria and the owner's merge. Some rounds found that records had said more than the owner confirmed (T11.12b), so each such statement was reworded to say who confirmed what and when.
 
 ## 9. What we learnt, and what's next
