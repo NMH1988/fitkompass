@@ -309,7 +309,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.53](tickets/T11.53.md) | NMH1988/fitkompass#177 | (P2) A bug hunt in two layers: an AppTest sweep of every page and an app-tester agent | M | T11.50 | - | done |
 | [T11.54](tickets/T11.54.md) | NMH1988/fitkompass#181 | (P1) A saved recipe empties its form, and an amount out of range is refused with a message | S | T11.53, T11.8, T9.34 | - | done |
 | [T11.55](tickets/T11.55.md) | NMH1988/fitkompass#185 | (P2) The bug hunt's low findings that the app can fix | M | T11.53, T11.54 | - | done |
-| [T11.58](tickets/T11.58.md) | NMH1988/fitkompass#190 | (P2) On a phone, the Messages page reaches the conversation sooner: a short privacy line and the full intro in an expander | S | T11.55 | - | in review |
+| [T11.58](tickets/T11.58.md) | NMH1988/fitkompass#190 | (P2) On a phone, the Messages page reaches the conversation sooner: a short privacy line and the full intro in an expander | S | T11.55 | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
