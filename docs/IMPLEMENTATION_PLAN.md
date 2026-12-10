@@ -294,7 +294,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.46](tickets/T11.46.md) | NMH1988/fitkompass#157 | (P2) Getting started: a checklist on each role's home, empty states that lead on, and a welcome dialog | M | none | - | done |
 | [T11.47](tickets/T11.47.md) | NMH1988/fitkompass#160 | (P2) UI: tidy the button groups and make the consent ON/OFF stand out | S | T11.6a | - | done |
 | [T11.48](tickets/T11.48.md) | NMH1988/fitkompass#163 | (P2) Docs: a plain-language overview of the app | S | - | - | done |
-| [T11.49](tickets/T11.49.md) | NMH1988/fitkompass#165 | (P2) A presentation video of FitKompass with offline narration | M | T9.28, T11.52, T11.13, T11.46, T11.47 | - | in progress |
+| [T11.49](tickets/T11.49.md) | NMH1988/fitkompass#165 | (P2) A presentation video of FitKompass with offline narration | M | T9.28, T11.52, T11.13, T11.46, T11.47 | - | done |
 | [T11.50](tickets/T11.50.md) | NMH1988/fitkompass#170 | (P2) Simulated-user walkthrough of FitKompass in demo mode, and its evaluation document | S | T11.12b | - | done |
 | [T11.51](tickets/T11.51.md) | NMH1988/fitkompass#173 | (P1) A logged recipe's confirmation where the gymer looks, so it is not logged twice | S | T11.8, T11.50 | - | done |
 | [T11.52](tickets/T11.52.md) | NMH1988/fitkompass#172 | (P1) The client notes draft gets the same token budget as the other drafts | S | T11.16 | - | done |
