@@ -1,6 +1,6 @@
 # The Capstone video's description (T11.49)
 
-The draft description of the Capstone's presentation video, for the owner to check again at upload (the owner chooses where and how, e.g. an unlisted YouTube video, with "Yes" to YouTube's question on AI use, as for T9.28's). The video file is not in the repository. Before the video is linked anywhere public, such as the showcase entry, the owner confirms again the risk that the synthetic voice sounds like the real LJ Speech reader (T11.49's notes).
+The draft description of the Capstone's presentation video, for the owner to check again at upload (the owner chooses where and how, e.g. an unlisted YouTube video, with "Yes" to YouTube's question on AI use, as for T9.28's). The video file is not in the repository. The risk that the synthetic voice sounds like the real LJ Speech reader was confirmed as low by the owner on 2026-12-10, for a public link such as the showcase entry too (T11.49's notes).
 
 ---
 
