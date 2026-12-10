@@ -136,6 +136,21 @@ def test_the_gymer_changes_the_grams_before_logging(monkeypatch, coached):
     assert _meals()[-1]["grams"] == 90.0 and _meals()[-1]["from_suggestion"] == 1
 
 
+def test_an_amount_out_of_range_is_refused_with_a_message(monkeypatch, coached):
+    """5000 g: the range message beside Log and no entry, never the coach's amount (T11.54)."""
+    at = open_today(start(monkeypatch, user=signed_in()))
+    item_id = _item_id()
+    field = at.number_input(key=f"suggestion_grams_{item_id}")
+    # No bounds in the browser, which would swap 5000 for 120 and let Log store that (finding
+    # B2 of docs/user_tests/BUG_HUNT.md).
+    assert (field.min, field.max) == (None, None)
+    field.set_value(5000.0)
+    before = len(_meals())
+    at.button(key=f"suggestion_log_{item_id}").click().run(timeout=30)
+    assert "Enter an amount from 0.1 to 2000 g." in [str(item.value) for item in at.error]
+    assert len(_meals()) == before
+
+
 def test_a_list_changed_since_the_page_was_drawn_saves_nothing(monkeypatch, coached):
     """The coach's new list removed the item: no entry, and the page shows the new list."""
     at = open_today(start(monkeypatch, user=signed_in()))

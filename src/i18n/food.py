@@ -241,6 +241,10 @@ EN: dict[str, str] = {
     "diary.grams_range": (
         f"Enter an amount from {plain(config.FOOD_MIN_GRAMS, 'en')} to {config.FOOD_MAX_GRAMS} g."
     ),
+    # Under a form's grams field: the browser's refusal of an amount out of range shows on hover.
+    "diary.grams_hint": (
+        f"Amounts from {plain(config.FOOD_MIN_GRAMS, 'en')} to {config.FOOD_MAX_GRAMS} g."
+    ),
     "diary.meal_needed": "Choose a meal: breakfast, lunch, dinner or snack.",
     "diary.profile_first": "Save your details on My profile first; nothing was saved here.",
     "diary.food_needed": "Choose a food from the list.",
@@ -521,6 +525,9 @@ DE: dict[str, str] = {
     "diary.grams_range": (
         f"Geben Sie eine Menge von {plain(config.FOOD_MIN_GRAMS, 'de')} bis "
         f"{config.FOOD_MAX_GRAMS} g ein."
+    ),
+    "diary.grams_hint": (
+        f"Mengen von {plain(config.FOOD_MIN_GRAMS, 'de')} bis {config.FOOD_MAX_GRAMS} g."
     ),
     "diary.meal_needed": "Wählen Sie eine Mahlzeit: Frühstück, Mittagessen, Abendessen oder Snack.",
     "diary.food_needed": "Wählen Sie ein Lebensmittel aus der Liste.",

@@ -138,6 +138,7 @@ def _food_form(user: dict, day: date, names: tuple[str, ...]) -> None:
             key="today_meal",
             width="stretch",
         )
+        st.caption(t("diary.grams_hint"))  # the browser says it only on hover (T11.54)
         added = st.form_submit_button(
             t("today.add"), icon=":material/add:", type="primary", disabled=not names
         )
@@ -235,11 +236,11 @@ def _edit(user: dict, items: list[dict], names: tuple[str, ...], today: date) ->
             key=f"today_edit_food_{picked}",
             filter_mode=config.FOOD_PICKER_FILTER_MODE,
         )
+        # No bounds: outside a form the browser would swap an amount past them for the last one
+        # and the button would save that; the diary's check refuses it with a message (T11.54).
         grams = st.number_input(
             t("today.grams"),
-            min_value=config.FOOD_MIN_GRAMS,
-            max_value=float(config.FOOD_MAX_GRAMS),
-            value=min(max(item["grams"], config.FOOD_MIN_GRAMS), float(config.FOOD_MAX_GRAMS)),
+            value=float(item["grams"]),
             step=config.DIARY_STEP_GRAMS,
             format="%.1f",
             key=f"today_edit_grams_{picked}",

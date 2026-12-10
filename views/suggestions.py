@@ -83,10 +83,10 @@ def gymer_section(user: dict, day: date, write: Callable[..., None]) -> None:
                 # label in the narrow main column.
                 st.markdown(item_label(item))
                 grams_column, button_column = st.columns(2, vertical_alignment="bottom")
+                # No bounds, as on Today's entry edit: the diary's check refuses an amount out of
+                # range with a message, where the browser would swap it silently (T11.54).
                 grams = grams_column.number_input(
                     t("suggestions.grams"),
-                    min_value=config.FOOD_MIN_GRAMS,
-                    max_value=float(config.FOOD_MAX_GRAMS),
                     value=float(item["grams"]),
                     step=config.DIARY_STEP_GRAMS,
                     format="%.1f",
@@ -323,6 +323,7 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
             key="suggestions_meal",
             width="stretch",
         )
+        st.caption(t("diary.grams_hint"))  # the browser says it only on hover (T11.54)
         added = st.form_submit_button(
             t("suggestions.add_row"), icon=":material/add:", disabled=not names
         )

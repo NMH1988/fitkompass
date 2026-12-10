@@ -190,6 +190,18 @@ def _add_row(at: AppTest, food: str, grams: float, meal: str) -> AppTest:
 
 
 @pytest.mark.usefixtures("coach_world")
+@pytest.mark.parametrize(
+    ("language", "hint"),
+    [("en", "Amounts from 0.1 to 2000 g."), ("de", "Mengen von 0,1 bis 2000 g.")],
+)
+def test_the_coach_s_two_grams_forms_say_their_range(monkeypatch, language, hint):
+    """The meal plan's and the suggested foods' forms each say their grams range (T11.54)."""
+    at = open_page(start(monkeypatch, user=signed_in(), language=language), navigation.CLIENT_WEEK)
+    at = at.selectbox(key=client_week.PICK_KEY).set_value(ALEX).run(timeout=30)
+    assert [str(item.value) for item in at.caption].count(hint) == 2
+
+
+@pytest.mark.usefixtures("coach_world")
 def test_a_coach_builds_and_saves_a_plan(monkeypatch):
     """Rows are added, totals show next to the target, Save writes one plan and one audit row."""
     at = _client_week(monkeypatch, chosen=ALEX)

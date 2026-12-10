@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-10 · T11.54 A saved recipe empties its form, and an amount out of range is refused with a message · PR to come (closes NMH1988/fitkompass#181)](progress/2026-12-10-T11.54.md)
 - [2026-12-10 · T11.53 A bug hunt in two layers: an AppTest sweep of every page and an app-tester agent · NMH1988/fitkompass#178 (closes NMH1988/fitkompass#177)](progress/2026-12-10-T11.53.md)
 - [2026-12-09 · T11.49 A presentation video of FitKompass: its script, the build's choice and the capture · NMH1988/fitkompass#175 (closes NMH1988/fitkompass#165)](progress/2026-12-09-T11.49-2.md)
 - [2026-12-09 · T11.52 The client notes draft gets the same token budget as the other drafts](progress/2026-12-09-T11.52.md)
