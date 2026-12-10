@@ -177,10 +177,24 @@ def test_the_capstone_video_says_who_approves_each_draft():
 
 
 def test_the_capstone_video_says_each_flow_needs_a_consent_that_can_be_withdrawn():
-    """Every AI flow needs the gymer's consent for its purpose, and it can be switched off."""
+    """The flows that read what Sam wrote or said need a consent; the review's figures a share."""
     consents = _capstone_scene("consents")
-    assert "needs the gymer's consent for that purpose" in consents
+    assert "voice notes or notes each need Sam's consent for that purpose" in consents
+    assert "the weekly review's figures go only while Sam shares them" in consents
     assert "switched off at any time" in consents
+    # Not every AI flow: the review's figures go under the sharing scopes (compliance run 1).
+    assert "Each of these AI flows" not in CAPSTONE_SPOKEN
+
+
+def test_the_capstone_video_says_what_reaches_the_model_as_the_consents_do():
+    """The whole message reaches the model; only the app keeps no recording, as (a) and (c) say."""
+    drafts = _capstone_scene("drafts")
+    assert "The model reads the whole message" in drafts
+    assert "only reads" not in CAPSTONE_SPOKEN
+    voice = _capstone_scene("voice")
+    assert "The app never stores the recording or its transcript" in voice
+    assert "OpenRouter and OpenAI handle them under their own terms" in voice
+    assert "are never stored" not in CAPSTONE_SPOKEN
 
 
 def test_the_capstone_video_says_not_medical_advice_exactly_once():
@@ -196,6 +210,8 @@ def test_no_capstone_line_claims_a_medical_use_or_an_endorsement():
     lines += list(credits[:-1])
     assert [line for line in lines if CAPSTONE_FORBIDDEN.search(line)] == []
     assert "No author, journal, organisation or service" in credits[-1]
+    # The video names tools too (Piper, LJ Speech, DejaVu Sans), not only what the app names.
+    assert "named in this video or in the app" in credits[-1]
     assert "is affiliated with or endorses it" in credits[-1]
 
 

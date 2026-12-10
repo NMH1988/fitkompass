@@ -59,7 +59,7 @@
       ],
       "narration": [
         "With one press, the agent drafts log entries from Sam's own messages.",
-        "The model only reads what was eaten, the amounts and the weight.",
+        "The model reads the whole message, and drafts only food, weight and workout entries.",
         "The app matches each food to USDA's data and works out the nutrients in code.",
         "Sam edits a card, approves the right ones and rejects the rest; nothing is logged before that."
       ]
@@ -79,7 +79,7 @@
       "narration": [
         "A voice note works the same way; this one is a synthetic recording.",
         "One model call writes out what was said, the input checks run on that text, and a second call drafts the cards.",
-        "The recording and its transcript are never stored."
+        "The app never stores the recording or its transcript; OpenRouter and OpenAI handle them under their own terms."
       ]
     },
     {
@@ -142,7 +142,7 @@
         ]
       ],
       "narration": [
-        "Each of these AI flows needs the gymer's consent for that purpose, checked again right before every model call.",
+        "The flows that read Sam's messages, voice notes or notes each need Sam's consent for that purpose, checked again right before every model call; the weekly review's figures go only while Sam shares them.",
         "A consent can be switched off at any time."
       ]
     },
@@ -197,7 +197,7 @@
         "Narration: a synthetic voice made offline with Piper text-to-speech (GPL-3.0-or-later), voice en_US-ljspeech (high), trained on the LJ Speech dataset (public domain).",
         "Research sources and USDA FoodData Central data, with their credits and licences: https://github.com/NMH1988/fitkompass/blob/main/ATTRIBUTION.md",
         "Title font: DejaVu Sans. Logo: the app's own.",
-        "Made-up users and data. No author, journal, organisation or service named in the app is affiliated with or endorses it."
+        "Made-up users and data. No author, journal, organisation or service named in this video or in the app is affiliated with or endorses it."
       ],
       "seconds": 8,
       "narration": []
