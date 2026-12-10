@@ -45,6 +45,20 @@ def _run_with_stale(at: AppTest, stale: WidgetState) -> AppTest:
     return at._run(states, timeout=30)
 
 
+def _spy_on_goal(monkeypatch) -> list[None]:
+    """Wrap the goal's callback so a test can see it ran; draw the control after this."""
+    calls: list[None] = []
+    real = sidebar.change_goal
+
+    def spy() -> None:
+        """Count the call, then run the real callback."""
+        calls.append(None)
+        real()
+
+    monkeypatch.setattr(sidebar, "change_goal", spy)
+    return calls
+
+
 def _stored(user_id: str) -> tuple[int, str]:
     """Return the user's count of profile entries and their stored goal, from the demo store."""
     with db.connect(resources.demo_store()) as conn:
@@ -69,12 +83,15 @@ def test_a_demo_switch_and_a_goal_pick_in_one_rerun_change_no_goal(monkeypatch):
 
 def test_a_stale_goal_with_a_demo_switch_raises_nothing(monkeypatch):
     """The goal's old state sent from Today with a demo switch raises nothing and saves nothing."""
+    calls = _spy_on_goal(monkeypatch)
     at = _pick(monkeypatch, SAM)
     stale = _goal_state(at)
     at = _open(at, "today")
     sam, kim = _stored(SAM), _stored(KIM)
     at.selectbox(key="demo_user").set_value(KIM)
+    calls.clear()
     at = _run_with_stale(at, stale)
+    assert calls  # the stale state reached the callback, so the test checks it
     assert not at.exception
     assert at.session_state["profile"].goal == "lose_fat"
     assert (_stored(SAM), _stored(KIM)) == (sam, kim)
@@ -82,11 +99,14 @@ def test_a_stale_goal_with_a_demo_switch_raises_nothing(monkeypatch):
 
 def test_a_stale_unchanged_goal_writes_no_entry(monkeypatch):
     """The goal's old state sent from Today, with the same goal, adds no profile entry."""
+    calls = _spy_on_goal(monkeypatch)
     at = _pick(monkeypatch, SAM)
     stale = _goal_state(at)
     at = _open(at, "today")
     before = _stored(SAM)
+    calls.clear()
     at = _run_with_stale(at, stale)
+    assert calls  # the stale state reached the callback, so the test checks it
     assert not at.exception
     assert _stored(SAM) == before
 
