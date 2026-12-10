@@ -243,10 +243,12 @@ def _look_up(at: AppTest, food: str) -> AppTest:
 
 
 def test_an_invalid_lookup_shows_the_german_message(monkeypatch):
-    """The tab's own invalid text is German (not expected: the widgets keep both in range)."""
+    """5000 g typed: the tab's own invalid text is German (the field has no bounds, T11.54)."""
     at = _start(monkeypatch, "de")
-    at.session_state["food_result"] = registry.run_chosen_food_lookup(OATS, 0)
-    at = at.run(timeout=30)
+    at = at.selectbox(key="food_query").set_value(OATS).run(timeout=30)
+    at.number_input(key="food_grams").set_value(5000.0)
+    at = at.button(key="food_lookup").click().run(timeout=30)
+    assert at.tabs[FOOD_TAB].metric == []
     [warning] = at.tabs[FOOD_TAB].warning
     assert warning.value == i18n.t("food.tab.invalid", "de")
 

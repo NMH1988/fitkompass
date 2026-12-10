@@ -291,6 +291,7 @@ NEW_NAMES = frozenset(
         "BOOKING_MAX_OPEN_SLOTS",
         "BOOKING_MIN_NOTICE_MINUTES",
         "BOOKING_MAX_ACTIVE",
+        "BOOKING_DEFAULT_HOURS",  # T11.55: the free-times form's default span
         # T11.16: the coach's notes about a client, their drafting model, prompt and limits.
         "MAX_NOTE_CHARS",
         "NOTE_DRAFT_DAYS",
@@ -301,6 +302,7 @@ NEW_NAMES = frozenset(
         "NOTE_MODEL",
         "NOTE_PROMPT_MISSING_MESSAGE",
         "NOTE_PROMPT_PATH",
+        "GETTING_STARTED_DIARY_DAYS",  # T11.46: the getting started box's diary window
     }
 )
 
@@ -384,6 +386,22 @@ def test_no_module_of_the_package_is_over_the_size_limit(package):
     assert len(modules) > 1
     sizes = {path.name: len(path.read_text(encoding="utf-8").splitlines()) for path in modules}
     assert {name: size for name, size in sizes.items() if size > MAX_MODULE_LINES} == {}
+
+
+def test_every_model_reply_budget_is_at_least_the_default():
+    """No model's token cap is below the default: gpt-5 reasoning comes out of it too (T11.52)."""
+    from src import config
+
+    # HISTORY_MAX_TOKENS trims the chat's history; it is no reply budget.
+    budgets = {
+        name: getattr(config, name)
+        for name in dir(config)
+        if name.endswith("_MAX_TOKENS") and name != "HISTORY_MAX_TOKENS"
+    }
+    assert {"NOTE_MAX_TOKENS", "REVIEW_MAX_TOKENS", "DRAFT_MAX_TOKENS"} <= set(budgets)
+    low = {name: value for name, value in budgets.items() if value < config.DEFAULT_MAX_TOKENS}
+    assert low == {}
+    assert all(value <= config.MAX_TOKENS_CAP for value in budgets.values())
 
 
 def _called_inside_environment() -> set[str]:

@@ -34,7 +34,7 @@ def open_form() -> None:
     )
     st.session_state[OPT_IN_NEEDED_KEY] = _opt_in_needed()
     st.session_state[OPT_IN_KEY] = False
-    st.session_state["profile_form_open"] = True
+    st.session_state[account.PROFILE_FORM_OPEN_KEY] = True
 
 
 def _is_gymer() -> bool:
@@ -80,13 +80,13 @@ def _keep(saved: profile.UserProfile, system: units.UnitSystem) -> None:
     """Keep the saved profile and its units for the session, close the dialog and rerun."""
     st.session_state["profile"] = saved
     st.session_state["units"] = system
-    st.session_state["profile_form_open"] = False
+    st.session_state[account.PROFILE_FORM_OPEN_KEY] = False
     st.rerun()
 
 
 def close_form() -> None:
     """Close the dialog without saving."""
-    st.session_state["profile_form_open"] = False
+    st.session_state[account.PROFILE_FORM_OPEN_KEY] = False
 
 
 def switch_units() -> None:

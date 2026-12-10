@@ -110,6 +110,8 @@ addopts = [
     "-p", "no:rerunfailures",
     "-p", "no:repeat",
     "-p", "no:asyncio",
+    # The button sweep (T11.53) takes minutes; it runs only when asked with -m sweep.
+    "-m", "not sweep",
 ]
 # deepeval's own code warns hundreds of times on Python 3.14 (asyncio.iscoroutinefunction). Its
 # `return` in a `finally` block warns when the file is compiled, which no module filter catches,
@@ -118,4 +120,8 @@ filterwarnings = [
     "ignore::DeprecationWarning:deepeval",
     "ignore:'return' in a 'finally' block:SyntaxWarning",
 ]
-markers = ["turn_error: the test expects a turn to end in the catch-all's turn.error (T1.8)"]
+markers = [
+    "turn_error: the test expects a turn to end in the catch-all's turn.error (T1.8)",
+    "welcome_dialog: the test draws the welcome dialog, which other tests leave out (T11.46)",
+    "sweep: the button sweep of every page, run on demand with -m sweep (T11.53)",
+]

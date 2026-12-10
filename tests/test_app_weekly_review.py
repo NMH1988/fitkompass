@@ -124,6 +124,46 @@ def test_the_coach_drafts_a_review_of_a_finished_week_and_it_waits(monkeypatch, 
     assert "AI model, reached through OpenRouter" in page
 
 
+def _button_row(at: AppTest, label: str):
+    """Return the block that holds the button with this label, found by walking the page's tree."""
+
+    def walk(block):
+        """Return the innermost block under this one that directly holds the button."""
+        for child in block.children.values():
+            if getattr(child, "label", None) == label:
+                return block
+            if hasattr(child, "children") and (found := walk(child)) is not None:
+                return found
+        return None
+
+    return walk(at.main)
+
+
+def _is_one_left_aligned_row(block) -> bool:
+    """Return True if the block is a horizontal flex row that starts at the left."""
+    if block.type != "flex_container":
+        return False
+    flex = block.proto.flex_container
+    return flex.direction == flex.HORIZONTAL and flex.justify == flex.JUSTIFY_START
+
+
+def test_the_decision_buttons_are_one_left_aligned_row_in_order(monkeypatch, coach_world):
+    """Approve, Edit and Reject share one horizontal row, in that order (T11.47)."""
+    at = _drafted(monkeypatch, GOOD)
+    row = _button_row(at, "Approve")
+    assert _is_one_left_aligned_row(row)
+    assert [child.label for child in row.children.values()] == ["Approve", "Edit", "Reject"]
+    assert [child.type for child in row.children.values()] == ["button"] * 3
+
+
+def test_the_edit_form_s_two_buttons_are_one_left_aligned_row(monkeypatch, coach_world):
+    """The edit form's approve and cancel buttons share one horizontal row (T11.47)."""
+    at = _open_edit(_drafted(monkeypatch, GOOD), "en")
+    row = _button_row(at, UI["en"]["save"])
+    assert _is_one_left_aligned_row(row)
+    assert [child.label for child in row.children.values()] == [UI["en"]["save"], "Cancel"]
+
+
 def test_the_week_in_progress_offers_no_review(monkeypatch, coach_world):
     """A week whose Sunday has not passed says so and has no button."""
     _model(monkeypatch, GOOD)

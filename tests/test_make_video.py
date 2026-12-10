@@ -44,6 +44,52 @@ def test_the_committed_script_loads():
     assert {key for scene in scenes for key, _ in scene.shows} <= make_video.SHOTS
 
 
+def test_the_capstone_script_loads_with_its_own_screenshots():
+    """The Capstone's approved script names only the screenshots the --capstone capture makes."""
+    video = make_video.VIDEOS["capstone"]
+    scenes = make_video.load_script(video.script, video.shots)
+    assert scenes[0].id == "opening" and scenes[-1].id == "credits"
+    assert {key for scene in scenes for key, _ in scene.shows} == video.shots
+
+
+def test_a_script_is_checked_against_its_own_video_screenshots():
+    """Each script names screenshots only its own capture makes, so the two cannot be mixed up."""
+    sprint3, capstone = make_video.VIDEOS["sprint3"], make_video.VIDEOS["capstone"]
+    with pytest.raises(ValueError):
+        make_video.load_script(sprint3.script, capstone.shots)
+    with pytest.raises(ValueError):
+        make_video.load_script(capstone.script, sprint3.shots)
+
+
+def test_each_video_has_its_own_length_range_and_file():
+    """Sprint 3's video keeps its 2 to 4 minutes; the Capstone's lasts 3 to 4 (T11.49)."""
+    sprint3, capstone = make_video.VIDEOS["sprint3"], make_video.VIDEOS["capstone"]
+    assert (sprint3.script, sprint3.min_seconds, sprint3.max_seconds) == (
+        make_video.SCRIPT,
+        120,
+        240,
+    )
+    assert (capstone.min_seconds, capstone.max_seconds) == (180, 240)
+    assert capstone.script == ROOT / "docs" / "video" / "script_capstone.json"
+    assert sprint3.name != capstone.name
+    assert all(video.name.endswith(".mp4") for video in (sprint3, capstone))
+
+
+def test_the_capstone_build_names_its_own_missing_screenshots(monkeypatch, tmp_path, capsys):
+    """With --script capstone, main() checks the capture for the Capstone's screenshots."""
+    root = tmp_path / "capture"
+    (root / "run").mkdir(parents=True)
+    monkeypatch.setattr(make_video, "CAPTURE_ROOT", root)
+    monkeypatch.setattr(make_video.subprocess, "run", lambda *a, **k: pytest.fail("ran a tool"))
+    tool = tmp_path / "tool.exe"
+    tool.write_bytes(b"")
+    args = ["--script", "capstone", "--capture", str(root / "run")]
+    args += ["--piper", str(tool), "--voice", str(tool), "--ffmpeg", str(tool)]
+    assert make_video.main(args) == 2
+    error = capsys.readouterr().err
+    assert "messages-gymer.png" in error and "clients.png" not in error
+
+
 @pytest.mark.parametrize(
     "scene",
     [
@@ -287,6 +333,8 @@ def test_the_video_command_burns_in_the_subtitles_as_an_mp4():
     assert command[command.index("-c:a") + 1] == "aac"
     assert command[command.index("-t") + 1] == "201.500"
     assert make_video.VIDEO_NAME.endswith(".mp4")
+    capstone = make_video.video_command(Path("ffmpeg.exe"), 201.5, make_video.CAPSTONE_VIDEO_NAME)
+    assert capstone[-1] == make_video.CAPSTONE_VIDEO_NAME
 
 
 def test_a_card_is_drawn_at_the_video_size(tmp_path):
@@ -297,6 +345,24 @@ def test_a_card_is_drawn_at_the_video_size(tmp_path):
     make_video.draw_card(["Credits", "word " * 120, "Title font: DejaVu Sans."], out)
     with Image.open(out) as card:
         assert card.size == make_video.SIZE
+
+
+def test_every_card_s_text_stays_inside_the_margins(tmp_path):
+    """Each card of both scripts, the long headings included, leaves the right margin blank."""
+    from PIL import Image
+
+    margin = 160  # draw_card's left and right margin
+    for video in make_video.VIDEOS.values():
+        for scene in make_video.load_script(video.script, video.shots):
+            if not scene.card:
+                continue
+            out = tmp_path / f"{scene.id}.png"
+            make_video.draw_card(scene.card, out)
+            with Image.open(out) as card:
+                width, height = card.size
+                # Below the coloured bar at the top, the right margin is all background.
+                edge = card.convert("RGB").crop((width - margin + 8, 20, width, height))
+                assert edge.getcolors() == [(edge.width * edge.height, (255, 255, 255))], scene.id
 
 
 def test_the_script_sends_nothing_and_never_reads_the_key_or_secrets():

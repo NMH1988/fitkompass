@@ -1,14 +1,17 @@
 """The plan and the progress log agree with their files, and doc links resolve (T1.15).
 
-Also: docs/DIAGRAMS.md has its four diagrams, with the numbers and models of src/config/ (T1.16).
+Also: docs/DIAGRAMS.md has its eight diagrams, with the numbers and models of src/config/ (T1.16,
+T11.45), and its class diagram draws only tables the store has (T11.45).
 """
 
+import dataclasses
 import re
 from pathlib import Path
 
 import pytest
 
 from src import chat, config
+from src.store import db
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -315,7 +318,8 @@ def test_a_broken_relative_link_is_caught(tmp_path):
     ]
 
 
-# docs/DIAGRAMS.md (T1.16): four hand-drawn diagrams whose numbers and models follow config.
+# docs/DIAGRAMS.md (T1.16, T11.45): eight hand-drawn diagrams whose numbers and models follow
+# config, and a class diagram whose tables follow the store.
 
 DIAGRAMS = DOCS / "DIAGRAMS.md"
 DIAGRAM_SECTIONS = (
@@ -323,59 +327,139 @@ DIAGRAM_SECTIONS = (
     "## 2. One knowledge base search (RAG)",
     "## 3. The tool-calling loop (one chat turn)",
     "## 4. The store and who may read what",
+    "## 5. Real-time messages between a coach and a client",
+    "## 6. A gymer's message, photo or voice note to a logged entry",
+    "## 7. A coach's reply draft and its label",
+    "## 8. The store's main tables (UML class diagram)",
 )
+CLASS_SECTION = DIAGRAM_SECTIONS[-1]
+# A Mermaid entity such as #lt; or #gt;, whose semicolon is part of it.
+MERMAID_ENTITY = re.compile(r"#\w+;")
+# The tables the class diagram must always draw: the accounts, the sharing, the consents and the
+# main records of each part of the app.
+CORE_TABLES = (
+    "users",
+    "coach_clients",
+    "consents",
+    "ai_consents",
+    "messages",
+    "meal_items",
+    "ai_reviews",
+    "meal_plans",
+    "recipes",
+    "recipe_versions",
+    "client_notes",
+    "bookings",
+    "audit_log",
+)
+CLASS_BODY = re.compile(r"^\s*class (\w+) \{\n(.*?)^\s*\}", re.DOTALL | re.MULTILINE)
+# A relation: a name, an optional "multiplicity", a link such as --, *--, o--, -->, <|-- or ..>,
+# another optional "multiplicity", a name and an optional label after a colon. The spaces around
+# the link are optional, as Mermaid reads "users-->ratings" too.
+RELATION_LINE = re.compile(
+    r'^\s*(\w+)\s*(?:"[^"]*"\s*)?((?:<\|)?[*o<]?(?:--|\.\.)[>*o]?(?:\|>)?)\s*'
+    r'(?:"[^"]*"\s*)?(\w+)\s*(?::\s*(.*))?$',
+    re.MULTILINE,
+)
+FOREIGN_KEY_NAME = re.compile(r"\b\w+_id\b")
 MERMAID_BLOCK = re.compile(r"^```mermaid\n.*?^```$", re.DOTALL | re.MULTILINE)
 
 
-def diagram_phrases() -> list[str]:
-    """Return the phrases the diagrams must hold, built from config and the source manifest."""
+def diagram_phrases() -> dict[str, list[str]]:
+    """Return, per section, the phrases it must hold, built from config and the source manifest."""
     manifest = chat.manifest_by_id()
     articles = chat.knowledge_base_summary(manifest).articles
     rounds, top_k = config.MAX_TOOL_ROUNDS, config.RETRIEVAL_TOP_K
     # Each value has fixed text on both sides (a model its label and the character after it), so
     # neither a shorter name (openai/gpt-5 inside openai/gpt-5-mini) nor a longer drawn number
-    # (13 for 3) passes.
-    return [
-        f"at most {rounds} tool rounds + 1 answer call",
-        f"at most {rounds} rounds",
-        f"after {rounds} rounds",
-        f"at most {config.MAX_SEARCHES_PER_TURN} a turn",
-        f"query, 1-{config.SEARCH_QUERY_MAX_CHARS} characters",
-        f"<br/>{config.QUERY_REWRITES} rewrites + filters",
-        f"chunks of about {config.CHUNK_SIZE:,} characters",
-        f"top {top_k} each",
-        f"within distance {config.RETRIEVAL_MAX_DISTANCE}?",
-        f"score 1 / ({config.RRF_K} + rank), top {top_k}<br/>",
-        f"at most {config.MAX_CHUNKS_PER_SOURCE} chunks per article",
-        f"<br/>{articles} CC BY articles",
-        f"+ {len(manifest) - articles} correction notice",
-        f"chat and review: {config.DEFAULT_ANSWER_MODEL}<br/>",
-        f"chat and review: {config.REVIEW_MODEL}<br/>",
-        f"query translation: {config.QUERY_TRANSLATION_MODEL}<br/>",
-        f"query translation ({config.QUERY_TRANSLATION_MODEL})<br/>",
-        f'embeddings: {config.EMBEDDING_MODEL}"',
-        f'embed<br/>{config.EMBEDDING_MODEL}"',
-    ]
+    # (13 for 3) passes; and each is looked up in its own section, so a value drawn in two
+    # diagrams must change in both.
+    whole_app, rag, loop, _store, realtime, drafts, reply, _classes = DIAGRAM_SECTIONS
+    return {
+        whole_app: [
+            f"at most {rounds} tool rounds + 1 answer call",
+            f"<br/>{articles} CC BY articles",
+            f"+ {len(manifest) - articles} correction notice",
+            f"chat, reply drafts and review: {config.DEFAULT_ANSWER_MODEL}<br/>",
+            f"chat, reply drafts and review: {config.REVIEW_MODEL}<br/>",
+            f"query translation: {config.QUERY_TRANSLATION_MODEL}<br/>",
+            f'embeddings: {config.EMBEDDING_MODEL}"',
+            # The Capstone's models, numbers and paths (T11.45).
+            f"message drafts: {config.DRAFT_MODEL}<br/>",
+            f"photo: {config.PHOTO_MODEL}<br/>",
+            f"voice: {config.VOICE_MODEL}<br/>",
+            f"dishes: {config.DISH_MODEL}<br/>",
+            f"client notes: {config.NOTE_MODEL}<br/>",
+            f"suggested foods: {config.FOODS_MODEL}<br/>",
+            f"dish suggestions, at most {config.DISH_DAILY_LIMIT} a day",
+            f"Chat socket</b> {config.CHAT_MOUNT_PATH}{config.CHAT_SOCKET_PATH}<br/>",
+        ],
+        rag: [
+            f"at most {config.MAX_SEARCHES_PER_TURN} a turn",
+            f"query, 1-{config.SEARCH_QUERY_MAX_CHARS} characters",
+            f"<br/>{config.QUERY_REWRITES} rewrites + filters",
+            f"chunks of about {config.CHUNK_SIZE:,} characters",
+            f"top {top_k} each",
+            f"within distance {config.RETRIEVAL_MAX_DISTANCE}?",
+            f"score 1 / ({config.RRF_K} + rank), top {top_k}<br/>",
+            f"at most {config.MAX_CHUNKS_PER_SOURCE} chunks per article",
+            f"query translation ({config.QUERY_TRANSLATION_MODEL})<br/>",
+            f'embed<br/>{config.EMBEDDING_MODEL}"',
+        ],
+        loop: [f"at most {rounds} rounds", f"after {rounds} rounds"],
+        realtime: [
+            f"expiry, {config.CHAT_TOKEN_TTL_SECONDS / 60:g} minutes",
+            f"open {config.CHAT_MOUNT_PATH}{config.CHAT_SOCKET_PATH} on",
+        ],
+        drafts: [
+            f"at most {config.DRAFT_MAX_MESSAGES_PER_RUN} a press",
+            f"at most {config.PHOTO_MAX_MB} MB",
+            f"at most {config.VOICE_MAX_SECONDS} seconds",
+            f"photo: {config.PHOTO_MODEL}<br/>",
+            f'voice: {config.VOICE_MODEL}"',
+            f'message drafts: {config.DRAFT_MODEL}"',
+        ],
+        reply: [
+            f"the last {config.REPLY_DAYS} days",
+            f"valid for {config.REPLY_APPROVAL_TTL_SECONDS} seconds",
+        ],
+    }
+
+
+def diagram_parts(text: str) -> dict[str, str]:
+    """Return each section of docs/DIAGRAMS.md by its heading line."""
+    parts = re.split(r"^(?=## )", text, flags=re.MULTILINE)
+    return {part.splitlines()[0]: part for part in parts if part.startswith("## ")}
 
 
 def diagram_problems(text: str) -> list[str]:
-    """Return what docs/DIAGRAMS.md lacks: a section, its one Mermaid block, or a config phrase."""
+    """Return what docs/DIAGRAMS.md gets wrong: a section, its block, a phrase or a semicolon."""
     problems = []
-    parts = re.split(r"^(?=## )", text, flags=re.MULTILINE)
+    parts = diagram_parts(text)
+    phrases = diagram_phrases()
     for heading in DIAGRAM_SECTIONS:
-        part = next((p for p in parts if p.splitlines()[:1] == [heading]), None)
+        part = parts.get(heading)
         if part is None:
             problems.append(f"no section {heading!r}")
             continue
         blocks = MERMAID_BLOCK.findall(part)
         if len(blocks) != 1:
             problems.append(f"{heading!r} has {len(blocks)} Mermaid blocks, not 1")
-    problems += [f"no {phrase!r}" for phrase in diagram_phrases() if phrase not in text]
+        # Mermaid ends a sequence diagram's line at a semicolon, so a message or note holding one
+        # breaks the whole diagram (diagram 3 did on GitHub until T11.45); an entity is fine.
+        for block in blocks:
+            if "sequenceDiagram" in block and ";" in MERMAID_ENTITY.sub("", block):
+                problems.append(f"{heading!r} has a semicolon in a sequence diagram")
+        problems += [
+            f"{heading!r} has no {phrase!r}"
+            for phrase in phrases.get(heading, [])
+            if phrase not in part
+        ]
     return problems
 
 
-def test_the_diagrams_have_four_sections_and_follow_config():
-    """docs/DIAGRAMS.md has its four diagrams, with config's numbers and models (T1.16)."""
+def test_the_diagrams_have_eight_sections_and_follow_config():
+    """docs/DIAGRAMS.md has its eight diagrams, with config's numbers and models (T1.16, T11.45)."""
     assert diagram_problems(DIAGRAMS.read_text(encoding="utf-8")) == []
 
 
@@ -387,11 +471,35 @@ def test_the_diagrams_have_four_sections_and_follow_config():
         (config.EMBEDDING_MODEL, "other/model", config.EMBEDDING_MODEL),
         ("## 3. The tool-calling loop", "## 3. The loop", "no section"),
         ("```mermaid", "```text", "0 Mermaid blocks"),
+        ("## 7. A coach's reply draft", "## 7. A reply draft", "no section"),
+        (f"the last {config.REPLY_DAYS} days", "the last 30 days", "the last"),
+        (config.VOICE_MODEL, "openai/other-audio", config.VOICE_MODEL),
+        ("no streaming, and a day-by-day", "no streaming; a day-by-day", "semicolon"),
+        (f'voice: {config.VOICE_MODEL}"', 'voice: openai/other-audio"', "## 6. A gymer"),
+        (
+            f"voice: {config.VOICE_MODEL}<br/>",
+            "voice: openai/other-audio<br/>",
+            "## 1. The whole app",
+        ),
+        ("Chat socket</b> /realtime/ws", "Chat socket</b> /chat/ws", "## 1. The whole app"),
     ],
-    ids=["distance", "rounds", "model", "section", "block"],
+    ids=[
+        "distance",
+        "rounds",
+        "model",
+        "section",
+        "block",
+        "capstone-section",
+        "days",
+        "voice",
+        "semicolon",
+        "voice-in-drafts-only",
+        "voice-in-whole-app-only",
+        "socket-path",
+    ],
 )
 def test_a_diagram_out_of_step_is_caught(old, new, expected):
-    """A diagram whose number, model, section or block no longer matches is reported."""
+    """A diagram whose number, model, section, block or semicolon is out of step is reported."""
     text = DIAGRAMS.read_text(encoding="utf-8")
     assert old in text, old
     problems = diagram_problems(text.replace(old, new))
@@ -408,6 +516,19 @@ def test_a_diagram_out_of_step_is_caught(old, new, expected):
         ("QUERY_REWRITES", 5),
         ("CHUNK_SIZE", 800),
         ("MAX_SEARCHES_PER_TURN", 3),
+        ("DRAFT_MODEL", "openai/gpt-5"),
+        ("PHOTO_MODEL", "openai/gpt-5"),
+        ("VOICE_MODEL", "openai/gpt-audio"),
+        ("DISH_MODEL", "openai/gpt-5"),
+        ("NOTE_MODEL", "openai/gpt-5"),
+        ("FOODS_MODEL", "openai/gpt-5"),
+        ("DISH_DAILY_LIMIT", 5),
+        ("DRAFT_MAX_MESSAGES_PER_RUN", 20),
+        ("PHOTO_MAX_MB", 8),
+        ("VOICE_MAX_SECONDS", 90),
+        ("CHAT_MOUNT_PATH", "/chat"),
+        ("REPLY_DAYS", 14),
+        ("REPLY_APPROVAL_TTL_SECONDS", 60),
     ],
 )
 def test_a_config_change_the_diagrams_miss_is_caught(monkeypatch, name, value):
@@ -415,3 +536,163 @@ def test_a_config_change_the_diagrams_miss_is_caught(monkeypatch, name, value):
     monkeypatch.setattr(config, name, value)
     problems = diagram_problems(DIAGRAMS.read_text(encoding="utf-8"))
     assert any(str(value) in problem for problem in problems), problems
+
+
+def test_a_token_lifetime_the_diagram_misses_is_caught(monkeypatch):
+    """The real-time diagram draws the token's lifetime in minutes, so a new lifetime is caught."""
+    monkeypatch.setattr(config, "CHAT_TOKEN_TTL_SECONDS", 10 * 60)
+    problems = diagram_problems(DIAGRAMS.read_text(encoding="utf-8"))
+    assert any("expiry, 10 minutes" in problem for problem in problems), problems
+
+
+@dataclasses.dataclass(frozen=True)
+class Table:
+    """A store table's columns and its foreign keys, as (column, table referred to) pairs."""
+
+    columns: frozenset[str]
+    foreign_keys: frozenset[tuple[str, str]]
+
+
+@pytest.fixture(scope="module")
+def store_tables(tmp_path_factory) -> dict[str, Table]:
+    """Return the store's tables after its newest migration, read from a temporary file."""
+    path = tmp_path_factory.mktemp("store") / "store.db"
+    with db.connect(path) as conn:
+        names = [
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            )
+        ]
+        return {
+            name: Table(
+                frozenset(
+                    row[0] for row in conn.execute("SELECT name FROM pragma_table_info(?)", (name,))
+                ),
+                frozenset(
+                    (row[0], row[1])
+                    for row in conn.execute(
+                        'SELECT "from", "table" FROM pragma_foreign_key_list(?)', (name,)
+                    )
+                ),
+            )
+            for name in names
+        }
+
+
+def link_problems(
+    left: str, link: str, right: str, label: str, tables: dict[str, Table]
+) -> list[str]:
+    """Return what a drawn link gets wrong: each foreign key its label names must exist."""
+    # A diamond (or "<") sits at the whole's end, so the other end holds the key; an arrow points
+    # from the table holding the key to the table it refers to.
+    child, parent = (right, left) if link[0] in "*o<" else (left, right)
+    keys = FOREIGN_KEY_NAME.findall(label or "")
+    if not keys:
+        return [f"{left} {link} {right} names no foreign key"]
+    held = tables[child].foreign_keys if child in tables else frozenset()
+    return [
+        f"{child}.{key} is no foreign key to {parent}" for key in keys if (key, parent) not in held
+    ]
+
+
+def class_diagram_problems(text: str, tables: dict[str, Table]) -> list[str]:
+    """Return what the class diagram gets wrong against the store's tables, columns and keys."""
+    part = diagram_parts(text).get(CLASS_SECTION, "")
+    block = next(iter(MERMAID_BLOCK.findall(part)), "")
+    if "classDiagram" not in block:
+        return ["no classDiagram block"]
+    bodies = {name: body.split() for name, body in CLASS_BODY.findall(block)}
+    relations = RELATION_LINE.findall(block)
+    linked = {name for left, _, right, _ in relations for name in (left, right)}
+    problems = [f"draws {name!r}, not a table" for name in sorted(set(bodies) - set(tables))]
+    problems += [
+        f"{name} has no column {column!r}"
+        for name, columns in bodies.items()
+        if name in tables
+        for column in columns
+        if column not in tables[name].columns
+    ]
+    problems += [f"links {name!r}, not a drawn class" for name in sorted(linked - set(bodies))]
+    for left, link, right, label in relations:
+        problems += link_problems(left, link, right, label, tables)
+    problems += [f"leaves out {name!r}" for name in CORE_TABLES if name not in bodies]
+    count = f"{len(bodies)} of the store's {len(tables)} tables"
+    if count not in part:
+        problems.append(f"no {count!r}")
+    return problems
+
+
+def test_the_class_diagram_draws_the_store_s_tables(store_tables):
+    """Diagram 8 draws only the store's tables, columns and keys, and every core table (T11.45)."""
+    assert class_diagram_problems(DIAGRAMS.read_text(encoding="utf-8"), store_tables) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        ("    class users {", "    class people {", "draws 'people', not a table"),
+        ("    class client_notes {", "    class client_note {", "leaves out 'client_notes'"),
+        (
+            "recipes *-- recipe_ratings : recipe_id",
+            "recipes *-- ratings : recipe_id",
+            "links 'ratings', not a drawn class",
+        ),
+        (
+            "bookings --> booking_slots : slot_id",
+            "bookings --> slots : slot_id",
+            "links 'slots', not a drawn class",
+        ),
+        (
+            "bookings --> booking_slots : slot_id",
+            "bookings-->slots : slot_id",
+            "links 'slots', not a drawn class",
+        ),
+        (
+            "        video_url\n",
+            "        video_link\n",
+            "recipe_versions has no column 'video_link'",
+        ),
+        (
+            "food_requests --> consents : consent_id",
+            "food_requests --> coach_clients : consent_id",
+            "food_requests.consent_id is no foreign key to coach_clients",
+        ),
+        (
+            "coach_clients *-- client_notes : relationship_id",
+            "client_notes *-- coach_clients : relationship_id",
+            "coach_clients.relationship_id is no foreign key to client_notes",
+        ),
+        (
+            "audit_log --> users : actor_id, subject_id",
+            "audit_log --> users : who did it",
+            "names no foreign key",
+        ),
+        ("classDiagram\n    direction LR", "flowchart LR", "no classDiagram"),
+    ],
+    ids=[
+        "unknown-table",
+        "core-left-out",
+        "unknown-link",
+        "unknown-arrow-link",
+        "link-without-spaces",
+        "unknown-column",
+        "wrong-parent",
+        "diamond-on-the-wrong-end",
+        "label-without-key",
+        "no-block",
+    ],
+)
+def test_a_class_diagram_out_of_step_is_caught(store_tables, old, new, expected):
+    """A class, column or key the store lacks, a core table left out or a bad link is reported."""
+    text = DIAGRAMS.read_text(encoding="utf-8")
+    assert old in text, old
+    problems = class_diagram_problems(text.replace(old, new), store_tables)
+    assert any(expected in problem for problem in problems), problems
+
+
+def test_a_new_table_the_class_diagram_does_not_count_is_caught(store_tables):
+    """A migration that adds a table makes the diagram's count of tables wrong: it is reported."""
+    tables = {**store_tables, "new_table": Table(frozenset({"id"}), frozenset())}
+    problems = class_diagram_problems(DIAGRAMS.read_text(encoding="utf-8"), tables)
+    assert any(f"of the store's {len(store_tables) + 1} tables" in p for p in problems), problems

@@ -32,6 +32,9 @@ SIGN_IN_KEY = "sign_in"
 KEPT_KEYS = frozenset({i18n.SESSION_KEY, guard.SESSION_LIMITER_KEY, DEMO_KEY})
 # Where the sidebar's goal control leaves a message for the next run (views/sidebar.py).
 PROFILE_NOTICE_KEY = "profile_save_failed"
+# Set while the "Your details" dialog is open (views/profile_form.py): Streamlit opens one dialog
+# per run, so About and the welcome dialog (T11.46) wait while it is set.
+PROFILE_FORM_OPEN_KEY = "profile_form_open"
 # Every session key of the Workouts page starts with this (views/workouts.py, T9.14).
 WORKOUT_KEY_PREFIX = "workout_"
 # Where My data keeps a prepared export (views/my_data.py reads the name from here).
@@ -108,7 +111,7 @@ def resolve() -> dict | None:
         if st.session_state.pop("account_loaded_for", None) is not None:
             st.session_state.pop("profile", None)
             # An open "Your details" dialog would still hold the stored values.
-            st.session_state["profile_form_open"] = False
+            st.session_state[PROFILE_FORM_OPEN_KEY] = False
         return None
     user = found or {"id": user_id, "role": "pending", "display_name": None}
     st.session_state["account"] = user
@@ -184,6 +187,8 @@ def _demo_picker() -> None:
         t("account.demo_user"),
         [None, *names],
         format_func=lambda user_id: t("account.demo_none") if user_id is None else names[user_id],
+        # Shown while the coach or gymer types to search: Streamlit's own one is English only.
+        placeholder=t("start.demo_placeholder"),
         key=DEMO_KEY,
         on_change=clear_session,
     )

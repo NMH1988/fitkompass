@@ -19,6 +19,7 @@ from views import (
     client_targets,
     food_requests,
     header,
+    links,
     meal_plan,
     questions,
     suggestions,
@@ -97,6 +98,7 @@ def page() -> None:
             return  # the account was deleted in another tab: the next run shows the welcome page
         if not clients:
             st.caption(t("client_week.no_clients"))
+            links.link(links.CLIENTS)
             return
         picked = _pick(clients)
         monday = week_view.week_picker(WEEK_KEY)

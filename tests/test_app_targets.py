@@ -289,6 +289,22 @@ def test_the_food_lookup_tab_shows_the_food_and_its_nutrients_without_a_model_ca
     assert any(c.startswith("Source: USDA FoodData Central") for c in captions)
 
 
+def test_a_lookup_out_of_range_says_so_and_shows_no_food():
+    """5000 g: the lookup says the amount is out of range and shows no nutrients (T11.54)."""
+    at = _start()
+    # No bounds in the browser, which would swap 5000 for the last amount and look that up
+    # (finding B2 of docs/user_tests/BUG_HUNT.md).
+    assert (at.number_input(key="food_grams").min, at.number_input(key="food_grams").max) == (
+        None,
+        None,
+    )
+    at = _look_up(at, OATS, 5000.0)
+    tab = at.tabs[FOOD_TAB]
+    assert [m.value for m in tab.metric] == []
+    [warning] = tab.warning
+    assert "2000" in warning.value
+
+
 def test_the_food_lookup_works_without_a_profile():
     """The lookup needs no personal data."""
     at = _look_up(_start(profile=None), CHICKEN, 100.0)

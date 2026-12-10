@@ -343,7 +343,7 @@ def proposal_card(text: str) -> None:
             refused = st.session_state.get(EDIT_REFUSED_KEY)
             if refused is not None:
                 st.warning(t(f"memory.refused.{refused}"), icon=":material/block:")
-            save, cancel = st.columns(2)
+            save = cancel = st.container(horizontal=True, gap="small")
             save.button(
                 t("memory.save_edited"),
                 key="memory_save_edited",
@@ -353,7 +353,7 @@ def proposal_card(text: str) -> None:
             )
             cancel.button(t("memory.cancel_edit"), key="memory_cancel_edit", on_click=_close_edit)
             return
-        save, edit, discard = st.columns(3)
+        save = edit = discard = st.container(horizontal=True, gap="small")
         save.button(
             t("memory.save"),
             key="memory_save",

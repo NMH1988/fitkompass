@@ -95,6 +95,40 @@ def test_the_form_starts_from_the_client_s_target_today(monkeypatch):
 
 
 @pytest.mark.usefixtures("coach_world")
+def test_the_fields_take_whole_numbers_so_field_and_saved_target_agree(monkeypatch):
+    """No decimal to round two ways: each field is a whole number from a whole-number start."""
+    at = _client_week(monkeypatch, chosen=ALEX)
+    for field in ("kcal", "protein_g", "carbs_g", "fat_g"):
+        widget = at.number_input(key=f"client_targets_{field}")
+        assert widget.proto.data_type == widget.proto.INT, field
+        assert isinstance(widget.value, int), field
+    at = _fill_and_save(at, {"kcal": 2801, "protein_g": 160, "carbs_g": 408, "fat_g": 83})
+    latest = _targets_of(ALEX)[-1]
+    assert (latest["kcal"], latest["protein_g"]) == (2801, 160)
+    assert at.number_input(key="client_targets_kcal").value == 2801
+    assert "2,801 kcal" in _page_text(at)
+
+
+@pytest.mark.usefixtures("coach_world")
+def test_a_target_with_decimals_starts_the_field_rounded(monkeypatch):
+    """A stored target of 2973.4 kcal (one worked out from a profile) starts the field at 2973."""
+    with db.connect() as conn:
+        records.add_client_target(
+            conn,
+            USER_ID,
+            ALEX,
+            kcal=2973.4,
+            protein_g=149.6,
+            carbs_g=408.2,
+            fat_g=82.5,
+            effective_from=TODAY,
+        )
+    at = _client_week(monkeypatch, chosen=ALEX)
+    assert at.number_input(key="client_targets_kcal").value == 2973
+    assert at.number_input(key="client_targets_protein_g").value == 150
+
+
+@pytest.mark.usefixtures("coach_world")
 def test_the_form_starts_from_today_s_target_whatever_the_week(monkeypatch):
     """A past week with another target still fills the form with today's (round 2, owner)."""
     with db.connect() as conn:

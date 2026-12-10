@@ -263,7 +263,7 @@ def test_the_page_says_what_is_stored_in_both_languages(
     page = texts(at)
     assert stored in page and made_up in page
     data = _data(at)
-    assert data["labels"]["send"] == send and data["locale"] == language
+    assert data["labels"]["send"] == send and "locale" not in data
 
 
 def test_the_component_s_code_comes_from_the_repo():

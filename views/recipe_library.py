@@ -18,7 +18,8 @@ rated it, as a comment needs a rating), as plain text, newest first and with no 
 written about an earlier version; each run with the toggle on reads every such client through the
 audited read, one audit row per client, and with it off no comment is read. Every read and write
 goes through the store with the session's own user ID (`views/account.py`), and nothing here
-reaches a model.
+reaches a model. From two recipes on, a search box above the list (T11.34,
+`views/recipe_search.py`) shows one picked recipe alone and open.
 """
 
 from typing import NoReturn
@@ -34,7 +35,7 @@ from src.store import recipes as store_recipes
 from src.store.access import NotFound
 from src.store.values import StoreValueError
 from src.tools.food import food_names, source_for
-from views import account, header, recipes, tables
+from views import account, header, recipe_search, recipes, tables
 from views.text import n, plain, t
 
 URL_PATH = "recipe-library"
@@ -48,6 +49,10 @@ VIDEO_KEY = "recipe_video"
 # The recipe whose Edit the coach pressed, opened in the draft on the next run before its fields are
 # drawn (a widget's value cannot be set once it is drawn in a run).
 EDIT_KEY = "recipe_edit"
+# Set when the draft was closed (saved, cancelled or deleted): the next run empties the name, steps
+# and video fields before they are drawn. Removing their keys is not enough, as the browser keeps
+# a field's last value and sends it back, so a second Save would store the recipe again (T11.54).
+CLEARED_KEY = "recipe_cleared"
 # The recipe whose Delete the coach pressed, waiting for the confirmation.
 DELETE_KEY = "recipe_delete"
 # The outcome of the coach's last change, shown once on the next run: ("saved" | "error", key).
@@ -55,6 +60,8 @@ FLASH_KEY = "recipe_library_flash"
 # The coach's toggle that shows the clients' comments (T11.25): each run with it on reads every
 # client who shares nutrition, one audited read each; off, no comment is read.
 COMMENTS_KEY = "recipe_library_comments"
+# The search box's keys start with this (views/recipe_search.py).
+SEARCH_SCOPE = "recipe_library"
 ADD_FORM_KEY = "recipe_add"
 REMOVE_PICK_KEY = "recipe_remove_pick"
 _ROW_KEYS = ("fdc_id", "food_name", "grams", *recipe_service.NUTRIENTS)
@@ -101,9 +108,18 @@ def _open_edit(recipe: dict) -> None:
 
 
 def _clear_draft() -> None:
-    """Close the draft and empty its fields."""
-    for key in (DRAFT_KEY, NAME_KEY, STEPS_KEY, VIDEO_KEY, REMOVE_PICK_KEY):
+    """Close the draft; its fields are emptied before they are next drawn."""
+    for key in (DRAFT_KEY, REMOVE_PICK_KEY):
         st.session_state.pop(key, None)
+    st.session_state[CLEARED_KEY] = True
+
+
+def _empty_fields_if_cleared() -> None:
+    """Empty the name, steps and video fields of a closed draft; call before they are drawn."""
+    if st.session_state.pop(CLEARED_KEY, False):
+        # A value set before the field is drawn is sent to the browser, which then shows it.
+        for key in (NAME_KEY, STEPS_KEY, VIDEO_KEY):
+            st.session_state[key] = ""
 
 
 def _add(rows: list[dict], name: object, grams: object) -> NoReturn:
@@ -188,6 +204,7 @@ def _add_form(rows: list[dict]) -> None:
             format="%.1f",
             key="recipe_grams",
         )
+        st.caption(t("diary.grams_hint"))  # the browser says it only on hover (T11.54)
         added = st.form_submit_button(
             t("recipes.add_food"), icon=":material/add:", disabled=not names
         )
@@ -217,6 +234,9 @@ def _remove_row(rows: list[dict]) -> None:
 
 def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
     """Show the draft: its name, steps and foods, and the buttons that save or cancel it."""
+    # First: an Edit waiting in the same run (a closed draft whose run never reached the editor,
+    # e.g. the store unavailable) then fills the fields again rather than being emptied.
+    _empty_fields_if_cleared()
     pending = st.session_state.pop(EDIT_KEY, None)
     if pending in recipes_by_id:
         _open_edit(recipes_by_id[pending])
@@ -224,6 +244,7 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
     editing = recipes_by_id.get(draft["id"]) if draft["id"] is not None else None
     if draft["id"] is not None and editing is None:
         _clear_draft()  # deleted in another tab: start a new recipe instead
+        _empty_fields_if_cleared()
         draft = _draft()
     heading = (
         t("recipes.new") if editing is None else t("recipes.editing", name=recipes.title(editing))
@@ -268,8 +289,8 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
         _add_form(rows)
         if rows:
             _remove_row(rows)
-        save_column, cancel_column = st.columns(2)
-        if save_column.button(
+        row = st.container(horizontal=True, gap="small")
+        if row.button(
             t("recipes.save"),
             type="primary",
             icon=":material/save:",
@@ -280,7 +301,7 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
         if missing:
             needed = ", ".join(t(key) for key in missing)
             st.caption(f":material/info: {t('recipes.still_needed', items=needed)}")
-        if (editing is not None or rows) and cancel_column.button(
+        if (editing is not None or rows) and row.button(
             t("recipes.cancel"), icon=":material/close:", key="recipe_cancel"
         ):
             _clear_draft()
@@ -345,9 +366,13 @@ def _recipe(
     summary: tuple[float, int] | None,
     clicks: int | None,
     comments: list[dict] | None,
+    *,
+    expanded: bool = False,
 ) -> None:
     """Show one of the coach's recipes with its rating, clicks, comments, Edit and Delete."""
-    with st.expander(recipes.label(recipe, summary), icon=":material/menu_book:"):
+    with st.expander(
+        recipes.label(recipe, summary), expanded=expanded, icon=":material/menu_book:"
+    ):
         st.caption(f":material/star: {_rating_line(summary)}")
         if recipe["video_url"] is not None:
             st.caption(f":material/ads_click: {t('recipes.video_clicks', count=n(clicks or 0))}")
@@ -358,22 +383,20 @@ def _recipe(
             _comments(recipe, comments)
         if st.session_state.get(DELETE_KEY) == recipe["id"]:
             st.warning(t("recipes.delete_confirm"), icon=":material/warning:")
-            yes_column, no_column = st.columns(2)
-            if yes_column.button(
+            row = st.container(horizontal=True, gap="small")
+            if row.button(
                 t("recipes.delete_yes"), type="primary", key=f"recipe_delete_yes_{recipe['id']}"
             ):
                 _delete(user, recipe["id"])
-            if no_column.button(t("recipes.delete_no"), key=f"recipe_delete_no_{recipe['id']}"):
+            if row.button(t("recipes.delete_no"), key=f"recipe_delete_no_{recipe['id']}"):
                 st.session_state.pop(DELETE_KEY, None)
                 st.rerun()
             return
-        edit_column, delete_column = st.columns(2)
-        if edit_column.button(
-            t("recipes.edit"), icon=":material/edit:", key=f"recipe_edit_{recipe['id']}"
-        ):
+        row = st.container(horizontal=True, gap="small")
+        if row.button(t("recipes.edit"), icon=":material/edit:", key=f"recipe_edit_{recipe['id']}"):
             st.session_state[EDIT_KEY] = recipe["id"]
             st.rerun()
-        if delete_column.button(
+        if row.button(
             t("recipes.delete"), icon=":material/delete:", key=f"recipe_delete_{recipe['id']}"
         ):
             st.session_state[DELETE_KEY] = recipe["id"]
@@ -429,8 +452,19 @@ def page() -> None:
                 st.error(t("account.store_unavailable"), icon=":material/error:")
             except NotFound:
                 return  # the account was deleted in another tab
-        for recipe in found:
+        picked = recipe_search.picker(found, scope=SEARCH_SCOPE)
+        shown_recipes = found if picked is None else [r for r in found if r["id"] == picked]
+        for recipe in shown_recipes:
             shown = None if comments is None else comments.get(recipe["id"], [])
-            _recipe(user, recipe, summaries.get(recipe["id"]), clicks.get(recipe["id"]), shown)
-        source = source_for(item["fdc_id"] for recipe in found for item in recipe["ingredients"])
+            _recipe(
+                user,
+                recipe,
+                summaries.get(recipe["id"]),
+                clicks.get(recipe["id"]),
+                shown,
+                expanded=picked is not None,
+            )
+        source = source_for(
+            item["fdc_id"] for recipe in shown_recipes for item in recipe["ingredients"]
+        )
         st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")

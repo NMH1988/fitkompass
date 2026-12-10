@@ -162,7 +162,8 @@ EN: dict[str, str] = {
     ),
     "meal_plan.none": "Your coach has not set a meal plan for you.",
     "meal_plan.no_coach": (
-        "You have no meal plan. A meal plan comes from the coach you are connected with."
+        "You have no meal plan. A meal plan comes from the coach you are connected with. "
+        "Connect with your coach on Coach and sharing."
     ),
     "meal_plan.usda_note": (
         "Energy and nutrients are worked out from the USDA table when the coach saved the plan."
@@ -239,6 +240,10 @@ EN: dict[str, str] = {
     ),
     "diary.grams_range": (
         f"Enter an amount from {plain(config.FOOD_MIN_GRAMS, 'en')} to {config.FOOD_MAX_GRAMS} g."
+    ),
+    # Under a form's grams field: the browser's refusal of an amount out of range shows on hover.
+    "diary.grams_hint": (
+        f"Amounts from {plain(config.FOOD_MIN_GRAMS, 'en')} to {config.FOOD_MAX_GRAMS} g."
     ),
     "diary.meal_needed": "Choose a meal: breakfast, lunch, dinner or snack.",
     "diary.profile_first": "Save your details on My profile first; nothing was saved here.",
@@ -440,7 +445,7 @@ DE: dict[str, str] = {
     "meal_plan.none": "Ihr Coach hat noch keinen Ernährungsplan für Sie festgelegt.",
     "meal_plan.no_coach": (
         "Sie haben keinen Ernährungsplan. Ein Ernährungsplan kommt von dem Coach, mit dem Sie "
-        "verbunden sind."
+        "verbunden sind. Verbinden Sie sich unter „Coach und Freigaben“ mit Ihrem Coach."
     ),
     "meal_plan.usda_note": (
         "Energie und Nährstoffe werden aus der USDA-Tabelle berechnet, als der Coach den Plan "
@@ -520,6 +525,9 @@ DE: dict[str, str] = {
     "diary.grams_range": (
         f"Geben Sie eine Menge von {plain(config.FOOD_MIN_GRAMS, 'de')} bis "
         f"{config.FOOD_MAX_GRAMS} g ein."
+    ),
+    "diary.grams_hint": (
+        f"Mengen von {plain(config.FOOD_MIN_GRAMS, 'de')} bis {config.FOOD_MAX_GRAMS} g."
     ),
     "diary.meal_needed": "Wählen Sie eine Mahlzeit: Frühstück, Mittagessen, Abendessen oder Snack.",
     "diary.food_needed": "Wählen Sie ein Lebensmittel aus der Liste.",

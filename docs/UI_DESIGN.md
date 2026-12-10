@@ -215,7 +215,7 @@ Built in T4.7, changed from a text box to a dropdown in T4.8 (owner's request, 2
 
 - App text is English, sentence case, no "please", no exclamation marks. After T7.1 every string also has a German version in `src/i18n/`; German text uses the formal "Sie".
 - Errors say what happened and what to do next ("Your API key is missing. Add it to `.streamlit/secrets.toml`.").
-- Empty states invite an action ("Add your details to get personal targets").
+- Empty states invite an action ("Add your details to get personal targets"). Where the next step is on another page, the empty state links to it with `st.page_link` (`views/links.py`, T11.46): "save your details first" to My profile, "no coach" to Coach and sharing, a coach's "no client" or "no conversation" to Clients. A page that already links there keeps its own link, so none is shown twice.
 
 ## The logo's motion (T11.27)
 

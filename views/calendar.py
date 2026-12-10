@@ -13,7 +13,7 @@ escaped as Markdown.
 """
 
 from collections.abc import Callable
-from datetime import date, time, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import NoReturn
 
@@ -24,7 +24,7 @@ from src import booking_calendar, chat, config
 from src.store import bookings
 from src.store.access import NotFound
 from src.store.values import StoreValueError
-from views import account, header
+from views import account, header, links
 from views.text import t
 
 URL_PATH = "calendar"
@@ -36,6 +36,17 @@ MONTH_KEY = "calendar_month"
 DAY_KEY = "calendar_day"
 # The outcome of the last action, shown once on the next run: ("saved" | "error", key).
 FLASH_KEY = "calendar_flash"
+# The free-times form's own outcome, shown inside it, and whether the form is open: a form that
+# closed after a press would hide its outcome (T11.55).
+OPEN_FLASH_KEY = "calendar_open_flash"
+OPEN_KEY = "calendar_open_expanded"
+# The free-times form's fields, and the picked day they were last filled for.
+FORM_DAY_KEY = "calendar_open_day"
+FORM_FROM_KEY = "calendar_open_from"
+FORM_TO_KEY = "calendar_open_to"
+FILLED_FOR_KEY = "calendar_open_filled_for"
+# Set by the form's button before the run of its press, which must never refill the fields.
+OPEN_PRESSED_KEY = "calendar_open_pressed"
 _HERE = Path(__file__).parent / "components"
 # The component's root; the JavaScript fills it with elements and text only.
 _HTML = '<div class="fk-calendar"></div>'
@@ -60,15 +71,15 @@ _REFUSALS: dict[type[Exception], str] = {
 }
 
 
-def _flash(outcome: str, key: str) -> NoReturn:
+def _flash(outcome: str, key: str, where: str = FLASH_KEY) -> NoReturn:
     """Keep the outcome of the user's action for the next run, and rerun (never returns)."""
-    st.session_state[FLASH_KEY] = (outcome, key)
+    st.session_state[where] = (outcome, key)
     st.rerun()
 
 
-def _show_flash() -> None:
+def _show_flash(where: str = FLASH_KEY) -> None:
     """Show the outcome of the user's last action once."""
-    flash = st.session_state.pop(FLASH_KEY, None)
+    flash = st.session_state.pop(where, None)
     if flash is None:
         return
     outcome, key = flash
@@ -78,14 +89,15 @@ def _show_flash() -> None:
         st.error(t(key), icon=":material/error:")
 
 
-def _act(write: Callable[..., object], args: tuple, saved: str) -> NoReturn:
+def _act(write: Callable[..., object], args: tuple, saved: str, where: str = FLASH_KEY) -> NoReturn:
     """Run one store write with the session's user; keep its outcome or refusal, and rerun."""
     try:
         with accounts.open_store(account.store_path()) as conn:
             write(conn, *args)
     except tuple(_REFUSALS) as refused:
-        _flash("error", next(key for kind, key in _REFUSALS.items() if isinstance(refused, kind)))
-    _flash("saved", saved)
+        key = next(key for kind, key in _REFUSALS.items() if isinstance(refused, kind))
+        _flash("error", key, where)
+    _flash("saved", saved, where)
 
 
 def _month(today: date) -> tuple[int, int]:
@@ -214,6 +226,7 @@ def _day_list(user: dict, found: dict, picked: date, today: date) -> None:
     items = booking_calendar.day_items(found, picked)
     if user["role"] == "gymer" and not found.get("has_coach"):
         st.info(t("calendar.no_coach"), icon=":material/person_search:")
+        links.link(links.SHARING)
     if not items:
         st.caption(t("calendar.nothing"))
         return
@@ -225,27 +238,70 @@ def _day_list(user: dict, found: dict, picked: date, today: date) -> None:
                 _slot_row(user, item, found.get("coach_name"))
 
 
+def _mark_open_pressed() -> None:
+    """Note that the free-times form was pressed, before the run that handles the press."""
+    st.session_state[OPEN_PRESSED_KEY] = True
+
+
+def _fill_open_form(day: date, today: date, last: date, saved: bool) -> None:
+    """Set the free-times form's day, from and to to the default span when they need it."""
+    # The fields have keys, so a default that moves with the clock never replaces what the coach
+    # typed (a field without a key is a new one when its value= changes, and the store would open
+    # the new default). They are set here, before they are drawn: when the visit draws them first
+    # (Streamlit drops a field's key in a run that does not draw it, so a later visit gets a span
+    # still ahead), for another picked day, after times were opened, or when the day they hold has
+    # left the days offered (after midnight).
+    if st.session_state.pop(OPEN_PRESSED_KEY, False) and FORM_FROM_KEY in st.session_state:
+        return  # a value set now would replace what the coach typed and pressed
+    kept = st.session_state.get(FORM_DAY_KEY)
+    if (
+        not saved
+        and FORM_FROM_KEY in st.session_state
+        and st.session_state.get(FILLED_FOR_KEY) == day
+        and kept is not None
+        and today <= kept <= last
+    ):
+        return
+    first_day, first, last_time = booking_calendar.default_span(day)
+    st.session_state[FORM_DAY_KEY] = min(first_day, last)
+    st.session_state[FORM_FROM_KEY] = first
+    st.session_state[FORM_TO_KEY] = last_time
+    st.session_state[FILLED_FOR_KEY] = day
+
+
 def _open_form(user_id: str, picked: date, today: date) -> None:
     """Show the coach's form to open free times on a day: from, to and each time's length."""
-    with st.expander(t("calendar.open_title"), icon=":material/event_available:"):
-        # The last day offered is one before the horizon, so a time on it is within the store's
-        # limit of now plus the horizon. The one exception: a late time on that day, opened just
-        # after midnight with the autumn clock change in between, which the store then refuses
-        # with the usual message.
-        last = today + timedelta(days=config.BOOKING_HORIZON_DAYS - 1)
+    flash = st.session_state.get(OPEN_FLASH_KEY)
+    if flash is not None:
+        st.session_state[OPEN_KEY] = True  # its outcome is shown inside it
+    # The last day offered is one before the horizon, so a time on it is within the store's
+    # limit of now plus the horizon. The one exception: a late time on that day, opened just
+    # after midnight with the autumn clock change in between, which the store then refuses
+    # with the usual message.
+    last = today + timedelta(days=config.BOOKING_HORIZON_DAYS - 1)
+    saved = flash is not None and flash[0] == "saved"
+    _fill_open_form(min(max(picked, today), last), today, last, saved)
+    # On a press just after midnight the field still holds yesterday, which a min_value of today
+    # would turn into an error; the store refuses the past span instead, and the next run fills
+    # the field again from today.
+    earliest = min(today, st.session_state.get(FORM_DAY_KEY) or today)
+    with st.expander(
+        t("calendar.open_title"), icon=":material/event_available:", key=OPEN_KEY, on_change="rerun"
+    ):
+        _show_flash(OPEN_FLASH_KEY)
         with st.form("calendar_open", border=False):
             day = st.date_input(
                 t("calendar.open_day"),
-                value=min(max(picked, today), last),
-                min_value=today,
+                key=FORM_DAY_KEY,
+                min_value=earliest,
                 max_value=last,
                 format="YYYY-MM-DD",
             )
             left, right = st.columns(2)
             with left:
-                start = st.time_input(t("calendar.open_from"), value=time(9), step=900)
+                start = st.time_input(t("calendar.open_from"), key=FORM_FROM_KEY, step=900)
             with right:
-                end = st.time_input(t("calendar.open_to"), value=time(12), step=900)
+                end = st.time_input(t("calendar.open_to"), key=FORM_TO_KEY, step=900)
             # The labels are made in the run: a widget's format_func may also be called outside
             # it, where the session's language cannot be read.
             lengths = {
@@ -260,12 +316,22 @@ def _open_form(user_id: str, picked: date, today: date) -> None:
             )
             st.caption(t("calendar.open_help"))
             submitted = st.form_submit_button(
-                t("calendar.open_submit"), icon=":material/add:", type="primary"
+                t("calendar.open_submit"),
+                icon=":material/add:",
+                type="primary",
+                on_click=_mark_open_pressed,
             )
     if submitted:
         st.session_state[DAY_KEY] = day
         st.session_state[MONTH_KEY] = (day.year, day.month)
-        _act(bookings.add_slots, (user_id, day, start, end, minutes), "calendar.opened")
+        # The fields already hold this day: a refusal keeps the span typed for it.
+        st.session_state[FILLED_FOR_KEY] = day
+        _act(
+            bookings.add_slots,
+            (user_id, day, start, end, minutes),
+            "calendar.opened",
+            OPEN_FLASH_KEY,
+        )
 
 
 def page() -> None:

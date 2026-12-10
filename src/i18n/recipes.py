@@ -152,7 +152,8 @@ EN: dict[str, str] = {
         "there. Then your coach's recipes show here."
     ),
     "recipes.no_coach": (
-        "You have no recipes. Recipes come from the coach you are connected with."
+        "You have no recipes. Recipes come from the coach you are connected with. Connect with "
+        "your coach on Coach and sharing."
     ),
     "recipes.none_gymer": "Your coach has not written any recipes yet.",
     "recipes.day": "Day",
@@ -162,7 +163,10 @@ EN: dict[str, str] = {
         f"1 is the recipe's own amounts; from {_LOW} to {_HIGH} times them, every food alike."
     ),
     "recipes.show_all": "Show all recipes",
+    "recipes.find": "Find a recipe",
+    "recipes.find_placeholder": "All recipes",
     "recipes.log": "Log this recipe",
+    "recipes.pick_meal": "Pick a meal at the top of the page to log this recipe.",
     "recipes.logged": "Recipe logged.",
     "recipes.video": "Watch on {site}",
     "recipes.video_help": (
@@ -378,7 +382,8 @@ DE: dict[str, str] = {
         "Alter wird dort geprüft. Danach erscheinen hier die Rezepte Ihres Coachs."
     ),
     "recipes.no_coach": (
-        "Sie haben keine Rezepte. Rezepte kommen von dem Coach, mit dem Sie verbunden sind."
+        "Sie haben keine Rezepte. Rezepte kommen von dem Coach, mit dem Sie verbunden sind. "
+        "Verbinden Sie sich unter „Coach und Freigaben“ mit Ihrem Coach."
     ),
     "recipes.none_gymer": "Ihr Coach hat noch keine Rezepte geschrieben.",
     "recipes.day": "Tag",
@@ -389,7 +394,12 @@ DE: dict[str, str] = {
         f"{_HIGH_DE} mal so viel, alle Lebensmittel gleich."
     ),
     "recipes.show_all": "Alle Rezepte anzeigen",
+    "recipes.find": "Rezept suchen",
+    "recipes.find_placeholder": "Alle Rezepte",
     "recipes.log": "Dieses Rezept erfassen",
+    "recipes.pick_meal": (
+        "Wählen Sie oben auf der Seite eine Mahlzeit, um dieses Rezept zu erfassen."
+    ),
     "recipes.logged": "Rezept erfasst.",
     "recipes.video": "Auf {site} ansehen",
     "recipes.video_help": (

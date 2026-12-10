@@ -14,12 +14,12 @@ The owner writes in Vietnamese: reply in Vietnamese. Everything in the repo is i
 
 | File | What it holds |
 |---|---|
-| `docs/BRIEF_CAPSTONE.md` | Summary of the Capstone brief (the primary brief): the cases, Case 2 and Case 4 steps, evaluation, presentation, the case chosen and why |
+| `docs/BRIEF_CAPSTONE.md` | Summary of the Capstone brief (the primary brief): the cases, Case 2 and Case 4 steps, the review topics (K1-K6), evaluation, presentation, the case chosen and why |
 | `docs/BRIEF_SPRINT3.md` | Summary of the Sprint 3 brief (the agent) and of the reviewers' feedback on Sprint 2 and Sprint 3 |
 | `docs/BRIEF.md` | Summary of the Sprint 2 course brief (requirements, optional tasks, evaluation) |
 | `docs/PRD.md` | Product decisions, features, guardrails, product-level acceptance criteria |
-| `docs/ARCHITECTURE.md` | Technical design and the approved decisions (D1-D23 as built; the Capstone's D24-D29 planned; D30-D31 planned on 2026-11-23) |
-| `docs/DIAGRAMS.md` | Hand-drawn Mermaid diagrams (the whole app, the RAG search, the tool loop, the store's sharing); its numbers and model names are checked against `src/config/` (T1.16) |
+| `docs/ARCHITECTURE.md` | Technical design and the approved decisions (D1-D23 as built; the Capstone's D24-D31, all built by 2026-12-07) |
+| `docs/DIAGRAMS.md` | Hand-drawn Mermaid diagrams (the whole app, the RAG search, the tool loop, the store's sharing, the real-time messages, a gymer's drafts, a coach's reply draft, a UML class diagram of the store's main tables); its numbers and model names are checked against `src/config/` and its tables against the store (T1.16, T11.45) |
 | `docs/IMPLEMENTATION_PLAN.md` | The plan's index: owner tasks, the order table with each ticket's status, each epic's list of tickets |
 | `docs/tickets/` | One file per ticket (`T<x.y>.md`): Serves, dependencies, acceptance criteria, status, notes |
 | `docs/TESTING.md` | Test strategy, evaluation results, live-check records |
@@ -27,11 +27,16 @@ The owner writes in Vietnamese: reply in Vietnamese. Everything in the repo is i
 | `docs/SOURCES.md` | Approved and excluded knowledge base sources with licences |
 | `docs/DEPLOYMENT.md` | Deploy notes and the checklist for copying the repo to the course repository |
 | `docs/PROGRESS.md` | The progress log's index: one line per entry, newest first |
+| `docs/REPORT.md` | The Capstone report: what the agent does, how it is built, its evaluation, security and privacy, one section per review topic K1-K6 (T11.13) |
+| `docs/USER_GUIDE.md` | Every page per role, the use cases, the optional settings and scripts (moved from the README by T11.13) |
+| `docs/APP_OVERVIEW.md` | A plain-language overview for new readers: what the app is, the roles, the features per role, how it works and typical flows; the PRD, the architecture and the security notes win where they differ (T11.48) |
+| `docs/PRESENTATION.md`, `docs/presentation/` | The Capstone talk's outline (SCR and one SMART goal) and its slide deck, `FitKompass.pptx`, built from it by `scripts/make_deck.py` with three demo-mode screenshots (T11.13; how to build it again in `docs/TESTING.md`) |
 | `docs/progress/` | One file per entry (`<date>-<ticket ID>.md`): what each PR did and why |
 | `app.py`, `views/` | The Streamlit UI: `app.py` only composes the page (at most 150 lines); `views/` holds one module per concern (`chat`, `targets`, `food`, `details`, `sidebar`, `profile_form`, `sources`, `tool_results`, `usage_view`, `about`, `export`, `header`, `account`, `navigation`, `pages`, `my_data`, `messages` (its browser component's JavaScript and styles in `views/components/`), `today`, `workouts`, `clients`, `sharing`, `client_week`, `client_targets`, `my_week`, `week_view`, `weekly_review`, `questions`, `notifications`, `suggestions`, `meal_plan`, `recipes`, `recipe_library`, `drafts`, `coach_ai_consent`, `media_drafts`, `reply_drafts`, `dishes`, `calendar` (its grid's JavaScript and styles in `views/components/`), `client_notes`, `client_notes_consent`, plus `text` and `resources`); `views/charts.py` and `views/tables.py` build chart specs and table rows and import no streamlit (T8.1) |
 | `.claude/rules/` | Copyright, workflow, security and privacy, testing rules |
 | `.claude/skills/qrspi/`, `.claude/agents/code-reviewer.md` | The coding workflow and the reviewer |
 | `.claude/agents/security-reviewer.md` | Optional attacker-minded security audit (injection, guard before spend, key, personal data); read-only, no API or network calls except GitHub through `git`/`gh` |
+| `.claude/agents/app-tester.md` | Optional bug hunt: walks every page of every role of the running app in demo mode in Claude Code's built-in browser, with a cap on AI presses, and writes one findings report (`docs/user_tests/BUG_HUNT.md`); changes no code (T11.53) |
 | `.claude/agents/compliance-reviewer.md` | Compliance review, run when `.claude/rules/workflow.md` says (e.g. sources, personal data, dependencies, services, medical claims, deployment, `.gitignore`, the app's stated purpose) (copyright and licences, GDPR/BDSG/TDDDG data protection, AI Act transparency, the medical-device boundary); not legal advice; read-only, never opens secrets or `data/store/`, no model API calls; network only GitHub through `git`/`gh` and single official pages on an allowlist (T1.10) |
 
 ## Code conventions
@@ -61,7 +66,7 @@ Python 3.14 (`.python-version`), in a local `.venv`. Every command below assumes
 - Tracing (optional, T9.8): set `FITKOMPASS_TRACING = true` and `LANGSMITH_API_KEY` in `.streamlit/secrets.toml` (an EU-region LangSmith account); every run of the app is masked (`src/tracing.py`; the two exceptions are the evaluation's experiments, T9.33, and the demo-only unmasked traces, T9.35, below), and LangSmith's own `LANGSMITH_TRACING` is ignored
 - Unmasked demo traces (optional, T9.35, to show a reviewer what a trace holds): with `DEMO_MODE = true` (made-up users, no `[auth]`) add `FITKOMPASS_TRACING_DEMO_UNMASKED = true` next to the tracing settings; the runs then go unmasked to the LangSmith project `fitkompass-demo` and the page warns not to enter real data. Change it with the app stopped; never for a public deployment; delete the project after the demo.
 - Lint/format: `ruff check .` / `ruff format .`
-- Test: `python -m pytest -q` (LLM, embedding and network calls must be mocked)
+- Test: `python -m pytest -q` (LLM, embedding and network calls must be mocked); the button sweep of every page (T11.53) is left out by default and runs with `python -m pytest -q -m sweep tests/test_app_sweep.py`
 - Audit: `pip-audit .` with the `--ignore-vuln` flags listed in `.github/workflows/ci.yml` (reasons in `docs/SECURITY.md`)
 
 CI (`.github/workflows/ci.yml`) runs lint, tests with coverage and `pip-audit` on every push to `main` and every PR.

@@ -365,8 +365,8 @@ DE: dict[str, str] = {
     "memory.note": (
         "Eine Vorliebe beschreibt, wie Sie arbeiten: Sie wird für Ihr Konto gespeichert und geht "
         "mit jeder Frage über OpenRouter an das KI-Modell, damit Ihre Chats ihr folgen. Sie darf "
-        "keine persönlichen oder Gesundheitsdaten von Kundinnen und Kunden enthalten: keine Namen, "
-        "kein Alter, kein Gewicht und keine Erkrankungen."
+        "keine persönlichen oder Gesundheitsdaten von Klientinnen und Klienten enthalten: keine "
+        "Namen, kein Alter, kein Gewicht und keine Erkrankungen."
     ),
     "memory.save": "Speichern",
     "memory.edit": "Bearbeiten",
@@ -402,17 +402,17 @@ DE: dict[str, str] = {
     "memory.refused.guardrail": (
         "Das kann nicht als Vorliebe gespeichert werden: Es geht um ein medizinisches Thema, etwa "
         "eine Erkrankung, eine Schwangerschaft oder Medikamente. Eine Vorliebe beschreibt, wie Sie "
-        "arbeiten, nie Gesundheitsdaten von Kundinnen und Kunden."
+        "arbeiten, nie Gesundheitsdaten von Klientinnen und Klienten."
     ),
     "memory.refused.client_name": (
-        "Das kann nicht als Vorliebe gespeichert werden: Es nennt eine Ihrer Kundinnen oder einen "
-        "Ihrer Kunden. Eine Vorliebe beschreibt, wie Sie arbeiten, nie persönliche Daten von "
-        "Kundinnen und Kunden."
+        "Das kann nicht als Vorliebe gespeichert werden: Es nennt eine Ihrer Klientinnen oder "
+        "einen Ihrer Klienten. Eine Vorliebe beschreibt, wie Sie arbeiten, nie persönliche Daten "
+        "von Klientinnen und Klienten."
     ),
     "memory.refused.client_reference": (
-        "Das kann nicht als Vorliebe gespeichert werden: Es nennt eine Ihrer Kundinnen oder einen "
-        "Ihrer Kunden über die Referenz (etwa client-2). Eine Vorliebe beschreibt, wie Sie "
-        "arbeiten, nie persönliche Daten von Kundinnen und Kunden."
+        "Das kann nicht als Vorliebe gespeichert werden: Es nennt eine Ihrer Klientinnen oder "
+        "einen Ihrer Klienten über die Referenz (etwa client-2). Eine Vorliebe beschreibt, wie Sie "
+        "arbeiten, nie persönliche Daten von Klientinnen und Klienten."
     ),
     "memory.refused.one_per_turn": "Es kann jeweils nur eine Vorliebe vorgeschlagen werden.",
     "answer.program": config.NO_PROGRAM_SENTENCE["de"],

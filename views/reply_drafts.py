@@ -211,7 +211,7 @@ def _card(user_id: str, thread_id: int, pending: workflow.RunResult, run_key: st
         max_chars=config.MESSAGE_MAX_CHARS,
         key=f"replies_text_{run_key}",
     )
-    approve, discard = st.columns(2)
+    approve = discard = st.container(horizontal=True, gap="small")
     if approve.button(t("replies.approve"), key=f"replies_approve_{run_key}", type="primary"):
         if text == pending.draft:
             _decide(user_id, thread_id, "approve")

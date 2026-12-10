@@ -111,15 +111,14 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
         chosen = {}
         for field in FIELDS:
             kcal = field == "kcal"
+            # Whole numbers: a decimal field showed 2800.5 as 2801 and saved it to show as 2,800.
+            value = current[field]
             chosen[field] = st.number_input(
                 t(_LABELS[field]),
-                min_value=float(config.CALORIE_FLOOR_KCAL) if kcal else 0.0,
-                max_value=float(
-                    config.TARGET_INPUT_MAX_KCAL if kcal else config.TARGET_INPUT_MAX_GRAMS
-                ),
-                value=current[field],
-                step=10.0 if kcal else 1.0,
-                format="%.0f",
+                min_value=config.CALORIE_FLOOR_KCAL if kcal else 0,
+                max_value=config.TARGET_INPUT_MAX_KCAL if kcal else config.TARGET_INPUT_MAX_GRAMS,
+                value=None if value is None else round(value),
+                step=10 if kcal else 1,
                 key=f"client_targets_{field}",
             )
         submitted = st.form_submit_button(

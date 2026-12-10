@@ -12,8 +12,8 @@ from views.text import lang, n, plain, t
 def tab_message(result: registry.ToolResult) -> str:
     """Return why a Food lookup tab lookup gave no result, in the session's language."""
     # The tab calls no model, so its messages follow the language (T7.1); English keeps the lookup's
-    # own fixed text. The dropdown and the grams widget keep both in range, so an invalid lookup is
-    # not expected; a food is never "not found".
+    # own fixed text. An amount out of range is refused by the lookup and worded here, as the grams
+    # field has no bounds (T11.54); a food is never "not found": the dropdown offers only its names.
     if lang() == "en":
         return result.message
     return t("food.tab.invalid" if result.status == "invalid" else "food.tab.error")
@@ -56,7 +56,9 @@ def tab() -> None:
         # draws (the Details tab and the sidebar come after this tab).
         names = ()
         st.error(t("food.tab.error"), icon=":material/error:")
-    food_column, grams_column, button_column = st.columns([4, 1, 1], vertical_alignment="bottom")
+    # The button's column is wide enough for its icon and label: at 4:1:1 it read "Lo…" on a
+    # 1280-pixel screen with the sidebar open (T11.55).
+    food_column, grams_column, button_column = st.columns([3, 1, 1.5], vertical_alignment="bottom")
     food = food_column.selectbox(
         t("food.food"),
         names,
@@ -66,10 +68,10 @@ def tab() -> None:
         placeholder=t("food.placeholder"),
         disabled=not names,
     )
+    # No bounds: the browser would swap an amount past them for the last one and look that up;
+    # the lookup's own check says the amount is out of range instead (T11.54).
     grams = grams_column.number_input(
         t("food.grams"),
-        min_value=config.FOOD_MIN_GRAMS,
-        max_value=float(config.FOOD_MAX_GRAMS),
         value=config.FOOD_LOOKUP_DEFAULT_GRAMS,
         step=config.FOOD_LOOKUP_STEP_GRAMS,
         format="%.1f",

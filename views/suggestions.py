@@ -31,6 +31,9 @@ DRAFT_KEY = "suggestions_draft"
 # The outcome of the coach's last change, shown once on the next run: ("saved" | "error", key).
 FLASH_KEY = "suggestions_flash"
 ADD_FORM_KEY = "suggestions_add"
+# Set after a food was added: the next run empties the add form before drawing it. The form does
+# not clear itself on submit, which also emptied it when the add was refused (T11.55).
+ADDED_KEY = "suggestions_added"
 
 
 def nutrient(value: float | None) -> str:
@@ -83,10 +86,10 @@ def gymer_section(user: dict, day: date, write: Callable[..., None]) -> None:
                 # label in the narrow main column.
                 st.markdown(item_label(item))
                 grams_column, button_column = st.columns(2, vertical_alignment="bottom")
+                # No bounds, as on Today's entry edit: the diary's check refuses an amount out of
+                # range with a message, where the browser would swap it silently (T11.54).
                 grams = grams_column.number_input(
                     t("suggestions.grams"),
-                    min_value=config.FOOD_MIN_GRAMS,
-                    max_value=float(config.FOOD_MAX_GRAMS),
                     value=float(item["grams"]),
                     step=config.DIARY_STEP_GRAMS,
                     format="%.1f",
@@ -166,6 +169,7 @@ def _add(rows: list[dict], meal: object, name: object, grams: object) -> NoRetur
     if any((r["meal"], r["fdc_id"]) == (row["meal"], row["fdc_id"]) for r in rows):
         _flash("error", "suggestions.twice")
     rows.append(row)
+    st.session_state[ADDED_KEY] = True
     st.rerun()
 
 
@@ -297,7 +301,14 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
         # A missing or broken table: the fixed message, never the exception's text.
         st.error(t("diary.food_table"), icon=":material/error:")
         names = ()
-    with st.form(ADD_FORM_KEY, clear_on_submit=True, border=True):
+    if st.session_state.pop(ADDED_KEY, False):
+        st.session_state["suggestions_food"] = None
+        st.session_state["suggestions_grams"] = config.DIARY_DEFAULT_GRAMS
+        st.session_state["suggestions_meal"] = None
+    # The grams' default comes from here, not from value=: Streamlit warns when a field with a
+    # value= also has its value set above.
+    st.session_state.setdefault("suggestions_grams", config.DIARY_DEFAULT_GRAMS)
+    with st.form(ADD_FORM_KEY, border=True):
         food = st.selectbox(
             t("today.food"),
             names,
@@ -311,7 +322,6 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
             t("today.grams"),
             min_value=config.FOOD_MIN_GRAMS,
             max_value=float(config.FOOD_MAX_GRAMS),
-            value=config.DIARY_DEFAULT_GRAMS,
             step=config.DIARY_STEP_GRAMS,
             format="%.1f",
             key="suggestions_grams",
@@ -323,6 +333,7 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
             key="suggestions_meal",
             width="stretch",
         )
+        st.caption(t("diary.grams_hint"))  # the browser says it only on hover (T11.54)
         added = st.form_submit_button(
             t("suggestions.add_row"), icon=":material/add:", disabled=not names
         )
@@ -338,7 +349,7 @@ def coach_section(user: dict, client_id: str, week: dashboard.DashboardWeek) -> 
         ]
         picked = remove_column.selectbox(
             t("suggestions.remove_pick"),
-            range(len(rows)),
+            tables.in_meal_order(rows),  # as the list shows them
             format_func=labels.__getitem__,
             index=None,
             key="suggestions_remove_pick",

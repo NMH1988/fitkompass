@@ -356,16 +356,36 @@ function socketUrlFor(path) {
   return `${scheme}//${window.location.host}${path}`;
 }
 
-/** Return a message's time in the browser's own time zone. */
-function shownTime(created, locale) {
+/** Return a number as two digits. */
+function twoDigits(value) {
+  return String(value).padStart(2, "0");
+}
+
+/**
+ * Return a message's time as "YYYY-MM-DD HH:MM" in the browser's own time zone: the app writes
+ * every date this way, in both languages, where toLocaleString wrote "12/10/26, 3:38 PM" in
+ * English (T11.55).
+ */
+export function shownTime(created) {
   const moment = new Date(created);
   if (Number.isNaN(moment.getTime())) return "";
-  return moment.toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
+  const day = [moment.getFullYear(), twoDigits(moment.getMonth() + 1), twoDigits(moment.getDate())];
+  return `${day.join("-")} ${twoDigits(moment.getHours())}:${twoDigits(moment.getMinutes())}`;
+}
+
+/** Return the box's placeholder: no keyboard shortcut on a touch screen, which has no Ctrl key. */
+export function placeholderFor(labels, touch) {
+  return touch ? labels.placeholder_touch : labels.placeholder;
+}
+
+/** Return whether the page runs on a touch screen (a coarse pointer, as a phone's finger). */
+function onTouchScreen() {
+  return typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
 }
 
 /** Draw the thread, the status line and the notice; text only, never HTML. */
 function draw(instance, snapshot) {
-  const { labels, locale, other_name: otherName } = instance.data;
+  const { labels, other_name: otherName } = instance.data;
   const list = instance.list;
   const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
   list.replaceChildren();
@@ -381,7 +401,7 @@ function draw(instance, snapshot) {
     const meta = document.createElement("div");
     meta.className = "fk-meta";
     const who = message.mine ? labels.you : otherName;
-    meta.textContent = `${who} · ${shownTime(message.created_at, locale)}`;
+    meta.textContent = `${who} · ${shownTime(message.created_at)}`;
     const body = document.createElement("div");
     body.className = "fk-text";
     body.textContent = message.text;
@@ -444,7 +464,7 @@ export default function (component) {
   const canSend = data.can_send === true;
   instance.form.hidden = !canSend;
   instance.input.maxLength = data.max_chars;
-  instance.input.placeholder = data.labels.placeholder;
+  instance.input.placeholder = placeholderFor(data.labels, onTouchScreen());
   instance.button.textContent = data.labels.send;
   const sendNow = () => {
     if (instance.client.send(instance.input.value, data.max_chars)) instance.input.value = "";
