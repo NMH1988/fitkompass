@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import Expander
 
 from src import chat, config, demo, diary, i18n, metrics
 from src import recipes as recipe_service
@@ -1283,6 +1284,112 @@ def _log_lunch(at: AppTest, recipe_id: int) -> AppTest:
     """Pick lunch and log the recipe at one portion."""
     at.segmented_control(key="recipes_meal").set_value("lunch").run(timeout=30)
     return button(at, "Log this recipe").click().run(timeout=30)
+
+
+def _outcomes(block) -> list[str]:
+    """Return the success and error messages a block of the page holds, in order."""
+    return [str(item.value) for item in [*block.success, *block.error]]
+
+
+def test_a_logged_recipe_stays_open_with_its_confirmation_under_the_button(monkeypatch, coached):
+    """F1 (T11.50): the recipe stays open and says it was logged there, not above the recipes."""
+    at = _recipes_page(monkeypatch)
+    assert [e.proto.expanded for e in at.expander] == [False]
+    at = _log_lunch(at, coached["recipe"])
+    [recipe] = at.expander
+    assert recipe.proto.expanded
+    assert _outcomes(recipe) == ["Recipe logged."]
+    assert _outcomes(at) == ["Recipe logged."]  # shown once, only in the recipe
+    # Shown once: the next run has no message, and the recipe stays open.
+    at = at.run(timeout=30)
+    assert _outcomes(at) == [] and at.expander[0].proto.expanded
+
+
+def test_a_refused_log_says_why_under_the_button(monkeypatch, coached):
+    """An entry the diary refuses gives its reason in the recipe, and nothing is logged."""
+
+    def refused(*args, **kwargs):
+        """Refuse the entry as the diary does for a day out of range."""
+        raise diary.DiaryError("diary.day_range")
+
+    monkeypatch.setattr(recipe_service, "log_recipe", refused)
+    at = _log_lunch(_recipes_page(monkeypatch), coached["recipe"])
+    [recipe] = at.expander
+    assert recipe.proto.expanded
+    assert _outcomes(recipe) == [i18n.t("diary.day_range", "en")]
+    assert _outcomes(at) == _outcomes(recipe)
+    assert _gymer_items() == []
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_a_log_the_store_cannot_save_says_so_under_the_button(monkeypatch, coached, language):
+    """A store failure on a log shows its error in the recipe, in the page's language."""
+    monkeypatch.setattr(records, "add_recipe_items", _locked)
+    at = _recipes_page(monkeypatch, language)
+    at.segmented_control(key="recipes_meal").set_value("lunch").run(timeout=30)
+    at = at.button(key=f"recipe_log_{coached['recipe']}").click().run(timeout=30)
+    [recipe] = at.expander
+    assert _outcomes(recipe) == [i18n.t("account.store_unavailable", language)]
+    assert _outcomes(at) == _outcomes(recipe)
+
+
+def test_a_log_whose_recipe_is_no_longer_shown_says_so_above(monkeypatch, coached):
+    """A log's outcome kept for a recipe the page no longer shows falls back to the page's top."""
+    at = _recipes_page(monkeypatch)
+    at.session_state[recipes_view.FLASH_KEY] = ("saved", "recipes.logged", coached["recipe"] + 99)
+    at = at.run(timeout=30)
+    assert _outcomes(at) == ["Recipe logged."]
+    assert _outcomes(at.expander[0]) == []
+
+
+def _first_expander_path(node, path: tuple = ()) -> tuple | None:
+    """Return the child indices from the page's main block down to its first recipe expander."""
+    if isinstance(node, Expander):
+        return path
+    for index, child in sorted(getattr(node, "children", {}).items()):
+        found = _first_expander_path(child, (*path, index))
+        if found is not None:
+            return found
+    return None
+
+
+def test_a_message_or_moment_above_the_recipes_never_moves_them(monkeypatch, coached):
+    """A rating's note, a log's outcome and the logo's moment keep the recipes where they were."""
+    with db.connect() as conn:
+        _recipe(conn, name=SECOND)
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    at = _recipes_page(monkeypatch)
+    plain = _first_expander_path(at.main)
+    assert plain is not None
+    # A rating's note shows above the recipes.
+    at = at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(3).run(timeout=30)
+    assert _outcomes(at) == [i18n.t("recipes.rated", "en")]
+    assert _first_expander_path(at.main) == plain
+    # A log that completes no week (no moment): its outcome shows in the recipe.
+    at.segmented_control(key="recipes_meal").set_value("lunch").run(timeout=30)
+    at = at.button(key=f"recipe_log_{coached['recipe']}").click().run(timeout=30)
+    assert _outcomes(at) == ["Recipe logged."]
+    assert _first_expander_path(at.main) == plain
+    # A store failure on a log draws the logo's error moment above the recipes.
+    monkeypatch.setattr(records, "add_recipe_items", _locked)
+    at = at.button(key=f"recipe_log_{coached['recipe']}").click().run(timeout=30)
+    assert logo_states(at) == ["error"]
+    assert _first_expander_path(at.main) == plain
+
+
+def test_a_rating_s_outcome_still_shows_under_the_heading(monkeypatch, coached):
+    """A rating is not a log: its note shows above the recipes, as before (T11.25, T11.29)."""
+    with db.connect() as conn:
+        recipe_service.log_recipe(
+            conn, USER_ID, coached["recipe"], factor=1.0, meal="lunch", day=_today()
+        )
+    at = _recipes_page(monkeypatch)
+    at = at.feedback(key=f"recipe_rating_{coached['recipe']}").set_value(3).run(timeout=30)
+    assert _outcomes(at) == [i18n.t("recipes.rated", "en")]
+    assert _outcomes(at.expander[0]) == []
+    assert at.expander[0].proto.expanded
 
 
 def test_logging_the_recipe_that_completes_the_week_plays_done_once(monkeypatch, coached):
