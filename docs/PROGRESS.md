@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-09 · T11.49 A presentation video of FitKompass: its script, the build's choice and the capture · NMH1988/fitkompass#175 (closes NMH1988/fitkompass#165)](progress/2026-12-09-T11.49-2.md)
 - [2026-12-09 · T11.52 The client notes draft gets the same token budget as the other drafts](progress/2026-12-09-T11.52.md)
 - [2026-12-09 · T11.51 A logged recipe's confirmation where the gymer looks, so it is not logged twice · NMH1988/fitkompass#176 (closes NMH1988/fitkompass#173)](progress/2026-12-09-T11.51.md)
 - [2026-12-09 · T11.50 Simulated-user walkthrough of FitKompass in demo mode, and its evaluation document · NMH1988/fitkompass#171 (closes NMH1988/fitkompass#170)](progress/2026-12-09-T11.50.md)

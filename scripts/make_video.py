@@ -1,21 +1,28 @@
-"""Build the presentation video from the approved script and a video capture of demo mode (T9.28).
+"""Build a presentation video from an approved script and a capture of demo mode (T9.28, T11.49).
 
-The owner's tool, run on the owner's machine only, after `scripts/capture_media.py --video` has
-captured the demo's screenshots into the gitignored `data/capture/<time>/`. It reads the script the
-owner approved (`docs/video/script.json`), speaks each sentence offline with Piper and its
-`en_US-ljspeech` voice (`docs/SOURCES.md`, "Tools used to make media"; no service receives the
-script), draws the title cards with the app's DejaVu Sans font, writes the subtitles from the same
-sentences, and joins it all into an MP4 with FFmpeg, in `<capture>/video/`. It never writes outside
-`data/capture/`, imports nothing of the app and never reads the key or the secrets file.
+The owner's tool, run on the owner's machine only, after `scripts/capture_media.py` has captured the
+demo's screenshots into the gitignored `data/capture/<time>/`. Two videos are built from it, chosen
+with `--script`: the Sprint 3 app's (`sprint3`, the default, T9.28: its script
+`docs/video/script.json`, captured with `--video`) and the Capstone app's (`capstone`, T11.49: its
+script `docs/video/script_capstone.json`, captured with `--capstone`); each has its own screenshots,
+length range and file name (`VIDEOS`). It reads the script the owner approved, speaks each sentence
+offline with Piper and its `en_US-ljspeech` voice (`docs/SOURCES.md`, "Tools used to make media"; no
+service receives the script), draws the title cards with the app's DejaVu Sans font, writes the
+subtitles from the same sentences, and joins it all into an MP4 with FFmpeg, in `<capture>/video/`.
+It never writes outside `data/capture/`, imports nothing of the app and never reads the key or the
+secrets file.
 
 How to build the video again (`docs/TESTING.md`, "Presentation video (T9.28)", has the checklist):
 
-1. Capture the screenshots: the steps in `scripts/capture_media.py`'s docstring, with `--video`.
+1. Capture the screenshots: the steps in `scripts/capture_media.py`'s docstring, with `--video`
+   (or `--capstone` for the Capstone's video, `docs/TESTING.md`, "Presentation video of the
+   Capstone (T11.49)").
 2. Install Piper outside the repo, in a virtual environment of its own, with the voice beside it,
    as `docs/SOURCES.md` records (never into the project's `.venv`).
 3. Run `python -m scripts.make_video --capture data/capture/<time> --piper <piper.exe>
-   --voice <en_US-ljspeech-high.onnx> --ffmpeg <ffmpeg.exe>` (full paths for the tools), in a
-   shell without `OPENROUTER_API_KEY` set, as Piper and FFmpeg inherit its environment.
+   --voice <en_US-ljspeech-high.onnx> --ffmpeg <ffmpeg.exe>` (full paths for the tools; add
+   `--script capstone` for the Capstone's video), in a shell without `OPENROUTER_API_KEY` set, as
+   Piper and FFmpeg inherit its environment.
 4. Watch the whole video before it is uploaded; it stays in `data/capture/` and is never committed.
 """
 
@@ -53,6 +60,26 @@ SHOTS = frozenset(
         "notifications",
     }
 )
+# The Capstone's video (T11.49): its script, and the screenshots `capture_media.py --capstone`
+# writes.
+CAPSTONE_SCRIPT = ROOT / "docs" / "video" / "script_capstone.json"
+CAPSTONE_VIDEO_NAME = "fitkompass-capstone.mp4"
+CAPSTONE_SHOTS = frozenset(
+    {
+        "messages-gymer",
+        "messages-coach",
+        "drafts",
+        "drafts-decided",
+        "voice",
+        "voice-cards",
+        "reply-draft",
+        "reply-sent",
+        "notes",
+        "review",
+        "review-approved",
+        "consents",
+    }
+)
 # The video's size and rate; the screenshots are taken at this size (capture_media.py).
 SIZE = (1920, 1080)
 FRAME_RATE = 30
@@ -67,6 +94,9 @@ SCENE_PAUSE = 0.7
 # estimates it from the words at about this pace.
 MIN_SECONDS = 120
 MAX_SECONDS = 240
+# The Capstone's video: the owner's 3 to 4 minutes (T11.49).
+CAPSTONE_MIN_SECONDS = 180
+CAPSTONE_MAX_SECONDS = 240
 WORDS_PER_MINUTE = 150
 # The chat's frames play at most this long each while the answer appears.
 FRAME_SECONDS = 0.5
@@ -83,6 +113,29 @@ SUBTITLE_STYLE = (
 )
 # Names a scene and the files built from it may use.
 SAFE_NAME = re.compile(r"[a-z0-9-]+")
+
+
+@dataclass(frozen=True)
+class Video:
+    """One video the script builds: its approved script, screenshots, length range and file name."""
+
+    script: Path
+    shots: frozenset[str]
+    min_seconds: float
+    max_seconds: float
+    name: str
+
+
+VIDEOS = {
+    "sprint3": Video(SCRIPT, SHOTS, MIN_SECONDS, MAX_SECONDS, VIDEO_NAME),
+    "capstone": Video(
+        CAPSTONE_SCRIPT,
+        CAPSTONE_SHOTS,
+        CAPSTONE_MIN_SECONDS,
+        CAPSTONE_MAX_SECONDS,
+        CAPSTONE_VIDEO_NAME,
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -115,8 +168,8 @@ class Segment:
     end: float
 
 
-def load_script(path: Path = SCRIPT) -> list[Scene]:
-    """Read the approved script and check it; raise ValueError naming the scene that is wrong."""
+def load_script(path: Path = SCRIPT, shots: frozenset[str] = SHOTS) -> list[Scene]:
+    """Read an approved script and check it; raise ValueError naming the scene that is wrong."""
     data = json.loads(path.read_text(encoding="utf-8"))
     scenes = []
     for item in data["scenes"]:
@@ -127,7 +180,7 @@ def load_script(path: Path = SCRIPT) -> list[Scene]:
             narration=tuple(item["narration"]),
             seconds=float(item.get("seconds", 0)),
         )
-        _check_scene(scene)
+        _check_scene(scene, shots)
         scenes.append(scene)
     ids = [scene.id for scene in scenes]
     if len(set(ids)) != len(ids):
@@ -135,8 +188,8 @@ def load_script(path: Path = SCRIPT) -> list[Scene]:
     return scenes
 
 
-def _check_scene(scene: Scene) -> None:
-    """Raise ValueError if a scene cannot be built."""
+def _check_scene(scene: Scene, shots: frozenset[str]) -> None:
+    """Raise ValueError if a scene cannot be built from these screenshots."""
     if not SAFE_NAME.fullmatch(scene.id):
         raise ValueError(f"scene id: {scene.id}")
     if bool(scene.card) == bool(scene.shows):
@@ -151,7 +204,7 @@ def _check_scene(scene: Scene) -> None:
     if scene.shows and (starts[0] != 0 or starts != sorted(set(starts))):
         raise ValueError(f"scene {scene.id}: screenshots must start at sentence 0, in order")
     for key, index in scene.shows:
-        if key not in SHOTS or not 0 <= index < max(len(scene.narration), 1):
+        if key not in shots or not 0 <= index < max(len(scene.narration), 1):
             raise ValueError(f"scene {scene.id}: unknown screenshot or sentence")
 
 
@@ -307,7 +360,7 @@ def concat_list(entries: Sequence[tuple[str, float]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def video_command(ffmpeg: Path, total: float) -> list[str]:
+def video_command(ffmpeg: Path, total: float, name: str = VIDEO_NAME) -> list[str]:
     """Return FFmpeg's arguments, run in the video folder, that make the MP4 with its subtitles."""
     width, height = SIZE
     picture = (
@@ -356,7 +409,7 @@ def video_command(ffmpeg: Path, total: float) -> list[str]:
         f"{total:.3f}",
         "-movflags",
         "+faststart",
-        VIDEO_NAME,
+        name,
     ]
 
 
@@ -372,16 +425,20 @@ def draw_card(lines: Sequence[str], out: Path) -> None:
     heading = ImageFont.truetype(str(FONT_BOLD), 64 if long_text else 84)
     body = ImageFont.truetype(str(FONT), 32 if long_text else 44)
     margin = 160
-    rows: list[tuple[str, ImageFont.FreeTypeFont, str]] = [(lines[0], heading, PRIMARY)]
+    # The heading wraps like the other lines, so a long one stays inside the margins (T11.49).
+    titles = _wrap(draw, lines[0], heading, width - 2 * margin)
+    rows: list[tuple[str, ImageFont.FreeTypeFont, str]] = [
+        (row, heading, PRIMARY) for row in titles
+    ]
     for line in lines[1:]:
         rows += [(row, body, TEXT) for row in _wrap(draw, line, body, width - 2 * margin)]
     gap = 22
     heights = [draw.textbbox((0, 0), row, font=font)[3] for row, font, _ in rows]
     # Above the subtitles' band at the bottom.
     y = max((height - 180 - sum(heights) - gap * len(rows)) // 2, 60)
-    for (row, font, colour), row_height in zip(rows, heights, strict=True):
+    for index, ((row, font, colour), row_height) in enumerate(zip(rows, heights, strict=True)):
         draw.text((margin, y), row, font=font, fill=colour)
-        y += row_height + gap + (24 if font is heading else 0)
+        y += row_height + gap + (24 if index == len(titles) - 1 else 0)
     card.save(out)
 
 
@@ -400,8 +457,13 @@ def _wrap(draw, text: str, font, width: int) -> list[str]:
 
 
 def _parse(args: Sequence[str] | None) -> argparse.Namespace:
-    """Read the command line: the capture folder and the tools."""
-    parser = argparse.ArgumentParser(description="Build the presentation video (T9.28).")
+    """Read the command line: the video, the capture folder and the tools."""
+    parser = argparse.ArgumentParser(
+        description="Build a presentation video: Sprint 3's (T9.28) or the Capstone's (T11.49)."
+    )
+    parser.add_argument(
+        "--script", choices=sorted(VIDEOS), default="sprint3", help="which video to build"
+    )
     parser.add_argument("--capture", type=Path, required=True, help="data/capture/<time>")
     parser.add_argument("--piper", type=Path, required=True, help="Piper's piper.exe")
     parser.add_argument("--voice", type=Path, required=True, help="en_US-ljspeech-high.onnx")
@@ -415,9 +477,10 @@ def main(args: Sequence[str] | None = None) -> int:
     # and puts the key in the environment Piper and FFmpeg would inherit; this script writes no log
     # lines and runs no model (T9.28).
     options = _parse(args)
+    video = VIDEOS[options.script]
     try:
         capture = check_capture(options.capture)
-        scenes = load_script()
+        scenes = load_script(video.script, video.shots)
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -467,10 +530,11 @@ def main(args: Sequence[str] | None = None) -> int:
         shutil.copy(font, out / "fonts" / font.name)
     frames = [path.name for path in sorted((capture / "frames").glob("*.png"))]
     (out / "images.txt").write_text(concat_list(image_entries(segments, frames)), encoding="utf-8")
-    subprocess.run(video_command(options.ffmpeg, total), cwd=out, check=True)
-    print(f"written: {out / VIDEO_NAME} ({total:.1f} s)")
-    if not MIN_SECONDS <= total <= MAX_SECONDS:
-        print(f"the video should last {MIN_SECONDS} to {MAX_SECONDS} s", file=sys.stderr)
+    subprocess.run(video_command(options.ffmpeg, total, video.name), cwd=out, check=True)
+    print(f"written: {out / video.name} ({total:.1f} s)")
+    if not video.min_seconds <= total <= video.max_seconds:
+        low, high = video.min_seconds, video.max_seconds
+        print(f"the video should last {low:g} to {high:g} s", file=sys.stderr)
         return 1
     return 0
 
