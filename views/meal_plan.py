@@ -196,6 +196,7 @@ def _add_form(rows: list[dict]) -> None:
             key="meal_plan_meal",
             width="stretch",
         )
+        st.caption(t("diary.grams_hint"))  # the browser says it only on hover (T11.54)
         added = st.form_submit_button(
             t("meal_plan.add_row"), icon=":material/add:", disabled=not names
         )

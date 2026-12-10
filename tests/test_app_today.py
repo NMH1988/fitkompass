@@ -7,7 +7,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
-from src import config, diary, metrics, units
+from src import config, diary, i18n, metrics, units
 from src import recipes as recipe_service
 from src.store import db, records, users, values
 from src.store import recipes as store_recipes
@@ -177,6 +177,41 @@ def test_an_entry_is_edited_into_a_new_row(monkeypatch):
     assert (meal["grams"], meal["meal"]) == (50.0, "snack")
     assert meal["kcal"] == _food(POLLOCK).kcal * 0.5
     assert "Entry changed." in [str(item.value) for item in at.success]
+
+
+@pytest.mark.parametrize(
+    ("language", "message"),
+    [
+        ("en", "Enter an amount from 0.1 to 2000 g."),
+        ("de", "Geben Sie eine Menge von 0,1 bis 2000 g ein."),
+    ],
+)
+@pytest.mark.parametrize("grams", [5000.0, 0.0])
+def test_an_edit_out_of_range_is_refused_with_a_message(monkeypatch, language, message, grams):
+    """An amount out of range: the message, and the entry stays as it was (T11.54, B2)."""
+    store_account("gymer", profile=PROFILE)
+    old = _log(100.0, "lunch")
+    at = _pick(open_today(start(monkeypatch, user=signed_in(), language=language)), old)
+    field = at.number_input(key=f"today_edit_grams_{old}")
+    # No bounds in the browser, which would swap the typed amount for the last valid one and
+    # let Save store that (finding B2 of docs/user_tests/BUG_HUNT.md).
+    assert (field.min, field.max) == (None, None)
+    field.set_value(grams)
+    at = button(at, i18n.t("today.save_changes", language)).click().run(timeout=30)
+    assert message in [str(item.value) for item in at.error]
+    [meal] = _meals()
+    assert (meal["id"], meal["grams"]) == (old, 100.0)
+
+
+@pytest.mark.parametrize(
+    ("language", "hint"),
+    [("en", "Amounts from 0.1 to 2000 g."), ("de", "Mengen von 0,1 bis 2000 g.")],
+)
+def test_the_add_form_says_its_range(monkeypatch, language, hint):
+    """The Add a food form says its grams range, which the browser shows only on hover (T11.54)."""
+    store_account("gymer", profile=PROFILE)
+    at = open_today(start(monkeypatch, user=signed_in(), language=language))
+    assert hint in [str(item.value) for item in at.caption]
 
 
 def test_an_entry_is_deleted(monkeypatch):

@@ -30,7 +30,7 @@ from tests.test_app_my_data import demo_store_is_fresh, start_demo  # noqa: F401
 from tests.test_app_sharing import open_page
 from tests.test_app_today import POLLOCK, SUNDAY
 from tests.test_brand_motion import LogoLog, logo_states
-from views import account, navigation
+from views import account, navigation, recipe_library
 from views import recipes as recipes_view
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
@@ -371,6 +371,76 @@ def test_a_coach_writes_and_saves_a_recipe(monkeypatch):
     ]
     assert NAME in [str(item.label) for item in at.expander]
     assert "Not enough ratings yet." in _page_text(at)
+
+
+def _filled_draft(monkeypatch) -> AppTest:
+    """Open the library and fill a new recipe's name, steps, video link and one food."""
+    at = _library(monkeypatch)
+    at.text_input(key="recipe_name").set_value(NAME)
+    at.text_area(key="recipe_steps").set_value("Bake for 20 minutes.")
+    at.text_input(key="recipe_video").set_value("https://youtu.be/abcDEF12345")
+    return _add_food(at, PECANS, 50.0)
+
+
+def _assert_form_emptied(at: AppTest) -> None:
+    """Assert the New recipe form is empty, its text fields reset in the browser too, Save off."""
+    fields = (
+        at.text_input(key="recipe_name"),
+        at.text_area(key="recipe_steps"),
+        at.text_input(key="recipe_video"),
+    )
+    assert [field.value for field in fields] == ["", "", ""]
+    # The browser keeps a field's last value unless the server sends a new one (set_value): with
+    # only the key removed, the old name came back on the next run and a second Save stored the
+    # recipe twice (T11.54, finding B1 of docs/user_tests/BUG_HUNT.md).
+    assert all(field.proto.set_value for field in fields)
+    assert "No foods in the recipe yet." in _page_text(at)
+    assert button(at, "Save the recipe").disabled
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_saved_recipe_empties_its_form_so_it_is_not_saved_twice(monkeypatch):
+    """After Save, the name, steps, video link and foods are empty, and Save is off."""
+    at = button(_filled_draft(monkeypatch), "Save the recipe").click().run(timeout=30)
+    assert "Recipe saved." in _page_text(at)
+    _assert_form_emptied(at)
+    assert [recipe["name"] for recipe in _own_recipes()] == [NAME]
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_a_cancelled_recipe_empties_its_form(monkeypatch):
+    """After Cancel, the name, steps, video link and foods are empty, and nothing is stored."""
+    at = button(_filled_draft(monkeypatch), "Cancel").click().run(timeout=30)
+    _assert_form_emptied(at)
+    assert _own_recipes() == []
+
+
+@pytest.mark.usefixtures("coach_account")
+def test_an_edit_after_a_save_fills_the_form_and_saves_a_new_version(monkeypatch):
+    """Save, then Edit the same recipe: its fields fill again, and Save keeps one recipe."""
+    at = button(_filled_draft(monkeypatch), "Save the recipe").click().run(timeout=30)
+    [saved] = _own_recipes()
+    # A closed draft and an Edit waiting in the same run: the Edit wins, so the emptying must
+    # come first in the editor.
+    at.session_state[recipe_library.CLEARED_KEY] = True
+    at.session_state[recipe_library.EDIT_KEY] = saved["id"]
+    at = at.run(timeout=30)
+    assert at.text_input(key="recipe_name").value == NAME
+    assert at.text_area(key="recipe_steps").value == "Bake for 20 minutes."
+    at.text_area(key="recipe_steps").set_value("Bake for 25 minutes.")
+    at = button(at, "Save the recipe").click().run(timeout=30)
+    [again] = _own_recipes()
+    assert (again["id"], again["steps"]) == (saved["id"], "Bake for 25 minutes.")
+
+
+@pytest.mark.usefixtures("coach_account")
+@pytest.mark.parametrize(
+    ("language", "hint"),
+    [("en", "Amounts from 0.1 to 2000 g."), ("de", "Mengen von 0,1 bis 2000 g.")],
+)
+def test_the_add_food_form_says_its_range(monkeypatch, language, hint):
+    """The recipe's food form says its grams range, shown by the browser only on hover (T11.54)."""
+    assert hint in [str(item.value) for item in _library(monkeypatch, language).caption]
 
 
 @pytest.mark.usefixtures("coach_account")

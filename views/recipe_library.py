@@ -49,6 +49,10 @@ VIDEO_KEY = "recipe_video"
 # The recipe whose Edit the coach pressed, opened in the draft on the next run before its fields are
 # drawn (a widget's value cannot be set once it is drawn in a run).
 EDIT_KEY = "recipe_edit"
+# Set when the draft was closed (saved, cancelled or deleted): the next run empties the name, steps
+# and video fields before they are drawn. Removing their keys is not enough, as the browser keeps
+# a field's last value and sends it back, so a second Save would store the recipe again (T11.54).
+CLEARED_KEY = "recipe_cleared"
 # The recipe whose Delete the coach pressed, waiting for the confirmation.
 DELETE_KEY = "recipe_delete"
 # The outcome of the coach's last change, shown once on the next run: ("saved" | "error", key).
@@ -104,9 +108,18 @@ def _open_edit(recipe: dict) -> None:
 
 
 def _clear_draft() -> None:
-    """Close the draft and empty its fields."""
-    for key in (DRAFT_KEY, NAME_KEY, STEPS_KEY, VIDEO_KEY, REMOVE_PICK_KEY):
+    """Close the draft; its fields are emptied before they are next drawn."""
+    for key in (DRAFT_KEY, REMOVE_PICK_KEY):
         st.session_state.pop(key, None)
+    st.session_state[CLEARED_KEY] = True
+
+
+def _empty_fields_if_cleared() -> None:
+    """Empty the name, steps and video fields of a closed draft; call before they are drawn."""
+    if st.session_state.pop(CLEARED_KEY, False):
+        # A value set before the field is drawn is sent to the browser, which then shows it.
+        for key in (NAME_KEY, STEPS_KEY, VIDEO_KEY):
+            st.session_state[key] = ""
 
 
 def _add(rows: list[dict], name: object, grams: object) -> NoReturn:
@@ -191,6 +204,7 @@ def _add_form(rows: list[dict]) -> None:
             format="%.1f",
             key="recipe_grams",
         )
+        st.caption(t("diary.grams_hint"))  # the browser says it only on hover (T11.54)
         added = st.form_submit_button(
             t("recipes.add_food"), icon=":material/add:", disabled=not names
         )
@@ -220,6 +234,9 @@ def _remove_row(rows: list[dict]) -> None:
 
 def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
     """Show the draft: its name, steps and foods, and the buttons that save or cancel it."""
+    # First: an Edit waiting in the same run (a closed draft whose run never reached the editor,
+    # e.g. the store unavailable) then fills the fields again rather than being emptied.
+    _empty_fields_if_cleared()
     pending = st.session_state.pop(EDIT_KEY, None)
     if pending in recipes_by_id:
         _open_edit(recipes_by_id[pending])
@@ -227,6 +244,7 @@ def _editor(user: dict, recipes_by_id: dict[int, dict]) -> None:
     editing = recipes_by_id.get(draft["id"]) if draft["id"] is not None else None
     if draft["id"] is not None and editing is None:
         _clear_draft()  # deleted in another tab: start a new recipe instead
+        _empty_fields_if_cleared()
         draft = _draft()
     heading = (
         t("recipes.new") if editing is None else t("recipes.editing", name=recipes.title(editing))

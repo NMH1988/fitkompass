@@ -15,7 +15,7 @@ A bug hunt by an AI agent (the `app-tester` agent, `.claude/agents/app-tester.md
   - the gymers **Sam** (Alex's client), **Kim** (no coach at the start, with a saved profile) and **Jo** (a rater).
 - The browser ran in two tabs: Alex in one, a gymer in the other. This let me check the real-time messages, notifications, bookings and sharing across both roles.
 - How this run was started: the `app-tester` agent type was written in the same session, so the run went through a general-purpose agent told to follow `.claude/agents/app-tester.md`. That agent had every tool, and early on it used the browser's JavaScript tool once, which the file does not list. Run as `app-tester`, the agent has only the tools its file names.
-- The findings have not been checked by hand yet; B1 and B2 first.
+- B1 and B2 were checked by hand on 2026-12-10 (demo mode, `main` at 71fb6e9) and fixed by T11.54 (see section 6). The other findings have not been checked by hand yet.
 - Pages were opened only through the sidebar. Typing an address starts a new session in demo mode (F29).
 - Not covered, and why:
   - **Photo and voice drafts**: not testable here.
@@ -129,8 +129,8 @@ No high-severity finding. Every log line read held only event names, codes, coun
 
 ## 6. Follow-ups for the owner
 
-1. **B1:** clear the New recipe form after a save, or check for a recipe of the same name.
-2. **B2:** refuse an amount above the field's maximum with a visible message, instead of reverting it silently. This applies to Today's suggested foods and to the Recipe library (and probably to every grams field built the same way).
+1. **B1:** clear the New recipe form after a save, or check for a recipe of the same name. *Checked by hand and confirmed; fixed by T11.54:* the form now empties after a save or a cancel. No check for a name already used: a coach may want two versions under one name.
+2. **B2:** refuse an amount above the field's maximum with a visible message, instead of reverting it silently. This applies to Today's suggested foods and to the Recipe library (and probably to every grams field built the same way). *Checked by hand and confirmed, narrower than reported; fixed by T11.54:* only a field outside a form swaps the amount and lets its button act (seen on Today's entry edit: 5000 g said "Entry changed." and kept 90 g). Inside a form, such as the Recipe library's, the browser refuses to submit and shows the range on hover; "2,500 g added 100 g" was not reproduced. The fields outside a form (Today's entry edit, the suggested foods, the food lookup) now leave the range to the code's check, which shows its message; the four grams fields inside a form (Today's "Add a food", the Recipe library, the coach's suggested foods and meal plan) say their range under the field. Not yet: the grams field of an AI draft card (also in a form) and the workout set fields (built like the fields outside a form, not checked by hand).
 3. **B16, with F17/F19:** keep confirmations and errors next to the control that caused them. Offer only future free times.
 4. **B7, B8, B9:** show the review's percentages without false precision; keep the energy field's shown and stored values in step; warn when macros and energy disagree.
 5. **B13, B18, B19:** one date format per language for message times; German for Streamlit's built-in strings where possible; "Klienten" on the Notifications page.
