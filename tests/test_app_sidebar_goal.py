@@ -91,7 +91,7 @@ def test_a_stale_goal_with_a_demo_switch_raises_nothing(monkeypatch):
     at.selectbox(key="demo_user").set_value(KIM)
     calls.clear()
     at = _run_with_stale(at, stale)
-    assert calls  # the stale state reached the callback, so the test checks it
+    assert len(calls) == 1  # the stale state reached the callback once, so the test checks it
     assert not at.exception
     assert at.session_state["profile"].goal == "lose_fat"
     assert (_stored(SAM), _stored(KIM)) == (sam, kim)
@@ -106,7 +106,7 @@ def test_a_stale_unchanged_goal_writes_no_entry(monkeypatch):
     before = _stored(SAM)
     calls.clear()
     at = _run_with_stale(at, stale)
-    assert calls  # the stale state reached the callback, so the test checks it
+    assert len(calls) == 1  # the stale state reached the callback once, so the test checks it
     assert not at.exception
     assert _stored(SAM) == before
 
