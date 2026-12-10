@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-10 · T11.49 Records: the course repository's updates of 2026-12-09 and 2026-12-10 · NMH1988/fitkompass#183 (closes NMH1988/fitkompass#182)](progress/2026-12-10-T11.49-2.md)
+- [2026-12-10 · T11.49 Records: the course repository's updates of 2026-12-09 and 2026-12-10 · NMH1988/fitkompass#184 (closes NMH1988/fitkompass#182)](progress/2026-12-10-T11.49-2.md)
 - [2026-12-10 · T11.49 Records: the README links the Capstone video · NMH1988/fitkompass#180 (closes NMH1988/fitkompass#179)](progress/2026-12-10-T11.49.md)
 - [2026-12-10 · T11.53 A bug hunt in two layers: an AppTest sweep of every page and an app-tester agent · NMH1988/fitkompass#178 (closes NMH1988/fitkompass#177)](progress/2026-12-10-T11.53.md)
 - [2026-12-09 · T11.49 A presentation video of FitKompass: its script, the build's choice and the capture · NMH1988/fitkompass#175 (closes NMH1988/fitkompass#165)](progress/2026-12-09-T11.49-2.md)
