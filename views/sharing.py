@@ -33,7 +33,9 @@ RESET_KEY = "sharing_reset"
 
 def _scope_label(scope: str) -> str:
     """Return a scope's checkbox label: its name and what it holds."""
-    return f"**{t(f'scope.{scope}')}** · {t(f'scope_help.{scope}')}"
+    # No Markdown: the checkbox's accessible name is the raw label, so a screen reader read the
+    # asterisks of a bold name out (T11.55).
+    return f"{t(f'scope.{scope}')} · {t(f'scope_help.{scope}')}"
 
 
 def _done(notice: str, kind: str = "success") -> None:

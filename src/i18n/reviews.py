@@ -245,16 +245,15 @@ EN: dict[str, str] = {
 DE: dict[str, str] = {
     "notifications.bell": "Benachrichtigungen · {count} ungelesen",
     "notifications.intro_coach": (
-        "Was sich bei Ihren Kunden geändert hat: wer sich verbunden hat, etwas zu teilen begonnen "
-        "oder aufgehört hat, welche Verbindungen beendet sind, welche Fragen sie zu Ihren "
+        "Was sich bei Ihren Klienten geändert hat: wer sich verbunden hat, etwas zu teilen "
+        "begonnen oder aufgehört hat, welche Verbindungen beendet sind, welche Fragen sie zu Ihren "
         "Wochenberichten gestellt haben, um welche Lebensmittel sie Sie gebeten haben und die "
-        "neueste Nachricht jedes Kunden, auch früherer, an Sie. Eine Benachrichtigung zeigt einen "
-        "Namen, was geteilt wird, eine Woche und eine Zeit, nie die Werte eines Kunden, ein "
-        "Lebensmittel oder den Text einer Frage oder einer Nachricht. Jedes Mal, wenn diese Seite "
-        "mit Benachrichtigungen über Fragen oder Lebensmittel-Anfragen Ihrer Kunden lädt, gilt "
-        "das als Zugriff auf die Fragen oder Anfragen dieser Kunden, den jeder Kunde in seinem "
-        "Export sieht. "
-        "Neue erscheinen, wenn eine Seite das nächste Mal lädt."
+        "neueste Nachricht jedes Klienten, auch früherer, an Sie. Eine Benachrichtigung zeigt "
+        "einen Namen, was geteilt wird, eine Woche und eine Zeit, nie die Werte eines Klienten, "
+        "ein Lebensmittel oder den Text einer Frage oder einer Nachricht. Jedes Mal, wenn diese "
+        "Seite mit Benachrichtigungen über Fragen oder Lebensmittel-Anfragen Ihrer Klienten lädt, "
+        "gilt das als Zugriff auf die Fragen oder Anfragen dieser Klienten, den jeder Klient in "
+        "seinem Export sieht. Neue erscheinen, wenn eine Seite das nächste Mal lädt."
     ),
     "notifications.intro_gymer": (
         "Was sich bei Ihrem Coach geändert hat: wann Sie sich verbunden haben, wann ein Coach "

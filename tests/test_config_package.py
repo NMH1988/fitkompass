@@ -291,6 +291,7 @@ NEW_NAMES = frozenset(
         "BOOKING_MAX_OPEN_SLOTS",
         "BOOKING_MIN_NOTICE_MINUTES",
         "BOOKING_MAX_ACTIVE",
+        "BOOKING_DEFAULT_HOURS",  # T11.55: the free-times form's default span
         # T11.16: the coach's notes about a client, their drafting model, prompt and limits.
         "MAX_NOTE_CHARS",
         "NOTE_DRAFT_DAYS",

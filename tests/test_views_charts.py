@@ -227,6 +227,19 @@ def test_no_macros_chart_without_a_logged_day_and_no_target_bars_without_a_targe
     assert chart.data["series"] == ["Durchschnitt"] * 3
 
 
+@pytest.mark.parametrize(
+    ("lang", "label"),
+    [
+        ("en", "format(datum.value, '.1~f')"),
+        ("de", "replace(format(datum.value, '.1~f'), '.', ',')"),
+    ],
+)
+def test_the_weight_axis_labels_have_one_decimal_at_most(lang, label):
+    """One weight gives the scale no width, and Vega wrote "77.900000"; the labels now say 77.9."""
+    chart = charts.weight_trend(((date(2026, 12, 3), 77.9),), "metric", lang)
+    assert chart.spec["encoding"]["y"]["axis"] == {"labelExpr": label, "tickMinStep": 0.1}
+
+
 def test_the_weight_trend_is_in_the_user_s_units():
     """The weights are converted for the chart and written in the user's units in the alt text."""
     points = ((date(2026, 10, 20), 80.0), (date(2026, 10, 28), 79.4))

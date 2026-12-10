@@ -996,6 +996,11 @@ def meal_groups(items: Sequence[dict]) -> list[tuple[str, list[dict]]]:
     ]
 
 
+def in_meal_order(rows: Sequence[dict]) -> list[int]:
+    """Return the rows' positions by meal, breakfast first, keeping the order within a meal."""
+    return sorted(range(len(rows)), key=lambda index: MEALS.index(rows[index]["meal"]))
+
+
 def food_groups(items: Sequence[dict], sources: EntrySources = NO_SOURCES) -> list[list[dict]]:
     """Return a meal's entries grouped by USDA food and source, in the order first logged."""
     # The ID and the name together: a later USDA release may rename a food, and a line shows one

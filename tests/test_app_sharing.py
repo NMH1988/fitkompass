@@ -91,10 +91,19 @@ def _coach_reads(read, coach: str = OTHER_COACH, client: str = USER_ID) -> bool:
 
 
 def _scope_box(at: AppTest, scope: str):
-    """Return the checkbox of a scope (its label starts with the scope's bold name)."""
+    """Return the checkbox of a scope (its label starts with the scope's name and a dot)."""
     name = {"nutrition": "Nutrition", "training": "Training", "body": "Body"}[scope]
-    (box,) = [item for item in at.checkbox if item.label.startswith(f"**{name}**")]
+    (box,) = [item for item in at.checkbox if item.label.startswith(f"{name} · ")]
     return box
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_the_scope_labels_hold_no_markdown(monkeypatch, connected_gymer, language):
+    """A checkbox's label is its accessible name: asterisks would be read out (T11.55, B15)."""
+    at = open_page(start(monkeypatch, user=signed_in(), language=language), navigation.SHARING)
+    labels = [box.label for box in at.checkbox if box.key != sharing.CONFIRM_END_KEY]
+    assert len(labels) == 3
+    assert not [label for label in labels if "*" in label or "_" in label]
 
 
 # --- The coach's Clients page ---------------------------------------------------------------------

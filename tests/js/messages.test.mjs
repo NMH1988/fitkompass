@@ -5,7 +5,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { charCount, createClient } from "../../views/components/messages.mjs";
+import {
+  charCount,
+  createClient,
+  placeholderFor,
+  shownTime,
+} from "../../views/components/messages.mjs";
 
 const OPEN = 1;
 const CLOSED = 3;
@@ -505,4 +510,21 @@ test("a fixed text offered for the box comes once per ID and is never sent", () 
   offer("token-c"); // the same ID again: not offered a second time
   assert.ok(world.snapshots.every((snapshot) => snapshot.prefill === null));
   assert.ok(world.last().sent.every((frame) => frame.type !== "send"));
+});
+
+test("a message's time is the app's own YYYY-MM-DD HH:MM, in the browser's time zone", () => {
+  // Made in local time, so the test holds in any time zone the runner has.
+  const local = new Date(2026, 11, 10, 9, 5);
+  assert.equal(shownTime(local.toISOString()), "2026-12-10 09:05");
+  assert.equal(shownTime(new Date(2026, 0, 2, 23, 59).toISOString()), "2026-01-02 23:59");
+  assert.equal(shownTime("not a time"), "");
+});
+
+test("the box names Ctrl+Enter only where there is a keyboard", () => {
+  const labels = {
+    placeholder: "Write a message (Ctrl+Enter sends)",
+    placeholder_touch: "Write a message",
+  };
+  assert.equal(placeholderFor(labels, false), "Write a message (Ctrl+Enter sends)");
+  assert.equal(placeholderFor(labels, true), "Write a message");
 });

@@ -37,7 +37,7 @@ from views import (
     reply_drafts,
     tables,
 )
-from views.text import lang, t
+from views.text import t
 
 URL_PATH = "messages"
 # The component's name: the page holds the logo's component too (T11.27), so tests pick by it.
@@ -68,6 +68,7 @@ _COMPONENT = st.components.v2.component(
 _LABELS = (
     "send",
     "placeholder",
+    "placeholder_touch",
     "you",
     "empty",
     "connecting",
@@ -183,7 +184,6 @@ def _thread(user_id: str, thread_id: int) -> None:
             # The owner's fixed text for an unanswered message about pain: into the box once.
             "prefill": reply_drafts.take_prefill(user_id, thread_id) if socket else None,
             "other_name": found[0]["other_name"],
-            "locale": lang(),
             "labels": {name: t(f"messages.{name}") for name in _LABELS},
         },
         on_renew_change=lambda: None,

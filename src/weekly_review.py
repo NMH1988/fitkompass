@@ -453,11 +453,12 @@ def _rounded(value: float | None) -> float | None:
     return None if value is None else round(float(value), 1)
 
 
-def _percent(part: float | None, whole: float | None) -> float | None:
+def _percent(part: float | None, whole: float | None) -> int | None:
     """Return part as a percentage of whole, rounded to a whole number; None if not known."""
     if part is None or not whole:
         return None
-    return float(round(100 * part / whole))
+    # An int: as a float it reached the model as 85.0, which the draft copied as "85.0%" (T11.55).
+    return round(100 * part / whole)
 
 
 def aggregates(week: dashboard.DashboardWeek, scopes: Sequence[str]) -> dict:

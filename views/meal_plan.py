@@ -37,6 +37,9 @@ DRAFT_KEY = "meal_plan_draft"
 # The outcome of the coach's last change, shown once on the next run: ("saved" | "error", key).
 FLASH_KEY = "meal_plan_flash"
 ADD_FORM_KEY = "meal_plan_add"
+# Set after a food was added: the next run empties the add form before drawing it. The form does
+# not clear itself on submit, which also emptied it when the add was refused (T11.55).
+ADDED_KEY = "meal_plan_added"
 _ROW_KEYS = ("meal", "fdc_id", "food_name", "grams", *meal_plans.NUTRIENTS)
 
 
@@ -116,6 +119,7 @@ def _add(rows: list[dict], meal: object, name: object, grams: object) -> NoRetur
     if any((r["meal"], r["fdc_id"]) == (row["meal"], row["fdc_id"]) for r in rows):
         _flash("error", "meal_plan.twice")
     rows.append(row)
+    st.session_state[ADDED_KEY] = True
     st.rerun()
 
 
@@ -170,7 +174,14 @@ def _add_form(rows: list[dict]) -> None:
         # A missing or broken table: the fixed message, never the exception's text.
         st.error(t("diary.food_table"), icon=":material/error:")
         names = ()
-    with st.form(ADD_FORM_KEY, clear_on_submit=True, border=True):
+    if st.session_state.pop(ADDED_KEY, False):
+        st.session_state["meal_plan_food"] = None
+        st.session_state["meal_plan_grams"] = config.DIARY_DEFAULT_GRAMS
+        st.session_state["meal_plan_meal"] = None
+    # The grams' default comes from here, not from value=: Streamlit warns when a field with a
+    # value= also has its value set above.
+    st.session_state.setdefault("meal_plan_grams", config.DIARY_DEFAULT_GRAMS)
+    with st.form(ADD_FORM_KEY, border=True):
         food = st.selectbox(
             t("today.food"),
             names,
@@ -184,7 +195,6 @@ def _add_form(rows: list[dict]) -> None:
             t("today.grams"),
             min_value=config.FOOD_MIN_GRAMS,
             max_value=float(config.FOOD_MAX_GRAMS),
-            value=config.DIARY_DEFAULT_GRAMS,
             step=config.DIARY_STEP_GRAMS,
             format="%.1f",
             key="meal_plan_grams",
@@ -214,7 +224,7 @@ def _remove_row(rows: list[dict]) -> None:
     ]
     picked = remove_column.selectbox(
         t("meal_plan.remove_pick"),
-        range(len(rows)),
+        tables.in_meal_order(rows),  # as the list shows them
         format_func=labels.__getitem__,
         index=None,
         key="meal_plan_remove_pick",

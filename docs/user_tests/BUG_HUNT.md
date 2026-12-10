@@ -15,7 +15,7 @@ A bug hunt by an AI agent (the `app-tester` agent, `.claude/agents/app-tester.md
   - the gymers **Sam** (Alex's client), **Kim** (no coach at the start, with a saved profile) and **Jo** (a rater).
 - The browser ran in two tabs: Alex in one, a gymer in the other. This let me check the real-time messages, notifications, bookings and sharing across both roles.
 - How this run was started: the `app-tester` agent type was written in the same session, so the run went through a general-purpose agent told to follow `.claude/agents/app-tester.md`. That agent had every tool, and early on it used the browser's JavaScript tool once, which the file does not list. Run as `app-tester`, the agent has only the tools its file names.
-- B1 and B2 were checked by hand on 2026-12-10 (demo mode, `main` at 71fb6e9) and fixed by T11.54 (see section 6). The other findings have not been checked by hand yet.
+- B1 and B2 were checked by hand on 2026-12-10 (demo mode, `main` at 71fb6e9) and fixed by T11.54 (see section 6). B3-B21 were checked the same day, by hand in demo mode on `main` at f647c80 and in the code; T11.55 fixed the thirteen the app can fix (see section 7).
 - Pages were opened only through the sidebar. Typing an address starts a new session in demo mode (F29).
 - Not covered, and why:
   - **Photo and voice drafts**: not testable here.
@@ -137,3 +137,29 @@ No high-severity finding. Every log line read held only event names, codes, coun
 6. **B14, B11, B12, B21:** small form fixes on Recipes, Meal plan, Recipe library and Messages.
 7. **B3, B4, B5, B6, B10, B15, B17, B20:** cosmetic and accessibility fixes, in one ticket.
 8. Cover in the next run what this one did not: dish suggestions, Workouts, My data for both roles, Lee's ratings, Kim with no profile, and German on the gymer pages.
+
+## 7. B3-B21 checked by hand (2026-12-10)
+
+Checked in demo mode on `main` at f647c80, at 1280x800 (B17 at the phone preset), and in the code. "Confirmed" means seen in the app; "in the code" means read in the source only. T11.55 fixed every finding marked "fixed".
+
+| ID | Verdict | What was found | Outcome |
+|---|---|---|---|
+| B3 | confirmed | The lookup button read "Lo…": its column was a sixth of the row. | Fixed by T11.55: a wider column. |
+| B4 | confirmed, a Streamlit limit | "oats" lists 22 foods in A-Z order ("Breakfast bars, oats, …" first, then the buckwheat groats): the picker filters by substring and keeps the list's order. Its fuzzy mode, which ranks matches, was dropped as typing was slow with about 11,600 names. | Not fixed: a known limit. |
+| B5 | confirmed, a Streamlit limit | The date picker takes its first weekday from the browser's language; Streamlit has no option to change it. | Not fixed. |
+| B6 | in the code | The weight chart's y axis had no number format, so a single weight would give Vega's default labels. Not seen: the demo has no week with one weight. | Fixed by T11.55: one decimal at most, a decimal comma in German. |
+| B7 | confirmed in the code | The review's percentages reached the model as floats (85.0), which the draft copied. | Fixed by T11.55: whole numbers. |
+| B8 | confirmed | "2800,5" showed 2801 in the field and was saved and shown as 2,800 (two different roundings). | Fixed by T11.55: whole-number fields. |
+| B9 | confirmed, by design | Targets save whatever their macros add up to: the PRD and T9.17 ask only for the calorie floor. | Not fixed: a new feature, not a defect. |
+| B10 | confirmed | The remove picker listed the plan in the order the foods were added. | Fixed by T11.55: the plan's meal order, in the suggested foods' picker too. |
+| B11 | confirmed | With no meal chosen, "Add to the plan" said "Choose a meal" and emptied the food (the form cleared itself on submit). | Fixed by T11.55: a refused add keeps the form, in the suggested foods' form too. |
+| B12 | not reproduced | Delete kept the recipe open, with the question where the coach clicked. | - |
+| B13 | confirmed, another cause | Times read "12/10/26, 3:38 PM": the component formatted them for the app's language ("en" is US English), not the browser's. | Fixed by T11.55: `YYYY-MM-DD HH:MM` in both languages. |
+| B14 | confirmed | The greyed-out "Log this recipe" said nothing about why. | Fixed by T11.55: a line asks to pick a meal at the top of the page. |
+| B15 | confirmed | The checkboxes' accessible names began "**Nutrition** · …". | Fixed by T11.55: no Markdown in the labels. |
+| B16 | confirmed | At 15:40, the default 09:00-12:00 was refused, the error was above the screen and the form closed. | Fixed by T11.55: the span starts at the next full hour (tomorrow when too late), and the outcome shows inside the form, which stays open. |
+| B17 | confirmed | On the phone preset the box said "Ctrl+Enter sends", and the box was almost two screens down. | Partly fixed by T11.55: no shortcut on a touch screen. The page's long intro is left as it is. |
+| B18 | confirmed | The sidebar's demo picker showed Streamlit's "Choose an option" in German. The "Help for …" names come from Streamlit itself. | Fixed by T11.55 for the picker; the help names are not fixable in the app. |
+| B19 | confirmed, wider | "Kunden" was in the Notifications intro, the coach's role choice, My data's intro and four chat texts. | Fixed by T11.55: "Klienten" (and "Klientinnen und Klienten") throughout. |
+| B20 | in the code, by design | The log's cost reads the prices only if already loaded, so as not to wait on the network (T8.2): the first turn after a start logs none while the page shows one. | Not fixed. Not seen live, to spend no model call. |
+| B21 | not reproduced | Picking another conversation kept the page where it was (604 px scrolled before and after). | - |

@@ -187,6 +187,8 @@ def _demo_picker() -> None:
         t("account.demo_user"),
         [None, *names],
         format_func=lambda user_id: t("account.demo_none") if user_id is None else names[user_id],
+        # Shown while the coach or gymer types to search: Streamlit's own one is English only.
+        placeholder=t("start.demo_placeholder"),
         key=DEMO_KEY,
         on_change=clear_session,
     )
