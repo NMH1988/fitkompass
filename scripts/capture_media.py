@@ -647,6 +647,8 @@ def _press(page, key: str) -> None:
 def _switch_on(page, key: str) -> None:
     """Press a consent's button only while it gives or switches on (the primary one), never off."""
     # The same key switches a use off once it is on, so a second press would undo the consent.
+    # Wait for the switch first, so one not drawn yet stops the run instead of being skipped.
+    page.locator(f"[class*='st-key-{key}'] button").first.wait_for()
     button = page.locator(f"[class*='st-key-{key}'] button[data-testid='stBaseButton-primary']")
     if button.count():
         button.first.click()
