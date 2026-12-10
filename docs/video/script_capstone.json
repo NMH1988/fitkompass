@@ -1,5 +1,5 @@
 {
-  "about": "T11.49's presentation video of FitKompass: the script the owner approved unchanged on 2026-12-09 (draft 1), naming no course, as T9.28's. Each scene shows a title card or the demo's screenshots; 'shows' pairs a screenshot with the sentence it starts at. The sentences are the narration and the subtitles. scripts/make_video.py builds the video from it with --script capstone; tests/test_video_script.py checks what it must and must not say.",
+  "about": "T11.49's presentation video of FitKompass: the script the owner approved unchanged on 2026-12-09 (draft 1), naming no course, as T9.28's; four lines changed after compliance run 1 of NMH1988/fitkompass#175, approved by the owner on 2026-12-10 (the drafts, voice and consents scenes and the credits' last line). Each scene shows a title card or the demo's screenshots; 'shows' pairs a screenshot with the sentence it starts at. The sentences are the narration and the subtitles. scripts/make_video.py builds the video from it with --script capstone; tests/test_video_script.py checks what it must and must not say.",
   "scenes": [
     {
       "id": "opening",
