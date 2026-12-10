@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-10 · T11.59 Plan: consent (e)'s text names only where notes go · (closes NMH1988/fitkompass#195)](progress/2026-12-10-T11.59.md)
+- [2026-12-10 · T11.59 Plan: consent (e)'s text names only where notes go · NMH1988/fitkompass#196 (closes NMH1988/fitkompass#195)](progress/2026-12-10-T11.59.md)
 - [2026-12-07 · T11.43 Plan: the review evaluation's tests that fail from 2026-12-17 follow the real clock · NMH1988/fitkompass#145 (closes NMH1988/fitkompass#144)](progress/2026-12-07-T11.43.md)
 - [2026-12-10 · T11.58 Plan: on a phone, the Messages page reaches the conversation sooner · NMH1988/fitkompass#192 (closes NMH1988/fitkompass#191)](progress/2026-12-10-T11.58.md)
 - [2026-12-10 · T11.55 The bug hunt's low findings that the app can fix · NMH1988/fitkompass#187 (closes NMH1988/fitkompass#185)](progress/2026-12-10-T11.55.md)
