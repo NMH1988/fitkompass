@@ -296,6 +296,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.48](tickets/T11.48.md) | NMH1988/fitkompass#163 | (P2) Docs: a plain-language overview of the app | S | - | - | done |
 | [T11.49](tickets/T11.49.md) | NMH1988/fitkompass#165 | (P2) A presentation video of FitKompass with offline narration | M | T9.28, T11.13, T11.46, T11.47 | - | todo |
 | [T11.50](tickets/T11.50.md) | NMH1988/fitkompass#170 | (P2) Simulated-user walkthrough of FitKompass in demo mode, and its evaluation document | S | T11.12b | - | done |
+| [T11.51](tickets/T11.51.md) | NMH1988/fitkompass#173 | (P1) A logged recipe's confirmation where the gymer looks, so it is not logged twice | S | T11.8, T11.50 | - | done |
 | [T11.52](tickets/T11.52.md) | NMH1988/fitkompass#172 | (P1) The client notes draft gets the same token budget as the other drafts | S | T11.16 | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
@@ -517,4 +518,5 @@ Added on 2026-11-19 by T11.1 for the Capstone (`docs/BRIEF_CAPSTONE.md`; what we
 - [T11.48 (P2) Docs: a plain-language overview of the app (S)](tickets/T11.48.md)
 - [T11.49 (P2) A presentation video of FitKompass with offline narration (M)](tickets/T11.49.md)
 - [T11.50 (P2) Simulated-user walkthrough of FitKompass in demo mode, and its evaluation document (S)](tickets/T11.50.md)
+- [T11.51 (P1) A logged recipe's confirmation where the gymer looks, so it is not logged twice (S)](tickets/T11.51.md)
 - [T11.52 (P1) The client notes draft gets the same token budget as the other drafts (S)](tickets/T11.52.md)
