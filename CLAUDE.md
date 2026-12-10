@@ -36,6 +36,7 @@ The owner writes in Vietnamese: reply in Vietnamese. Everything in the repo is i
 | `.claude/rules/` | Copyright, workflow, security and privacy, testing rules |
 | `.claude/skills/qrspi/`, `.claude/agents/code-reviewer.md` | The coding workflow and the reviewer |
 | `.claude/agents/security-reviewer.md` | Optional attacker-minded security audit (injection, guard before spend, key, personal data); read-only, no API or network calls except GitHub through `git`/`gh` |
+| `.claude/agents/app-tester.md` | Optional bug hunt: walks every page of every role of the running app in demo mode in Claude Code's built-in browser, with a cap on AI presses, and writes one findings report (`docs/user_tests/BUG_HUNT.md`); changes no code (T11.53) |
 | `.claude/agents/compliance-reviewer.md` | Compliance review, run when `.claude/rules/workflow.md` says (e.g. sources, personal data, dependencies, services, medical claims, deployment, `.gitignore`, the app's stated purpose) (copyright and licences, GDPR/BDSG/TDDDG data protection, AI Act transparency, the medical-device boundary); not legal advice; read-only, never opens secrets or `data/store/`, no model API calls; network only GitHub through `git`/`gh` and single official pages on an allowlist (T1.10) |
 
 ## Code conventions
@@ -65,7 +66,7 @@ Python 3.14 (`.python-version`), in a local `.venv`. Every command below assumes
 - Tracing (optional, T9.8): set `FITKOMPASS_TRACING = true` and `LANGSMITH_API_KEY` in `.streamlit/secrets.toml` (an EU-region LangSmith account); every run of the app is masked (`src/tracing.py`; the two exceptions are the evaluation's experiments, T9.33, and the demo-only unmasked traces, T9.35, below), and LangSmith's own `LANGSMITH_TRACING` is ignored
 - Unmasked demo traces (optional, T9.35, to show a reviewer what a trace holds): with `DEMO_MODE = true` (made-up users, no `[auth]`) add `FITKOMPASS_TRACING_DEMO_UNMASKED = true` next to the tracing settings; the runs then go unmasked to the LangSmith project `fitkompass-demo` and the page warns not to enter real data. Change it with the app stopped; never for a public deployment; delete the project after the demo.
 - Lint/format: `ruff check .` / `ruff format .`
-- Test: `python -m pytest -q` (LLM, embedding and network calls must be mocked)
+- Test: `python -m pytest -q` (LLM, embedding and network calls must be mocked); the button sweep of every page (T11.53) is left out by default and runs with `python -m pytest -q -m sweep tests/test_app_sweep.py`
 - Audit: `pip-audit .` with the `--ignore-vuln` flags listed in `.github/workflows/ci.yml` (reasons in `docs/SECURITY.md`)
 
 CI (`.github/workflows/ci.yml`) runs lint, tests with coverage and `pip-audit` on every push to `main` and every PR.
