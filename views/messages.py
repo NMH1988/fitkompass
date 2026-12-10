@@ -44,6 +44,10 @@ URL_PATH = "messages"
 COMPONENT_NAME = "fitkompass_messages"
 THREAD_KEY = "messages_thread"
 ROLES = ("coach", "gymer")
+# The uses of a thread's messages by an AI, in the order the privacy notice lists them (T11.58).
+# The notice's closing line counts on the first being the gymer's own drafts, the one use that does
+# not end with the relationship.
+USES = ("drafts", "chat", "reply", "review", "foods", "notes")
 _HERE = Path(__file__).parent / "components"
 # The component's root; the JavaScript fills it with text only.
 _HTML = """
@@ -190,6 +194,15 @@ def _thread(user_id: str, thread_id: int) -> None:
     )
 
 
+def _intro(role: str) -> None:
+    """Show the privacy notice: one sentence, then the whole notice in a collapsed expander."""
+    # Layered so a phone reaches the conversation sooner; the sentence keeps the key facts in view.
+    st.markdown(t(f"messages.summary_{role}"))
+    with st.expander(t("messages.about"), expanded=False):
+        uses = "\n".join(f"- {t(f'messages.use_{use}_{role}')}" for use in USES)
+        st.markdown(f"{t(f'messages.intro_{role}')}\n\n{uses}\n\n{t(f'messages.uses_end_{role}')}")
+
+
 def page() -> None:
     """Show the Messages page: the intro, the conversation picker and the thread."""
     with header.main_column():
@@ -199,7 +212,7 @@ def page() -> None:
         if user is None or user["role"] not in ROLES:
             return  # not registered for them (views/navigation.py); never reached
         st.subheader(t("page.messages"))
-        st.markdown(t(f"messages.intro_{user['role']}"))
+        _intro(user["role"])
         st.caption(f":material/science: {t('messages.made_up_only')}")
         threads = _threads(user["id"])
         if threads is None:
