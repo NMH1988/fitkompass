@@ -303,7 +303,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.51](tickets/T11.51.md) | NMH1988/fitkompass#173 | (P1) A logged recipe's confirmation where the gymer looks, so it is not logged twice | S | T11.8, T11.50 | - | done |
 | [T11.52](tickets/T11.52.md) | NMH1988/fitkompass#172 | (P1) The client notes draft gets the same token budget as the other drafts | S | T11.16 | - | done |
 | [T11.53](tickets/T11.53.md) | NMH1988/fitkompass#177 | (P2) A bug hunt in two layers: an AppTest sweep of every page and an app-tester agent | M | T11.50 | - | done |
-| [T11.54](tickets/T11.54.md) | NMH1988/fitkompass#181 | (P1) A saved recipe empties its form, and an amount out of range is refused with a message | S | T11.53, T11.8, T9.34 | - | in progress |
+| [T11.54](tickets/T11.54.md) | NMH1988/fitkompass#181 | (P1) A saved recipe empties its form, and an amount out of range is refused with a message | S | T11.53, T11.8, T9.34 | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
