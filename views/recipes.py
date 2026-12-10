@@ -41,8 +41,10 @@ from views.text import label_of, lang, n, plain, t
 
 URL_PATH = "recipes"
 # The outcome of the gymer's last log or rating, shown once on the next run: ("saved" | "error",
-# key).
+# key, recipe ID or None). A log's outcome names its recipe and shows under that recipe's Log
+# button, where the gymer looks (T11.51); the others show under the page's heading.
 FLASH_KEY = "recipes_flash"
+type Flash = tuple[str, str, int | None]
 # The logo's moment on the Recipes page (T11.27).
 LOGO_KEY = "recipes_logo"
 PAGE = "recipes"
@@ -168,18 +170,17 @@ def label(recipe: dict, summary: tuple[float, int] | None) -> str:
     )
 
 
-def _flash(outcome: str, key: str) -> NoReturn:
+def _flash(outcome: str, key: str, recipe_id: int | None) -> NoReturn:
     """Keep the outcome of the gymer's action for the next run, and rerun (never returns)."""
-    st.session_state[FLASH_KEY] = (outcome, key)
+    st.session_state[FLASH_KEY] = (outcome, key, recipe_id)
     st.rerun()
 
 
-def _show_flash() -> None:
-    """Show the outcome of the gymer's last action once."""
-    flash = st.session_state.pop(FLASH_KEY, None)
+def _show_flash(flash: Flash | None) -> None:
+    """Show the outcome of the gymer's last action, if there is one."""
     if flash is None:
         return
-    outcome, key = flash
+    outcome, key, _ = flash
     if outcome == "saved":
         st.success(t(key), icon=":material/check:")
     else:
@@ -192,25 +193,27 @@ def _write(
     done: str,
     *,
     plays: bool = False,
+    recipe_id: int | None = None,
 ) -> NoReturn:
     """Run one write for the gymer; keep its outcome, or why it failed, for the next run."""
     # plays: a recipe logged, whose store failure wobbles the logo and whose save may bring the
-    # week to 7 of 7 days (T11.27); a rating or a comment plays nothing.
+    # week to 7 of 7 days (T11.27); a rating or a comment plays nothing. recipe_id: the logged
+    # recipe, under whose Log button the outcome shows.
     before = brand_motion.week_count(user["id"]) if plays else None
     try:
         with accounts.open_store(account.store_path()) as conn:
             action(conn, user["id"])
     except diary.DiaryError as error:
-        _flash("error", error.code)  # a refused entry: no moment
+        _flash("error", error.code, recipe_id)  # a refused entry: no moment
     except accounts.StoreUnavailable:
         if plays:
             brand_motion.play(PAGE, "error")
-        _flash("error", "account.store_unavailable")
+        _flash("error", "account.store_unavailable", recipe_id)
     except NotFound:
-        _flash("error", "account.gone")
+        _flash("error", "account.gone", recipe_id)
     if plays:
         brand_motion.play_if_week_complete(PAGE, user["id"], before)
-    _flash("saved", done)
+    _flash("saved", done, recipe_id)
 
 
 def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict, dict] | None:
@@ -236,8 +239,8 @@ def _read_own(user_id: str) -> tuple[list[dict], str | None, bool, dict, dict] |
     return found, name, has_coach, rated, summaries
 
 
-def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
-    """Show the portion picker, the recipe's foods at that portion and its Log button."""
+def _log_form(user: dict, recipe: dict, day: date, meal: str | None, flash: Flash | None) -> None:
+    """Show the portion picker, the foods at that portion, the Log button and the log's outcome."""
     factor = st.select_slider(
         t("recipes.portion"),
         portions(),
@@ -254,6 +257,8 @@ def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
         key=f"recipe_log_{recipe['id']}",
         disabled=meal is None,
     ):
+        # Kept open, so the outcome under the button is in view on the next run.
+        st.session_state[OPEN_KEY] = st.session_state.get(OPEN_KEY, frozenset()) | {recipe["id"]}
         _write(
             user,
             lambda conn, user_id: recipe_service.log_recipe(
@@ -261,7 +266,9 @@ def _log_form(user: dict, recipe: dict, day: date, meal: str | None) -> None:
             ),
             "recipes.logged",
             plays=True,
+            recipe_id=recipe["id"],
         )
+    _show_flash(flash)
 
 
 def comment_box(recipe_id: int, own: str | None, *, key: str) -> tuple[str, str | None] | None:
@@ -374,75 +381,91 @@ def page() -> None:
         if user is None or user["role"] != "gymer":
             return  # not registered for them (views/navigation.py); never reached
         st.subheader(t("page.recipes"))
-        _show_flash()
-        brand_motion.show_moment(PAGE, LOGO_KEY)
-        try:
-            found = _read_own(user["id"])
-        except accounts.StoreUnavailable:
-            st.error(t("account.store_unavailable"), icon=":material/error:")
-            return
-        except NotFound, accounts.AccountError:
-            return  # the account was deleted in another tab: the next run shows the welcome page
-        if found is None:
-            st.info(t("recipes.profile_first"), icon=":material/person:")
-            links.link(links.PROFILE)
-            return
-        recipes, coach_name, has_coach, rated, summaries = found
-        if not has_coach:
-            st.caption(t("recipes.no_coach"))
-            links.link(links.SHARING)
-            return
-        if not recipes:
-            st.caption(t("recipes.none_gymer"))
-            return
-        # A display name is checked when it is chosen; escaped all the same (the other side's).
-        st.markdown(t("recipes.gymer_intro", coach=chat.escape_markdown(coach_name)))
-        st.info(t("recipes.gymer_not_checked"), icon=":material/info:")
-        st.caption(f":material/star: {t('recipes.stars_note')}")
-        today = metrics.berlin_day()
-        day_column, meal_column = st.columns([1, 2], vertical_alignment="bottom")
-        day = day_column.date_input(
-            t("recipes.day"),
-            value=today,
-            min_value=today - timedelta(days=config.DIARY_MAX_DAYS_BACK),
-            max_value=today,
-            format="YYYY-MM-DD",
-            key="recipes_day",
+        # Both slots are drawn on every run, filled or not: an element that appeared above the
+        # recipes would move them, and the browser would draw them again closed (T11.51).
+        top = st.container()
+        with st.container():
+            brand_motion.show_moment(PAGE, LOGO_KEY)
+        flash = st.session_state.pop(FLASH_KEY, None)
+        if flash is not None and flash[2] is None:
+            with top:
+                _show_flash(flash)  # a rating's or a comment's outcome
+            flash = None
+        if not _recipes(user, flash):
+            with top:
+                _show_flash(flash)  # a log's outcome whose recipe is not shown
+
+
+def _recipes(user: dict, flash: Flash | None) -> bool:
+    """Show the coach's recipes; return whether a log's outcome showed under its recipe."""
+    try:
+        found = _read_own(user["id"])
+    except accounts.StoreUnavailable:
+        st.error(t("account.store_unavailable"), icon=":material/error:")
+        return False
+    except NotFound, accounts.AccountError:
+        return False  # the account was deleted in another tab: the next run shows the welcome page
+    if found is None:
+        st.info(t("recipes.profile_first"), icon=":material/person:")
+        links.link(links.PROFILE)
+        return False
+    recipes, coach_name, has_coach, rated, summaries = found
+    if not has_coach:
+        st.caption(t("recipes.no_coach"))
+        links.link(links.SHARING)
+        return False
+    if not recipes:
+        st.caption(t("recipes.none_gymer"))
+        return False
+    # A display name is checked when it is chosen; escaped all the same (the other side's).
+    st.markdown(t("recipes.gymer_intro", coach=chat.escape_markdown(coach_name)))
+    st.info(t("recipes.gymer_not_checked"), icon=":material/info:")
+    st.caption(f":material/star: {t('recipes.stars_note')}")
+    today = metrics.berlin_day()
+    day_column, meal_column = st.columns([1, 2], vertical_alignment="bottom")
+    day = day_column.date_input(
+        t("recipes.day"),
+        value=today,
+        min_value=today - timedelta(days=config.DIARY_MAX_DAYS_BACK),
+        max_value=today,
+        format="YYYY-MM-DD",
+        key="recipes_day",
+    )
+    meal = meal_column.segmented_control(
+        t("recipes.meal"),
+        tables.MEALS,
+        format_func=label_of("my_data.meal"),
+        key="recipes_meal",
+        width="stretch",
+    )
+    link = _focused(recipes)
+    link_id = link[0]["id"] if link else None
+    picked = recipe_search.picker(recipes, scope=SEARCH_SCOPE, link_id=link_id, param=FOCUS_PARAM)
+    if link_id is not None and picked == link_id:
+        st.button(
+            t("recipes.show_all"),
+            icon=":material/list:",
+            key="recipes_show_all",
+            on_click=recipe_search.show_all,
+            args=(SEARCH_SCOPE, FOCUS_PARAM),
         )
-        meal = meal_column.segmented_control(
-            t("recipes.meal"),
-            tables.MEALS,
-            format_func=label_of("my_data.meal"),
-            key="recipes_meal",
-            width="stretch",
-        )
-        link = _focused(recipes)
-        link_id = link[0]["id"] if link else None
-        picked = recipe_search.picker(
-            recipes, scope=SEARCH_SCOPE, link_id=link_id, param=FOCUS_PARAM
-        )
-        if link_id is not None and picked == link_id:
-            st.button(
-                t("recipes.show_all"),
-                icon=":material/list:",
-                key="recipes_show_all",
-                on_click=recipe_search.show_all,
-                args=(SEARCH_SCOPE, FOCUS_PARAM),
-            )
-        # A recipe a link opened or the box picked stays open while it is the only one shown; a
-        # single recipe has no box, so a link still opens it.
-        alone = picked is not None or (len(recipes) < 2 and link_id is not None)
-        shown = recipes if picked is None else [r for r in recipes if r["id"] == picked]
-        kept_open = st.session_state.get(OPEN_KEY, frozenset())
-        for recipe in shown:
-            with st.expander(
-                label(recipe, summaries.get(recipe["id"])),
-                expanded=alone or recipe["id"] in kept_open,
-                icon=":material/menu_book:",
-            ):
-                _log_form(user, recipe, day, meal)
-                show_steps(recipe["steps"])
-                video_button(recipe, coach=False)
-                _rating(user, recipe, *rated[recipe["id"]])
-        source = source_for(item["fdc_id"] for recipe in shown for item in recipe["ingredients"])
-        st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")
+    # A recipe a link opened or the box picked stays open while it is the only one shown; a
+    # single recipe has no box, so a link still opens it.
+    alone = picked is not None or (len(recipes) < 2 and link_id is not None)
+    shown = recipes if picked is None else [r for r in recipes if r["id"] == picked]
+    placed = flash is not None and flash[2] in {recipe["id"] for recipe in shown}
+    kept_open = st.session_state.get(OPEN_KEY, frozenset())
+    for recipe in shown:
+        with st.expander(
+            label(recipe, summaries.get(recipe["id"])),
+            expanded=alone or recipe["id"] in kept_open,
+            icon=":material/menu_book:",
+        ):
+            own = flash if placed and flash[2] == recipe["id"] else None
+            _log_form(user, recipe, day, meal, own)
+            show_steps(recipe["steps"])
+            video_button(recipe, coach=False)
+            _rating(user, recipe, *rated[recipe["id"]])
+    source = source_for(item["fdc_id"] for recipe in shown for item in recipe["ingredients"])
+    st.caption(f"{t('recipes.usda_note')} {t('usda.source_line', source=source)}")
+    return placed
