@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-07 · T11.43 Plan: the review evaluation's tests that fail from 2026-12-17 follow the real clock · NMH1988/fitkompass#145 (closes NMH1988/fitkompass#144)](progress/2026-12-07-T11.43.md)
 - [2026-12-10 · T11.58 Plan: on a phone, the Messages page reaches the conversation sooner · NMH1988/fitkompass#192 (closes NMH1988/fitkompass#191)](progress/2026-12-10-T11.58.md)
 - [2026-12-10 · T11.55 The bug hunt's low findings that the app can fix · NMH1988/fitkompass#187 (closes NMH1988/fitkompass#185)](progress/2026-12-10-T11.55.md)
 - [2026-12-10 · T11.54 A saved recipe empties its form, and an amount out of range is refused with a message · NMH1988/fitkompass#183 (closes NMH1988/fitkompass#181)](progress/2026-12-10-T11.54.md)
