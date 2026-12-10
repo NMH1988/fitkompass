@@ -4,6 +4,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from src import chat, coach_thread
+from src.i18n import TEXT
 from src.store import ai_consents, db, users
 from tests.test_app_account import PROFILE, USER_ID, store_account, texts
 from tests.test_app_messages import _pair, _run, _user
@@ -206,10 +207,11 @@ def test_the_coachs_name_is_shown_escaped(monkeypatch):
 @pytest.mark.parametrize(
     ("role", "language", "said"),
     [
-        ("gymer", "en", "only if you switched that use on below"),
-        ("gymer", "de", "nur wenn Sie diese Nutzung unten eingeschaltet haben"),
-        ("coach", "en", "only if that client switched this use on"),
-        ("coach", "de", "nur wenn dieser Klient diese Nutzung eingeschaltet hat"),
+        # The notice is layered since T11.58: these words are in its folded part.
+        ("gymer", "en", "only with your consent for each use"),
+        ("gymer", "de", "nur mit Ihrer Einwilligung für die jeweilige Nutzung"),
+        ("coach", "en", "only with the client's consent for each use"),
+        ("coach", "de", "nur mit Einwilligung des Klienten für die jeweilige Nutzung"),
     ],
 )
 def test_the_intro_says_when_the_coachs_ai_reads_the_thread(monkeypatch, role, language, said):
@@ -218,6 +220,7 @@ def test_the_intro_says_when_the_coachs_ai_reads_the_thread(monkeypatch, role, l
     at = _run(monkeypatch, language=language)
     page = " ".join(texts(at).split())
     assert said in page
+    assert " ".join(TEXT[language][f"messages.use_chat_{role}"].split()) in page
     assert "never sent to the AI" not in page and "nie an die KI gesendet" not in page
 
 
