@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-10 · T11.58 On a phone, the Messages page reaches the conversation sooner · NMH1988/fitkompass#194 (closes NMH1988/fitkompass#190)](progress/2026-12-10-T11.58-2.md)
+- [2026-12-11 · T11.60 CI: accept the four orjson 3.13.0 advisories until a fixed orjson is released · NMH1988/fitkompass#198 (closes NMH1988/fitkompass#197)](progress/2026-12-11-T11.60.md)
 - [2026-12-10 · T11.57 The sidebar goal's callback raises nothing when its key is gone, and an unchanged goal writes no entry · NMH1988/fitkompass#189 (closes NMH1988/fitkompass#188)](progress/2026-12-10-T11.57.md)
 - [2026-12-07 · T11.43 Plan: the review evaluation's tests that fail from 2026-12-17 follow the real clock · NMH1988/fitkompass#145 (closes NMH1988/fitkompass#144)](progress/2026-12-07-T11.43.md)
 - [2026-12-10 · T11.58 Plan: on a phone, the Messages page reaches the conversation sooner · NMH1988/fitkompass#192 (closes NMH1988/fitkompass#191)](progress/2026-12-10-T11.58.md)
