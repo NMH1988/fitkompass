@@ -1,11 +1,12 @@
 """The foods a coach suggests to a client (T9.34): the list, who reads it, and the one-click log."""
 
+import json
 from typing import get_args
 
 import pytest
 
 from src import config
-from src.store import access, ai_consents, records, suggestions, users, values
+from src.store import access, ai_consents, my_data, records, suggestions, users, values
 from tests import store_world as world
 
 OATS = suggestions.SuggestedFood("breakfast", 9001, "Oats, rolled", 80.0)
@@ -355,6 +356,9 @@ def test_a_list_from_a_draft_stores_its_prompt_version_and_a_hand_made_one_none(
         "SELECT from_ai_draft, prompt_version FROM food_suggestion_lists ORDER BY id"
     ).fetchall()
     assert [tuple(row) for row in rows] == [(1, "0123456789ab"), (0, None)]
+    exported = json.loads(my_data.export_user_data(store_conn, world.SHARED))
+    lists = exported["food_suggestion_lists"]
+    assert [row["prompt_version"] for row in lists] == ["0123456789ab", None]
 
 
 @pytest.mark.parametrize(

@@ -245,6 +245,9 @@ def test_nothing_is_stored_before_the_coach_decides_and_then_only_what_was_appro
     actions = [r["action"] for r in store_conn.execute("SELECT action FROM audit_log")]
     assert actions.count("note_set") == 2
     assert drafter.pending() is None
+    versions = {r[0] for r in store_conn.execute("SELECT prompt_version FROM client_notes")}
+    assert versions == {chat.Prompt(PROMPT).version}
+    assert _context(model).consent_version not in versions
 
 
 @pytest.mark.parametrize(

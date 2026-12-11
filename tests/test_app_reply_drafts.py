@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from src import coach_thread, config, guard, i18n, reply_drafting
+from src import chat, coach_thread, config, guard, i18n, reply_drafting
 from src.realtime import approvals
 from src.store import ai_consents, db, messages
 from tests.fakes import ScriptedTranslator
@@ -229,7 +229,8 @@ def test_approving_records_the_mark_and_hands_the_text_to_the_component_once(
     assert 0 < outgoing["expires_in"] <= limit
     assert set(outgoing) == {"id", "text", "expires_in"}
     # The mark matches exactly this text for this coach in this thread.
-    assert approvals.take(USER_ID, thread, REPLY)
+    given = approvals.take(USER_ID, thread, REPLY)
+    assert given == chat.Prompt("Draft the coach's reply. Test prompt.").version
     at.run(timeout=30)
     assert _data(at)["outgoing"] is None
 

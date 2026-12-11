@@ -385,6 +385,9 @@ def test_a_saved_draft_becomes_the_clients_list_with_the_ai_flag(store_conn, rel
     assert [(i["food_name"], i["grams"]) for i in active["items"]] == [(OATS, 75.0)]
     audit = store_conn.execute("SELECT action FROM audit_log WHERE action = 'suggestions_set'")
     assert len(audit.fetchall()) == 1
+    stored = store_conn.execute("SELECT prompt_version FROM food_suggestion_lists").fetchall()
+    assert [row[0] for row in stored] == [chat.Prompt(PROMPT).version]
+    assert stored[0][0] != _context(_model()).consent_version
 
 
 def test_a_discarded_draft_saves_nothing(store_conn, relationships):
