@@ -4,7 +4,7 @@ import streamlit as st
 
 from src import config, i18n, observability
 from src.agent import memory
-from views import about, account, getting_started, navigation, notifications, sidebar
+from views import about, account, getting_started, navigation, notifications, public_demo, sidebar
 
 # One JSON log handler for the app's lines, set up on every rerun (it keeps a single handler, T8.2).
 observability.configure_logging()
@@ -28,6 +28,9 @@ st.html(config.APP_CSS_PATH)
 # The logo at the top of the sidebar (and in the header when it is collapsed): the repo's own SVG,
 # read by Streamlit as text, so Pillow opens no image (docs/SECURITY.md) (T11.26).
 st.logo(config.LOGO_PATH, size="large")
+# The public demo (T11.56) stops here on a server key or when full, else shows its banner.
+if not public_demo.gate():
+    st.stop()
 
 # Session state: "profile" holds the UserProfile (kg and cm), "units" the unit system the user
 # chose, "language" the UI language (T7.1) and "messages" the chat history (questions, and
@@ -50,6 +53,7 @@ on_start = account.needs_start(user)
 if not on_start:
     with st.sidebar:
         account.sidebar_block(user)
+        public_demo.key_box()
 role_pages = navigation.pages_for(user)
 current_page = st.navigation(role_pages)
 # The bell under the account block, and this run's toasts, once the pages are registered so the

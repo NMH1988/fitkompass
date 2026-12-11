@@ -21,7 +21,7 @@ from src.agent import graph
 from src.store import ai_consents, messages
 from src.store.access import NotFound
 from src.tools.food import food_names
-from views import account, brand_motion, food_requests, resources, tables
+from views import account, brand_motion, food_requests, public_demo, resources, tables
 from views.text import label_of, lang, t
 
 FLASH_KEY = "drafts_flash"
@@ -568,6 +568,7 @@ def section(user_id: str, thread: dict) -> None:
         return
     st.divider()
     st.markdown(f"**{t('drafts.title')}**")
+    public_demo.replay_note()
     _show_flash()
     brand_motion.show_moment(PAGE, LOGO_KEY)
     if not _consent(user_id):

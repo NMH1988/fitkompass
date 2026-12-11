@@ -225,3 +225,20 @@ NOTE_KINDS = (
     "goal_context",
 )
 MAX_NOTE_CHARS = 200
+
+# The public demo's stores (T11.56): one temporary store per browser session, deleted when the
+# session has ended (below) or, at the latest, this long after its last run; at most this many at
+# once, so a rush of visitors cannot fill the free host's disk or memory (a visitor above it is
+# told to come back later).
+PUBLIC_DEMO_SESSION_TTL_SECONDS = 2 * 60 * 60
+PUBLIC_DEMO_MAX_SESSIONS = 30
+# How long a session Streamlit no longer counts as active keeps its store: a browser that lost its
+# connection (a phone switching apps) may come back to the same session within Streamlit's
+# server.disconnectedSessionTTL (120 seconds by default), so the store waits well beyond it.
+PUBLIC_DEMO_DISCONNECT_GRACE_SECONDS = 10 * 60
+# How often a timer deletes the public demo's stores that are due, so none waits for a visitor.
+PUBLIC_DEMO_SWEEP_SECONDS = 60
+
+# The longest OpenRouter key the public demo's key box takes (T11.56); a real key is far shorter,
+# so a longer text is a paste of something else and is refused before it is kept.
+VISITOR_KEY_MAX_CHARS = 200

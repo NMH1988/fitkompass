@@ -12,6 +12,7 @@ from streamlit.util import calc_hash
 from src import account, config, observability
 from src.profile import UserProfile
 from src.store import db, records, users
+from tests.fakes import patch_config
 from tests.store_world import no_threads
 from views import account as views_account
 from views import navigation
@@ -143,7 +144,7 @@ def test_the_chat_cannot_be_reached_without_signing_in(monkeypatch):
 )
 def test_a_broken_secrets_file_is_named(monkeypatch, language, message):
     """A secrets.toml that cannot be parsed says so, instead of "sign-in is off"."""
-    monkeypatch.setattr(config, "secrets_file_broken", lambda: True)
+    patch_config(monkeypatch, "secrets_file_broken", lambda: True)
     at = start(monkeypatch, auth=False, language=language)
     assert message in texts(at)
     assert len(at.tabs) == 4

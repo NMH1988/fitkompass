@@ -1,6 +1,6 @@
 # FitKompass: the Capstone report
 
-This report covers what the agent does, how it is built, how it was evaluated, and its security, privacy and ethical considerations (Case 2 step 6 of [`BRIEF_CAPSTONE.md`](BRIEF_CAPSTONE.md)). It has one section for each of the six topics the reviewer asks about (K1-K6). Each section says what was built and points to the evidence from working runs: results files, logs, and the tests of failures. It also states the section's limits. Where something was left out (a public deployment, K1), the section says why and how it would be done.
+This report covers what the agent does, how it is built, how it was evaluated, and its security, privacy and ethical considerations (Case 2 step 6 of [`BRIEF_CAPSTONE.md`](BRIEF_CAPSTONE.md)). It has one section for each of the six topics the reviewer asks about (K1-K6). Each section says what was built and points to the evidence from working runs: results files, logs, and the tests of failures. It also states the section's limits. Where something was left out (a deployment for real users, K1), the section says why and how it would be done.
 
 The numbers come from runs recorded in [`TESTING.md`](TESTING.md). The design is in [`ARCHITECTURE.md`](ARCHITECTURE.md), the threat model in [`SECURITY.md`](SECURITY.md), and the product decisions in [`PRD.md`](PRD.md) ("Capstone: FitKompass"). Every ticket's criteria are in [`tickets/`](tickets/), and every change's reasons in [`PROGRESS.md`](PROGRESS.md). All data in demos, tests and evaluations is synthetic.
 
@@ -43,9 +43,9 @@ The workspace around the agent has no AI. It covers sign-in and roles, invitatio
 
 ## 3. K1 Deployment
 
-**Where it runs.** On the owner's machine only (`localhost`). A public deployment was left out of the Capstone on purpose ([`DEPLOYMENT.md`](DEPLOYMENT.md), "Rule zero"). Every AI call spends the owner's OpenRouter key, and no anonymous visitor may spend it. The app also stores health data of real people once it is open, which needs a privacy notice, a DPIA and processing agreements first (section 6.4). One command, `streamlit run serve.py`, serves the pages and the chat socket from one process and one port. `streamlit run app.py` serves the pages alone, and the Messages page then says real-time messages are off.
+**Where it runs.** For real users, on the owner's machine only (`localhost`): every AI call spends a key, and no anonymous visitor may spend it ([`DEPLOYMENT.md`](DEPLOYMENT.md), "Rule zero"); the app would also store real people's health data, which needs a privacy notice, a DPIA and processing agreements first (section 6.4). For the showcase, a **public demo** is built for Streamlit Community Cloud's free tier, deployed once the owner has recorded its examples (T11.56, decision D32; [`DEPLOYMENT.md`](DEPLOYMENT.md), "The public demo"): the made-up demo users only, no sign-in and **no key on the server**. The app refuses to start if an OpenRouter, USDA or LangSmith key is set there. Each browser session gets its own temporary store, deleted ten minutes after its browser left or two hours after its last use. Without a key, each AI action on the seeded data replays an example recorded beforehand, labelled as such, through the same guards and checks as a live reply, with no model call. A visitor who has an OpenRouter key may paste it to run the AI live on their own account; it stays in that session's memory. The knowledge base index is the owner's, published once as a release asset and unpacked only if its SHA-256 matches. So nothing a visitor does touches the course's key or costs anything. Locally, one command, `streamlit run serve.py`, serves the pages and the chat socket from one process and one port. `streamlit run app.py` serves the pages alone, and the Messages page then says real-time messages are off.
 
-**How it would be deployed.** The target is Streamlit Community Cloud, which redeploys on every push to `main`. Hugging Face Spaces and Render are the alternatives. Before the first deploy, [`DEPLOYMENT.md`](DEPLOYMENT.md) asks for one of two options: each visitor brings their own key, held in the session only, or an access gate plus a credit limit on the owner's key. It also lists an 11-item checklist: a run from a clean clone, secrets only in the host's settings, the index and the store on a disk the host may reset, memory and CPU limits, costs, the disclaimer on the page, the server address, and the compliance run.
+**How a deployment for real users would be done.** The target is Streamlit Community Cloud, which redeploys on every push to `main`. Hugging Face Spaces and Render are the alternatives. Before the first deploy, [`DEPLOYMENT.md`](DEPLOYMENT.md) asks for one of two options: each visitor brings their own key, held in the session only, or an access gate plus a credit limit on the owner's key. It also lists an 11-item checklist: a run from a clean clone, secrets only in the host's settings, the index and the store on a disk the host may reset, memory and CPU limits, costs, the disclaimer on the page, the server address, and the compliance run.
 
 **Configuration and secrets.**
 - Every setting has a reader in `src/config/environment.py`. Most take `.streamlit/secrets.toml` first, then the environment: the OpenRouter key, the USDA key, the chat token secret (at least 32 characters, the example's placeholder counting as none), the LangSmith key, the tracing flags and demo mode. The account key secret and the Google sign-in (`[auth]`) are read from the secrets file only.
@@ -63,7 +63,8 @@ The workspace around the agent has no AI. It covers sign-in and roles, invitatio
 - **A missing or unreadable key:** a setup message.
 - **A 401 or 402:** a fixed message, with no retry.
 - **A 429, a timeout or a 5xx:** up to `LLM_MAX_RETRIES` (2) retries at a 60-second timeout, then a message for each case.
-- **A missing index:** the command that builds it.
+- **A missing index:** the command that builds it; in the public demo, a download that fails or does not match its hash leaves nothing behind and the chat says the knowledge base could not be loaded.
+- **A key on the public demo's server:** the app starts no page.
 - **Any other error in a turn:** one fixed message and one log line with only the error's type and place (`llm.error_diagnostic()`), never its message.
 - **The store cannot be opened:** the session runs as a guest.
 - **The socket is missing:** the Messages page is read-only and says why.
@@ -71,7 +72,7 @@ The workspace around the agent has no AI. It covers sign-in and roles, invitatio
 
 Streamlit shows its own generic error for anything uncaught, with no details.
 
-**Limits.** No uptime, scaling or backup work has been done, as nothing runs in public. The store file is SQLite on one machine, not encrypted ([`SECURITY.md`](SECURITY.md)). The live evaluation workflow cannot run until the owner sets a key of their own: its secret was deleted on 2026-11-09 because the only key was the school's.
+**Limits.** No uptime, scaling or backup work has been done: the public demo is a free tier with made-up data, at most `config.PUBLIC_DEMO_MAX_SESSIONS` sessions at once, and nothing in it needs keeping. The store file is SQLite on one machine, not encrypted ([`SECURITY.md`](SECURITY.md)). The live evaluation workflow cannot run until the owner sets a key of their own: its secret was deleted on 2026-11-09 because the only key was the school's.
 
 ## 4. K2 AI evaluations (required)
 

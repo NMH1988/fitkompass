@@ -27,7 +27,7 @@ from src.store import ai_consents, dish_counts, recipe_comments
 from src.store import meal_plans as store_plans
 from src.store.access import NotFound
 from src.tools.food import source_for
-from views import account, resources, suggestions, usage_view
+from views import account, public_demo, resources, suggestions, usage_view
 from views import recipes as recipes_view
 from views.text import label_of, lang, plain, t
 
@@ -379,6 +379,7 @@ def section(user_id: str, plan_items: list[dict]) -> None:
     st.divider()
     st.markdown(f"**{t('dishes.title')}**")
     st.caption(t("dishes.intro"))
+    public_demo.replay_note()
     _show_flash()
     _rating(user_id)
     _comment(user_id)
