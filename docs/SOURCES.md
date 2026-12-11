@@ -156,6 +156,10 @@ Not used: `playwright install chromium`. Its dry run (`playwright install --dry-
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+### The public demo's index (T11.56)
+
+The public demo (T11.56) downloads the knowledge base index from the release asset `demo-index-1` of this repository (`fitkompass-index.tar.gz`, published by the owner on 2026-12-11, its SHA-256 checked by the app before it unpacks it; `docs/DEPLOYMENT.md`, "The public demo"). It holds chunks of the approved CC BY articles above, as text and as embedding vectors, each with its `source_url`, `license`, `authors` and `year`, and nothing else: `scripts/package_index.py` refuses a chunk whose source is not in `data/sources.json`. The archive carries `ATTRIBUTION.md` and a `NOTICE.md` that names the change made (text extracted, split into chunks and embedded for search) and that no author, journal or society endorses the app (rules 6 and 7). It is a published copy, not a commit: rule 8 keeps the raw articles and the index out of git, and the asset is not in the repository's history. Each chunk keeps its article's licence, which allows this redistribution with credit (rule 1). Checked by compliance runs 1 and 2 of NMH1988/fitkompass#203 and recorded here after compliance run 1 of NMH1988/fitkompass#208.
+
 ## Excluded
 
 ### Needs permission, restricted or unverified licence
