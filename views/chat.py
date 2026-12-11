@@ -30,7 +30,16 @@ from src import config, guard, preferences, recipes, usage
 from src.store.access import NotFound
 from src.tools import client_thread, coach_clients
 from src.tools import food_api as fdc
-from views import account, brand_motion, resources, sources, tables, tool_results, usage_view
+from views import (
+    account,
+    brand_motion,
+    public_demo,
+    resources,
+    sources,
+    tables,
+    tool_results,
+    usage_view,
+)
 from views.text import lang, t
 
 # The assistant speaks as the app: its avatar is the logo the sidebar and the working logo draw.
@@ -450,8 +459,7 @@ def run_turn(question: str, turn: int, asked: dict | None = None) -> None:
     )
     if result.index_not_ready:
         # Open the index again on the next turn, e.g. once the owner has rebuilt it.
-        resources.index.clear()
-        resources.keyword_index.clear()
+        resources.forget_index()
     state = final_state(result)
     if boxes:
         boxes[-1].update(state=state)
@@ -507,7 +515,11 @@ def tab() -> None:
         # widget sends, so no question reaches a paused conversation from here (should one come
         # all the same, Conversation.run() discards the proposal first).
         st.caption(t("memory.locked"))
+    public_demo.replay_note()
     question = st.chat_input(t("ask.placeholder"), key="chat_input", disabled=pending is not None)
+    if not question and not history:
+        # The public demo's recorded questions, each the first of a new chat as it was recorded.
+        question = public_demo.recorded_question()
     if question:
         invitation.empty()
         asked = {"role": "user", "text": question}

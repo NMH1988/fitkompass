@@ -671,11 +671,11 @@ def test_the_page_and_the_workflow_build_the_draft_client_one_way(monkeypatch):
 
     built = object()
     monkeypatch.setattr(drafting, "build_model", lambda: built)
-    resources.draft_model.clear()
+    resources._shared_client.clear()
     try:
         assert resources.draft_model() is built
     finally:
-        resources.draft_model.clear()
+        resources._shared_client.clear()
     context = workflow.DraftContext(store_path=config.STORE_PATH, prompt=None)
     assert context.chat_model() is built
 

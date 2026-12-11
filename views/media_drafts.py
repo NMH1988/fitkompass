@@ -283,6 +283,8 @@ def _chosen_file():
 
 def section(user: dict, day: date) -> None:
     """Show consent (c), the source choice, the file's button and the cards on Today."""
+    if config.public_demo():
+        return  # no photo or voice note in the public demo: it holds no key (T11.56)
     user_id = user["id"]
     # Before any upload widget is drawn, so no photo or recording is written to a temporary file.
     media.keep_uploads_in_memory()

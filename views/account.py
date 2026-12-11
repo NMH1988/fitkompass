@@ -44,7 +44,9 @@ NAME_LIMITS = {"low": config.DISPLAY_NAME_CHARS[0], "high": config.DISPLAY_NAME_
 
 
 def store_path() -> Path:
-    """Return the store's file: the demo database in demo mode, else config.STORE_PATH."""
+    """Return the store's file: the session's own (public demo), the demo one, or STORE_PATH."""
+    if config.public_demo():
+        return resources.session_store()
     return resources.demo_store() if config.demo_mode() else config.STORE_PATH
 
 
@@ -175,7 +177,8 @@ def _demo_names() -> dict[str, str]:
 
 def _demo_notes() -> None:
     """Show the demo note and, while traces go unmasked (T9.35), the warning to use no real data."""
-    st.caption(f":material/science: {t('account.demo_note')}")
+    if not config.public_demo():  # the public demo's banner says what holds there
+        st.caption(f":material/science: {t('account.demo_note')}")
     if tracing.demo_gate_open():
         st.caption(f":material/warning: {t('account.demo_trace_note')}")
 
@@ -261,7 +264,8 @@ def start_page() -> None:
         store_notice()
         if config.demo_mode():
             st.subheader(t("start.demo_title"), anchor=False)
-            st.markdown(t("start.demo"))
+            # The public demo sends nothing to a model or a service: its AI answers are recorded.
+            st.markdown(t("start.public_demo" if config.public_demo() else "start.demo"))
             _start_demo_picker()
         elif config.sign_in_ready():
             st.subheader(t("start.title"), anchor=False)

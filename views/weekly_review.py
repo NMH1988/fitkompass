@@ -20,7 +20,7 @@ from src import weekly_review as wr
 from src.agent import graph, review
 from src.chat import PromptMissingError
 from src.store import reviews as store_reviews
-from views import account, brand_motion, questions, resources, tables
+from views import account, brand_motion, public_demo, questions, resources, tables
 from views.text import lang, t
 
 # The outcome of the last start or decision, shown once on the next run.
@@ -119,8 +119,7 @@ def _start(user: dict, client_id: str, monday: date) -> None:
         return
     if result.error_code and result.error_code.startswith("index."):
         # Open the index again next time, e.g. once the owner has rebuilt it.
-        resources.index.clear()
-        resources.keyword_index.clear()
+        resources.forget_index()
     if result.outcome == "error":
         brand_motion.play(PAGE, "error")
     _flash(result)
@@ -292,6 +291,7 @@ def coach_section(
     """Show the weekly review of the picked client's week: start it, decide it, or read it."""
     st.subheader(t("review.section"))
     st.caption(f":material/smart_toy: {t('review.intro')}")
+    public_demo.replay_note()
     _show_flash()
     brand_motion.show_moment(PAGE, LOGO_KEY)
     if week.reviews is None:

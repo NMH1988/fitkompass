@@ -96,6 +96,12 @@ EVENTS = frozenset(
         # counts (messages read, left out by the guard, foods kept and dropped); never a message,
         # a food, a target, a name or a user.
         "foods_draft",
+        # The public demo's download of its published index (T11.56): its status (unpacked, or
+        # why it was refused) and duration, or an error's diagnostic; never a URL or a path.
+        "index_fetch",
+        # A failed timed sweep of the public demo's stores (T11.56): its status and the error's
+        # diagnostic only; never a session ID or a path.
+        "public_demo_sweep",
         LOG_FAILED_EVENT,
     }
 )

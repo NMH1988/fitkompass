@@ -15,6 +15,14 @@ ATTRIBUTION_PATH = PROJECT_ROOT / "ATTRIBUTION.md"
 # app's process only (never a server; .claude/rules/security-privacy.md). Gitignored and rebuilt by
 # BUILD_INDEX_COMMAND (D7).
 CHROMA_DIR = PROJECT_ROOT / "chroma"
+# Where scripts/package_index.py writes the public demo's packed index (T11.56), before the owner
+# publishes it as a release asset; gitignored, as the index is.
+INDEX_PACKAGE_PATH = PROJECT_ROOT / "data" / "release" / "fitkompass-index.tar.gz"
+# The model replies recorded on the demo's made-up data, which the public demo replays with no key
+# (T11.56, src/replay.py): written by scripts/record_demo_replays.py, committed.
+DEMO_REPLAYS_PATH = PROJECT_ROOT / "data" / "demo_replays.json"
+# The Capstone video the public demo's recorded examples link to, for the AI working live (T11.49).
+CAPSTONE_VIDEO_URL = "https://youtu.be/kBUkcCu7hh8"
 # The owner's evaluation questions (O2), each with the sources it should find; read by
 # scripts/compare_retrieval.py (T3.3) and the evaluation run (T6.1).
 EVAL_QUESTIONS_PATH = PROJECT_ROOT / "data" / "eval_questions.json"
