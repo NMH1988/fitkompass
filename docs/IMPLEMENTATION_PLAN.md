@@ -325,7 +325,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.56](tickets/T11.56.md) | NMH1988/fitkompass#186 | (P2) A public "Try the demo" for the showcase: no key on the server, recorded AI examples, and the visitor's own key | L | T9.5, T11.13, T11.49 | - | done |
 | [T11.57](tickets/T11.57.md) | NMH1988/fitkompass#188 | (P1) The sidebar goal's callback raises nothing when its key is gone, and an unchanged goal writes no entry | S | T9.5 | - | done |
 | [T11.58](tickets/T11.58.md) | NMH1988/fitkompass#190 | (P2) On a phone, the Messages page reaches the conversation sooner: a short privacy line and the full intro in an expander | S | T11.55 | - | done |
-| [T11.59](tickets/T11.59.md) | NMH1988/fitkompass#193 | (P2) Consent (e)'s text names only where notes go: no suggested foods drafts, and "Wochenbericht" in German | S | T11.16, T11.58 | - | in review |
+| [T11.59](tickets/T11.59.md) | NMH1988/fitkompass#193 | (P2) Consent (e)'s text names only where notes go: no suggested foods drafts, and "Wochenbericht" in German | S | T11.16, T11.58 | - | done |
 | [T11.60](tickets/T11.60.md) | NMH1988/fitkompass#197 | (P1) CI: accept the four orjson 3.13.0 advisories until a fixed orjson is released | S | T1.6 | - | done |
 | [T11.61](tickets/T11.61.md) | NMH1988/fitkompass#199 | (P2) Remove the orjson ignores once a fixed orjson is released | S | T11.60 | - | in progress, the removal waits for a fixed orjson release |
 | **Last** | | | | | | |
