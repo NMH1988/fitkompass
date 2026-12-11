@@ -61,11 +61,13 @@ jobs:
       #   PYSEC-2026-3815 = CVE-2026-45831 (server RBAC ignores tenant/database/collection scope)
       #   PYSEC-2026-3813 = CVE-2026-45830 (server lacks cross-tenant authorization checks)
       # Accepted risk, documented in docs/SECURITY.md (T11.60): these four orjson 3.13.0 advisories
-      # (no fixed version yet) concern orjson's loads() and its compact dumps(). orjson is pulled in
-      # by other packages and never imported by the app: chromadb uses it only in its HTTP client and
-      # server, langgraph only in its SQLite store, langgraph-sdk only as a LangGraph server client
-      # (the app uses none of them), and langsmith only to send traces when tracing is on. Remove
-      # each line once a fixed orjson release is installed.
+      # (no fixed version yet) concern orjson's loads() and its compact dumps(). The app's own code
+      # never imports orjson; other packages load it, and of the app's paths only one calls it: with
+      # tracing on (FITKOMPASS_TRACING) or an evaluation experiment recorded (--langsmith), langsmith
+      # runs each run's unmasked inputs and outputs through compact dumps() before the app's mask.
+      # Both stay off outside the owner's own machine until a fix is installed. Dependabot will not
+      # propose the fix (orjson is not in pyproject.toml), so T11.61 checks for it. Remove each line
+      # once a fixed orjson release is installed.
       #   PYSEC-2026-4403 = loads() reuses a cached key on a 64-bit hash collision
       #   PYSEC-2026-4404 = compact dumps() of a list or tuple can overrun the space for numbers
       #   PYSEC-2026-4405 = loads() reads a memoryview without checking it was released

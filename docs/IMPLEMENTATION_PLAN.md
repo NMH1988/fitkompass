@@ -318,7 +318,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.55](tickets/T11.55.md) | NMH1988/fitkompass#185 | (P2) The bug hunt's low findings that the app can fix | M | T11.53, T11.54 | - | done |
 | [T11.57](tickets/T11.57.md) | NMH1988/fitkompass#188 | (P1) The sidebar goal's callback raises nothing when its key is gone, and an unchanged goal writes no entry | S | T9.5 | - | done |
 | [T11.58](tickets/T11.58.md) | NMH1988/fitkompass#190 | (P2) On a phone, the Messages page reaches the conversation sooner: a short privacy line and the full intro in an expander | S | T11.55 | - | todo |
-| [T11.60](tickets/T11.60.md) | NMH1988/fitkompass#197 | (P1) CI: accept the four orjson 3.13.0 advisories until a fixed orjson is released | S | T1.6 | - | todo |
+| [T11.60](tickets/T11.60.md) | NMH1988/fitkompass#197 | (P1) CI: accept the four orjson 3.13.0 advisories until a fixed orjson is released | S | T1.6 | - | done |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
