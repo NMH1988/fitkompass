@@ -11,9 +11,11 @@ import json
 import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import Expander
 from streamlit.util import calc_hash
 
 from src import chat, config
+from src.i18n import TEXT
 from src.realtime import page as realtime_page
 from src.realtime import server as realtime_server
 from src.realtime import tokens
@@ -326,3 +328,111 @@ def test_a_name_like_a_web_address_in_the_heading_is_no_link(monkeypatch):
     at = _run(monkeypatch)
     headings = [str(item.value) for item in at.markdown if "attacker" in str(item.value)]
     assert headings and all("www.attacker" not in heading for heading in headings)
+
+
+def _walk(node):
+    """Yield a page node and every node under it, in the order the page draws them."""
+    yield node
+    for _, child in sorted(getattr(node, "children", {}).items()):
+        yield from _walk(child)
+
+
+def _position(at: AppTest, kind: str, text: str) -> int:
+    """Return the drawing position of the first element of a kind whose value or label is text."""
+    for index, node in enumerate(_walk(at.main)):
+        if node.type != kind:
+            continue
+        # An expander is a block: its label is its text (a block has no value of its own).
+        shown = node.label if isinstance(node, Expander) else node.value
+        if text in str(shown):
+            return index
+    raise AssertionError(f"no {kind} holding {text!r}")
+
+
+def _store_role(role: str, *, with_thread: bool) -> None:
+    """Store USER_ID in a role, with one active conversation or none."""
+    if role == "coach":
+        if with_thread:
+            _coach_with_client()
+        else:
+            store_account("coach", "Coach Sam")
+        return
+    store_account("gymer", profile=PROFILE)
+    if with_thread:
+        _user(COACH, "coach", "Mia")
+        _pair(COACH, USER_ID)
+
+
+def _assert_layered_notice(at: AppTest, role: str, lang: str) -> None:
+    """Assert the summary sits above a collapsed expander naming every use, before the caption."""
+    words = TEXT[lang]
+    summary = words[f"messages.summary_{role}"]
+    # The closing line's "last five" are the uses after the gymer's own drafts.
+    assert messages_view.USES[0] == "drafts" and len(messages_view.USES) == 6
+    [about] = at.expander
+    assert about.label == words["messages.about"] and about.proto.expanded is False
+    [body] = about.markdown
+    assert body.value.startswith(words[f"messages.intro_{role}"])
+    for use in messages_view.USES:
+        assert f"- {words[f'messages.use_{use}_{role}']}" in body.value
+    assert body.value.endswith(words[f"messages.uses_end_{role}"])
+    assert summary not in body.value
+    assert (
+        _position(at, "markdown", summary)
+        < _position(at, "expander", words["messages.about"])
+        < _position(at, "caption", words["messages.made_up_only"])
+    )
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+@pytest.mark.parametrize("role", ["coach", "gymer"])
+def test_the_notice_is_one_sentence_above_the_conversation_and_the_rest_folded(
+    monkeypatch, role, lang
+):
+    """One sentence and a collapsed notice with all six uses come before the conversation."""
+    _store_role(role, with_thread=True)
+    at = _run(monkeypatch, language=lang)
+    _assert_layered_notice(at, role, lang)
+    conversation = TEXT[lang]["messages.with"].format(name="Mia")
+    caption = _position(at, "caption", TEXT[lang]["messages.made_up_only"])
+    assert caption < _position(at, "markdown", conversation)
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+@pytest.mark.parametrize("role", ["coach", "gymer"])
+def test_with_no_conversation_the_page_shows_the_same_notice(monkeypatch, role, lang):
+    """The page with no conversation yet has the same sentence and collapsed notice."""
+    _store_role(role, with_thread=False)
+    at = _run(monkeypatch, language=lang)
+    _assert_layered_notice(at, role, lang)
+    assert TEXT[lang][f"messages.none_{role}"] in texts(at)
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_the_summary_says_where_who_and_when_the_ai(lang):
+    """Each summary names the storage, both readers and the consent, as the full notice does."""
+    words = TEXT[lang]
+    stored, consent = (
+        ("this computer", "consent") if lang == "en" else ("diesem Computer", "Einwilligung")
+    )
+    for role, other in (
+        ("coach", ("the client", "dem Klienten")),
+        ("gymer", ("your coach", "Ihrem Coach")),
+    ):
+        summary = words[f"messages.summary_{role}"]
+        assert stored in summary and consent in summary
+        assert other[0 if lang == "en" else 1] in summary
+        assert summary.count(".") == 1  # one sentence
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_with_several_conversations_the_notice_comes_before_the_picker(monkeypatch, lang):
+    """A coach with two clients sees the sentence and the folded notice above the picker."""
+    _coach_with_client()
+    _user("gym-noa", "gymer", "Noa")
+    _pair(USER_ID, "gym-noa")
+    at = _run(monkeypatch, language=lang)
+    _assert_layered_notice(at, "coach", lang)
+    caption = _position(at, "caption", TEXT[lang]["messages.made_up_only"])
+    picker = next(i for i, node in enumerate(_walk(at.main)) if node.type == "selectbox")
+    assert at.selectbox[0].label == TEXT[lang]["messages.pick"] and caption < picker
