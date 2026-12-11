@@ -128,6 +128,67 @@ def test_the_version_ignores_the_coachs_name_and_changes_with_the_text():
     assert client_notes.version() == version
 
 
+# Consent (e)'s version before T11.59 took the suggested foods drafts out of its text.
+VERSION_BEFORE_T11_59 = "527336b8c27e"
+
+
+@pytest.mark.parametrize(
+    ("language", "named", "unnamed"),
+    [
+        (
+            "en",
+            (
+                "AI chat and in the drafts of your weekly review",
+                "You can withdraw this consent at any time with one click.",
+            ),
+            ("suggested foods", "when it is available"),
+        ),
+        (
+            "de",
+            (
+                "KI-Chat von",
+                "Entwürfen Ihres Wochenberichts",
+                "einen solchen Wochenbericht",
+                "Sie können diese Einwilligung jederzeit mit einem Klick widerrufen.",
+            ),
+            ("Lebensmittel für Sie", "vorgeschlagener", "sobald verfügbar", "Wochenauswertung"),
+        ),
+    ],
+)
+def test_consent_e_names_only_the_flows_that_read_notes(language, named, unnamed):
+    """The text names the AI chat, the weekly review and withdrawal, never suggested foods."""
+    text = client_notes.text(language, "Coach Ola")
+    for phrase in named:
+        assert phrase in text
+    for phrase in unnamed:
+        assert phrase not in text
+    # The gymer's own notes on My data use the same German word as the consent.
+    intro = i18n.t("client_notes.own_intro", language)
+    assert "Wochenauswertung" not in intro
+    if language == "de":
+        assert "Entwurf des Wochenberichts" in intro
+
+
+def test_a_consent_given_before_t11_59_is_asked_again_and_reads_no_notes(monkeypatch, thread):
+    """The changed text has a new version: the old consent no longer opens the notes."""
+    from src.store.access import NotFound
+
+    assert client_notes.version() != VERSION_BEFORE_T11_59
+    with db.connect() as conn:
+        ai_consents.give(conn, USER_ID, "client_notes", VERSION_BEFORE_T11_59, thread)
+        notes.add_client_note(
+            conn, COACH, USER_ID, "food_preference", "likes rice", VERSION_BEFORE_T11_59
+        )
+        with pytest.raises(NotFound):
+            notes.list_client_notes(conn, COACH, USER_ID, client_notes.version())
+        # The note stays kept until the gymer stops notes or the coaching ends.
+        assert [note["text"] for note in notes.list_own_notes(conn, USER_ID)] == ["likes rice"]
+    assert not _given(thread)
+    at = _run(monkeypatch)
+    assert "The text of this consent has changed" in texts(at)
+    assert _buttons(at, "Allow notes")
+
+
 NOTED_THREAD = "review-" + "a" * 32
 
 

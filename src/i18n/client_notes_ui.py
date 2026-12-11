@@ -119,7 +119,7 @@ DE: dict[str, str] = {
     "client_notes.own_title": "Notizen, die die KI Ihres Coachs über Sie entworfen hat",
     "client_notes.own_intro": (
         "Notizen, die die KI Ihres Coachs aus Ihren Nachrichten entworfen und Ihr Coach "
-        "freigegeben hat. Löschen Sie hier jede einzelne; ein Entwurf der Wochenauswertung, der "
+        "freigegeben hat. Löschen Sie hier jede einzelne; ein Entwurf des Wochenberichts, der "
         "noch auf Ihren Coach wartet und Notizen genutzt hat, wird mit gelöscht. Wenn Sie "
         "„Die Notizen Ihres Coachs über Sie“ auf der Seite Nachrichten ausschalten oder Ihr "
         "Coaching endet, werden alle gelöscht."
