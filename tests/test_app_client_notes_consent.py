@@ -137,18 +137,26 @@ VERSION_BEFORE_T11_59 = "527336b8c27e"
     [
         (
             "en",
-            ("AI chat and in the drafts of your weekly review",),
+            (
+                "AI chat and in the drafts of your weekly review",
+                "You can withdraw this consent at any time with one click.",
+            ),
             ("suggested foods", "when it is available"),
         ),
         (
             "de",
-            ("KI-Chat von", "Entwürfen Ihres Wochenberichts", "einen solchen Wochenbericht"),
+            (
+                "KI-Chat von",
+                "Entwürfen Ihres Wochenberichts",
+                "einen solchen Wochenbericht",
+                "Sie können diese Einwilligung jederzeit mit einem Klick widerrufen.",
+            ),
             ("Lebensmittel für Sie", "vorgeschlagener", "sobald verfügbar", "Wochenauswertung"),
         ),
     ],
 )
 def test_consent_e_names_only_the_flows_that_read_notes(language, named, unnamed):
-    """The text names the coach's AI chat and the weekly review, never suggested foods."""
+    """The text names the AI chat, the weekly review and withdrawal, never suggested foods."""
     text = client_notes.text(language, "Coach Ola")
     for phrase in named:
         assert phrase in text
