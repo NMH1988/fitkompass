@@ -164,10 +164,11 @@ EN: dict[str, str] = {
         "Pick a made-up user below to try a coach's or a gymer's pages. The AI's answers in this "
         "demo were recorded beforehand on its made-up data: nothing you enter is sent to an AI "
         "model or to any other service, unless you add your own OpenRouter key in the sidebar. "
-        "The coach's AI drafts on Client week (suggested foods, notes, the weekly review) need "
-        "the client's consent, as with a real client: first pick Demo gymer Sam and, on "
-        "Messages, press Switch on for the coach's uses and Allow notes; then pick Demo coach "
-        "Alex."
+        "The coach's recorded drafts on \"Client week\" were made with Sam's consents on. To "
+        'see them, first pick Demo gymer Sam and, on "Messages", press "Switch on" under the '
+        'weekly review drafts and under the suggested foods drafts, then "Allow notes". Then '
+        'pick Demo coach Alex, choose Sam on "Client week" and draft the weekly review of last '
+        "week before you save a note (a saved note changes what the review reads)."
     ),
     "start.demo": (
         "Demo mode: pick a made-up user below to try a coach's or a gymer's pages (what they save "
@@ -373,10 +374,13 @@ DE: dict[str, str] = {
         "auszuprobieren. Die Antworten der KI in dieser Demo wurden vorab auf ihren erfundenen "
         "Daten aufgezeichnet: Nichts, was Sie eingeben, geht an ein KI-Modell oder einen anderen "
         "Dienst, außer Sie geben in der Seitenleiste Ihren eigenen OpenRouter-Schlüssel ein. "
-        "Die KI-Entwürfe des Coachs auf Klientenwoche (vorgeschlagene Lebensmittel, Notizen, "
-        "Wochenbericht) brauchen wie bei einem echten Klienten dessen Einwilligung: Wählen Sie "
-        "zuerst Demo gymer Sam und drücken Sie unter Nachrichten Einschalten für die Nutzungen "
-        "des Coachs und Notizen erlauben; wählen Sie dann Demo coach Alex."
+        "Die aufgezeichneten Entwürfe des Coachs auf der Seite „Klientenwoche“ entstanden mit "
+        "Sams Einwilligungen. Um sie zu sehen, wählen Sie zuerst Demo gymer Sam und drücken "
+        "unter „Nachrichten“ bei den Wochenbericht-Entwürfen und bei den Entwürfen für "
+        "Lebensmittelvorschläge „Einschalten“, dann „Notizen erlauben“. Wählen Sie dann Demo "
+        "coach Alex, auf „Klientenwoche“ Sam, und lassen Sie den Wochenbericht der letzten Woche "
+        "entwerfen, bevor Sie eine Notiz speichern (eine gespeicherte Notiz ändert, was der "
+        "Bericht liest)."
     ),
     "start.demo": (
         "Demo-Modus: Wählen Sie unten einen erfundenen Nutzer, um die Seiten eines Coachs oder "
