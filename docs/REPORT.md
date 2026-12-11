@@ -157,6 +157,8 @@ A session may ask 10 questions a minute and 50 in all. Tool arguments are valida
 - **The weekly review** is checked for its schema, every citation against the chunks it was given, the 1,200 kcal/day calorie floor in the common wordings, diagnosis and program wording, numbers it does not hold, and copied field names. It gets one retry before it ends `invalid`.
 - **A reply draft** passes the domain guardrails and checks for diagnosis, program and calorie floor wording, another client's name or reference, and any link.
 - **A dish** is checked for its foods and grams within the plan, values from the USDA table, the day's floor, and a name free of health claims.
+- **A client note** passes the guard and the domain guardrails, and is dropped when it names an allergy or intolerance, the coach or a client by name or reference, or a link.
+- **A suggested foods list** keeps only names matched to the USDA table, grams within the food log's range, the fixed meal slots and the list's cap; a supplement (`config.FOODS_EXCLUDED_PATTERNS`) or a name with a health claim, a diagnosis or a guardrail topic, the checks a dish name passes, is dropped.
 - **A food card's** nutrients come from the USDA table in code, never from the model's text. The model reads the amounts (grams, a weight, sets and reps), which the gymer sees and approves on the card.
 - **No link a model writes becomes a button or a redirect.** The app builds only two kinds of link from these flows: a YouTube search quoted in code, and the coach's own video link behind a redirect that goes only to the stored link (D28). The cited articles' links in the Sources list come from the source data, not from the model. A coach's chat answer and a reply draft show no link at all. A guest's answer is rendered as Markdown, where a link the model wrote can still show (a known limit in [`SECURITY.md`](SECURITY.md)). No answer is rendered as HTML.
 
@@ -195,7 +197,14 @@ A session may ask 10 questions a minute and 50 in all. Tool arguments are valida
 
 ### 6.4 Limits, and what a real user would need first
 
-- **Injection patterns** catch common attacks, not all: 25 of 48 attacks in the offline set get through. Delimiting and the system prompt are the second line, and the guardrails in code (the floor, the age limit, the review's checks) hold whatever the model does. A model classifier for injected instructions was weighed and not built (T10.1).
+- **Injection patterns** catch common attacks, not all: 25 of 48 attacks in the offline set get through. The same patterns (`guard.check_text()`) guard every text a person wrote that the Capstone sends to a model: a gymer's messages to the draft model; a client's thread in the coach's chat and in a reply draft; the client's messages in the weekly review, the suggested foods draft and the notes draft; the coach's note on a reply; and the description or transcript of a photo or a voice note, before its second call. What limits the damage on each path:
+  - the text is escaped and delimited as data, never put in the system prompt;
+  - a consent is checked in the store right before each call;
+  - every draft waits for a person's approval (the gymer's for their own entries, the coach's for the rest), and its output passes the checks in code of section 6.1;
+  - a chat answer that repeats an injected instruction is not kept in the conversation's memory (T10.1).
+
+  A model classifier for injected instructions was weighed and not built (T10.1).
+- **Some output checks are still text patterns.** The weekly review's kcal figures are numeric fields, checked against the 1,200 kcal floor by arithmetic (T10.2), beside the patterns kept for its prose. A reply draft is free prose with no target to compare with, so it has no such field. Its checks read the text in English and German instead: a kcal figure below the floor, and a cut by a kcal amount. A cut is refused whatever its size, rather than judged, so the coach writes such advice themselves (T11.32). A client note is checked by the domain guardrails' patterns too, the suggested foods list drops supplements by name patterns (`config.FOODS_EXCLUDED_PATTERNS`), and a dish name or a suggested food's name is checked against health claim and diagnosis patterns (`config.DISH_CLAIM_PATTERNS`). A wording the patterns do not list gets through. For a draft a person approves, that person is then the last check; a dish name reaches the gymer with no one's approval.
 - **The rate limit** lives in the browser session, so a reload starts a new quota.
 - **A photo or a voice note is the one exception to "guard first".** The guard reads text, so the whole file reaches OpenRouter and OpenAI before any check. The consent text and the page say so and ask the gymer to keep people, documents and labels out of it.
 - **The socket's origin check** stops another web page in the browser, not a local program. Such a program still needs a valid token.

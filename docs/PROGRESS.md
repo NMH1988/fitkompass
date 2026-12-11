@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-11 · T11.65 The report names the Capstone's pattern-based checks as limits, and its red-team figures follow the fixture · NMH1988/fitkompass#216 (closes NMH1988/fitkompass#212)](progress/2026-12-11-T11.65.md)
 - [2026-12-11 · T11.62 Records: the owner's approval of the criteria · NMH1988/fitkompass#215 (closes NMH1988/fitkompass#214)](progress/2026-12-11-T11.62.md)
 - [2026-12-11 · T11.13 Records: the course repository's updates to c750f3a and 1589b61 · NMH1988/fitkompass#211 (closes NMH1988/fitkompass#210)](progress/2026-12-11-T11.13-2.md)
 - [2026-12-11 · T11.59 Consent (e)'s text names only where notes go: no suggested foods drafts, and "Wochenbericht" in German · NMH1988/fitkompass#202 (closes NMH1988/fitkompass#193)](progress/2026-12-11-T11.59.md)
