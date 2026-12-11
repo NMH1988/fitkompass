@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 import streamlit as st
 
-from src import i18n
+from src import config, i18n
 
 
 def lang() -> i18n.Language:
@@ -14,6 +14,9 @@ def lang() -> i18n.Language:
 
 def t(key: str, **params: object) -> str:
     """Return a UI text in the session's language."""
+    if key == "llm.invalid_key" and config.public_demo():
+        # The public demo has no secrets file: a rejected key is the one the visitor entered.
+        key = "llm.invalid_visitor_key"
     return i18n.t(key, lang(), **params)
 
 

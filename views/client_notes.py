@@ -21,7 +21,7 @@ from src.agent import notes as workflow
 from src.store import notes
 from src.store.access import NotFound
 from src.store.users import display_name_of
-from views import account, resources, tables
+from views import account, public_demo, resources, tables
 from views.text import t
 
 FLASH_KEY = "client_notes_run_flash"
@@ -175,6 +175,7 @@ def coach_section(user: dict, client_id: str) -> None:
             st.caption(f":material/smart_toy: {t('client_notes.label')}")
     else:
         st.caption(t("client_notes.none"))
+    public_demo.replay_note()
     pending = _drafter(user["id"]).pending()
     if pending is not None:
         _cards(user["id"], pending)

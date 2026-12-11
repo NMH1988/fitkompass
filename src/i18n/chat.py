@@ -210,6 +210,11 @@ EN: dict[str, str] = {
         "The knowledge base index was built with a different embedding model. "
         f"Run `{_BUILD}` to build it."
     ),
+    # The public demo could not download its published index (T11.56): nothing to build.
+    "index.unavailable": (
+        "The knowledge base could not be loaded just now, so there is no answer from the "
+        "research. Please try again later."
+    ),
     "prompt.answer_missing": config.PROMPT_MISSING_MESSAGE,
     "prompt.query_missing": config.QUERY_PROMPT_MISSING_MESSAGE,
     "prompt.language_missing": config.LANGUAGE_PROMPT_MISSING_MESSAGE,
@@ -435,6 +440,10 @@ DE: dict[str, str] = {
     "index.other_model": (
         "Der Index der Wissensbasis wurde mit einem anderen Embedding-Modell erstellt. Führen "
         f"Sie `{_BUILD}` aus, um ihn zu erstellen."
+    ),
+    "index.unavailable": (
+        "Die Wissensbasis konnte gerade nicht geladen werden, daher gibt es keine Antwort aus "
+        "der Forschung. Bitte versuchen Sie es später noch einmal."
     ),
     "prompt.answer_missing": (
         "Der Antwort-Prompt `src/prompts/answer_system.md` fehlt oder ist leer, daher kann keine "

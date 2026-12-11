@@ -303,6 +303,30 @@ NEW_NAMES = frozenset(
         "NOTE_PROMPT_MISSING_MESSAGE",
         "NOTE_PROMPT_PATH",
         "GETTING_STARTED_DIARY_DAYS",  # T11.46: the getting started box's diary window
+        # T11.56: the public demo, recording its replies, the replies' file and the video link.
+        "PUBLIC_DEMO_NAME",
+        "DEMO_RECORD_NAME",
+        "public_demo",
+        "demo_recording",
+        "DEMO_REPLAYS_PATH",
+        "CAPSTONE_VIDEO_URL",
+        # T11.56: the keys the public demo fails closed on, and its per-session stores' limits.
+        "SERVER_KEY_NAMES",
+        "server_key_set",
+        "PUBLIC_DEMO_SESSION_TTL_SECONDS",
+        "PUBLIC_DEMO_MAX_SESSIONS",
+        "PUBLIC_DEMO_DISCONNECT_GRACE_SECONDS",
+        "PUBLIC_DEMO_SWEEP_SECONDS",
+        "public_demo_requested",
+        "VISITOR_KEY_MAX_CHARS",
+        # T11.56: the public demo's published index and where the owner's script packs it.
+        "PUBLIC_INDEX_URL",
+        "PUBLIC_INDEX_SHA256",
+        "PUBLIC_INDEX_HOSTS",
+        "PUBLIC_INDEX_MAX_BYTES",
+        "PUBLIC_INDEX_MAX_UNPACKED_BYTES",
+        "PUBLIC_INDEX_TIMEOUT_SECONDS",
+        "INDEX_PACKAGE_PATH",
     }
 )
 

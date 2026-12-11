@@ -113,11 +113,24 @@ DAY_PLANS = (
     ),
 )
 # A short made-up conversation between the coach and Sam (T11.4b), in the order it was sent: text
-# we wrote ourselves, so the Messages page has a thread to show.
+# we wrote ourselves, so the Messages page has a thread to show. Sam's last message names foods
+# with amounts and a workout, so drafting entries from it shows cards (T11.56's recorded demo).
 MESSAGES = (
     (COACH.id, "Hi Sam, how did the squats feel this week?"),
     (SHARING_GYMER.id, "Good! The last set at 100 kg was hard but clean."),
     (COACH.id, "Great. Keep the weight next session and aim for the same form."),
+    (
+        SHARING_GYMER.id,
+        "Will do. Breakfast today was 80 g oats with 200 g Greek yogurt and a banana, and "
+        "this evening I did 4 sets of 6 squats at 100 kg.",
+    ),
+)
+# The coach's chat questions the public demo has a recorded answer for (T11.56), each asked as the
+# first of a new chat. Knowledge questions only: an answer from the clients' records would change
+# with the day the demo starts. Taken from docs/USER_GUIDE.md.
+CHAT_QUESTIONS = (
+    "How much protein a day helps build muscle?",
+    "How many sets per week build the most muscle?",
 )
 # Sam's own messages of last week (T11.14): (the day, 0 being Monday; the Berlin hour; the text),
 # so the coach's weekly review of the finished week has messages to read once Sam turns consent

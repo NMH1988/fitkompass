@@ -117,6 +117,27 @@ BUILD_INDEX_COMMAND = "python scripts/build_index.py"
 # loses little work and the build can show its progress.
 EMBEDDING_BATCH_SIZE = 64
 
+# The public demo's index (T11.56): the owner's built index, packed by scripts/package_index.py
+# and published once as a release asset of this repository. The public demo downloads it into
+# CHROMA_DIR when that holds no index, and unpacks it only if its SHA-256 is this one, so a changed
+# or swapped file is never opened. A new package needs a new tag, URL and SHA-256 here.
+PUBLIC_INDEX_URL = (
+    "https://github.com/NMH1988/fitkompass/releases/download/demo-index-1/fitkompass-index.tar.gz"
+)
+# The hash also guards the vector folder's index_metadata.pickle, which chromadb unpickles when it
+# opens the index: only the owner's own package is ever unpacked (docs/SECURITY.md).
+PUBLIC_INDEX_SHA256 = "266f695b1ed191d0467933189bbc31341fb48eb496fe11d935a2b0257cd3a86a"
+# The hosts the download may reach: GitHub, which answers a release asset with a redirect to its
+# file host. Only https, on the default port, with no user name.
+PUBLIC_INDEX_HOSTS = frozenset(
+    {"github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"}
+)
+# The package of 2026-12-10 is 36.5 MB packed and 90.5 MB unpacked (2304 chunks); a larger
+# download or unpacked size is refused.
+PUBLIC_INDEX_MAX_BYTES = 100 * 1024 * 1024
+PUBLIC_INDEX_MAX_UNPACKED_BYTES = 250 * 1024 * 1024
+PUBLIC_INDEX_TIMEOUT_SECONDS = 60
+
 # Retrieval and answers for one chat turn (T3.1; query translation and hybrid search extend it in
 # T3.2 and T3.3). The best chunks after RRF given to the answer model, labelled [S1]...[S6]; also
 # the length of each vector and keyword list that RRF merges.

@@ -17,7 +17,7 @@ import streamlit as st
 from src import chat, coach_thread, config, guard
 from src.agent import food_drafts as workflow
 from src.agent import graph
-from views import account, resources
+from views import account, public_demo, resources
 from views.text import t
 
 # The outcome of the last press, shown once on the next run.
@@ -119,6 +119,7 @@ def section(user: dict, client_id: str, draft_key: str) -> None:
     # `draft_key` is the editor's session key (views/suggestions.py): a draft is loaded into it, and
     # a discarded one is dropped from it, so the editor shows the saved list again.
     leave_other_clients(user["id"], client_id)
+    public_demo.replay_note()
     _show_flash()
     waiting = pending(user["id"], client_id)
     if waiting is None:

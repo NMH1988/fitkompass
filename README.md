@@ -4,6 +4,8 @@
 
 **Capstone report:** [`docs/REPORT.md`](docs/REPORT.md), with what the agent does, how it is built, its evaluation, its security and privacy, and one section for each review topic (K1-K6). **User guide:** [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md), with every page, the use cases and the optional settings.
 
+**Try the demo:** a public demo with made-up users and data, no sign-in and no key on the server; the AI actions show recorded examples, or run live with your own OpenRouter key (T11.56). The link follows here once it is deployed.
+
 **Status:** the Turing College AI Engineering Capstone (Case 2, an AI agent for task automation, with one Case 4 tool: photos and voice notes; [`docs/BRIEF_CAPSTONE.md`](docs/BRIEF_CAPSTONE.md), deadline 2026-12-16). It continues the Sprint 3 project, Fitcoach AI Assistant (https://github.com/NMH1988/fitcoach-ai-assistant), cloned here with its full history and renamed (T11.2). Every ticket and its status are in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md), and what each change did and why in [`docs/PROGRESS.md`](docs/PROGRESS.md). The app runs locally; it is not deployed ([`docs/REPORT.md`](docs/REPORT.md), K1).
 
 ![A coach asks the chat how much protein a day helps build muscle; the answer appears with numbered citations, and the list of cited research articles opens below it](docs/media/chat.gif)
@@ -78,7 +80,7 @@ The design and its decisions are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.m
 | E2c evaluations | REPORT, section 4 (K2) |
 | E3 security, privacy and quality | REPORT, section 6 (K4); [`docs/SECURITY.md`](docs/SECURITY.md) |
 | E4 presentation (optional) | [`docs/PRESENTATION.md`](docs/PRESENTATION.md) (the outline: SCR and one SMART goal) and its slide deck, [`docs/presentation/FitKompass.pptx`](docs/presentation/FitKompass.pptx) |
-| E5 showcase (optional) | To come (O23) |
+| E5 showcase (optional) | To come (O23), with the public demo (T11.56; [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), "The public demo") |
 | K1 Deployment | REPORT, section 3 |
 | K2 AI evaluations | REPORT, section 4 |
 | K3 LLM observability | REPORT, section 5 |
