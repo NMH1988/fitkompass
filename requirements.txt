@@ -1,0 +1,4 @@
+# For Streamlit Community Cloud (T11.56, docs/DEPLOYMENT.md): it reads a requirements.txt, and a
+# pyproject.toml only as Poetry's. The one line installs this project with the pinned dependencies
+# of pyproject.toml, which stays the only list of them. Locally, install as the README says.
+.
