@@ -324,7 +324,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.58](tickets/T11.58.md) | NMH1988/fitkompass#190 | (P2) On a phone, the Messages page reaches the conversation sooner: a short privacy line and the full intro in an expander | S | T11.55 | - | done |
 | [T11.59](tickets/T11.59.md) | NMH1988/fitkompass#193 | (P2) Consent (e)'s text names only where notes go: no suggested foods drafts, and "Wochenbericht" in German | S | T11.16, T11.58 | - | todo |
 | [T11.60](tickets/T11.60.md) | NMH1988/fitkompass#197 | (P1) CI: accept the four orjson 3.13.0 advisories until a fixed orjson is released | S | T1.6 | - | done |
-| [T11.61](tickets/T11.61.md) | NMH1988/fitkompass#199 | (P2) Remove the orjson ignores once a fixed orjson is released | S | T11.60 | - | todo |
+| [T11.61](tickets/T11.61.md) | NMH1988/fitkompass#199 | (P2) Remove the orjson ignores once a fixed orjson is released | S | T11.60 | - | in progress, the removal waits for a fixed orjson release |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
