@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-11 · T11.13 Records: the course repository's update to c750f3a · NMH1988/fitkompass#PR](progress/2026-12-11-T11.13-2.md)
+- [2026-12-11 · T11.13 Records: the course repository's update to c750f3a · NMH1988/fitkompass#211 (closes NMH1988/fitkompass#210)](progress/2026-12-11-T11.13-2.md)
 - [2026-12-11 · T11.13 The README links the showcase entry; the whole-repo compliance run before submission · NMH1988/fitkompass#208 (closes NMH1988/fitkompass#20)](progress/2026-12-11-T11.13.md)
 - [2026-12-11 · T11.43 The review evaluation's tests that fail from 2026-12-17: their day follows the real clock · NMH1988/fitkompass#205 (closes NMH1988/fitkompass#143)](progress/2026-12-11-T11.43.md)
 - [2026-12-11 · T11.56 Records: the public demo is deployed; the start page says how to see the coach's drafts · NMH1988/fitkompass#207 (closes NMH1988/fitkompass#186)](progress/2026-12-11-T11.56-2.md)
