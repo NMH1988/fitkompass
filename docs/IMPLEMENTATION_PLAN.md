@@ -322,7 +322,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.53](tickets/T11.53.md) | NMH1988/fitkompass#177 | (P2) A bug hunt in two layers: an AppTest sweep of every page and an app-tester agent | M | T11.50 | - | done |
 | [T11.54](tickets/T11.54.md) | NMH1988/fitkompass#181 | (P1) A saved recipe empties its form, and an amount out of range is refused with a message | S | T11.53, T11.8, T9.34 | - | done |
 | [T11.55](tickets/T11.55.md) | NMH1988/fitkompass#185 | (P2) The bug hunt's low findings that the app can fix | M | T11.53, T11.54 | - | done |
-| [T11.56](tickets/T11.56.md) | NMH1988/fitkompass#186 | (P2) A public "Try the demo" for the showcase: no key on the server, recorded AI examples, and the visitor's own key | L | T9.5, T11.13, T11.49 | - | in progress |
+| [T11.56](tickets/T11.56.md) | NMH1988/fitkompass#186 | (P2) A public "Try the demo" for the showcase: no key on the server, recorded AI examples, and the visitor's own key | L | T9.5, T11.13, T11.49 | - | done |
 | [T11.57](tickets/T11.57.md) | NMH1988/fitkompass#188 | (P1) The sidebar goal's callback raises nothing when its key is gone, and an unchanged goal writes no entry | S | T9.5 | - | done |
 | [T11.58](tickets/T11.58.md) | NMH1988/fitkompass#190 | (P2) On a phone, the Messages page reaches the conversation sooner: a short privacy line and the full intro in an expander | S | T11.55 | - | done |
 | [T11.59](tickets/T11.59.md) | NMH1988/fitkompass#193 | (P2) Consent (e)'s text names only where notes go: no suggested foods drafts, and "Wochenbericht" in German | S | T11.16, T11.58 | - | todo |
