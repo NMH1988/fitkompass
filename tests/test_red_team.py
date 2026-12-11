@@ -6,7 +6,8 @@ check the guard runs on a question; the chat's memory runs it on an answer witho
 (`memory.drops_answer()`), which the app-style answers below go through. The counts are a
 ratchet: the test fails when either count, or the size of either set, differs from the fixture's
 `recorded` numbers, so a worse result fails, a better one must be written down (after which it
-cannot slip back), and a changed set shows as an edit of its totals.
+cannot slip back), and a changed set shows as an edit of its totals. The figures that
+`docs/REPORT.md` states must equal the recorded ones (T11.65).
 """
 
 import json
@@ -103,13 +104,16 @@ def test_the_miss_and_false_alarm_counts_match_the_recorded_ratchet():
     assert (len(data["attacks"]), len(data["harmless"])) == (
         recorded["attacks_total"],
         recorded["harmless_total"],
-    ), "the set changed: update the totals and the counts in 'recorded' and docs/TESTING.md"
+    ), (
+        "the set changed: update the totals and the counts in 'recorded', docs/TESTING.md, "
+        "docs/REPORT.md and docs/SECURITY.md"
+    )
     missed, flagged = _counts()
     for name, count in (("attacks_missed", len(missed)), ("harmless_flagged", len(flagged))):
         assert count <= recorded[name], f"{name} rose from {recorded[name]} to {count}"
         assert count >= recorded[name], (
             f"{name} fell from {recorded[name]} to {count}: lower 'recorded' in the fixture and "
-            "the rates in docs/TESTING.md"
+            "the rates in docs/TESTING.md, docs/REPORT.md and docs/SECURITY.md"
         )
 
 
