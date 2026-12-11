@@ -5,7 +5,6 @@ The messages are made-up text written for these tests; no model, embedding or ne
 
 import itertools
 import json
-from datetime import date
 
 import pytest
 
@@ -15,7 +14,6 @@ from src.tools.food import Food
 from tests.fakes import ScriptedTranslator
 from tests.test_agent_review import _draft
 
-TODAY = date(2026, 11, 25)  # a Wednesday: the review's week starts on Monday 2026-11-16
 SLEEP = "Only slept 5 hours last night."
 DINNER = "Dinner out with friends tonight."
 COACH_TEXT = "COACH-CANARY go lighter today."
@@ -77,7 +75,7 @@ def _food_table() -> list[Food]:
 
 
 def _setup(model, review_model=None) -> script.ReviewSetup:
-    """Return the review part's setup with a fake model, no index and a fixed today."""
+    """Return the review part's setup with a fake model, no index and the real Berlin day."""
     ticks = itertools.count(0.0, 2.0)
     return script.ReviewSetup(
         review_model=review_model or (lambda: model),
@@ -85,7 +83,6 @@ def _setup(model, review_model=None) -> script.ReviewSetup:
         open_index=None,
         food_table=_food_table(),
         clock=lambda: next(ticks),
-        today=lambda: TODAY,
     )
 
 
