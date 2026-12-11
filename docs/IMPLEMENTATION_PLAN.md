@@ -334,7 +334,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.60](tickets/T11.60.md) | NMH1988/fitkompass#197 | (P1) CI: accept the four orjson 3.13.0 advisories until a fixed orjson is released | S | T1.6 | - | done |
 | [T11.61](tickets/T11.61.md) | NMH1988/fitkompass#199 | (P2) Remove the orjson ignores once a fixed orjson is released | S | T11.60 | - | in progress, the removal waits for a fixed orjson release |
 | [T11.62](tickets/T11.62.md) | NMH1988/fitkompass#209 | (P2) The public demo's own log holds no visitor's address | S | T11.56 | - | todo |
-| [T11.63](tickets/T11.63.md) | NMH1988/fitkompass#213 | (P2) Every AI draft a coach approved keeps the version of the prompt that wrote it | M | T10.4, T11.6b, T11.15, T11.16 | - | todo |
+| [T11.63](tickets/T11.63.md) | NMH1988/fitkompass#213 | (P2) Every AI draft a coach approved keeps the version of the prompt that wrote it | M | T10.4, T11.6b, T11.15, T11.16 | - | done |
 | [T11.64](tickets/T11.64.md) | not opened yet | (P2) The suggested foods prompt leaves the output's fields to the schema | S | O30, T11.15, T11.56 | - | todo |
 | [T11.65](tickets/T11.65.md) | NMH1988/fitkompass#212 | (P2) The report names the Capstone's pattern-based checks as limits, and its red-team figures follow the fixture | S | T10.1, T10.2, T11.13 | - | done |
 | [T11.66](tickets/T11.66.md) | not opened yet | (P3) Split `weekly_review` into a package by concern, same behaviour | M | T10.10, T11.14, T11.37 | after 12-16 | todo |

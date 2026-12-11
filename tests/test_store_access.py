@@ -1177,16 +1177,43 @@ def test_a_coach_s_message_from_an_ai_draft_keeps_the_flag(store_conn, relations
     """The coach's message sent from an approved draft is flagged; one typed alone is not."""
     thread = relationships[world.SHARED]
     messages.send_message(store_conn, world.COACH_A, thread, "Typed.")
-    messages.send_message(store_conn, world.COACH_A, thread, TEXT, from_ai_draft=True)
+    messages.send_message(
+        store_conn, world.COACH_A, thread, TEXT, from_ai_draft=True, prompt_version="0123456789ab"
+    )
     found = messages.list_messages(store_conn, world.SHARED, thread)
     assert [(m["text"], m["from_ai_draft"]) for m in found] == [("Typed.", 0), (TEXT, 1)]
+
+
+@pytest.mark.parametrize(
+    ("flag", "version"),
+    [(True, None), (True, "unknown"), (True, "0123456789AB"), (False, "0123456789ab")],
+)
+def test_a_message_s_prompt_version_comes_with_the_flag_and_only_then(
+    store_conn, relationships, flag, version
+):
+    """A flagged message names a valid version and a typed one none (T11.63); else nothing."""
+    with pytest.raises(values.StoreValueError, match="prompt_version"):
+        messages.send_message(
+            store_conn,
+            world.COACH_A,
+            relationships[world.SHARED],
+            TEXT,
+            from_ai_draft=flag,
+            prompt_version=version,
+        )
+    assert _message_count(store_conn) == 0
 
 
 def test_the_client_cannot_send_a_flagged_message(store_conn, relationships):
     """The flag is the coach's only: from the client it is NotFound and writes nothing."""
     with pytest.raises(access.NotFound, match="^not found$"):
         messages.send_message(
-            store_conn, world.SHARED, relationships[world.SHARED], TEXT, from_ai_draft=True
+            store_conn,
+            world.SHARED,
+            relationships[world.SHARED],
+            TEXT,
+            from_ai_draft=True,
+            prompt_version="0123456789ab",
         )
     assert _message_count(store_conn) == 0
 
@@ -1196,7 +1223,12 @@ def test_the_flag_must_be_a_boolean(store_conn, relationships, bad):
     """Anything but True or False is refused by name before anything is written."""
     with pytest.raises(values.StoreValueError, match="from_ai_draft"):
         messages.send_message(
-            store_conn, world.COACH_A, relationships[world.SHARED], TEXT, from_ai_draft=bad
+            store_conn,
+            world.COACH_A,
+            relationships[world.SHARED],
+            TEXT,
+            from_ai_draft=bad,
+            prompt_version="0123456789ab",
         )
     assert _message_count(store_conn) == 0
 

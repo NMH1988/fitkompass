@@ -1032,6 +1032,53 @@ ALTER TABLE food_suggestion_lists ADD COLUMN from_ai_draft INTEGER NOT NULL DEFA
 PRAGMA user_version = 20;
 """
 
+# T11.63 (migration 21): the version of the prompt that drafted each AI text a coach approved and
+# the store keeps, as ai_reviews has had since migration 7: a message sent from a reply draft, a
+# suggested foods list saved from a draft and a client note (always drafted by AI). Columns added,
+# not the tables built again: other tables refer to all three. A row from an AI draft written before
+# has no known version and gets 'unknown' (config.PROMPT_VERSION_UNKNOWN); a row not from an AI
+# draft holds none (NULL). The triggers refuse 'unknown' or no version on a new AI row, and any
+# version on a row a person wrote alone, so the column always says whether, and which, prompt
+# wrote it.
+# Marking the older AI rows is the one change in place these tables allow, so the migration lifts
+# their never-changed trigger for that one statement and puts it back as it was.
+_V21 = """
+ALTER TABLE messages ADD COLUMN prompt_version TEXT
+    CHECK (prompt_version = 'unknown'
+        OR (length(prompt_version) = 12 AND prompt_version NOT GLOB '*[^0-9a-f]*'));
+DROP TRIGGER messages_never_changed;
+UPDATE messages SET prompt_version = 'unknown' WHERE from_ai_draft = 1;
+CREATE TRIGGER messages_never_changed BEFORE UPDATE ON messages
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+CREATE TRIGGER messages_prompt_version_known BEFORE INSERT ON messages
+WHEN (NEW.from_ai_draft = 1 AND (NEW.prompt_version IS NULL OR NEW.prompt_version = 'unknown'))
+    OR (NEW.from_ai_draft = 0 AND NEW.prompt_version IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'a message from an AI draft, and only one, names its prompt version');
+END;
+
+ALTER TABLE food_suggestion_lists ADD COLUMN prompt_version TEXT
+    CHECK (prompt_version = 'unknown'
+        OR (length(prompt_version) = 12 AND prompt_version NOT GLOB '*[^0-9a-f]*'));
+DROP TRIGGER food_suggestion_lists_never_changed;
+UPDATE food_suggestion_lists SET prompt_version = 'unknown' WHERE from_ai_draft = 1;
+CREATE TRIGGER food_suggestion_lists_never_changed BEFORE UPDATE ON food_suggestion_lists
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+CREATE TRIGGER food_suggestion_lists_prompt_version_known BEFORE INSERT ON food_suggestion_lists
+WHEN (NEW.from_ai_draft = 1 AND (NEW.prompt_version IS NULL OR NEW.prompt_version = 'unknown'))
+    OR (NEW.from_ai_draft = 0 AND NEW.prompt_version IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'a list from an AI draft, and only one, names its prompt version');
+END;
+
+ALTER TABLE client_notes ADD COLUMN prompt_version TEXT NOT NULL DEFAULT 'unknown'
+    CHECK (prompt_version = 'unknown'
+        OR (length(prompt_version) = 12 AND prompt_version NOT GLOB '*[^0-9a-f]*'));
+CREATE TRIGGER client_notes_prompt_version_known BEFORE INSERT ON client_notes
+WHEN NEW.prompt_version = 'unknown'
+BEGIN SELECT RAISE(ABORT, 'a new note names its prompt version'); END;
+
+PRAGMA user_version = 21;
+"""
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -1054,4 +1101,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V18,
     _V19,
     _V20,
+    _V21,
 )

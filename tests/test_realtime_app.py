@@ -429,6 +429,8 @@ def test_a_store_refusal_gives_the_sender_the_fixed_error_only(client, relations
 # --- The AI draft flag (T11.6b): only from the page's approval mark ------------------------------
 
 APPROVED = "Great week! Keep the protein up and sleep well."
+# The version of the prompt that drafted it (T11.63).
+APPROVED_VERSION = "0123456789ab"
 
 
 def _flags(store_conn, thread) -> list[tuple[str, int]]:
@@ -439,12 +441,13 @@ def _flags(store_conn, thread) -> list[tuple[str, int]]:
     ]
 
 
-@pytest.mark.parametrize("field", ["from_ai_draft", "ai_draft", "approved"])
+@pytest.mark.parametrize("field", ["from_ai_draft", "ai_draft", "approved", "prompt_version"])
 def test_a_frame_cannot_set_the_ai_draft_flag(client, relationships, store_conn, field):
-    """A send frame naming the flag is refused and closes the socket; nothing is stored."""
+    """A send frame naming the flag or a version is refused, closing the socket; none is stored."""
     thread = relationships[world.SHARED]
     with _open(client, world.COACH_A, thread) as (coach, _):
-        coach.send_json({"type": "send", "text": APPROVED, field: True})
+        value = APPROVED_VERSION if field == "prompt_version" else True
+        coach.send_json({"type": "send", "text": APPROVED, field: value})
         assert _closed_with(coach) == config.CHAT_CLOSE_REFUSED
     assert _flags(store_conn, thread) == []
 
@@ -454,7 +457,7 @@ def test_the_approved_text_is_flagged_once_and_reaches_the_client_labelled(
 ):
     """The coach's send of exactly the approved text is flagged; the same text again is not."""
     thread = relationships[world.SHARED]
-    approvals.record(world.COACH_A, thread, APPROVED)
+    approvals.record(world.COACH_A, thread, APPROVED, APPROVED_VERSION)
     with (
         _open(client, world.COACH_A, thread) as (coach, _),
         _open(client, world.SHARED, thread) as (gymer, _),
@@ -473,7 +476,7 @@ def test_the_approved_text_is_flagged_once_and_reaches_the_client_labelled(
 def test_a_typed_message_before_the_approved_one_gets_no_flag(client, relationships, store_conn):
     """Another text sent first is the coach's own; the approved text after it is still flagged."""
     thread = relationships[world.SHARED]
-    approvals.record(world.COACH_A, thread, APPROVED)
+    approvals.record(world.COACH_A, thread, APPROVED, APPROVED_VERSION)
     with _open(client, world.COACH_A, thread) as (coach, _):
         for text in ("Typed by hand.", APPROVED + " ", APPROVED):
             coach.send_json({"type": "send", "text": text})
@@ -488,7 +491,7 @@ def test_a_typed_message_before_the_approved_one_gets_no_flag(client, relationsh
 def test_a_mark_counts_only_for_its_own_coach_and_thread(client, relationships, store_conn):
     """The client sending the coach's approved text, or the coach in another thread: no flag."""
     shared, unshared = relationships[world.SHARED], relationships[world.UNSHARED]
-    approvals.record(world.COACH_A, shared, APPROVED)
+    approvals.record(world.COACH_A, shared, APPROVED, APPROVED_VERSION)
     with _open(client, world.SHARED, shared) as (gymer, _):
         gymer.send_json({"type": "send", "text": APPROVED})
         gymer.receive_json()
@@ -509,6 +512,7 @@ def test_an_expired_mark_gives_no_flag(client, relationships, store_conn):
         world.COACH_A,
         thread,
         APPROVED,
+        APPROVED_VERSION,
         now=time.monotonic() - config.REPLY_APPROVAL_TTL_SECONDS - 1,
     )
     with _open(client, world.COACH_A, thread) as (coach, _):
@@ -520,7 +524,7 @@ def test_an_expired_mark_gives_no_flag(client, relationships, store_conn):
 def test_a_refused_approved_send_uses_its_mark(client, relationships, store_conn, monkeypatch):
     """An approved send the store could not keep has used its mark; the coach drafts anew."""
     thread = relationships[world.SHARED]
-    approvals.record(world.COACH_A, thread, APPROVED)
+    approvals.record(world.COACH_A, thread, APPROVED, APPROVED_VERSION)
 
     def failing(*args, **kwargs):
         """Fail as a busy store does."""
@@ -539,7 +543,7 @@ def test_a_mark_for_an_ended_thread_flags_nothing(client, relationships, store_c
     """The relationship ended after the approval: the store refuses the send, flag or not."""
     thread = relationships[world.SHARED]
     with _open(client, world.COACH_A, thread) as (coach, _):
-        approvals.record(world.COACH_A, thread, APPROVED)
+        approvals.record(world.COACH_A, thread, APPROVED, APPROVED_VERSION)
         users.end_relationship(store_conn, world.SHARED, thread)
         coach.send_json({"type": "send", "text": APPROVED})
         assert coach.receive_json() == {"type": "error", "code": config.CHAT_ERROR_NOT_SENT}
@@ -784,3 +788,28 @@ def test_fastapi_s_telemetry_and_docs_are_off(relationships, secret, monkeypatch
     with TestClient(app) as test_client:
         for path in ("/docs", "/redoc", "/openapi.json"):
             assert test_client.get(path).status_code == 404
+
+
+def _versions(store_conn, thread) -> list[tuple[str, str | None]]:
+    """Return the thread's stored (text, prompt_version) pairs, oldest first."""
+    rows = store_conn.execute(
+        "SELECT text, prompt_version FROM messages WHERE relationship_id = ? ORDER BY id", (thread,)
+    )
+    return [(row["text"], row["prompt_version"]) for row in rows]
+
+
+def test_the_approved_text_stores_its_prompt_s_version_and_a_typed_one_none(
+    client, relationships, store_conn
+):
+    """The message sent from the mark keeps the drafting prompt's version (T11.63); others none."""
+    thread = relationships[world.SHARED]
+    approvals.record(world.COACH_A, thread, APPROVED, APPROVED_VERSION)
+    with _open(client, world.COACH_A, thread) as (coach, _):
+        coach.send_json({"type": "send", "text": APPROVED})
+        coach.receive_json()
+        coach.send_json({"type": "send", "text": "Typed by the coach."})
+        coach.receive_json()
+    assert _versions(store_conn, thread) == [
+        (APPROVED, APPROVED_VERSION),
+        ("Typed by the coach.", None),
+    ]

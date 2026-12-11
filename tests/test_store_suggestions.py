@@ -1,11 +1,12 @@
 """The foods a coach suggests to a client (T9.34): the list, who reads it, and the one-click log."""
 
+import json
 from typing import get_args
 
 import pytest
 
 from src import config
-from src.store import access, ai_consents, records, suggestions, users, values
+from src.store import access, ai_consents, my_data, records, suggestions, users, values
 from tests import store_world as world
 
 OATS = suggestions.SuggestedFood("breakfast", 9001, "Oats, rolled", 80.0)
@@ -277,7 +278,12 @@ def test_a_list_saved_from_a_draft_carries_the_flag_while_the_use_is_on(store_co
     """With the `foods` use on under the text's version, the list is saved and flagged."""
     _give_use(store_conn, relationships)
     suggestions.add_client_suggestions(
-        store_conn, world.COACH_A, world.SHARED, [OATS], ai_use_version=VERSION
+        store_conn,
+        world.COACH_A,
+        world.SHARED,
+        [OATS],
+        ai_use_version=VERSION,
+        prompt_version="0123456789ab",
     )
     own = suggestions.current_suggestions(store_conn, world.SHARED, world.SHARED)
     assert own["from_ai_draft"] is True
@@ -303,7 +309,12 @@ def test_a_draft_is_not_saved_without_the_use_at_the_save(store_conn, relationsh
         users.end_relationship(store_conn, world.SHARED, relationship)
     with pytest.raises(access.NotFound):
         suggestions.add_client_suggestions(
-            store_conn, world.COACH_A, world.SHARED, [OATS], ai_use_version=VERSION
+            store_conn,
+            world.COACH_A,
+            world.SHARED,
+            [OATS],
+            ai_use_version=VERSION,
+            prompt_version="0123456789ab",
         )
     assert store_conn.execute("SELECT count(*) FROM food_suggestion_lists").fetchone()[0] == 0
     assert _audit(store_conn) == []
@@ -313,7 +324,61 @@ def test_the_ai_use_version_must_be_a_version(store_conn, relationships):
     """A value that is no consent text's version is refused by the field's name, nothing written."""
     with pytest.raises(values.StoreValueError) as caught:
         suggestions.add_client_suggestions(
-            store_conn, world.COACH_A, world.SHARED, [OATS], ai_use_version="nope"
+            store_conn,
+            world.COACH_A,
+            world.SHARED,
+            [OATS],
+            ai_use_version="nope",
+            prompt_version="0123456789ab",
         )
     assert caught.value.field == "ai_use_version"
+    assert _audit(store_conn) == []
+
+
+# --- The prompt version of a list from an AI draft (T11.63) --------------------------------------
+
+
+def test_a_list_from_a_draft_stores_its_prompt_version_and_a_hand_made_one_none(
+    store_conn, relationships
+):
+    """The drafting prompt's version is kept with an AI list only; the export holds it."""
+    _give_use(store_conn, relationships)
+    suggestions.add_client_suggestions(
+        store_conn,
+        world.COACH_A,
+        world.SHARED,
+        [OATS],
+        ai_use_version=VERSION,
+        prompt_version="0123456789ab",
+    )
+    suggestions.add_client_suggestions(store_conn, world.COACH_A, world.SHARED, [OATS])
+    rows = store_conn.execute(
+        "SELECT from_ai_draft, prompt_version FROM food_suggestion_lists ORDER BY id"
+    ).fetchall()
+    assert [tuple(row) for row in rows] == [(1, "0123456789ab"), (0, None)]
+    exported = json.loads(my_data.export_user_data(store_conn, world.SHARED))
+    lists = exported["food_suggestion_lists"]
+    assert [row["prompt_version"] for row in lists] == ["0123456789ab", None]
+
+
+@pytest.mark.parametrize(
+    ("ai_use", "version"),
+    [(VERSION, None), (VERSION, "unknown"), (VERSION, "0123456789AB"), (None, "0123456789ab")],
+)
+def test_a_list_s_prompt_version_comes_with_a_draft_and_only_then(
+    store_conn, relationships, ai_use, version
+):
+    """A draft's list without a valid version, or a version on a hand-made list, writes nothing."""
+    _give_use(store_conn, relationships)
+    with pytest.raises(values.StoreValueError) as caught:
+        suggestions.add_client_suggestions(
+            store_conn,
+            world.COACH_A,
+            world.SHARED,
+            [OATS],
+            ai_use_version=ai_use,
+            prompt_version=version,
+        )
+    assert caught.value.field == "prompt_version"
+    assert store_conn.execute("SELECT count(*) FROM food_suggestion_lists").fetchone()[0] == 0
     assert _audit(store_conn) == []

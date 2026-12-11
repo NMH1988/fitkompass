@@ -183,7 +183,9 @@ def _decide(user_id: str, thread_id: int, action: str, text: str | None = None) 
     result = replier.decide(_context(replier.prompt), action, text)
     if result.outcome == "approved" and result.approved:
         # The mark first: the component may send as soon as it gets the text.
-        expires_at = approvals.record(user_id, thread_id, result.approved)
+        expires_at = approvals.record(
+            user_id, thread_id, result.approved, replier.prompt.version if replier.prompt else None
+        )
         st.session_state[OUTGOING_KEY] = {
             "user": user_id,
             "thread": thread_id,
