@@ -97,6 +97,16 @@ def test_every_page_shows_the_banner_in_the_page_s_language(monkeypatch, languag
     assert i18n.t("account.demo_note", language) not in captions
 
 
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_the_start_text_names_the_pages_buttons_and_users_it_sends_visitors_to(language):
+    """The hint to switch Sam's consents on names labels the app really shows, in each language."""
+    text = i18n.t("start.public_demo", language)
+    for key in ("page.client_week", "page.messages", "coach_ai.turn_on", "client_notes.allow"):
+        assert i18n.t(key, language) in text, key
+    assert demo.SHARING_GYMER.display_name in text
+    assert demo.COACH.display_name in text
+
+
 def test_the_ordinary_demo_shows_no_banner(monkeypatch):
     """Without PUBLIC_DEMO, demo mode is as before: no banner, and the shared demo store."""
     at = _app(monkeypatch, public=False)
