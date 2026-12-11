@@ -80,7 +80,7 @@ Off unless `FITKOMPASS_TRACING` and `LANGSMITH_API_KEY` are both set (secrets or
 
 `FITKOMPASS_TRACING_DEMO_UNMASKED` (T9.35) is for a local demo with made-up users only: it works only with `DEMO_MODE` and never with `[auth]`, and a public deployment never sets it.
 
-While CI ignores the four orjson 3.13.0 advisories (T11.60, `docs/SECURITY.md`, "Accepted risks"), tracing and the evaluation's LangSmith experiments (`scripts/run_evaluation.py --langsmith`) stay off outside the owner's own machine, whatever the owner decides about LangSmith as a processor: langsmith runs each run's unmasked inputs and outputs through orjson's compact `dumps()` before the mask (owner's choice, 2026-12-11). T11.61 lifts this rule once a fixed orjson is installed.
+While CI ignores the orjson 3.13.0 advisories (T11.60, `docs/SECURITY.md`, "Accepted risks"), tracing and the evaluation's LangSmith experiments (`scripts/run_evaluation.py --langsmith`) stay off outside the owner's own machine, whatever the owner decides about LangSmith as a processor: langsmith runs each run's unmasked inputs and outputs through orjson's compact `dumps()` before the mask (owner's choice, 2026-12-11). T11.61 lifts this rule when it removes the ignores, once a fixed orjson is released and installed.
 
 ## Real-time messages (T11.4b, D24)
 
@@ -127,7 +127,7 @@ Updated twice more, with no force and no conflict, each by all four steps. On 20
 
 Updating the course repository later (allowed before the deadline):
 1. Merge the change into this repo's `main` first, through its PR as usual.
-2. The `compliance-reviewer` agent has run on the whole repo on `origin/main` after that merge, so it checks what step 3 pushes, with no open Blocker or High finding (`.claude/rules/workflow.md`, T1.10); its licence listing also covers the Dependabot bumps merged since the last run. While CI ignores the orjson advisories, PyPI and the four advisories have also been checked for a fixed orjson, with the date and the result recorded under the orjson rows in `docs/SECURITY.md` (T11.61).
+2. The `compliance-reviewer` agent has run on the whole repo on `origin/main` after that merge, so it checks what step 3 pushes, with no open Blocker or High finding (`.claude/rules/workflow.md`, T1.10); its licence listing also covers the Dependabot bumps merged since the last run. While CI ignores the orjson advisories, PyPI and the advisories have also been checked again for a fixed orjson for this update, after step 1's merge, and the check's date and result added as a new line under the orjson rows in `docs/SECURITY.md` (T11.61); an earlier check does not count.
 3. Merge this repo's `main` into the course repo's `main` (it has its own merge commit, so a fast-forward is not possible and a plain `git push course main` is rejected), never with `--force`, and push it there:
    ```bash
    git fetch origin
