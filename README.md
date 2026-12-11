@@ -4,7 +4,7 @@
 
 **Capstone report:** [`docs/REPORT.md`](docs/REPORT.md), with what the agent does, how it is built, its evaluation, its security and privacy, and one section for each review topic (K1-K6). **User guide:** [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md), with every page, the use cases and the optional settings.
 
-**Try the demo:** a public demo with made-up users and data, no sign-in and no key on the server; the AI actions show recorded examples, or run live with your own OpenRouter key (T11.56). The link follows here once it is deployed.
+**Try the demo:** a public demo with made-up users and data, no sign-in and no key on the server; the AI actions show recorded examples, or run live with your own OpenRouter key (T11.56). Open it at https://fitkompass.streamlit.app.
 
 **Status:** the Turing College AI Engineering Capstone (Case 2, an AI agent for task automation, with one Case 4 tool: photos and voice notes; [`docs/BRIEF_CAPSTONE.md`](docs/BRIEF_CAPSTONE.md), deadline 2026-12-16). It continues the Sprint 3 project, Fitcoach AI Assistant (https://github.com/NMH1988/fitcoach-ai-assistant), cloned here with its full history and renamed (T11.2). Every ticket and its status are in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md), and what each change did and why in [`docs/PROGRESS.md`](docs/PROGRESS.md). The app runs locally; it is not deployed ([`docs/REPORT.md`](docs/REPORT.md), K1).
 

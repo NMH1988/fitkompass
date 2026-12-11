@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-11 · T11.56 Records: the public demo is deployed; the start page says how to see the coach's drafts · PR to come (refs NMH1988/fitkompass#186)](progress/2026-12-11-T11.56-2.md)
 - [2026-12-10 · T11.56 A public "Try the demo" for the showcase: no key on the server, recorded AI examples, and the visitor's own key · NMH1988/fitkompass#203 (closes NMH1988/fitkompass#186)](progress/2026-12-10-T11.56.md)
 - [2026-12-11 · T11.61 Plan: remove the orjson ignores once a fixed orjson is released · NMH1988/fitkompass#201 (closes NMH1988/fitkompass#200)](progress/2026-12-11-T11.61.md)
 - [2026-12-10 · T11.59 Plan: consent (e)'s text names only where notes go · NMH1988/fitkompass#196 (closes NMH1988/fitkompass#195)](progress/2026-12-10-T11.59.md)
