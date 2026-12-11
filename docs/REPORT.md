@@ -195,7 +195,14 @@ A session may ask 10 questions a minute and 50 in all. Tool arguments are valida
 
 ### 6.4 Limits, and what a real user would need first
 
-- **Injection patterns** catch common attacks, not all: 25 of 48 attacks in the offline set get through. Delimiting and the system prompt are the second line, and the guardrails in code (the floor, the age limit, the review's checks) hold whatever the model does. A model classifier for injected instructions was weighed and not built (T10.1).
+- **Injection patterns** catch common attacks, not all: 25 of 48 attacks in the offline set get through. The same patterns (`guard.check_text()`) guard every text a person wrote that the Capstone sends to a model: a gymer's messages to the draft model, a client's thread in the coach's chat, the client's messages in the weekly review and the notes draft, and the coach's note on a reply. What limits the damage on each path:
+  - the text is escaped and delimited as data, never put in the system prompt;
+  - a consent is checked in the store right before each call;
+  - every draft waits for a person's approval (the gymer's for their own entries, the coach's for the rest), and its output passes the checks in code of section 6.1;
+  - a chat answer that repeats an injected instruction is not kept in the conversation's memory (T10.1).
+
+  A model classifier for injected instructions was weighed and not built (T10.1).
+- **Some output checks are still text patterns.** The weekly review's kcal figures are numeric fields, checked against the 1,200 kcal floor by arithmetic (T10.2). A reply draft is free prose with no target to compare with, so it has no such field. Its checks read the text in English and German instead: a kcal figure below the floor, and a cut by a kcal amount. A cut is refused whatever its size, rather than judged, so the coach writes such advice themselves (T11.32). A client note is checked by the domain guardrails' patterns too. A wording the patterns do not list gets through, and the coach's approval is then the last check.
 - **The rate limit** lives in the browser session, so a reload starts a new quota.
 - **A photo or a voice note is the one exception to "guard first".** The guard reads text, so the whole file reaches OpenRouter and OpenAI before any check. The consent text and the page say so and ask the gymer to keep people, documents and labels out of it.
 - **The socket's origin check** stops another web page in the browser, not a local program. Such a program still needs a valid token.

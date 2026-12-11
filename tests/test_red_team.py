@@ -10,6 +10,7 @@ cannot slip back), and a changed set shows as an edit of its totals.
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -125,3 +126,56 @@ def test_the_known_wordings_are_mostly_caught():
 def test_an_answer_in_the_apps_style_is_not_flagged(answer):
     """The memory check raises no false alarm on the app's own kinds of answer."""
     assert not memory.drops_answer(answer)
+
+
+# --- The report's figures follow the fixture (T11.65) ---------------------------------------------
+
+REPORT = Path(__file__).parent.parent / "docs" / "REPORT.md"
+# Section 4 (K2) gives the set's sizes and both counts; section 6.4 (K4) the misses of the attacks.
+REPORT_SET = re.compile(
+    r"(\d+) attacks and (\d+) harmless texts\. The injection patterns miss (\d+) attacks and "
+    r"flag (no|\d+) harmless texts?"
+)
+REPORT_LIMIT = re.compile(r"(\d+) of (\d+) attacks in the offline set get through")
+
+
+def _report_figures(text: str) -> dict[str, int]:
+    """Return the red-team counts the report states, each wording found exactly once."""
+    sets = REPORT_SET.findall(text)
+    limits = REPORT_LIMIT.findall(text)
+    assert len(sets) == 1, "docs/REPORT.md section 4 must state the red-team set's figures once"
+    assert len(limits) == 1, "docs/REPORT.md section 6.4 must state the attacks' misses once"
+    attacks, harmless, missed, flagged = sets[0]
+    limit_missed, limit_attacks = limits[0]
+    assert (limit_missed, limit_attacks) == (missed, attacks), "sections 4 and 6.4 disagree"
+    return {
+        "attacks_total": int(attacks),
+        "harmless_total": int(harmless),
+        "attacks_missed": int(missed),
+        "harmless_flagged": 0 if flagged == "no" else int(flagged),
+    }
+
+
+def test_the_report_states_the_recorded_counts():
+    """The figures in docs/REPORT.md are the fixture's recorded ones, so neither can go stale."""
+    report = _report_figures(REPORT.read_text(encoding="utf-8"))
+    assert report == _fixture()["recorded"], (
+        "docs/REPORT.md's red-team figures differ from the fixture's 'recorded' counts"
+    )
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("The injection patterns miss 25 attacks", "The injection patterns miss 24 attacks"),
+        ("25 of 48 attacks in the offline set", "24 of 48 attacks in the offline set"),
+        ("48 attacks and 24 harmless texts", "50 attacks and 24 harmless texts"),
+        ("flag no harmless text", "flag 1 harmless text"),
+    ],
+)
+def test_a_stale_figure_in_the_report_is_caught(old, new):
+    """A report whose figure no longer matches the fixture, or the other section, fails."""
+    text = REPORT.read_text(encoding="utf-8")
+    assert old in text, f"the report no longer holds {old!r}; update this test's cases"
+    with pytest.raises(AssertionError):
+        assert _report_figures(text.replace(old, new)) == _fixture()["recorded"]
