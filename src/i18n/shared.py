@@ -119,9 +119,9 @@ EN: dict[str, str] = {
     ),
     "demo.public_banner": (
         "Public demo: made-up users and made-up data only. What you enter stays in this browser "
-        "session's own copy and is deleted when you leave, at the latest {hours} hours after your "
-        "last click. Never enter real personal or health data. The host, Streamlit Community "
-        "Cloud, keeps its own access logs."
+        "session's own copy and is deleted about ten minutes after you leave, at the latest "
+        "{hours} hours after your last click. Never enter real personal or health data. The host, "
+        "Streamlit Community Cloud, keeps its own access logs."
     ),
     "demo.public_closed": (
         "This public demo cannot start: a key is set on the server, and the public demo never "
@@ -145,8 +145,8 @@ EN: dict[str, str] = {
         "recorded examples: what an action needs (your question and the made-up data it uses) "
         "goes to OpenRouter and the model provider under your account, and OpenRouter bills you. "
         "The key is kept for this browser session only, in the app's memory: never saved, logged "
-        "or shown, and deleted when you press Forget my key or leave. Still enter no real "
-        "personal or health data."
+        "or shown, and deleted when you press Forget my key or about ten minutes after you leave. "
+        "Still enter no real personal or health data."
     ),
     "demo.key_label": "OpenRouter key",
     "demo.key_use": "Use this key",
@@ -315,7 +315,8 @@ DE: dict[str, str] = {
     ),
     "demo.public_banner": (
         "Öffentliche Demo: nur erfundene Nutzer und erfundene Daten. Was Sie eingeben, bleibt in "
-        "der eigenen Kopie dieser Browsersitzung und wird gelöscht, wenn Sie gehen, spätestens "
+        "der eigenen Kopie dieser Browsersitzung und wird etwa zehn Minuten, nachdem Sie gegangen "
+        "sind, gelöscht, spätestens "
         "{hours} Stunden nach Ihrem letzten Klick. Geben Sie nie echte persönliche oder "
         "Gesundheitsdaten ein. Der Host, Streamlit Community Cloud, führt eigene "
         "Zugriffsprotokolle."
@@ -343,7 +344,8 @@ DE: dict[str, str] = {
         "erfundenen Daten, die sie nutzt), geht unter Ihrem Konto an OpenRouter und den "
         "Modellanbieter, und OpenRouter stellt es Ihnen in Rechnung. Der Schlüssel bleibt nur für "
         "diese Browsersitzung im Speicher der App: nie gespeichert, protokolliert oder angezeigt, "
-        "und gelöscht, wenn Sie Schlüssel vergessen drücken oder gehen. Geben Sie trotzdem keine "
+        "und gelöscht, wenn Sie Schlüssel vergessen drücken, oder etwa zehn Minuten, nachdem Sie "
+        "gegangen sind. Geben Sie trotzdem keine "
         "echten persönlichen oder Gesundheitsdaten ein."
     ),
     "demo.key_label": "OpenRouter-Schlüssel",
