@@ -22,6 +22,8 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-11 · T11.59 Consent (e)'s text names only where notes go: no suggested foods drafts, and "Wochenbericht" in German · NMH1988/fitkompass#202 (closes NMH1988/fitkompass#193)](progress/2026-12-11-T11.59.md)
+- [2026-12-11 · T11.13 The README links the showcase entry; the whole-repo compliance run before submission · NMH1988/fitkompass#208 (closes NMH1988/fitkompass#20)](progress/2026-12-11-T11.13.md)
+- [2026-12-11 · T11.43 The review evaluation's tests that fail from 2026-12-17: their day follows the real clock · NMH1988/fitkompass#205 (closes NMH1988/fitkompass#143)](progress/2026-12-11-T11.43.md)
 - [2026-12-11 · T11.56 Records: the public demo is deployed; the start page says how to see the coach's drafts · NMH1988/fitkompass#207 (closes NMH1988/fitkompass#186)](progress/2026-12-11-T11.56-2.md)
 - [2026-12-11 · T11.61 No fixed orjson yet: the check recorded, and the tracing rule in the deployment notes · NMH1988/fitkompass#206 (closes NMH1988/fitkompass#204)](progress/2026-12-11-T11.61-2.md)
 - [2026-12-10 · T11.56 A public "Try the demo" for the showcase: no key on the server, recorded AI examples, and the visitor's own key · NMH1988/fitkompass#203 (closes NMH1988/fitkompass#186)](progress/2026-12-10-T11.56.md)
