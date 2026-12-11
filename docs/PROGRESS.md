@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-11 · T11.61 Plan: remove the orjson ignores once a fixed orjson is released · NMH1988/fitkompass#201 (closes NMH1988/fitkompass#200)](progress/2026-12-11-T11.61.md)
 - [2026-12-10 · T11.59 Plan: consent (e)'s text names only where notes go · NMH1988/fitkompass#196 (closes NMH1988/fitkompass#195)](progress/2026-12-10-T11.59.md)
 - [2026-12-10 · T11.58 On a phone, the Messages page reaches the conversation sooner · NMH1988/fitkompass#194 (closes NMH1988/fitkompass#190)](progress/2026-12-10-T11.58-2.md)
 - [2026-12-11 · T11.60 CI: accept the four orjson 3.13.0 advisories until a fixed orjson is released · NMH1988/fitkompass#198 (closes NMH1988/fitkompass#197)](progress/2026-12-11-T11.60.md)
