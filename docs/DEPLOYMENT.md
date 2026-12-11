@@ -80,7 +80,7 @@ Off unless `FITKOMPASS_TRACING` and `LANGSMITH_API_KEY` are both set (secrets or
 
 `FITKOMPASS_TRACING_DEMO_UNMASKED` (T9.35) is for a local demo with made-up users only: it works only with `DEMO_MODE` and never with `[auth]`, and a public deployment never sets it.
 
-While CI ignores the orjson 3.13.0 advisories (T11.60, `docs/SECURITY.md`, "Accepted risks"), tracing and the evaluation's LangSmith experiments (`scripts/run_evaluation.py --langsmith`) stay off outside the owner's own machine, whatever the owner decides about LangSmith as a processor: langsmith runs each run's unmasked inputs and outputs through orjson's compact `dumps()` before the mask (owner's choice, 2026-12-11). T11.61 lifts this rule when it removes the ignores, once a fixed orjson is released and installed.
+While CI ignores the orjson 3.13.0 advisories (T11.60, `docs/SECURITY.md`, "Accepted risks"), tracing and the evaluation's LangSmith experiments (`scripts/run_evaluation.py --langsmith`) stay off outside the owner's own machine, whatever the owner decides about LangSmith as a processor: langsmith runs each run's unmasked inputs, outputs and metadata through orjson's compact `dumps()` before the mask, serialises the masked payload with orjson again to send it, and sends the experiments' datasets and feedback through orjson with no mask at all (owner's choice, 2026-12-11). T11.61 lifts this rule when it removes the ignores, once a fixed orjson is released and installed.
 
 ## Real-time messages (T11.4b, D24)
 
@@ -105,7 +105,7 @@ Before copying:
 2. The README explains how to install, download the sources, build the index and run the app, and links the docs.
 3. CI is green on `main`; no secrets in the history (GitHub secret scanning shows no alerts).
 4. Docs refer to tickets by ID (`T1.2`). The `#<n>` issue and PR numbers stay as they are: the README, `docs/IMPLEMENTATION_PLAN.md` and `docs/PROGRESS.md` say they refer to the personal repo, and that a source number is a row in `docs/SOURCES.md` (owner's choice in T6.2, 2026-10-22, instead of rewriting about 400 numbers as full URLs).
-5. The `compliance-reviewer` agent has run on the whole repo on `main` with no open Blocker or High finding (`.claude/rules/workflow.md`, T1.10).
+5. The `compliance-reviewer` agent has run on the whole repo on `main` with no open Blocker or High finding (`.claude/rules/workflow.md`, T1.10). While CI ignores the orjson advisories, PyPI and the advisories were checked again for a fixed orjson for this copy (on the day of the copy or the day before), with the check's date and result as a new line under the orjson rows in `docs/SECURITY.md` on `main` before that run (T11.61).
 
 Copying (keeps the full history):
 1. Clone the course repository and check that it is empty, or note what the course put there (e.g. its own README) so nothing of theirs is overwritten without asking.
@@ -139,7 +139,7 @@ Updating the course repository later (allowed before the deadline):
    #   git rm .github/dependabot.yml
    #   git commit --no-edit
    git diff --stat origin/main HEAD    # must show only the course's task file (and, for Sprint 3, the removed .github/dependabot.yml)
-   git log --oneline -1 HEAD^2    # must be the merged PR's commit on main
+   git log --oneline -1 HEAD^2    # must be the last PR merged into main
    git push course HEAD:main
    git switch main
    ```
