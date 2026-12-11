@@ -35,8 +35,8 @@ MEALS: tuple[str, ...] = ("breakfast", "lunch", "dinner", "snack")
 AI_USE = "foods"
 
 _ADD_LIST = """
-INSERT INTO food_suggestion_lists (client_id, coach_id, created_at, from_ai_draft)
-VALUES (?, ?, ?, ?)
+INSERT INTO food_suggestion_lists (client_id, coach_id, created_at, from_ai_draft, prompt_version)
+VALUES (?, ?, ?, ?, ?)
 """
 _ADD_ITEM = """
 INSERT INTO food_suggestion_items (list_id, meal, fdc_id, food_name, grams)
@@ -101,6 +101,7 @@ def add_client_suggestions(
     items: Sequence[SuggestedFood],
     *,
     ai_use_version: str | None = None,
+    prompt_version: str | None = None,
 ) -> int:
     """Save a coach's new list of suggested foods for a client sharing nutrition; return its ID."""
     # The items are checked before the transaction, so a bad value writes nothing. The share check,
@@ -114,8 +115,13 @@ def add_client_suggestions(
         values.user_id(client_id)
     except values.StoreValueError:
         raise NotFound from None  # as a read of a subject that is not an ID
+    # Such a list also names the version of the prompt that drafted it (T11.63); a list the coach
+    # built alone names none.
     if ai_use_version is not None:
         values.prompt_version(ai_use_version, "ai_use_version")
+        values.prompt_version(prompt_version)
+    elif prompt_version is not None:
+        raise values.StoreValueError("prompt_version", "is only for a list from an AI draft")
     rows = _checked_items(items)
     with transaction(conn):
         if authorise_read(conn, coach_id, client_id, "nutrition") is not True:
@@ -125,7 +131,14 @@ def add_client_suggestions(
         ):
             raise NotFound
         list_id = conn.execute(
-            _ADD_LIST, (client_id, coach_id, values.utc_text(), int(ai_use_version is not None))
+            _ADD_LIST,
+            (
+                client_id,
+                coach_id,
+                values.utc_text(),
+                int(ai_use_version is not None),
+                prompt_version,
+            ),
         ).lastrowid
         for row in rows:
             conn.execute(_ADD_ITEM, (list_id, *row))

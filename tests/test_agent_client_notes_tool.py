@@ -49,7 +49,13 @@ def noted(store_conn, relationships):
     rel = relationships[world.SHARED]
     ai_consents.give(store_conn, world.SHARED, "client_notes", client_notes.version(), rel)
     notes.add_client_note(
-        store_conn, world.COACH_A, world.SHARED, "food_preference", CANARY, client_notes.version()
+        store_conn,
+        world.COACH_A,
+        world.SHARED,
+        "food_preference",
+        CANARY,
+        client_notes.version(),
+        prompt_version="0123456789ab",
     )
     return rel
 
@@ -161,6 +167,7 @@ def _replace_note(conn, rel):
         "Likes rice.",
         client_notes.version(),
         replaces=note["id"],
+        prompt_version="0123456789ab",
     )
 
 

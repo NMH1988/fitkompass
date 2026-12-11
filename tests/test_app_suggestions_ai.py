@@ -290,7 +290,9 @@ def coached():
         version = coach_thread.use_version("foods")
         ai_consents.give(conn, USER_ID, "coach_thread", version, relationship, "foods")
         item = suggestions.SuggestedFood("lunch", 1, POLLOCK, 120.0)
-        suggestions.add_client_suggestions(conn, coach, USER_ID, [item], ai_use_version=version)
+        suggestions.add_client_suggestions(
+            conn, coach, USER_ID, [item], ai_use_version=version, prompt_version="0123456789ab"
+        )
     return relationship
 
 

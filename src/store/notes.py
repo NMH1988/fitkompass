@@ -50,8 +50,10 @@ WHERE id = ? AND relationship_id = ? AND coach_id = ?
     AND id NOT IN (SELECT replaces FROM client_notes WHERE replaces IS NOT NULL)
 """
 _ADD = """
-INSERT INTO client_notes (relationship_id, coach_id, client_id, kind, text, replaces, created_at)
-VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO client_notes (
+    relationship_id, coach_id, client_id, kind, text, replaces, created_at, prompt_version
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 """
 _OWN_HEADS = """
 SELECT id, coach_id, kind, text, created_at FROM client_notes
@@ -163,13 +165,16 @@ def add_client_note(
     text: str,
     version: str,
     *,
+    prompt_version: str,
     replaces: int | None = None,
 ) -> int:
     """Save a note the coach approved about a client; return its ID, else NotFound."""
     # The kind and text are checked before the transaction, so a bad value writes nothing. The
     # relationship and consent check, the insert and the audit row are one transaction. A note
     # that replaces another must replace the coach's newest note of this relationship.
+    # Every note is drafted by AI, so it names the version of the prompt that drafted it (T11.63).
     checked_kind = values.choice(kind, "kind", config.NOTE_KINDS)
+    values.prompt_version(prompt_version)
     checked_text = values.text(text, "text", config.MAX_NOTE_CHARS).strip()
     if replaces is not None and not values.is_row_id(replaces):
         raise values.StoreValueError("replaces", "is not a note")
@@ -188,6 +193,7 @@ def add_client_note(
                 checked_text,
                 replaces,
                 values.utc_text(),
+                prompt_version,
             ),
         ).lastrowid
         audit(conn, coach_id, "note_set", RESOURCE, subject_id=client_id, resource_id=note_id)

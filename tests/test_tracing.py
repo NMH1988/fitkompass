@@ -1295,7 +1295,13 @@ def test_a_turn_that_reads_a_clients_notes_leaves_no_note_in_a_trace(
         store_conn, world.SHARED, client_notes.PURPOSE, version, relationships[world.SHARED]
     )
     notes.add_client_note(
-        store_conn, world.COACH_A, world.SHARED, "food_preference", "CANARYNOTE oats", version
+        store_conn,
+        world.COACH_A,
+        world.SHARED,
+        "food_preference",
+        "CANARYNOTE oats",
+        version,
+        prompt_version="0123456789ab",
     )
     result, _ = clients_tests._turn(
         index_path,

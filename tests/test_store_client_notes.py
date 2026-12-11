@@ -1,5 +1,6 @@
 """The coach's notes about a client (T11.16): consent (e), audited write and read, deletes."""
 
+import json
 import sqlite3
 
 import pytest
@@ -40,7 +41,16 @@ def _audit(conn):
 
 def _save(conn, text=CANARY, kind="food_preference", **extra):
     """Save a note as coach A about the shared client."""
-    return notes.add_client_note(conn, world.COACH_A, world.SHARED, kind, text, VERSION, **extra)
+    return notes.add_client_note(
+        conn,
+        world.COACH_A,
+        world.SHARED,
+        kind,
+        text,
+        VERSION,
+        **extra,
+        prompt_version="0123456789ab",
+    )
 
 
 def test_a_coach_saves_and_reads_a_note_with_consent_and_both_are_audited(store_conn, consented):
@@ -84,7 +94,9 @@ def test_every_refused_pair_gets_not_found_and_leaves_no_row_or_audit(
             ai_consents.give(store_conn, gymer, "client_notes", VERSION, rid)
     actor, subject = REFUSED_CASES[case]
     with pytest.raises(NotFound) as caught:
-        notes.add_client_note(store_conn, actor, subject, "goal_context", "x", VERSION)
+        notes.add_client_note(
+            store_conn, actor, subject, "goal_context", "x", VERSION, prompt_version="0123456789ab"
+        )
     assert type(caught.value) is access.NotFound and str(caught.value) == "not found"
     with pytest.raises(NotFound):
         notes.list_client_notes(store_conn, actor, subject, VERSION)
@@ -122,7 +134,15 @@ def test_a_bad_kind_or_text_writes_nothing(store_conn, consented):
         ("food_dislike", "x" * (config.MAX_NOTE_CHARS + 1)),
     ):
         with pytest.raises(values.StoreValueError):
-            notes.add_client_note(store_conn, world.COACH_A, world.SHARED, kind, text, VERSION)
+            notes.add_client_note(
+                store_conn,
+                world.COACH_A,
+                world.SHARED,
+                kind,
+                text,
+                VERSION,
+                prompt_version="0123456789ab",
+            )
     assert _count(store_conn) == 0 and _audit(store_conn) == []
 
 
@@ -169,7 +189,13 @@ def test_withdrawing_consent_deletes_the_notes_of_that_relationship_only(
     ai_consents.give(store_conn, world.OTHERS, "client_notes", VERSION, relationships[world.OTHERS])
     _save(store_conn)
     notes.add_client_note(
-        store_conn, world.COACH_B, world.OTHERS, "goal_context", "wants to run 5k", VERSION
+        store_conn,
+        world.COACH_B,
+        world.OTHERS,
+        "goal_context",
+        "wants to run 5k",
+        VERSION,
+        prompt_version="0123456789ab",
     )
     ai_consents.withdraw_notes(store_conn, world.SHARED, consented)
     left = store_conn.execute("SELECT client_id FROM client_notes").fetchall()
@@ -294,7 +320,13 @@ def test_each_ending_leaves_no_canary_note_in_the_file_or_its_log(tmp_path, endi
         rel = world.build(conn)[world.SHARED]
         ai_consents.give(conn, world.SHARED, "client_notes", VERSION, rel)
         note_id = notes.add_client_note(
-            conn, world.COACH_A, world.SHARED, "goal_context", "CANARY-WAL-NOTE 5 km", VERSION
+            conn,
+            world.COACH_A,
+            world.SHARED,
+            "goal_context",
+            "CANARY-WAL-NOTE 5 km",
+            VERSION,
+            prompt_version="0123456789ab",
         )
         assert b"CANARY-WAL-NOTE" in _store_bytes(path)
         if ending == "withdraw":
@@ -305,3 +337,64 @@ def test_each_ending_leaves_no_canary_note_in_the_file_or_its_log(tmp_path, endi
             notes.delete_own_note(conn, world.SHARED, note_id)
         # While the store is still open: the delete checkpointed the log after its commit.
         assert b"CANARY-WAL-NOTE" not in _store_bytes(path)
+
+
+# --- The prompt version of a note (T11.63) -------------------------------------------------------
+
+
+def test_a_note_stores_the_version_of_the_prompt_that_drafted_it(store_conn, consented):
+    """Each note, a changed one too, keeps the version it was saved with."""
+    first = notes.add_client_note(
+        store_conn,
+        world.COACH_A,
+        world.SHARED,
+        "goal_context",
+        "Wants to run a 10k.",
+        VERSION,
+        prompt_version="0123456789ab",
+    )
+    notes.add_client_note(
+        store_conn,
+        world.COACH_A,
+        world.SHARED,
+        "goal_context",
+        "Wants to run a half marathon.",
+        VERSION,
+        prompt_version="ba9876543210",
+        replaces=first,
+    )
+    rows = store_conn.execute("SELECT prompt_version FROM client_notes ORDER BY id").fetchall()
+    assert [row[0] for row in rows] == ["0123456789ab", "ba9876543210"]
+
+
+@pytest.mark.parametrize("bad", [None, "", "unknown", "0123456789AB", "0123456789a"])
+def test_a_note_without_a_valid_prompt_version_writes_nothing(store_conn, consented, bad):
+    """The version is checked by the field's name before the transaction: no row, no audit row."""
+    with pytest.raises(values.StoreValueError) as caught:
+        notes.add_client_note(
+            store_conn,
+            world.COACH_A,
+            world.SHARED,
+            "goal_context",
+            "Wants to run a 10k.",
+            VERSION,
+            prompt_version=bad,
+        )
+    assert caught.value.field == "prompt_version"
+    assert _count(store_conn) == 0
+    assert _audit(store_conn) == []
+
+
+def test_the_gymer_s_export_holds_each_note_s_prompt_version(store_conn, consented):
+    """The version is part of the note's row, so the gymer's export carries it (T11.63)."""
+    notes.add_client_note(
+        store_conn,
+        world.COACH_A,
+        world.SHARED,
+        "goal_context",
+        "Wants to run a 10k.",
+        VERSION,
+        prompt_version="0123456789ab",
+    )
+    document = json.loads(my_data.export_user_data(store_conn, world.SHARED))
+    assert [note["prompt_version"] for note in document["client_notes"]] == ["0123456789ab"]

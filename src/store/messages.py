@@ -37,8 +37,8 @@ from src.store.db import StoreError, transaction
 
 _RELATIONSHIP = "SELECT coach_id, client_id, ended_at FROM coach_clients WHERE id = ?"
 _INSERT = """
-INSERT INTO messages (relationship_id, sender_id, text, created_at, from_ai_draft)
-VALUES (?, ?, ?, ?, ?)
+INSERT INTO messages (relationship_id, sender_id, text, created_at, from_ai_draft, prompt_version)
+VALUES (?, ?, ?, ?, ?, ?)
 """
 # A thread's messages after a given ID, oldest first: the whole thread from 0, and only the ones a
 # page has not shown yet after a reconnect (T11.4a), at most LIMIT of them (-1: no limit).
@@ -87,6 +87,7 @@ def send_message(
     text: str,
     *,
     from_ai_draft: bool = False,
+    prompt_version: str | None = None,
     sent_at: datetime | None = None,
 ) -> int:
     """Store a message from a side of an active relationship; return its ID, else NotFound."""
@@ -100,6 +101,12 @@ def send_message(
     checked = values.text(text, "text", config.MESSAGE_MAX_CHARS)
     if not isinstance(from_ai_draft, bool):
         raise values.StoreValueError("from_ai_draft", "must be true or false")
+    # A message from an AI draft names the version of the prompt that wrote it (T11.63); one the
+    # coach typed alone names none.
+    if from_ai_draft:
+        values.prompt_version(prompt_version)
+    elif prompt_version is not None:
+        raise values.StoreValueError("prompt_version", "is only for a message from an AI draft")
     sent = values.utc_text(sent_at)
     with transaction(conn):
         relationship = _thread_side(conn, sender_id, relationship_id)
@@ -107,7 +114,7 @@ def send_message(
             raise NotFound  # read-only after the end: the same answer as a foreign thread
         if from_ai_draft and relationship["coach_id"] != sender_id:
             raise NotFound
-        row = (relationship_id, sender_id, checked, sent, int(from_ai_draft))
+        row = (relationship_id, sender_id, checked, sent, int(from_ai_draft), prompt_version)
         return conn.execute(_INSERT, row).lastrowid
 
 

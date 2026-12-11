@@ -230,6 +230,7 @@ def finish(state: FoodsState, runtime: Runtime[FoodsContext]) -> dict[str, Any]:
                 state["client_id"],
                 rows,
                 ai_use_version=context.consent_version,
+                prompt_version=context.prompt.version,
             )
     except NotFound:
         # The relationship ended, nutrition is no longer shared or the use is off: nothing is

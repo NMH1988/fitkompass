@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from src import coach_thread, config, guard, i18n, reply_drafting
+from src import chat, coach_thread, config, guard, i18n, reply_drafting
 from src.realtime import approvals
 from src.store import ai_consents, db, messages
 from tests.fakes import ScriptedTranslator
@@ -229,7 +229,8 @@ def test_approving_records_the_mark_and_hands_the_text_to_the_component_once(
     assert 0 < outgoing["expires_in"] <= limit
     assert set(outgoing) == {"id", "text", "expires_in"}
     # The mark matches exactly this text for this coach in this thread.
-    assert approvals.take(USER_ID, thread, REPLY)
+    given = approvals.take(USER_ID, thread, REPLY)
+    assert given == chat.Prompt("Draft the coach's reply. Test prompt.").version
     at.run(timeout=30)
     assert _data(at)["outgoing"] is None
 
@@ -302,7 +303,7 @@ def test_leaving_the_thread_drops_the_draft_and_the_mark(monkeypatch, thread, fa
     at.run(timeout=30)
     at = _draft(at)
     assert at.text_area
-    approvals.record(USER_ID, thread, REPLY)
+    approvals.record(USER_ID, thread, REPLY, "0123456789ab")
     at.selectbox[0].set_value(other)
     at.run(timeout=30)
     assert not at.text_area
@@ -413,7 +414,7 @@ def test_a_waiting_text_is_never_handed_to_another_user(monkeypatch):
 
 def test_switching_user_drops_the_first_coach_s_waiting_text_and_mark(monkeypatch):
     """After a demo switch to another user, the waiting text and the coach's mark are gone."""
-    approvals.record(USER_ID, 7, REPLY)
+    approvals.record(USER_ID, 7, REPLY, "0123456789ab")
     state = {
         reply_drafts.OUTGOING_KEY: {"user": USER_ID, "thread": 7, "id": "d1", "text": REPLY},
         reply_drafts.APPROVED_THREAD_KEY: {"user": USER_ID, "thread": 7},

@@ -79,7 +79,13 @@ def test_consent_e_is_given_and_withdrawn_in_one_click_each(monkeypatch, thread,
     assert _given(thread) and on in texts(at)
     with db.connect() as conn:
         notes.add_client_note(
-            conn, COACH, USER_ID, "food_preference", "likes rice", client_notes.version()
+            conn,
+            COACH,
+            USER_ID,
+            "food_preference",
+            "likes rice",
+            client_notes.version(),
+            prompt_version="0123456789ab",
         )
     _buttons(at, stop)[0].click()
     at.run(timeout=30)
@@ -177,7 +183,13 @@ def test_a_consent_given_before_t11_59_is_asked_again_and_reads_no_notes(monkeyp
     with db.connect() as conn:
         ai_consents.give(conn, USER_ID, "client_notes", VERSION_BEFORE_T11_59, thread)
         notes.add_client_note(
-            conn, COACH, USER_ID, "food_preference", "likes rice", VERSION_BEFORE_T11_59
+            conn,
+            COACH,
+            USER_ID,
+            "food_preference",
+            "likes rice",
+            VERSION_BEFORE_T11_59,
+            prompt_version="0123456789ab",
         )
         with pytest.raises(NotFound):
             notes.list_client_notes(conn, COACH, USER_ID, client_notes.version())
@@ -233,7 +245,13 @@ def test_stopping_notes_deletes_the_run_thread_of_a_noted_pending_review(monkeyp
     with db.connect() as conn:
         ai_consents.give(conn, USER_ID, "client_notes", client_notes.version(), thread)
         notes.add_client_note(
-            conn, COACH, USER_ID, "food_preference", "likes rice", client_notes.version()
+            conn,
+            COACH,
+            USER_ID,
+            "food_preference",
+            "likes rice",
+            client_notes.version(),
+            prompt_version="0123456789ab",
         )
     noted_pending(COACH, thread)
     asked = spy_thread_deletes(monkeypatch)
