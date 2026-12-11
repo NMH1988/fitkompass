@@ -107,7 +107,13 @@ def test_a_saved_note_is_labelled_for_the_coach_in_both_languages(monkeypatch, w
     """Every saved note carries the AI-drafted and coach-approved label."""
     with db.connect() as conn:
         notes.add_client_note(
-            conn, USER_ID, ALEX, "goal_context", "Wants to run 5 km.", client_notes.version()
+            conn,
+            USER_ID,
+            ALEX,
+            "goal_context",
+            "Wants to run 5 km.",
+            client_notes.version(),
+            prompt_version="0123456789ab",
         )
     shown = page_text(_open(monkeypatch, language))
     assert LABEL[language] in shown and "Wants to run 5 km." in shown
@@ -160,7 +166,13 @@ def test_the_coach_reads_notes_through_an_audited_read(monkeypatch, world):
     """Showing saved notes writes a `read` audit row with no value."""
     with db.connect() as conn:
         notes.add_client_note(
-            conn, USER_ID, ALEX, "goal_context", "CANARY-NOTE runs 5 km.", client_notes.version()
+            conn,
+            USER_ID,
+            ALEX,
+            "goal_context",
+            "CANARY-NOTE runs 5 km.",
+            client_notes.version(),
+            prompt_version="0123456789ab",
         )
     _open(monkeypatch)
     with db.connect() as conn:
@@ -188,8 +200,24 @@ def gymer_with_notes():
         rel = users.start_relationship(conn, "coach-ola", USER_ID)
         version = client_notes.version()
         ai_consents.give(conn, USER_ID, "client_notes", version, rel)
-        notes.add_client_note(conn, "coach-ola", USER_ID, "food_dislike", "Dislikes fish.", version)
-        notes.add_client_note(conn, "coach-ola", USER_ID, "goal_context", "Wants to run.", version)
+        notes.add_client_note(
+            conn,
+            "coach-ola",
+            USER_ID,
+            "food_dislike",
+            "Dislikes fish.",
+            version,
+            prompt_version="0123456789ab",
+        )
+        notes.add_client_note(
+            conn,
+            "coach-ola",
+            USER_ID,
+            "goal_context",
+            "Wants to run.",
+            version,
+            prompt_version="0123456789ab",
+        )
     return rel
 
 

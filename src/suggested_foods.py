@@ -53,11 +53,18 @@ def save_suggestions(
     table: Sequence[Food] | None = None,
     *,
     ai_use_version: str | None = None,
+    prompt_version: str | None = None,
 ) -> int:
     """Save the coach's rows as the client's new list (the store checks access); return its ID."""
-    # `ai_use_version` marks a list saved from an AI draft (T11.15): the store then checks the use.
+    # `ai_use_version` marks a list saved from an AI draft (T11.15): the store then checks the use,
+    # and `prompt_version` names the prompt that drafted it (T11.63).
     return suggestions.add_client_suggestions(
-        conn, coach_id, client_id, build_items(rows, table), ai_use_version=ai_use_version
+        conn,
+        coach_id,
+        client_id,
+        build_items(rows, table),
+        ai_use_version=ai_use_version,
+        prompt_version=prompt_version,
     )
 
 

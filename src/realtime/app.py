@@ -301,12 +301,19 @@ async def _send(path: Path, hub: Hub, socket: _Socket, frame: dict) -> None:
     # (T11.6b), taken here so it labels one message once. A send the store then refuses has used
     # the mark: the component never puts an approved draft back into the box, and the coach asks
     # for a new draft, so an AI text never goes out unlabelled.
-    from_ai_draft = approvals.take(socket.user_id, socket.thread_id, text)
+    # The mark gives back the version of the prompt that drafted the text (T11.63), or None.
+    prompt_version = approvals.take(socket.user_id, socket.thread_id, text)
+    from_ai_draft = prompt_version is not None
     try:
         await _in_thread(
             path,
             lambda conn: messages.send_message(
-                conn, socket.user_id, socket.thread_id, text, from_ai_draft=from_ai_draft
+                conn,
+                socket.user_id,
+                socket.thread_id,
+                text,
+                from_ai_draft=from_ai_draft,
+                prompt_version=prompt_version,
             ),
         )
     except NotFound, values.StoreValueError:

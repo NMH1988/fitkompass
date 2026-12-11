@@ -226,6 +226,7 @@ VALID_ROWS = {
         "text": "Likes rice.",
         "replaces": None,
         "created_at": NOW,
+        "prompt_version": "0123456789ab",
     },
     "ai_consents": {
         "user_id": "g1",
@@ -390,7 +391,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 20
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 21
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -1183,7 +1184,11 @@ def test_an_upgraded_message_is_not_from_an_ai_draft(tmp_path):
         for bad in (2, -1, None, "yes"):
             with pytest.raises(sqlite3.IntegrityError):
                 _insert(conn, "messages", {**VALID_ROWS["messages"], "from_ai_draft": bad})
-        _insert(conn, "messages", {**VALID_ROWS["messages"], "from_ai_draft": 1})
+        _insert(
+            conn,
+            "messages",
+            {**VALID_ROWS["messages"], "from_ai_draft": 1, "prompt_version": "0123456789ab"},
+        )
 
 
 # --- A second process: write-ahead log mode and the busy timeout (T11.3, D24) ---------------------
@@ -2164,3 +2169,86 @@ def test_the_ai_flag_of_a_list_is_zero_or_one(store_conn, bad):
             "food_suggestion_lists",
             {**VALID_ROWS["food_suggestion_lists"], "from_ai_draft": bad},
         )
+
+
+# --- Migration 21 (T11.63): the prompt version of every AI draft a coach approved ---------------
+
+AI_VERSION = "0123456789ab"
+OLD_NOTE = {
+    name: value for name, value in VALID_ROWS["client_notes"].items() if name != "prompt_version"
+}
+
+
+def test_upgrading_marks_older_ai_rows_unknown_and_leaves_the_others_without_a_version(tmp_path):
+    """A version-20 file's AI rows get 'unknown', its other rows none, and every value stays."""
+    path = tmp_path / "old.sqlite3"
+    _old_file(path, 20)
+    raw = sqlite3.connect(path, autocommit=True)
+    raw.row_factory = sqlite3.Row
+    raw.execute("PRAGMA foreign_keys = ON")
+    _insert(raw, "messages", VALID_ROWS["messages"])
+    _insert(raw, "messages", {**VALID_ROWS["messages"], "sender_id": "c1", "from_ai_draft": 1})
+    _insert(raw, "food_suggestion_lists", VALID_ROWS["food_suggestion_lists"])
+    _insert(
+        raw, "food_suggestion_lists", {**VALID_ROWS["food_suggestion_lists"], "from_ai_draft": 1}
+    )
+    _insert(raw, "client_notes", OLD_NOTE)
+    before = {
+        table: [dict(row) for row in raw.execute(f"SELECT * FROM {table} ORDER BY id")]  # noqa: S608
+        for table in ("messages", "food_suggestion_lists", "client_notes")
+    }
+    raw.close()
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 21
+        for table, rows in before.items():
+            after = [dict(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY id")]  # noqa: S608
+            assert [{name: row[name] for name in rows[0]} for row in after] == rows
+            # A note is always AI-drafted; a message or a list only when it says so.
+            assert [row["prompt_version"] for row in after] == [
+                config.PROMPT_VERSION_UNKNOWN
+                if table == "client_notes" or row["from_ai_draft"] == 1
+                else None
+                for row in after
+            ]
+            assert config.PROMPT_VERSION_UNKNOWN in [row["prompt_version"] for row in after]
+        # The never-changed triggers are back after the one marking statement.
+        for table in ("messages", "food_suggestion_lists", "client_notes"):
+            with pytest.raises(sqlite3.IntegrityError, match="never changed in place"):
+                conn.execute(f"UPDATE {table} SET created_at = created_at")  # noqa: S608
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+
+
+@pytest.mark.parametrize("table", ["messages", "food_suggestion_lists"])
+def test_a_new_ai_row_names_its_prompt_version_and_no_other_row_does(store_conn, table):
+    """An AI row without a version (or 'unknown') is refused, and so is a version on another row."""
+    _seed(store_conn)
+    row = {**VALID_ROWS[table], **({"sender_id": "c1"} if table == "messages" else {})}
+    for bad in (
+        {**row, "from_ai_draft": 1},
+        {**row, "from_ai_draft": 1, "prompt_version": config.PROMPT_VERSION_UNKNOWN},
+        {**row, "from_ai_draft": 0, "prompt_version": AI_VERSION},
+    ):
+        with pytest.raises(sqlite3.IntegrityError, match="names its prompt version"):
+            _insert(store_conn, table, bad)
+    _insert(store_conn, table, {**row, "from_ai_draft": 1, "prompt_version": AI_VERSION})
+    _insert(store_conn, table, row)
+
+
+def test_a_new_note_must_name_its_prompt_version(store_conn):
+    """'unknown' (or no value, its default) is for notes from before migration 21 only."""
+    _seed(store_conn)
+    for bad in (OLD_NOTE, {**OLD_NOTE, "prompt_version": config.PROMPT_VERSION_UNKNOWN}):
+        with pytest.raises(sqlite3.IntegrityError, match="names its prompt version"):
+            _insert(store_conn, "client_notes", bad)
+
+
+@pytest.mark.parametrize("table", ["messages", "food_suggestion_lists", "client_notes"])
+@pytest.mark.parametrize("bad", ["", "0123456789AB", "0123456789abc", "0123456789ag"])
+def test_a_stored_prompt_version_is_twelve_lowercase_hex_characters(store_conn, table, bad):
+    """The CHECK refuses any other value, as ai_reviews' does (migration 7)."""
+    _seed(store_conn)
+    row = {**VALID_ROWS[table], "prompt_version": bad}
+    if table != "client_notes":
+        row = {**row, "from_ai_draft": 1, **({"sender_id": "c1"} if table == "messages" else {})}
+    with pytest.raises(sqlite3.IntegrityError):
+        _insert(store_conn, table, row)

@@ -28,7 +28,13 @@ def _give_notes(conn, relationships) -> int:  # noqa: F811
     rel = relationships[world.SHARED]
     ai_consents.give(conn, world.SHARED, client_notes.PURPOSE, client_notes.version(), rel)
     notes.add_client_note(
-        conn, world.COACH_A, world.SHARED, "food_preference", NOTE_TEXT, client_notes.version()
+        conn,
+        world.COACH_A,
+        world.SHARED,
+        "food_preference",
+        NOTE_TEXT,
+        client_notes.version(),
+        prompt_version="0123456789ab",
     )
     return rel
 
@@ -100,6 +106,7 @@ def test_without_consent_or_a_note_the_review_runs_as_before(
             "goal_context",
             NOTE_TEXT,
             client_notes.version(),
+            prompt_version="0123456789ab",
         )
         ai_consents.withdraw_notes(store_conn, world.SHARED, rel)
     model = base._model(base._draft())
@@ -378,6 +385,7 @@ def test_a_draft_quoting_one_note_leaves_the_others_out_and_withdrawal_clears_bo
         "goal_context",
         "CANARY-OTHER-NOTE wants a 5 km run",
         client_notes.version(),
+        prompt_version="0123456789ab",
     )
     quoted = {"text": f"The client {NOTE_TEXT}.", "evidence": []}
     model = base._model(base._draft(observations=[quoted]))

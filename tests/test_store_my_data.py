@@ -98,7 +98,12 @@ def full_world(store_conn):
     }
     drafted = messages.send_message(store_conn, world.SHARED, threads[world.SHARED], MESSAGE)
     messages.send_message(
-        store_conn, world.COACH_A, threads[world.SHARED], "Nice, log it.", from_ai_draft=True
+        store_conn,
+        world.COACH_A,
+        threads[world.SHARED],
+        "Nice, log it.",
+        from_ai_draft=True,
+        prompt_version="0123456789ab",
     )
     messages.send_message(store_conn, world.COACH_A, threads[world.UNSHARED], "Welcome!")
     messages.send_message(store_conn, world.OTHERS, threads[world.OTHERS], "Coach B, hi.")
@@ -482,6 +487,9 @@ def test_both_exports_hold_the_ai_draft_flag_of_each_message(full_world, user):
     document = json.loads(my_data.export_user_data(full_world, user))
     flags = {m["text"]: m["from_ai_draft"] for m in document["messages"]}
     assert flags[MESSAGE] == 0 and flags["Nice, log it."] == 1
+    # T11.63: the drafting prompt's version goes with the flag; a typed message has none.
+    versions = {m["text"]: m["prompt_version"] for m in document["messages"]}
+    assert versions[MESSAGE] is None and versions["Nice, log it."] == "0123456789ab"
 
 
 @pytest.mark.parametrize("user", [world.SHARED, world.COACH_A])

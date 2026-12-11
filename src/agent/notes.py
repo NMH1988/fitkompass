@@ -175,6 +175,7 @@ def save(state: NoteState, runtime: Runtime[NoteContext]) -> dict[str, Any]:
                     note["topic"],
                     note["text"],
                     context.consent_version,
+                    prompt_version=context.prompt.version,
                 )
     except NotFound:
         # Consent (e) was withdrawn or the relationship ended while the cards waited: no note.

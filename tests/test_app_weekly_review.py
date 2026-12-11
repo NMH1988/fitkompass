@@ -841,7 +841,13 @@ def _gymer_noted_review() -> int:
         version = client_notes.version()
         ai_consents.give(conn, USER_ID, "client_notes", version, thread)
         note = notes.add_client_note(
-            conn, "coach-kai", USER_ID, "food_preference", "Likes oats.", version
+            conn,
+            "coach-kai",
+            USER_ID,
+            "food_preference",
+            "Likes oats.",
+            version,
+            prompt_version="0123456789ab",
         )
         found = reviews.save_review(
             conn,
