@@ -5,26 +5,82 @@ from src import config
 _MAX = config.MESSAGE_MAX_CHARS
 
 EN: dict[str, str] = {
+    # A layered privacy notice (T11.58): one sentence above the conversation, the whole notice in a
+    # collapsed expander under it, one text per use, so a phone reaches the message box sooner.
+    "messages.summary_coach": (
+        "Messages are stored on this computer, read by you and the client, and sent to the AI "
+        "only with the client's consent."
+    ),
+    "messages.summary_gymer": (
+        "Messages are stored on this computer, read by you and your coach, and sent to the AI "
+        "only with your consent."
+    ),
+    "messages.about": "How messages work",
     "messages.intro_coach": (
         "Messages between you and your clients, one conversation per client. They are stored in "
         "this app's data file on this computer, with the sender and the time. A former client "
         "still reads your conversation after your relationship ends, and so do you; neither of "
         "you can send then. Either side's Delete everything (My data) deletes the conversation for "
-        "both. Messages are sent to the AI only with the client's consent: a client's own "
-        "messages when the client asks for AI drafts of their log entries, and both sides' "
-        "messages when you ask your AI chat about a client's messages (the week you ask about) or "
-        f"ask for a reply draft (the last {config.REPLY_DAYS} days, with your note), each only "
-        "if that client switched this use on (it ends with your relationship)."
+        "both. Messages are sent to the AI only with the client's consent for each use:"
     ),
+    "messages.use_drafts_coach": (
+        "A client's own messages, when the client asks for AI drafts of their log entries."
+    ),
+    "messages.use_chat_coach": (
+        "Both sides' messages of the week you ask about, when you ask your AI chat about a "
+        "client's messages."
+    ),
+    "messages.use_reply_coach": (
+        f"Both sides' messages of the last {config.REPLY_DAYS} days, with your note, when you ask "
+        "for a reply draft."
+    ),
+    "messages.use_review_coach": (
+        "The client's own messages of the review's week (never yours), when you draft their "
+        "weekly review."
+    ),
+    "messages.use_foods_coach": (
+        "The client's own messages of the current week (never yours), when you draft a list of "
+        "suggested foods for them."
+    ),
+    "messages.use_notes_coach": (
+        f"The client's own messages of the last {config.NOTE_DRAFT_DAYS} days (never yours), when "
+        "you ask for AI notes about them; notes you approve then reach the AI in your AI chat and "
+        "the client's weekly review drafts."
+    ),
+    "messages.uses_end_coach": "The last five end with your relationship.",
     "messages.intro_gymer": (
         "Messages between you and your coach. They are stored in this app's data file on this "
         "computer, with the sender and the time. A former coach still reads your conversation "
         "after your relationship ends, and so do you; neither of you can send then. Either side's "
         "Delete everything (My data) deletes the conversation for both. Messages are sent to the "
-        "AI only with your consent: yours when you press the button for AI drafts below, and both "
-        "sides' messages when your coach asks their AI chat about them (a week) or asks for a "
-        f"reply draft (the last {config.REPLY_DAYS} days), each only if you switched that use on "
-        "below."
+        "AI only with your consent for each use, which you give or withdraw on this page under "
+        "the conversation with your current coach:"
+    ),
+    "messages.use_drafts_gymer": (
+        "Your own messages, when you press the button for AI drafts of your log entries."
+    ),
+    "messages.use_chat_gymer": (
+        "Both sides' messages of a week, when your coach asks their AI chat about them."
+    ),
+    "messages.use_reply_gymer": (
+        f"Both sides' messages of the last {config.REPLY_DAYS} days, when your coach asks for a "
+        "reply draft."
+    ),
+    "messages.use_review_gymer": (
+        "Your own messages of the week (never your coach's), when your coach drafts your weekly "
+        "review."
+    ),
+    "messages.use_foods_gymer": (
+        "Your own messages of the current week (never your coach's), when your coach drafts a "
+        "list of suggested foods for you."
+    ),
+    "messages.use_notes_gymer": (
+        f"Your own messages of the last {config.NOTE_DRAFT_DAYS} days (never your coach's), when "
+        "your coach's AI drafts notes about you; notes your coach approves then reach the AI in "
+        "your coach's AI chat and your weekly review drafts."
+    ),
+    "messages.uses_end_gymer": (
+        "The last five are given to your coach only and end with your coaching."
     ),
     "messages.made_up_only": "Use made-up data only: do not write real health data.",
     "messages.pick": "Conversation",
@@ -65,29 +121,85 @@ EN: dict[str, str] = {
 }
 
 DE: dict[str, str] = {
+    "messages.summary_coach": (
+        "Nachrichten werden auf diesem Computer gespeichert, von Ihnen und dem Klienten gelesen "
+        "und nur mit Einwilligung des Klienten an die KI gesendet."
+    ),
+    "messages.summary_gymer": (
+        "Nachrichten werden auf diesem Computer gespeichert, von Ihnen und Ihrem Coach gelesen "
+        "und nur mit Ihrer Einwilligung an die KI gesendet."
+    ),
+    "messages.about": "So funktionieren Nachrichten",
     "messages.intro_coach": (
         "Nachrichten zwischen Ihnen und Ihren Klienten, ein Gespräch je Klient. Sie werden mit "
         "Absender und Uhrzeit in der Datendatei dieser App auf diesem Computer gespeichert. Ein "
         "ehemaliger Klient liest Ihr Gespräch auch nach dem Ende Ihrer Verbindung weiter, ebenso "
         "Sie; senden kann dann keiner von Ihnen. „Alles löschen“ (Meine Daten) löscht das Gespräch "
         "für beide Seiten, egal wer es auslöst. Nachrichten werden nur mit Einwilligung des "
-        "Klienten an die KI gesendet: die eigenen Nachrichten eines Klienten, wenn er KI-Entwürfe "
-        "seiner Tagebucheinträge anfordert, und die Nachrichten beider Seiten, wenn Sie Ihren "
-        "KI-Chat nach den Nachrichten eines Klienten fragen (die gefragte Woche) oder einen "
-        f"Antwortentwurf anfordern (die letzten {config.REPLY_DAYS} Tage, mit Ihrer Notiz), "
-        "jeweils nur wenn dieser Klient diese Nutzung eingeschaltet hat (sie endet mit Ihrer "
-        "Verbindung)."
+        "Klienten für die jeweilige Nutzung an die KI gesendet:"
     ),
+    "messages.use_drafts_coach": (
+        "Die eigenen Nachrichten eines Klienten, wenn er KI-Entwürfe seiner Tagebucheinträge "
+        "anfordert."
+    ),
+    "messages.use_chat_coach": (
+        "Die Nachrichten beider Seiten der gefragten Woche, wenn Sie Ihren KI-Chat nach den "
+        "Nachrichten eines Klienten fragen."
+    ),
+    "messages.use_reply_coach": (
+        f"Die Nachrichten beider Seiten der letzten {config.REPLY_DAYS} Tage, mit Ihrer Notiz, "
+        "wenn Sie einen Antwortentwurf anfordern."
+    ),
+    "messages.use_review_coach": (
+        "Die eigenen Nachrichten des Klienten aus der Woche des Berichts (nie Ihre), wenn Sie "
+        "seinen Wochenbericht entwerfen."
+    ),
+    "messages.use_foods_coach": (
+        "Die eigenen Nachrichten des Klienten der laufenden Woche (nie Ihre), wenn Sie eine Liste "
+        "vorgeschlagener Lebensmittel für ihn entwerfen."
+    ),
+    "messages.use_notes_coach": (
+        f"Die eigenen Nachrichten des Klienten der letzten {config.NOTE_DRAFT_DAYS} Tage (nie "
+        "Ihre), wenn Sie KI-Notizen über ihn anfordern; Notizen, die Sie freigeben, gehen danach "
+        "in Ihrem KI-Chat und in den Entwürfen seiner Wochenberichte an die KI."
+    ),
+    "messages.uses_end_coach": "Die letzten fünf enden mit Ihrer Verbindung.",
     "messages.intro_gymer": (
         "Nachrichten zwischen Ihnen und Ihrem Coach. Sie werden mit Absender und Uhrzeit in der "
         "Datendatei dieser App auf diesem Computer gespeichert. Ein ehemaliger Coach liest Ihr "
         "Gespräch auch nach dem Ende Ihrer Verbindung weiter, ebenso Sie; senden kann dann keiner "
         "von Ihnen. „Alles löschen“ (Meine Daten) löscht das Gespräch für beide Seiten, egal wer "
-        "es auslöst. Nachrichten werden nur mit Ihrer Einwilligung an die KI gesendet: Ihre, wenn "
-        "Sie unten auf die Schaltfläche für KI-Entwürfe klicken, und die Nachrichten beider "
-        "Seiten, wenn Ihr Coach den KI-Chat danach fragt (eine Woche) oder einen Antwortentwurf "
-        f"anfordert (die letzten {config.REPLY_DAYS} Tage), jeweils nur wenn Sie diese Nutzung "
-        "unten eingeschaltet haben."
+        "es auslöst. Nachrichten werden nur mit Ihrer Einwilligung für die jeweilige Nutzung an "
+        "die KI gesendet, die Sie auf dieser Seite unter dem Gespräch mit Ihrem aktuellen Coach "
+        "geben oder widerrufen:"
+    ),
+    "messages.use_drafts_gymer": (
+        "Ihre eigenen Nachrichten, wenn Sie auf die Schaltfläche für KI-Entwürfe Ihrer "
+        "Tagebucheinträge klicken."
+    ),
+    "messages.use_chat_gymer": (
+        "Die Nachrichten beider Seiten einer Woche, wenn Ihr Coach seinen KI-Chat danach fragt."
+    ),
+    "messages.use_reply_gymer": (
+        f"Die Nachrichten beider Seiten der letzten {config.REPLY_DAYS} Tage, wenn Ihr Coach "
+        "einen Antwortentwurf anfordert."
+    ),
+    "messages.use_review_gymer": (
+        "Ihre eigenen Nachrichten der Woche (nie die Ihres Coachs), wenn Ihr Coach Ihren "
+        "Wochenbericht entwirft."
+    ),
+    "messages.use_foods_gymer": (
+        "Ihre eigenen Nachrichten der laufenden Woche (nie die Ihres Coachs), wenn Ihr Coach eine "
+        "Liste vorgeschlagener Lebensmittel für Sie entwirft."
+    ),
+    "messages.use_notes_gymer": (
+        f"Ihre eigenen Nachrichten der letzten {config.NOTE_DRAFT_DAYS} Tage (nie die Ihres "
+        "Coachs), wenn die KI Ihres Coachs Notizen über Sie entwirft; Notizen, die Ihr Coach "
+        "freigibt, gehen danach im KI-Chat Ihres Coachs und in den Entwürfen Ihrer "
+        "Wochenberichte an die KI."
+    ),
+    "messages.uses_end_gymer": (
+        "Die letzten fünf gelten nur für Ihren Coach und enden mit Ihrem Coaching."
     ),
     "messages.made_up_only": (
         "Verwenden Sie nur erfundene Daten: Schreiben Sie keine echten Gesundheitsdaten."
