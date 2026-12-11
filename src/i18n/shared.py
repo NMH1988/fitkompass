@@ -46,8 +46,9 @@ EN: dict[str, str] = {
     "about.credits": "Sources and credits",
     "about.article": "Article",
     "about.changes": (
-        "Changes made to every article: text extracted and split into chunks. No endorsement by "
-        "the authors, the journals or the publishers is implied."
+        "Changes made to every article: text extracted, split into chunks and embedded as "
+        "vectors for search. No endorsement by the authors, the journals or the publishers is "
+        "implied."
     ),
     "about.full_credits": (
         "Full credits, with each article's copyright notice, are in ATTRIBUTION.md in the "
@@ -111,7 +112,59 @@ EN: dict[str, str] = {
         " Food names from a question may also go to USDA's FoodData Central API (US), when this "
         "copy of the app has its key."
     ),
+    "demo.replay_note": (
+        "Recorded example, not live AI: in this demo, the AI's answers on the made-up data were "
+        "recorded beforehand and are replayed here. [Watch the AI work live in the Capstone "
+        "video]({video})."
+    ),
+    "demo.public_banner": (
+        "Public demo: made-up users and made-up data only. What you enter stays in this browser "
+        "session's own copy and is deleted about ten minutes after you leave, at the latest "
+        "{hours} hours after your last click. Never enter real personal or health data. The host, "
+        "Streamlit Community Cloud, keeps its own access logs."
+    ),
+    "demo.public_closed": (
+        "This public demo cannot start: a key is set on the server, and the public demo never "
+        "uses one."
+    ),
+    "demo.public_misconfigured": (
+        "This public demo cannot start: it is not set up as a public demo (demo mode must be on, "
+        "with no sign-in and no chat server)."
+    ),
+    "demo.public_full": (
+        "The public demo has as many visitors as it can hold right now. Please come back in a "
+        "few minutes."
+    ),
+    "demo.recorded_questions": (
+        "Questions with a recorded answer (each starts a new chat; any other question needs "
+        "your own OpenRouter key):"
+    ),
+    "demo.key_title": "Use your own OpenRouter key",
+    "demo.key_notice": (
+        "Optional. With your own OpenRouter key the AI actions call real models instead of the "
+        "recorded examples: what an action needs (your question and the made-up data it uses) "
+        "goes to OpenRouter and the model provider under your account, and OpenRouter bills you. "
+        "The key is kept for this browser session only, in the app's memory: never saved, logged "
+        "or shown, and deleted when you press Forget my key or about ten minutes after you leave. "
+        "Still enter no real personal or health data."
+    ),
+    "demo.key_label": "OpenRouter key",
+    "demo.key_use": "Use this key",
+    "demo.key_in_use": (
+        "Your OpenRouter key is in use for this session: the AI actions call real models, and "
+        "OpenRouter bills your account."
+    ),
+    "demo.key_forget": "Forget my key",
+    "demo.key_refused": "That does not look like a key. Paste your OpenRouter key and try again.",
+    "demo.key_session_gone": (
+        "Your demo session has expired, so the key was not kept. Reload the page and try again."
+    ),
     "start.demo_title": "Try a made-up user",
+    "start.public_demo": (
+        "Pick a made-up user below to try a coach's or a gymer's pages. The AI's answers in this "
+        "demo were recorded beforehand on its made-up data: nothing you enter is sent to an AI "
+        "model or to any other service, unless you add your own OpenRouter key in the sidebar."
+    ),
     "start.demo": (
         "Demo mode: pick a made-up user below to try a coach's or a gymer's pages (what they save "
         "is deleted when the app stops). A coach's questions (and the coach's own details, when a "
@@ -186,7 +239,8 @@ DE: dict[str, str] = {
     "about.credits": "Quellen und Nachweise",
     "about.article": "Artikel",
     "about.changes": (
-        "An jedem Artikel geändert: Text extrahiert und in Abschnitte aufgeteilt. Das bedeutet "
+        "An jedem Artikel geändert: Text extrahiert, in Abschnitte aufgeteilt und für die Suche "
+        "als Vektoren eingebettet. Das bedeutet "
         "keine Billigung durch die Autorinnen und Autoren, die Zeitschriften oder die Verlage."
     ),
     "about.full_credits": (
@@ -254,7 +308,68 @@ DE: dict[str, str] = {
         " Lebensmittelnamen aus einer Frage können außerdem an die FoodData Central API des USDA "
         "(USA) gehen, wenn diese Kopie der App ihren Schlüssel hat."
     ),
+    "demo.replay_note": (
+        "Aufgezeichnetes Beispiel, keine Live-KI: In dieser Demo wurden die Antworten der KI auf "
+        "die erfundenen Daten vorab aufgezeichnet und werden hier abgespielt. [Die KI live im "
+        "Capstone-Video ansehen]({video})."
+    ),
+    "demo.public_banner": (
+        "Öffentliche Demo: nur erfundene Nutzer und erfundene Daten. Was Sie eingeben, bleibt in "
+        "der eigenen Kopie dieser Browsersitzung und wird etwa zehn Minuten, nachdem Sie gegangen "
+        "sind, gelöscht, spätestens "
+        "{hours} Stunden nach Ihrem letzten Klick. Geben Sie nie echte persönliche oder "
+        "Gesundheitsdaten ein. Der Host, Streamlit Community Cloud, führt eigene "
+        "Zugriffsprotokolle."
+    ),
+    "demo.public_closed": (
+        "Diese öffentliche Demo kann nicht starten: Auf dem Server ist ein Schlüssel gesetzt, und "
+        "die öffentliche Demo verwendet nie einen."
+    ),
+    "demo.public_misconfigured": (
+        "Diese öffentliche Demo kann nicht starten: Sie ist nicht als öffentliche Demo "
+        "eingerichtet (der Demomodus muss an sein, ohne Anmeldung und ohne Chat-Server)."
+    ),
+    "demo.public_full": (
+        "Die öffentliche Demo hat gerade so viele Besucher, wie sie aufnehmen kann. Bitte kommen "
+        "Sie in ein paar Minuten wieder."
+    ),
+    "demo.recorded_questions": (
+        "Fragen mit aufgezeichneter Antwort (jede beginnt einen neuen Chat; jede andere Frage "
+        "braucht Ihren eigenen OpenRouter-Schlüssel):"
+    ),
+    "demo.key_title": "Eigenen OpenRouter-Schlüssel verwenden",
+    "demo.key_notice": (
+        "Optional. Mit Ihrem eigenen OpenRouter-Schlüssel rufen die KI-Aktionen echte Modelle auf "
+        "statt der aufgezeichneten Beispiele: Was eine Aktion braucht (Ihre Frage und die "
+        "erfundenen Daten, die sie nutzt), geht unter Ihrem Konto an OpenRouter und den "
+        "Modellanbieter, und OpenRouter stellt es Ihnen in Rechnung. Der Schlüssel bleibt nur für "
+        "diese Browsersitzung im Speicher der App: nie gespeichert, protokolliert oder angezeigt, "
+        "und gelöscht, wenn Sie Schlüssel vergessen drücken, oder etwa zehn Minuten, nachdem Sie "
+        "gegangen sind. Geben Sie trotzdem keine "
+        "echten persönlichen oder Gesundheitsdaten ein."
+    ),
+    "demo.key_label": "OpenRouter-Schlüssel",
+    "demo.key_use": "Diesen Schlüssel verwenden",
+    "demo.key_in_use": (
+        "Ihr OpenRouter-Schlüssel wird in dieser Sitzung verwendet: Die KI-Aktionen rufen echte "
+        "Modelle auf, und OpenRouter stellt es Ihrem Konto in Rechnung."
+    ),
+    "demo.key_forget": "Schlüssel vergessen",
+    "demo.key_refused": (
+        "Das sieht nicht wie ein Schlüssel aus. Fügen Sie Ihren OpenRouter-Schlüssel ein und "
+        "versuchen Sie es erneut."
+    ),
+    "demo.key_session_gone": (
+        "Ihre Demositzung ist abgelaufen, daher wurde der Schlüssel nicht übernommen. Laden Sie "
+        "die Seite neu und versuchen Sie es erneut."
+    ),
     "start.demo_title": "Einen erfundenen Nutzer ausprobieren",
+    "start.public_demo": (
+        "Wählen Sie unten einen erfundenen Nutzer, um die Seiten eines Coachs oder Gymers "
+        "auszuprobieren. Die Antworten der KI in dieser Demo wurden vorab auf ihren erfundenen "
+        "Daten aufgezeichnet: Nichts, was Sie eingeben, geht an ein KI-Modell oder einen anderen "
+        "Dienst, außer Sie geben in der Seitenleiste Ihren eigenen OpenRouter-Schlüssel ein."
+    ),
     "start.demo": (
         "Demo-Modus: Wählen Sie unten einen erfundenen Nutzer, um die Seiten eines Coachs oder "
         "Gymers auszuprobieren (was sie speichern, wird beim Beenden der App gelöscht). Die Fragen "

@@ -42,22 +42,28 @@ def build_chat_model(*, api_key: str | None = None, http_client: Any = None):
     )
 
 
-def build_review_model():
+def build_review_model(*, api_key: str | None = None):
     """Build the weekly review's model: its model, its cap, and the providers (b) names."""
     # A review's draft may send the client's own messages with the review use on (T11.14), and
     # consent (b)'s text names one provider; the model is built once per process before any run
     # knows whether it will, so every review draft is pinned the same way.
     return llm.build_chat_model(
-        config.REVIEW_MODEL, config.REVIEW_MAX_TOKENS, providers=config.COACH_CHAT_PROVIDERS
+        config.REVIEW_MODEL,
+        config.REVIEW_MAX_TOKENS,
+        providers=config.COACH_CHAT_PROVIDERS,
+        api_key=api_key,
     )
 
 
-def build_foods_model():
+def build_foods_model(*, api_key: str | None = None):
     """Build the suggested foods draft's model: its model, its cap, and the providers (b) names."""
     # The draft sends the client's own messages and target with the foods use on (T11.15), and
     # consent (b)'s text names one provider, so the model is pinned as the review's is.
     return llm.build_chat_model(
-        config.FOODS_MODEL, config.FOODS_MAX_TOKENS, providers=config.COACH_CHAT_PROVIDERS
+        config.FOODS_MODEL,
+        config.FOODS_MAX_TOKENS,
+        providers=config.COACH_CHAT_PROVIDERS,
+        api_key=api_key,
     )
 
 

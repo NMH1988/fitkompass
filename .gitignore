@@ -52,3 +52,6 @@ chroma/
 .coverage
 .pytest_cache/
 .ruff_cache/
+
+# The public demo's packed index before it is published (scripts/package_index.py, T11.56)
+data/release/

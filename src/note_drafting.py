@@ -258,12 +258,15 @@ def decided_notes(
     return notes
 
 
-def build_model():
+def build_model(*, api_key: str | None = None):
     """Build the note draft's model: its model, its cap, and the providers consent (e) names."""
     # The one place it is built, so the provider pin that keeps consent (e)'s text true cannot be
     # left out: a draft sends the client's own messages.
     return llm.build_chat_model(
-        config.NOTE_MODEL, config.NOTE_MAX_TOKENS, providers=config.COACH_CHAT_PROVIDERS
+        config.NOTE_MODEL,
+        config.NOTE_MAX_TOKENS,
+        providers=config.COACH_CHAT_PROVIDERS,
+        api_key=api_key,
     )
 
 

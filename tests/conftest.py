@@ -51,7 +51,12 @@ def no_local_secrets(monkeypatch, tmp_path_factory):
     missing = tmp_path_factory.mktemp("no_secrets") / "secrets.toml"
     st_config.set_option("secrets.files", [str(missing)])
     monkeypatch.setattr(st, "secrets", Secrets())
-    for name in (config.DEMO_MODE_NAME, config.CHAT_TOKEN_SECRET_ENV_NAME):
+    for name in (
+        config.DEMO_MODE_NAME,
+        config.PUBLIC_DEMO_NAME,
+        config.DEMO_RECORD_NAME,
+        config.CHAT_TOKEN_SECRET_ENV_NAME,
+    ):
         monkeypatch.delenv(name, raising=False)
     yield
     st_config.set_option("secrets.files", original)

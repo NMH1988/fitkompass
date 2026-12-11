@@ -35,11 +35,14 @@ _MISSING = "The knowledge base index is missing."
 UNREADABLE = "The knowledge base index could not be read."
 _EMPTY = "The knowledge base index is empty."
 _OTHER_MODEL = "The knowledge base index was built with a different embedding model."
+# The public demo could not download its published index (src/rag/fetch.py, T11.56).
+UNAVAILABLE = "The knowledge base index could not be downloaded."
 _CODES = {
     _MISSING: "index.missing",
     UNREADABLE: "index.unreadable",
     _EMPTY: "index.empty",
     _OTHER_MODEL: "index.other_model",
+    UNAVAILABLE: "index.unavailable",
 }
 
 
@@ -71,10 +74,15 @@ def _drop(client: chromadb.ClientAPI, name: str) -> None:
         pass
 
 
+def index_file_exists(persist_dir: Path) -> bool:
+    """Return True if the folder holds Chroma's database file (built or downloaded)."""
+    return (persist_dir / _DB_FILE).is_file()
+
+
 def check_index(persist_dir: Path | None = None) -> int:
     """Return the chunk count of the index; raise IndexNotReadyError if it cannot be used."""
     persist_dir = persist_dir or config.CHROMA_DIR
-    if not (persist_dir / _DB_FILE).is_file():
+    if not index_file_exists(persist_dir):
         raise IndexNotReadyError(_MISSING)
     try:
         collection = _client(persist_dir).get_collection(

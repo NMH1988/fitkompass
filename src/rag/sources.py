@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from src.tools.energy import FormulaSource
 
 # The change made to every article, stated in the attribution as CC BY requires.
-CHANGES_MADE = "text extracted and split into chunks"
+CHANGES_MADE = "text extracted, split into chunks and embedded as vectors for search"
 # The change made and the no-endorsement note for every article, in ATTRIBUTION.md and in the app.
 ARTICLE_CHANGES_NOTE = (
     f"Changes made to every article: {CHANGES_MADE}. No endorsement by the authors, the "
