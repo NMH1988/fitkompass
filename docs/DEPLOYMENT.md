@@ -47,7 +47,7 @@ On its first search the public demo downloads it (`src/rag/fetch.py`: https to G
 
 **After each push to `main`.** The host redeploys. Check the banner and one recorded chat example, and that the secrets still hold only the two lines. If a key ever appears in the host's secrets, the app refuses to start: remove it, then revoke it on https://openrouter.ai/keys if it was a real key.
 
-**What the host records.** Streamlit Community Cloud (Snowflake) records what its own terms and privacy notice say, such as access logs with addresses and times; the app's notice tells visitors so, and the banner that the demo is for made-up data only. The app's own logs follow `docs/SECURITY.md` ("What is logged"): no key, no text a visitor typed.
+**What the host records.** Streamlit Community Cloud (Snowflake) records what its own terms and privacy notice say, such as access logs with addresses and times; the app's notice tells visitors so, and the banner that the demo is for made-up data only. The app's own logs follow `docs/SECURITY.md` (the row "Personal data or the key in the logs (T8.2)"): no key, no text a visitor typed, and no visitor's address (T11.62; the window during a config parse in "Known limits").
 
 ## Checklist before the first deploy (a deployment for real users)
 

@@ -11,15 +11,21 @@ The socket shares Streamlit's process, its store and its logging. When the serve
 lifespan hook, after uvicorn set up its own loggers), uvicorn's, the web libraries' and asyncio's
 loggers write through the app's JSON formatter at WARNING only, so a handshake line with a client's
 address (INFO), a request line or a traceback never reaches stderr; this holds for Streamlit's own
-socket too. The chat routes run no model, so nothing they do is traced.
+socket too, until Streamlit parses its config again while the server runs (a changed config.toml),
+which gives uvicorn's loggers Streamlit's console handler at INFO again (docs/SECURITY.md). The
+public demo runs `streamlit run app.py` without the hook: app.py calls
+`quiet_library_logs_on_pages()`, which captures them on every run and right after each config
+parse. The chat routes run no model, so nothing they do is traced.
 """
 
+import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import streamlit as st
 from starlette.routing import Mount
+from streamlit import config as streamlit_config
 
 from src import config, observability
 from src.realtime import page
@@ -40,6 +46,11 @@ LIBRARY_LOGGERS = (
 
 # Set by chat_routes(): read by the Messages page to tell a run with the socket from one without.
 _MOUNTED = {"chat": False}
+
+# Set by quiet_library_logs_on_pages(): the call that removes its hook on Streamlit's config parse,
+# once it is registered (one per process).
+_RECAPTURE: dict[str, Callable[[], None] | None] = {"disconnect": None}
+_RECAPTURE_LOCK = threading.Lock()
 
 
 def mounted() -> bool:
@@ -65,6 +76,27 @@ async def quiet_library_logs(_app: object) -> AsyncIterator[None]:
     observability.configure_logging()
     observability.capture_library_logs(LIBRARY_LOGGERS)
     yield
+
+
+def quiet_library_logs_on_pages() -> None:
+    """Route the library loggers through the JSON formatter now and after each config parse."""
+    # For `streamlit run app.py`, which has no lifespan hook (the public demo, T11.62): called on
+    # every run, after configure_logging(). Streamlit's own parse of its config (at start, and
+    # again whenever a config.toml it reads changes) gives uvicorn's loggers its console handler
+    # at INFO, which writes the line with a client's address; the hook, connected after
+    # Streamlit's own, captures them again right after each parse (a connection accepted in
+    # between still gets its line, a known limit in docs/SECURITY.md).
+    observability.capture_library_logs(LIBRARY_LOGGERS)
+    with _RECAPTURE_LOCK:
+        if _RECAPTURE["disconnect"] is None:
+            _RECAPTURE["disconnect"] = streamlit_config.on_config_parsed(
+                _capture_again, force_connect=True
+            )
+
+
+def _capture_again() -> None:
+    """Route the library loggers through the JSON formatter again (Streamlit's config parse)."""
+    observability.capture_library_logs(LIBRARY_LOGGERS)
 
 
 def chat_routes(store_path: Callable[[], Path]) -> list[Mount]:
