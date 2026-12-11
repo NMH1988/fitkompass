@@ -165,8 +165,8 @@ EN: dict[str, str] = {
         "demo were recorded beforehand on its made-up data: nothing you enter is sent to an AI "
         "model or to any other service, unless you add your own OpenRouter key in the sidebar. "
         "The coach's recorded drafts on \"Client week\" were made with Sam's consents on. To "
-        'see them, first pick Demo gymer Sam and, on "Messages", press "Switch on" under the '
-        'weekly review drafts and under the suggested foods drafts, then "Allow notes". Then '
+        'see them, first pick Demo gymer Sam and, on "Messages", press "Switch on" next to the '
+        'weekly review drafts and next to the suggested foods drafts, then "Allow notes". Then '
         'pick Demo coach Alex, choose Sam on "Client week" and draft the weekly review of last '
         "week before you save a note (a saved note changes what the review reads)."
     ),
@@ -378,7 +378,8 @@ DE: dict[str, str] = {
         "Sams Einwilligungen. Um sie zu sehen, wählen Sie zuerst Demo gymer Sam und drücken "
         "unter „Nachrichten“ bei den Wochenbericht-Entwürfen und bei den Entwürfen für "
         "Lebensmittelvorschläge „Einschalten“, dann „Notizen erlauben“. Wählen Sie dann Demo "
-        "coach Alex, auf „Klientenwoche“ Sam, und lassen Sie den Wochenbericht der letzten Woche "
+        "coach Alex, auf der Seite „Klientenwoche“ Sam, und lassen Sie den Wochenbericht der "
+        "letzten Woche "
         "entwerfen, bevor Sie eine Notiz speichern (eine gespeicherte Notiz ändert, was der "
         "Bericht liest)."
     ),
