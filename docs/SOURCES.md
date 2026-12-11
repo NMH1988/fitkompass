@@ -204,4 +204,4 @@ Not used: `playwright install chromium`. Its dry run (`playwright install --dry-
 
 ## Attribution template (CC BY)
 
-> Authors. *Title*. Journal, Year. DOI/URL. <The article's copyright notice, e.g. "© The Author(s) 2017">. Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: text extracted and split into chunks. No endorsement by the authors or publisher is implied.
+> Authors. *Title*. Journal, Year. DOI/URL. <The article's copyright notice, e.g. "© The Author(s) 2017">. Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: text extracted, split into chunks and embedded as vectors for search. No endorsement by the authors or publisher is implied.

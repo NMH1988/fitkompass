@@ -49,6 +49,12 @@ COOKIE_SECRET_PLACEHOLDER = "replace-with-a-long-random-secret-for-the-cookie"
 # secrets.toml or the environment and there is no [auth] section. Off by default.
 DEMO_MODE_NAME = "DEMO_MODE"
 DEMO_MODE_ON_VALUES = frozenset({"1", "true", "yes", "on"})
+# The public demo (T11.56): demo mode on a public host, where the server holds no model key and
+# every AI action replays a model reply recorded beforehand (src/replay.py). Only with DEMO_MODE.
+PUBLIC_DEMO_NAME = "PUBLIC_DEMO"
+# Recording those replies (T11.56): demo mode on the owner's machine with the key, each model
+# reply written to DEMO_REPLAYS_PATH. Only with DEMO_MODE, and never in the public demo.
+DEMO_RECORD_NAME = "DEMO_RECORD"
 # The chat socket's token secret (T11.4a, D24): it signs the tokens the page mints and the socket
 # checks. In its own [chat] section (so Streamlit does not copy it into os.environ), or the
 # environment variable; read only by chat_token_secret(), never logged, shown or put in an error.
@@ -63,6 +69,9 @@ API_KEY_NAME = "OPENROUTER_API_KEY"
 FOOD_API_KEY_NAME = "USDA_FDC_API_KEY"
 # The example secrets file's placeholder (.streamlit/secrets.toml.example) counts as no key.
 FOOD_API_KEY_PLACEHOLDER = "your-fdc-api-key-here"
+# The keys the public demo must never hold (T11.56): set in its secrets or its environment, any of
+# them stops every page, so a key added there by mistake is never used. The placeholder counts too.
+SERVER_KEY_NAMES = (API_KEY_NAME, FOOD_API_KEY_NAME, LANGSMITH_API_KEY_NAME)
 
 
 class MissingAPIKeyError(RuntimeError):
@@ -173,9 +182,45 @@ def demo_mode() -> bool:
     """Return True if demo mode is on: DEMO_MODE set (secrets or environment) and no [auth]."""
     if auth_configured():
         return False
-    value = _secret(DEMO_MODE_NAME)
+    return _flag(DEMO_MODE_NAME)
+
+
+def public_demo_requested() -> bool:
+    """Return True if PUBLIC_DEMO is set, whether or not demo mode is on (T11.56)."""
+    # Read on its own so the page can refuse to start when the flag is on but demo mode is not
+    # (a misspelt DEMO_MODE, or an [auth] section): the app must never fall back to a guest app.
+    return _flag(PUBLIC_DEMO_NAME)
+
+
+def public_demo() -> bool:
+    """Return True if the public demo is on: PUBLIC_DEMO set, and demo mode on (T11.56)."""
+    return demo_mode() and public_demo_requested()
+
+
+def demo_recording() -> bool:
+    """Return True if model replies are recorded for the public demo: DEMO_RECORD in demo mode."""
+    return demo_mode() and not public_demo() and _flag(DEMO_RECORD_NAME)
+
+
+def server_key_set() -> bool:
+    """Return True if a key the public demo must never hold is set, or secrets.toml is broken."""
+    # The public demo fails closed on this (T11.56): it checks that a value is there and never
+    # reads it into anything else, so the key readers above are not called. A broken file could
+    # hide a key, so it counts too.
+    if secrets_file_broken():
+        return True
+    for name in SERVER_KEY_NAMES:
+        value = _secret(name)
+        if (isinstance(value, str) and value.strip()) or os.environ.get(name, "").strip():
+            return True
+    return False
+
+
+def _flag(name: str) -> bool:
+    """Return True if a setting (secrets, else the environment) reads as on."""
+    value = _secret(name)
     if value is None:
-        value = os.environ.get(DEMO_MODE_NAME, "")
+        value = os.environ.get(name, "")
     return str(value).strip().lower() in DEMO_MODE_ON_VALUES
 
 

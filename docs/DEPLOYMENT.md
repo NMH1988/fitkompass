@@ -1,6 +1,6 @@
 # Deployment notes
 
-Not deployed yet. For the course review the app runs locally. This file collects what must be true before a public deployment, so the first deploy is not done from memory. Check the hosting provider's current documentation at deploy time; the details below were not re-checked against it.
+For the course review the app runs locally. The one public deployment is the showcase's demo with made-up data only and no server key (T11.56, section "The public demo"); everything else in this file is what must be true before a deployment for real users, so it is not done from memory. Check the hosting provider's current documentation at deploy time; the details below were not re-checked against it.
 
 ## Target
 
@@ -20,7 +20,36 @@ Either way:
 - If a key ever leaks: revoke it on https://openrouter.ai/keys first, then clean up.
 - The optional USDA FoodData Central API key (`USDA_FDC_API_KEY`, T9.9) follows the same rules. It costs nothing, but visitors share its quota (1,000 requests an hour; USDA blocks the key for an hour beyond that), and USDA deactivates a key found in public: set it only behind the access gate (option 2), or leave it unset so the food lookup uses the local table only.
 
-## Checklist before the first deploy
+## The public demo (T11.56, D32)
+
+For the Turing College showcase (owner's decisions, 2026-12-10). The course's OpenRouter key works until the end of 2026-12-16 and must not be used by the product on the showcase; the owner's condition is that nothing a visitor does touches that key or costs the owner or the course anything. So the demo is option 1 above with a fallback for visitors without a key: the server holds no key, each AI action replays an example recorded beforehand, and a visitor may paste their own OpenRouter key.
+
+**What runs.** Streamlit Community Cloud's free tier, from `main`, main file `app.py` (not `serve.py`: the Messages page is read-only and shows the seeded conversation). Its secrets hold exactly `DEMO_MODE = true` and `PUBLIC_DEMO = true`, and nothing else: no `[auth]` section, no `OPENROUTER_API_KEY`, `USDA_FDC_API_KEY` or `LANGSMITH_API_KEY` (`config.SERVER_KEY_NAMES`), no tracing flag. With one of those keys set, in the secrets or the environment, the app shows one fixed line and starts no page; so it does with `PUBLIC_DEMO` but demo mode off (a misspelt `DEMO_MODE`, an `[auth]` section) or with `serve.py` as the main file (`views/public_demo.gate()`), so a key set by mistake is never used. `.streamlit/config.toml` stays as it is (item 10 below: the host runs the app behind its own proxy; change `server.address` only if the host requires it, and only for this key-free demo).
+
+**What a visitor gets.** The demo picker's made-up users, on a store of the browser session's own (`src/demo_sessions.py`): seeded when the session starts, deleted with its weekly review threads ten minutes after its browser left (`config.PUBLIC_DEMO_DISCONNECT_GRACE_SECONDS`, longer than Streamlit's two minutes for a lost connection to come back) or `config.PUBLIC_DEMO_SESSION_TTL_SECONDS` (two hours) after its last use, at most `config.PUBLIC_DEMO_MAX_SESSIONS` (30) at once (a visitor above the cap is asked to come back later); `data/store/` is never opened. Every page shows the banner (made-up data only, deleted at the end, never enter real data). Without a key each AI action shows its recorded example from `data/demo_replays.json` (`src/replay.py`), labelled "Recorded example, not live AI" with a link to the Capstone video, and makes no model call; anything not recorded shows one line saying so. With the visitor's own key (the sidebar's "Use your own OpenRouter key"), every model and embeddings client of that session is built with it, the session's own and never shared, and the visitor's OpenRouter account pays; "Forget my key" or the end of the session drops it. Photo and voice drafts are not offered.
+
+**The knowledge base index.** The host's disk starts with no `chroma/`, and the owner's index is not rebuilt (no embedding cost, and the course key ends). `python -m scripts.package_index` (owner, with the app stopped) copies the index's database, compacts the copy (`VACUUM`, so pages freed by earlier builds are not published), refuses a chunk whose source is not in `data/sources.json`, packs the database with its one vector folder into gitignored `data/release/fitkompass-index.tar.gz` and prints the SHA-256, which goes into `config.PUBLIC_INDEX_SHA256`. The owner publishes that same file (packing again gives other bytes) as a release asset under the tag in `config.PUBLIC_INDEX_URL`, only after the compliance review of the PR that sets the hash (the index holds the CC BY articles' chunk text with their attribution metadata, copyright rule 8):
+
+```powershell
+gh release create demo-index-1 data/release/fitkompass-index.tar.gz --title "Public demo index" --notes "The knowledge base index of the public demo (T11.56). It holds chunks of the open-access articles credited in ATTRIBUTION.md (https://github.com/NMH1988/fitkompass/blob/demo-index-1/ATTRIBUTION.md, also inside the archive with NOTICE.md); each chunk keeps its article's CC BY licence; the text was extracted, split into chunks and embedded as vectors for search; no endorsement by the authors, journals or publishers is implied. Sources and licences: https://github.com/NMH1988/fitkompass/blob/demo-index-1/docs/SOURCES.md"
+```
+
+On its first search the public demo downloads it (`src/rag/fetch.py`: https to GitHub's hosts only, at most `config.PUBLIC_INDEX_MAX_BYTES`), unpacks it only if the SHA-256 matches and its members are plain files inside the folder, and opens it; a failure shows "The knowledge base could not be loaded" and leaves nothing behind. A new package needs a new tag, URL and hash in config, and a PR; an index already in `chroma/` is kept, so after such a PR reboot the app on a fresh disk (or delete and redeploy it) so the new package is downloaded.
+
+**Recording the examples.** `DEMO_MODE` and `DEMO_RECORD` on (never with `PUBLIC_DEMO`), the owner's key in `.streamlit/secrets.toml`, the index built; then `python -m scripts.record_demo_replays --browser <chrome.exe>` drives the running app in a browser through each recorded action, and the same command with `--check` against a local public demo confirms each step replays with no model call (the script's docstring has the steps). Commit `data/demo_replays.json`. The course key records them until the end of 2026-12-16 (owner's decision 2 of T11.56); after that a new recording needs the owner's own key. A change to `src/demo.py` or to a check a replay covers can make a replay stale: `tests/test_app_replay_workflows.py` fails, and the PR says so.
+
+**First deploy.**
+1. The PR with the recorded examples and the hash is merged into `main`, with the compliance-reviewer's whole-repo run on it (item 11's run for this key-free demo; the privacy notice, the consent and the DPIA of item 11 are for real users and do not apply, as no real data is entered and the banner says so).
+2. The release asset is published (above) and its download checked: `gh release download demo-index-1 -D <a new empty folder>` and the SHA-256 compared with `config.PUBLIC_INDEX_SHA256`.
+3. At https://share.streamlit.io, with the GitHub account that owns the repo: create an app from `NMH1988/fitkompass`, branch `main`, main file `app.py`; in the advanced settings pick the Python version of `.python-version` (if the host offers none that new, stop and decide) and paste the two lines of secrets above. The host installs from `requirements.txt`, whose one line installs the project, in editable mode, with the pins of `pyproject.toml` (the host reads a `pyproject.toml` only as Poetry's).
+4. Open the public URL without a key: the banner, the start page's demo text, a recorded example per action (the coach's chat with sources, a gymer's drafts, the weekly review, the dishes, the suggested foods, the client notes), two browser sessions apart (a write in one is not in the other), no console error. The owner then checks one live answer with their own key (Claude never enters a key).
+5. Add the public URL to the README's "Try the demo" link and to the showcase entry.
+
+**After each push to `main`.** The host redeploys. Check the banner and one recorded chat example, and that the secrets still hold only the two lines. If a key ever appears in the host's secrets, the app refuses to start: remove it, then revoke it on https://openrouter.ai/keys if it was a real key.
+
+**What the host records.** Streamlit Community Cloud (Snowflake) records what its own terms and privacy notice say, such as access logs with addresses and times; the app's notice tells visitors so, and the banner that the demo is for made-up data only. The app's own logs follow `docs/SECURITY.md` ("What is logged"): no key, no text a visitor typed.
+
+## Checklist before the first deploy (a deployment for real users)
 
 1. **Runs from a clean clone.** Follow the README on a fresh checkout: install, download sources, build the index, run. Fix anything that needs a file that is not in the repo.
 2. **Dependencies.** Runtime packages pinned in `pyproject.toml`. Check which dependency file and Python version the host reads, and set the Python version in the host's settings to match `.python-version`.
@@ -28,7 +57,7 @@ Either way:
 4. **Knowledge base on an ephemeral disk.** The host's disk is reset on restart. Decide in `docs/ARCHITECTURE.md` whether the Chroma index is rebuilt at startup (embedding cost on every cold start) or a built index is committed (allowed only under the copyright policy: approved CC BY sources, attribution in place).
 5. **USDA data.** A trimmed copy of USDA's Foundation Foods, SR Legacy and Survey (FNDDS) CSVs (CC0) is committed as `data/usda_foods.csv` (T4.3, T11.20; 1.2 MB), with its portion weights as `data/usda_portions.csv` (T11.20; 0.83 MB), so a deploy needs no download.
 6. **Limits.** Check the host's memory and CPU limits against Chroma, the embeddings and the PDF builder.
-7. **Personal data.** A guest's profile and every chat stay in the session only; a signed-in user's data is in the local store (`data/store/`), which an ephemeral disk loses on restart and which is not encrypted; logs contain no profile values or chat text. Demo mode stays off, and so does LangSmith tracing unless the owner decided otherwise, and in any case while CI ignores the orjson advisories (section "Tracing with LangSmith").
+7. **Personal data.** A guest's profile and every chat stay in the session only; a signed-in user's data is in the local store (`data/store/`), which an ephemeral disk loses on restart and which is not encrypted; logs contain no profile values or chat text. Demo mode stays off (except in the key-free public demo, section "The public demo"), and so does LangSmith tracing unless the owner decided otherwise, and in any case while CI ignores the orjson advisories (section "Tracing with LangSmith").
 8. **Costs.** Default model `openai/gpt-5-mini`, `max_tokens` capped, rate limit on; the token and cost display works.
 9. **Legal text on the page.** The "not medical advice" disclaimer and a link to the sources and attribution are visible.
 10. **Server address.** `.streamlit/config.toml` sets `server.address = "localhost"` (T1.7), so a local run is reachable from this machine only. A host may need another address (e.g. `0.0.0.0` in a container); change it only together with option 1 or 2 above, never on its own. Keep `browser.gatherUsageStats = false` and `client.showErrorDetails = "none"`.
@@ -72,7 +101,7 @@ What is stored and who sees it: `docs/PRD.md` "The privacy change" and `docs/SEC
 
 ## Demo mode (T9.5, D18)
 
-For a reviewer or a clone with no Google client: set `DEMO_MODE = true` in `.streamlit/secrets.toml` (or the environment variable `DEMO_MODE=1`) and leave the `[auth]` section out (with `[auth]` demo mode is ignored). The start page offers a "Demo user" picker (no guest) with five made-up users (`src/demo.py`: a coach, a gymer who shares body and nutrition with that coach, a gymer with no coach and, from T11.8, two more clients of the coach who share nutrition and rated one of the coach's recipes), on a temporary database seeded when the app starts and deleted when it stops; `data/store/` is not touched. Never turn demo mode on for a deployment that real people use: anyone at the browser can pick any demo user.
+For a reviewer or a clone with no Google client: set `DEMO_MODE = true` in `.streamlit/secrets.toml` (or the environment variable `DEMO_MODE=1`) and leave the `[auth]` section out (with `[auth]` demo mode is ignored). The start page offers a "Demo user" picker (no guest) with five made-up users (`src/demo.py`: a coach, a gymer who shares body and nutrition with that coach, a gymer with no coach and, from T11.8, two more clients of the coach who share nutrition and rated one of the coach's recipes), on a temporary database seeded when the app starts and deleted when it stops; `data/store/` is not touched. Never turn demo mode on for a deployment that real people use: anyone at the browser can pick any demo user. The public demo (T11.56) is demo mode with `PUBLIC_DEMO` on top: a store per browser session, no server key, and the banner (section "The public demo").
 
 ## Tracing with LangSmith (T9.8, D19)
 
@@ -88,7 +117,9 @@ The chat socket is mounted on Streamlit's own server: `streamlit run serve.py` s
 
 The video button's counting redirect (T11.11, D28) is on the same app, at `/realtime/r/<recipe ID>`. It takes no token: locally a program on the same computer can raise a count, a limit the owner accepted while the app runs locally only (`docs/SECURITY.md`, "Known limits"). Before a public deployment, the button needs a token or a signed link (so that only a signed-in client of the recipe's coach is counted), a rate limit on the redirect, and the proxy must pass the browser's `Sec-Fetch-Site` header and its `Host` (the public origin's host, in `config.CHAT_PUBLIC_ORIGINS`) unchanged, as the redirect answers any other `Host` with a 404; the counted values (`config.VIDEO_COUNTED_FETCH_SITES`) assume the page and the redirect share one origin.
 
-## Deploy steps (Streamlit Community Cloud, first time)
+## Deploy steps (Streamlit Community Cloud, first time, for real users)
+
+For the key-free public demo, follow "First deploy" in section "The public demo" instead.
 
 1. Sign in at https://share.streamlit.io with the GitHub account that owns the repo.
 2. Create an app: repo `NMH1988/fitkompass`, branch `main`, main file `app.py` (`serve.py` for real-time messages, once the items in "Real-time messages" above are done).

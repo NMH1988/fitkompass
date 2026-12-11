@@ -63,6 +63,9 @@ EN: dict[str, str] = {
         "The OpenRouter API key was rejected. Check the key in .streamlit/secrets.toml or the "
         f"{_KEY} environment variable."
     ),
+    "llm.invalid_visitor_key": (
+        "OpenRouter rejected the key. Check it, press Forget my key and enter it again."
+    ),
     "llm.out_of_credit": "The OpenRouter account is out of credit. Add credit, then try again.",
     "llm.rate_limited": (
         "The model service is getting too many requests. Wait a minute and try again."
@@ -77,6 +80,10 @@ EN: dict[str, str] = {
     "llm.cut_off": "The answer was cut off before it was finished. Please try again.",
     "llm.invalid_reply": "The model's answer was not in the expected format. Please try again.",
     "llm.tool_loop": "The answer could not be finished. Please try again.",
+    "llm.replay_missing": (
+        "This demo replays recorded AI answers for its own made-up data only. Add your own "
+        "OpenRouter key to run the AI live on anything else."
+    ),
     "key.missing": config.MISSING_KEY_MESSAGE,
     "key.secrets_file": config.SECRETS_FILE_MESSAGE,
 }
@@ -141,6 +148,10 @@ DE: dict[str, str] = {
         "Der OpenRouter-API-Schlüssel wurde abgelehnt. Prüfen Sie den Schlüssel in "
         f".streamlit/secrets.toml oder die Umgebungsvariable {_KEY}."
     ),
+    "llm.invalid_visitor_key": (
+        "OpenRouter hat den Schlüssel abgelehnt. Prüfen Sie ihn, drücken Sie Schlüssel vergessen "
+        "und geben Sie ihn erneut ein."
+    ),
     "llm.out_of_credit": (
         "Das OpenRouter-Konto hat kein Guthaben mehr. Laden Sie Guthaben auf und versuchen Sie es "
         "dann erneut."
@@ -168,6 +179,10 @@ DE: dict[str, str] = {
     ),
     "llm.tool_loop": (
         "Die Antwort konnte nicht fertiggestellt werden. Versuchen Sie es bitte erneut."
+    ),
+    "llm.replay_missing": (
+        "Diese Demo spielt aufgezeichnete KI-Antworten nur für ihre eigenen erfundenen Daten ab. "
+        "Mit Ihrem eigenen OpenRouter-Schlüssel läuft die KI live auch für alles andere."
     ),
     "key.missing": (
         "Der OpenRouter-API-Schlüssel fehlt. Tragen Sie ihn in `.streamlit/secrets.toml` ein oder "
