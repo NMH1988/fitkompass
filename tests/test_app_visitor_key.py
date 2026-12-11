@@ -229,6 +229,8 @@ def test_the_index_gets_an_embeddings_client_of_the_session_s_own(monkeypatch, t
         resources.store, "open_index", lambda embeddings=None: opened.append(embeddings) or object()
     )
     monkeypatch.setattr(llm, "build_embeddings", lambda *, api_key=None: ("embeddings", api_key))
+    # No download: a checkout with no index (CI) would otherwise try the network first.
+    monkeypatch.setattr(resources.fetch, "ensure_index", lambda *args, **kwargs: None)
     _as_session(monkeypatch, "a")
     resources.keep_visitor_key("sk-test-key-of-a")
     first = resources.index()

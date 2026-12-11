@@ -29,7 +29,7 @@ from src import (
     note_drafting,
 )
 from src.agent import review
-from src.rag import store
+from src.rag import fetch, store
 from src.store import ai_consents, db
 from tests.fakes import (
     KeywordEmbeddings,
@@ -326,6 +326,9 @@ def chat_index(monkeypatch, tmp_path):
         return REAL_OPEN_INDEX(embeddings or KeywordEmbeddings(), path)
 
     monkeypatch.setattr(store, "open_index", open_index)
+    # The public demo downloads the published index first; a checkout with none (CI) would
+    # try the network, so the fixture index stands in for the download too.
+    monkeypatch.setattr(fetch, "ensure_index", lambda *args, **kwargs: None)
     monkeypatch.setattr(chat, "manifest_by_id", lambda: {"1": make_source()})
     monkeypatch.setattr(config, "ANSWER_WORDS_PER_SECOND", 0)
 
