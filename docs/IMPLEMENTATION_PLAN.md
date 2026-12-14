@@ -341,7 +341,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.65](tickets/T11.65.md) | NMH1988/fitkompass#212 | (P2) The report names the Capstone's pattern-based checks as limits, and its red-team figures follow the fixture | S | T10.1, T10.2, T11.13 | - | done |
 | [T11.66](tickets/T11.66.md) | not opened yet | (P3) Split `weekly_review` into a package by concern, same behaviour | M | T10.10, T11.14, T11.37 | after 12-16 | todo |
 | **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
-| [T12.1](tickets/T12.1.md) | not opened yet | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | in progress |
+| [T12.1](tickets/T12.1.md) | NMH1988/fitkompass#223 | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | in progress |
 | [T12.2](tickets/T12.2.md) | not opened yet | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | todo |
 | [T12.3](tickets/T12.3.md) | not opened yet | API foundation: `src/api/` with versioned routes, a service layer, error handling and security headers | L | T12.1, T12.2, T11.74 | - | todo |
 | [T12.4](tickets/T12.4.md) | not opened yet | Sign-in and sessions in the API: OIDC, server-side sessions, CSRF and the acting user | L | T12.3 | - | todo |
