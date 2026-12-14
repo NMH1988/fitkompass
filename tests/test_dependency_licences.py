@@ -72,9 +72,12 @@ CLASSIFIERS = {
 # Words and brackets that cannot stand where an SPDX identifier or exception is expected.
 OPERATORS = {"AND", "OR", "WITH", "(", ")"}
 # Free-text spellings of the `License` field that are not SPDX expressions, seen in today's set
-# (lower case, spaces collapsed).
+# (lower case, spaces collapsed). "apache 2.0" is flatbuffers' (pulled in by chromadb through
+# onnxruntime), which reads only that since 26.12.11 dropped its licence classifier; its LICENSE
+# file at the release's tag is the standard Apache-2.0 text, read by hand (T1.17).
 ALIASES = {
     "apache2.0": "Apache-2.0",
+    "apache 2.0": "Apache-2.0",
     "apache license 2.0": "Apache-2.0",
     "apache license, version 2.0": "Apache-2.0",
     "3-clause bsd license": "BSD-3-Clause",
@@ -387,6 +390,9 @@ def test_read_licence_order(fields, expected):
         ("Classifier", "BSD License; Apache Software License"),
         ("Classifier", "Mozilla Public License 2.0 (MPL 2.0)"),
         ("License", "Apache License, Version 2.0"),
+        # flatbuffers 26.12.11's spelling, and the same with other case and spacing (T1.17).
+        ("License", "Apache 2.0"),
+        ("License", "  apache   2.0 "),
         ("License", "3-Clause BSD License"),
         ("License", "MPL-2.0 AND MIT"),
         # AND binds tighter than OR: (GPL AND MIT) OR MIT, and MIT OR (GPL AND GPL); both would
@@ -430,6 +436,12 @@ def test_allowed_licences_pass(source, text):
         ("License", ""),
         ("License", "Dual License"),
         ("License", "Copyright (c) 2015, Some Developers"),
+        # The "apache 2.0" alias (T1.17) is for the free-text `License` field only, and names
+        # version 2.0 alone.
+        ("License-Expression", "Apache 2.0"),
+        ("Classifier", "Apache 2.0"),
+        ("License", "Apache 1.1"),
+        ("License", "Apache 2.0 or GPL"),
     ],
 )
 def test_other_licences_fail(source, text):
@@ -510,6 +522,22 @@ def test_the_project_dev_extra_is_not_walked():
         ["app-lib==1.0", "pytest==9.1.1; extra == 'dev'"], finder({"app-lib": mit()}), {}
     )
     assert set(report.checked) == {"app-lib"}
+
+
+def test_a_package_that_spells_apache_2_0_in_its_license_field_passes():
+    """flatbuffers 26.12.11's metadata, with no licence classifier, passes the walk (T1.17)."""
+    flatbuffers = FakeDist(
+        "26.12.11",
+        [
+            ("Classifier", "Intended Audience :: Developers"),
+            ("Classifier", "Programming Language :: Python :: 3"),
+            ("License", "Apache 2.0"),
+        ],
+    )
+    dists = {"app-lib": mit(requires=["flatbuffers"]), "flatbuffers": flatbuffers}
+    report = check(["app-lib==1.0"], finder(dists), exceptions={})
+    assert report.problems == []
+    assert report.checked["flatbuffers"] == "26.12.11"
 
 
 # Failing on a bad licence.
