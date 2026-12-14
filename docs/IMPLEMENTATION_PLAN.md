@@ -146,6 +146,8 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 
 **Added on 2026-12-11** (a recheck of the Sprint 3 review's five points against the Capstone's code, at the owner's request; Epic 10 answered all five for the Sprint 3 code, and these four tickets cover what the Capstone's later code repeats; criteria proposed by Claude, T11.63's and T11.65's approved by the owner the same day, T11.64's and T11.66's awaiting approval): T11.63 (P2, M; issue NMH1988/fitkompass#213; serves K3, E2b, E3) stores the prompt version with every AI draft a coach approved (a reply sent, a suggested foods list, a client note), as `ai_reviews` has since T10.4; T11.64 (P2, S; serves E2b; needs O30 and the owner's new recording of the public demo) takes the field list out of the suggested foods prompt, so the schema is written once; T11.65 (P2, S; issue NMH1988/fitkompass#212; serves K4, E3) has the report name the Capstone's pattern-based checks (injection on every new input path, the reply draft's kcal checks) as limits and pins its red-team figures to the fixture; T11.66 (P3, M; serves E2b) splits `src/weekly_review.py` (1,363 lines) into a package, same behaviour, after the Capstone's deadline.
 
+**Epic 12** (added on 2026-12-14 at the owner's request, after the Capstone: a UI framework better suited than Streamlit to a commercial product that will grow, with a backend and security to match; beyond the brief (owner's request); the research and design in `docs/TARGET_ARCHITECTURE.md`, whose decisions D33-D38 the owner accepted the same day; the tickets' criteria proposed by Claude, awaiting the owner's approval): T12.1 records the plan; phase 1, the foundations, is T12.2 (licences), T12.3 (the API), T12.4 (sign-in and sessions), T12.5 (the web app's skeleton), T12.6 (one origin, CSP, container) and T12.7 (the design system); phase 2 moves the pages one domain at a time while the Streamlit app keeps running (T12.8 to T12.21, in the table's order), then T12.22 retires Streamlit; phase 3 is T12.23 (PostgreSQL with Row-Level Security) and T12.24 (several processes); T12.25 adds passkeys and MFA for coaches; phase 4 is T12.26, the gymer's Expo app. T11.67 (an in-process service layer with Streamlit kept) is superseded by T12.3 and the domain tickets; T11.68, T11.74 and T11.75 fit inside phase 1 or 2.
+
 **Sprint 3** (deadline **2026-11-23**; owner's order, 2026-10-25): T9.1 first, then Epic 8's T1.8, T8.2, T8.3 and T8.4, then the Epic 9 P0 tickets in the table's order, then the "should" tickets (T9.17 first, raised from P1 by T9.24, then T9.8, T9.10), then P1 (T9.25; T9.18 moved to the Capstone by T9.24), then the extras (T9.9, T8.5, T8.6, and T9.29 after T9.16 and before T9.27, added on 2026-11-06, then T9.30 after T9.25 and T9.29 and before T9.27, added on 2026-11-07), and T9.11 last, done in two PRs with T9.27 between them (owner's choice, 2026-11-06): T9.11a (the app's title, intro and chat texts, split from T9.11), then T9.27, then T9.11 (the README work and the copy to the course repository; if T9.27 is cut, T9.11 drops that dependency and follows T9.11a); T9.28 is the one ticket that may come after T9.11 (T9.27 and T9.28 added on 2026-11-06). The targets assume about 12 hours of work a day and leave about a week of buffer. Estimate: P0 about 96-132 hours (Epic 8's four tickets included), should 15-21 (T9.17's 5-7 included since T9.24), P1 5-8 (T9.25; was 11-15 for T9.17 and T9.18), extras 10-15, plus T9.27 and T9.28 about 12-20, T9.29 about 6-9 and T9.30 about 3-5 (beyond the brief, from the buffer). **If time runs short, cut in this order:** T9.30 (added on 2026-11-07; it needs T9.29), T9.29, T9.28, T9.27 (all three added on 2026-11-06), T9.9, T8.6, T8.5, T9.25, T9.10, T9.8, T9.17 (T9.24: T9.17 now goes last, as the first ticket after P0; was T9.9, T8.6, T8.5, T9.18, T9.17, T9.10, T9.8); the P0 tickets stay, as they carry Sprint 3's core requirements and its optional tasks for maximum points (Medium 2, Medium 4, Hard 1). **Training principles** (owner's decision, 2026-10-26): T9.19 and T9.20 are P0, about 14-22 hours more, taken from the week of buffer; T9.19 runs once T8.4's baseline exists (owner's decision, 2026-10-28: now, before T9.3 and T9.4, as its only hard dependencies are T8.4 and the owner tasks O7, O16 and O17; it was planned after T9.4), and T9.20 after T9.3 and before T9.16; T9.19 merges only right before T9.20, as the answer prompt turns training chunks into advice, programs included, until T9.20's rules are in it (owner's choice, 2026-10-28). They are beyond the brief, so if time runs short they are cut after T9.8 and before the other P0 tickets. **The owner's UI decisions of 2026-10-30** (T9.22, T9.23 and T9.15's phone cards; owner's choice, 2026-10-30): about 1-1.5 days more, taken from the buffer; T9.22 and T9.23 run before T9.5. If time runs short, T9.23 and T9.15's card criterion are cut first, before T9.9 (the app keeps today's theme and the header's language control; T9.15 then drops its dependency on T9.23), and T9.22 stays, as it is small. **T9.20 first:** the AI-disclosure sentence of its About and disclaimer criterion moves to T9.11 (the disclosure covers the nutrition chat too, so it is not dropped with T9.20); O8 then leaves the training rules out; while T9.19 stays unmerged, no training chunk is in an index built from `main`, which keeps training advice out of the chat, O15 and T9.16's validation allow no training recommendation (a recommendation of kind "training" fails), and the rule of 2026-10-25 (training reported as facts only) applies again in the PRD. **Then T9.19's sources and indexing:** T9.19a's injury guard stays, as it is small and protects the chat too; T9.19 itself is not merged (without T9.20 the chat would write training programs from its chunks), or merges only with its training chunks kept out of retrieval; T9.16 drops its dependency on T9.19.
 
 **The coach-first rework** (T9.24; owner's decisions, 2026-11-02, while trying T9.5's sign-in on PR NMH1988/fitcoach-ai-assistant#59): the AI serves the coach and a gymer has no AI chat. The gymer's chat tools (`get_my_week`, `remember_preference` for gymers) and logging by chat (T9.18) move to the Capstone; T9.7 becomes long-term memory for the coach; T9.17 is raised from P1 to "should", right after the P0 tickets; T9.25 (questions to the coach under an approved review) is the new P1 ticket, after T9.16. The P0 tickets T9.7, T9.13 and T9.15 are reworked, not enlarged, so the estimate for P0 does not change (T9.24 itself, docs only, comes from the buffer); Sprint 3 still reaches its optional tasks for maximum points ("For maximum points" in Epic 9).
@@ -338,6 +340,33 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.64](tickets/T11.64.md) | not opened yet | (P2) The suggested foods prompt leaves the output's fields to the schema | S | O30, T11.15, T11.56 | - | todo |
 | [T11.65](tickets/T11.65.md) | NMH1988/fitkompass#212 | (P2) The report names the Capstone's pattern-based checks as limits, and its red-team figures follow the fixture | S | T10.1, T10.2, T11.13 | - | done |
 | [T11.66](tickets/T11.66.md) | not opened yet | (P3) Split `weekly_review` into a package by concern, same behaviour | M | T10.10, T11.14, T11.37 | after 12-16 | todo |
+| **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
+| [T12.1](tickets/T12.1.md) | not opened yet | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | in progress |
+| [T12.2](tickets/T12.2.md) | not opened yet | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | todo |
+| [T12.3](tickets/T12.3.md) | not opened yet | API foundation: `src/api/` with versioned routes, a service layer, error handling and security headers | L | T12.1, T12.2, T11.74 | - | todo |
+| [T12.4](tickets/T12.4.md) | not opened yet | Sign-in and sessions in the API: OIDC, server-side sessions, CSRF and the acting user | L | T12.3 | - | todo |
+| [T12.5](tickets/T12.5.md) | not opened yet | Web app skeleton: the monorepo, Vite, routing, styling, translations, the generated API client and tests | L | T12.2, T12.3, T12.4 | - | todo |
+| [T12.6](tickets/T12.6.md) | not opened yet | One origin in production: the reverse proxy, a strict CSP, the container image and staging | M | T12.3, T12.5 | - | todo |
+| [T12.7](tickets/T12.7.md) | not opened yet | Design system in Storybook: tokens, the AI draft card, empty states and accessibility checks | M | T12.5 | - | todo |
+| [T12.8](tickets/T12.8.md) | not opened yet | The gymer's Today and quick logging in the new app | L | T12.5, T12.6, T12.7 | - | todo |
+| [T12.9](tickets/T12.9.md) | not opened yet | Workouts in the new app | M | T12.8 | - | todo |
+| [T12.10](tickets/T12.10.md) | not opened yet | Profile, targets, sharing and getting started in the new app | L | T12.8 | - | todo |
+| [T12.11](tickets/T12.11.md) | not opened yet | The coach's Home, Clients and a client's week in the new app | L | T12.10 | - | todo |
+| [T12.12](tickets/T12.12.md) | not opened yet | Messages and the chat socket in the API process | L | T12.11 | - | todo |
+| [T12.13](tickets/T12.13.md) | not opened yet | AI drafts behind runs: the run registry, the gymer's drafts from messages and dish ideas | L | T12.12 | - | todo |
+| [T12.14](tickets/T12.14.md) | not opened yet | The coach's AI drafts in the new app: replies, suggested foods, client notes and the Drafts queue | L | T12.13 | - | todo |
+| [T12.15](tickets/T12.15.md) | not opened yet | Weekly reviews and questions in the new app | M | T12.14 | - | todo |
+| [T12.16](tickets/T12.16.md) | not opened yet | Photo and voice drafts in the new app | M | T12.13 | - | todo |
+| [T12.17](tickets/T12.17.md) | not opened yet | Recipes and the recipe library in the new app | M | T12.11 | - | todo |
+| [T12.18](tickets/T12.18.md) | not opened yet | The booking calendar in the new app | M | T12.11 | - | todo |
+| [T12.19](tickets/T12.19.md) | not opened yet | Notifications and My data in the new app | M | T12.15, T12.17, T12.18 | - | todo |
+| [T12.20](tickets/T12.20.md) | not opened yet | The research chat streamed over SSE in the new app | L | T12.13 | - | todo |
+| [T12.21](tickets/T12.21.md) | not opened yet | The public demo on the new app | M | T12.20, T11.62 | - | todo |
+| [T12.22](tickets/T12.22.md) | not opened yet | Retire Streamlit: delete the pages, the AppTest suites and the Streamlit dependency | M | T12.8 to T12.21 | - | todo |
+| [T12.23](tickets/T12.23.md) | not opened yet | PostgreSQL with migrations and Row-Level Security | L | T12.22, T11.76 | - | todo |
+| [T12.24](tickets/T12.24.md) | not opened yet | Several API processes: a worker, a job queue, pub/sub for sockets and shared sessions | L | T12.23 | - | todo |
+| [T12.25](tickets/T12.25.md) | not opened yet | Passkeys and MFA for coaches | M | T12.4 | - | todo |
+| [T12.26](tickets/T12.26.md) | not opened yet | The gymer's mobile app with Expo | L | T12.22 | - | todo |
 | **Last** | | | | | | |
 | [T6.2](tickets/T6.2.md) | #20 | README, final checks and transfer to the course repo | S | all, O6 | 11-01 | done |
 
@@ -575,3 +604,34 @@ Added on 2026-11-19 by T11.1 for the Capstone (`docs/BRIEF_CAPSTONE.md`; what we
 - [T11.64 (P2) The suggested foods prompt leaves the output's fields to the schema (S)](tickets/T11.64.md)
 - [T11.65 (P2) The report names the Capstone's pattern-based checks as limits, and its red-team figures follow the fixture (S)](tickets/T11.65.md)
 - [T11.66 (P3) Split `weekly_review` into a package by concern, same behaviour (M)](tickets/T11.66.md)
+
+## Epic 12: A TypeScript frontend on a Python API
+
+Added on 2026-12-14 by T12.1 at the owner's request (beyond the brief): the Streamlit UI is replaced, page by page, by a React and TypeScript single-page app on a FastAPI API, with the Expo mobile app later; the design, the research behind it and the owner's decisions D33-D38 are in `docs/TARGET_ARCHITECTURE.md`. Every page keeps the store's authorisation, the consent checks and the logging rules of `.claude/rules/security-privacy.md`; each domain ticket moves a page's orchestration from `views/` into `src/services/`, adds its endpoints and their refused-case tests, builds the page and retires the Streamlit page and its AppTest tests only once browser tests cover the same flows.
+
+- [T12.1 Plan: the target architecture, decisions D33-D38 and Epic 12 (S)](tickets/T12.1.md)
+- [T12.2 The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI (M)](tickets/T12.2.md)
+- [T12.3 API foundation: `src/api/` with versioned routes, a service layer, error handling and security headers (L)](tickets/T12.3.md)
+- [T12.4 Sign-in and sessions in the API: OIDC, server-side sessions, CSRF and the acting user (L)](tickets/T12.4.md)
+- [T12.5 Web app skeleton: the monorepo, Vite, routing, styling, translations, the generated API client and tests (L)](tickets/T12.5.md)
+- [T12.6 One origin in production: the reverse proxy, a strict CSP, the container image and staging (M)](tickets/T12.6.md)
+- [T12.7 Design system in Storybook: tokens, the AI draft card, empty states and accessibility checks (M)](tickets/T12.7.md)
+- [T12.8 The gymer's Today and quick logging in the new app (L)](tickets/T12.8.md)
+- [T12.9 Workouts in the new app (M)](tickets/T12.9.md)
+- [T12.10 Profile, targets, sharing and getting started in the new app (L)](tickets/T12.10.md)
+- [T12.11 The coach's Home, Clients and a client's week in the new app (L)](tickets/T12.11.md)
+- [T12.12 Messages and the chat socket in the API process (L)](tickets/T12.12.md)
+- [T12.13 AI drafts behind runs: the run registry, the gymer's drafts from messages and dish ideas (L)](tickets/T12.13.md)
+- [T12.14 The coach's AI drafts in the new app: replies, suggested foods, client notes and the Drafts queue (L)](tickets/T12.14.md)
+- [T12.15 Weekly reviews and questions in the new app (M)](tickets/T12.15.md)
+- [T12.16 Photo and voice drafts in the new app (M)](tickets/T12.16.md)
+- [T12.17 Recipes and the recipe library in the new app (M)](tickets/T12.17.md)
+- [T12.18 The booking calendar in the new app (M)](tickets/T12.18.md)
+- [T12.19 Notifications and My data in the new app (M)](tickets/T12.19.md)
+- [T12.20 The research chat streamed over SSE in the new app (L)](tickets/T12.20.md)
+- [T12.21 The public demo on the new app (M)](tickets/T12.21.md)
+- [T12.22 Retire Streamlit: delete the pages, the AppTest suites and the Streamlit dependency (M)](tickets/T12.22.md)
+- [T12.23 PostgreSQL with migrations and Row-Level Security (L)](tickets/T12.23.md)
+- [T12.24 Several API processes: a worker, a job queue, pub/sub for sockets and shared sessions (L)](tickets/T12.24.md)
+- [T12.25 Passkeys and MFA for coaches (M)](tickets/T12.25.md)
+- [T12.26 The gymer's mobile app with Expo (L)](tickets/T12.26.md)
