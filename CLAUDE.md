@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-FitKompass: the Turing College Capstone project (deadline 2026-12-16), a coaching workspace where a coach and a gymer talk in real time and an AI agent turns their conversation into drafts a person approves (Case 2 of the Capstone brief, with one multimodal tool). It continues the Sprint 3 project, Fitcoach AI Assistant (called Nutrition AI Assistant for Gym Enthusiasts until 2026-10-30, T9.22), whose repository https://github.com/NMH1988/fitcoach-ai-assistant this one was cloned from with its full history on 2026-11-19; the code was renamed to FitKompass by T11.2. Status: in development; see `docs/IMPLEMENTATION_PLAN.md` (Epic 11).
+FitKompass: the Turing College Capstone project (deadline 2026-12-16), a coaching workspace where a coach and a gymer talk in real time and an AI agent turns their conversation into drafts a person approves (Case 2 of the Capstone brief, with one multimodal tool). It continues the Sprint 3 project, Fitcoach AI Assistant (called Nutrition AI Assistant for Gym Enthusiasts until 2026-10-30, T9.22), whose repository https://github.com/NMH1988/fitcoach-ai-assistant this one was cloned from with its full history on 2026-11-19; the code was renamed to FitKompass by T11.2. Status: in development; see `docs/IMPLEMENTATION_PLAN.md` (Epic 11, and Epic 12: the planned move to a TypeScript frontend on a Python API, `docs/TARGET_ARCHITECTURE.md`).
 
 The owner writes in Vietnamese: reply in Vietnamese. Everything in the repo is in English: code, comments, docstrings, documentation, commit messages, issues and PRs.
 
