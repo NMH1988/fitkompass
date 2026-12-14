@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-14 · T12.1 Open the issues of Epic 12's phase 1 · NMH1988/fitkompass#234 (closes NMH1988/fitkompass#223)](progress/2026-12-14-T12.1-3.md)
+- [2026-12-14 · T12.1 Record the issues of Epic 12's phase 1 (T12.2-T12.7) · NMH1988/fitkompass#234 (closes NMH1988/fitkompass#223)](progress/2026-12-14-T12.1-3.md)
 - [2026-12-14 · T12.1 Mark T12.1 and T1.17 done · NMH1988/fitkompass#227 (closes NMH1988/fitkompass#223)](progress/2026-12-14-T12.1-2.md)
 - [2026-12-14 · T12.1 Plan: the target architecture, decisions D33-D38 and Epic 12 · NMH1988/fitkompass#224 (closes NMH1988/fitkompass#223)](progress/2026-12-14-T12.1.md)
 - [2026-12-14 · T11.67 Plan: tickets for the Capstone review's areas of improvement · NMH1988/fitkompass#222 (closes NMH1988/fitkompass#221)](progress/2026-12-14-T11.67.md)
