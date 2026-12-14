@@ -6,7 +6,8 @@ PR, Dependabot's included: it takes the app's requirements from `[project].depen
 `pyproject.toml`, and since T9.10 the `eval` extra's (DeepEval, which reads the app's answers on
 the owner's machine), follows them through the installed packages' metadata (markers evaluated for
 the running Python and platform, extras a package asks for followed, the `dev` extra never), and
-fails on a licence outside `ALLOWED`: GPL, LGPL, AGPL, SSPL, proprietary,
+fails on a licence outside `ALLOWED` (in `tests/licence_rules.py`, shared with the JavaScript
+check of T12.2, `tests/test_js_licences.py`): GPL, LGPL, AGPL, SSPL, proprietary,
 unrecognised or missing. A runtime requirement that is missing or installed at another version
 than its pin fails too, so a stale venv cannot pass.
 
@@ -32,34 +33,13 @@ import pytest
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
+from tests.licence_rules import ALIASES, ALLOWED, HandChecked, spdx_allowed
+
 ROOT = Path(__file__).resolve().parents[1]
 PYPROJECT = ROOT / "pyproject.toml"
 
-# SPDX identifiers the check accepts (compared without case). "BSD (classifier)" stands for the
-# generic "BSD License" classifier, which names no clause count; its space keeps it from matching
-# an SPDX token, so only that classifier reaches it. MPL-2.0 is file-level copyleft: allowed
-# because we use those packages unchanged (certifi, orjson and tqdm today). MIT-0 is MIT without
-# the attribution condition (cffi, through cryptography and Authlib, T9.5; LICENSE read by hand).
-ALLOWED = frozenset(
-    name.lower()
-    for name in (
-        "MIT",
-        "MIT-0",
-        "MIT-CMU",
-        "BSD-2-Clause",
-        "BSD-3-Clause",
-        "BSD (classifier)",
-        "0BSD",
-        "ISC",
-        "Apache-2.0",
-        "PSF-2.0",
-        "CNRI-Python",
-        "Zlib",
-        "CC0-1.0",
-        "MPL-2.0",
-    )
-)
-# The last part of a `License ::` classifier, as an identifier above. Anything else is unrecognised.
+# The last part of a `License ::` classifier, as an identifier of `ALLOWED`. Anything else is
+# unrecognised.
 CLASSIFIERS = {
     "MIT License": "MIT",
     "BSD License": "BSD (classifier)",
@@ -69,30 +49,6 @@ CLASSIFIERS = {
     "Python Software Foundation License": "PSF-2.0",
     "Mozilla Public License 2.0 (MPL 2.0)": "MPL-2.0",
 }
-# Words and brackets that cannot stand where an SPDX identifier or exception is expected.
-OPERATORS = {"AND", "OR", "WITH", "(", ")"}
-# Free-text spellings of the `License` field that are not SPDX expressions, seen in today's set
-# (lower case, spaces collapsed). "apache 2.0" is flatbuffers' (pulled in by chromadb through
-# onnxruntime), which reads only that since 26.12.11 dropped its licence classifier; its LICENSE
-# file at the release's tag is the standard Apache-2.0 text, read by hand (T1.17).
-ALIASES = {
-    "apache2.0": "Apache-2.0",
-    "apache 2.0": "Apache-2.0",
-    "apache license 2.0": "Apache-2.0",
-    "apache license, version 2.0": "Apache-2.0",
-    "3-clause bsd license": "BSD-3-Clause",
-    "mit license": "MIT",
-}
-
-
-@dataclass(frozen=True)
-class HandChecked:
-    """A package the owner checked by hand: the licence text it reads, why it is fine, and when."""
-
-    licence: str
-    reason: str
-    checked: str
-
 
 # Packages whose metadata the check cannot accept but whose licence the owner checked by hand, by
 # canonical name. An entry applies only while the package reads exactly `licence` and is in the
@@ -119,66 +75,6 @@ class Report:
     checked: dict[str, str] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
 
-
-def _tokens(text: str) -> list[str]:
-    """Split an SPDX expression into parentheses and words."""
-    return text.replace("(", " ( ").replace(")", " ) ").split()
-
-
-def spdx_allowed(text: str) -> bool:
-    """Whether an SPDX expression is satisfied by ALLOWED; raise ValueError if it does not parse."""
-    tokens = _tokens(text)
-    position = 0
-
-    def peek() -> str | None:
-        """Return the next token, upper-cased, or None at the end."""
-        return tokens[position].upper() if position < len(tokens) else None
-
-    def take() -> str:
-        """Return the next token and move past it."""
-        nonlocal position
-        if position >= len(tokens):
-            raise ValueError("expression ends early")
-        position += 1
-        return tokens[position - 1]
-
-    def either() -> bool:
-        """Parse `a OR b ...`: allowed if one side is."""
-        result = both()
-        while peek() == "OR":
-            take()
-            result = both() or result
-        return result
-
-    def both() -> bool:
-        """Parse `a AND b ...`: allowed if every side is."""
-        result = one()
-        while peek() == "AND":
-            take()
-            result = one() and result
-        return result
-
-    def one() -> bool:
-        """Parse a bracketed expression or an identifier, with an optional `WITH` exception."""
-        token = take()
-        if token == "(":
-            result = either()
-            if take() != ")":
-                raise ValueError("unbalanced parentheses")
-            return result
-        if token.upper() in OPERATORS:
-            raise ValueError(f"unexpected {token!r}")
-        if peek() == "WITH":
-            # An exception only adds permissions, so the licence it qualifies decides.
-            take()
-            if take().upper() in OPERATORS:
-                raise ValueError("WITH needs an exception")
-        return token.lower() in ALLOWED
-
-    result = either()
-    if position != len(tokens):
-        raise ValueError("text after the expression")
-    return result
 
 
 def read_licence(metadata) -> tuple[str, str]:
@@ -401,6 +297,10 @@ def test_read_licence_order(fields, expected):
         ("License-Expression", "MIT OR GPL-3.0-only AND GPL-2.0-only"),
         ("License-Expression", "mit or gpl-3.0-only"),
         ("Classifier", "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"),
+        # Added to the shared list for T12.2 (owner's decision, 2026-12-14).
+        ("License-Expression", "CC-BY-4.0"),
+        ("License-Expression", "BlueOak-1.0.0"),
+        ("License-Expression", "blueoak-1.0.0 AND MIT"),
     ],
 )
 def test_allowed_licences_pass(source, text):
@@ -442,6 +342,14 @@ def test_allowed_licences_pass(source, text):
         ("Classifier", "Apache 2.0"),
         ("License", "Apache 1.1"),
         ("License", "Apache 2.0 or GPL"),
+        # The non-commercial, no-derivatives and share-alike forms of CC BY are excluded
+        # (copyright rule 2); another CC BY or Blue Oak version is not on the list until the
+        # owner adds it.
+        ("License-Expression", "CC-BY-NC-4.0"),
+        ("License-Expression", "CC-BY-ND-4.0"),
+        ("License-Expression", "CC-BY-SA-4.0"),
+        ("License-Expression", "CC-BY-3.0"),
+        ("License-Expression", "BlueOak-1.0"),
     ],
 )
 def test_other_licences_fail(source, text):
