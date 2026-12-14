@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-14 · T12.1 Plan: the target architecture, decisions D33-D38 and Epic 12 · NMH1988/fitkompass#224 (closes NMH1988/fitkompass#223)](progress/2026-12-14-T12.1.md)
 - [2026-12-14 · T11.67 Plan: tickets for the Capstone review's areas of improvement · NMH1988/fitkompass#222 (closes NMH1988/fitkompass#221)](progress/2026-12-14-T11.67.md)
 - [2026-12-14 · T1.17 CI: the licence check reads flatbuffers' "Apache 2.0" as Apache-2.0 · NMH1988/fitkompass#226 (closes NMH1988/fitkompass#225)](progress/2026-12-14-T1.17.md)
 - [2026-12-11 · T11.13 Records: the course repository's update to 41777a8 · NMH1988/fitkompass#219 (closes NMH1988/fitkompass#218)](progress/2026-12-11-T11.13-3.md)

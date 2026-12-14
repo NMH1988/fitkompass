@@ -458,6 +458,8 @@ Dev (as in Sprint 1, pinned in the `dev` extra): pytest 9.1.1 (MIT), pytest-cov 
 
 ## 13. Decisions (D1-D8 approved by the owner on 2026-10-19, D9-D21 on 2026-10-25, D22 on 2026-10-26, D23 on 2026-11-06; D11 changed on 2026-11-02, T9.24; the Capstone's D24-D29 planned on 2026-11-19, T11.1, and D30-D31 on 2026-11-23; all of D24-D31 built by 2026-12-07, none cut)
 
+D33-D38, the move from Streamlit to a React single-page app on a FastAPI API (accepted by the owner on 2026-12-14, T12.1; not built yet), are in [`TARGET_ARCHITECTURE.md`](TARGET_ARCHITECTURE.md), section 12, with the design they belong to; this document describes the app as it runs until Epic 12's tickets change it.
+
 | # | Decision | Alternative considered | Why |
 |---|---|---|---|
 | D1 | **Always retrieve** before answering (fixed pipeline). **Superseded by D10** (T9.3) | Retrieval as a tool the model may call | Every answer is grounded and cites sources; matches the brief's flow (retrieval, then reasoning and tools); easier to explain and test |
