@@ -97,7 +97,7 @@ A quick stopgap, if the owner wants store presence before a native app: **Capaci
 
 ## 4. Information architecture and UX
 
-Patterns from coaching platforms (TrueCoach, Everfit, Trainerize, CoachRx, TrainHeroic, Hevy Coach), consumer health apps (MacroFactor, MyFitnessPal, Cronometer, WHOOP, Oura, Strava) and SaaS tools (Linear, Intercom, Superhuman, Cal.com), checked on 2026-12-14 from their public pages and help centres, summarised in our own words. Vendor claims are marketing, not measurements.
+Patterns from coaching platforms (TrueCoach, Everfit, Trainerize, CoachRx), consumer health apps (MacroFactor, WHOOP, Oura) and SaaS tools (Linear, Intercom, Cal.com), and published design guidelines (Microsoft HAX, Google PAIR, NN/g), checked on 2026-12-14 from their public pages and help centres (section 13), summarised in our own words. These are design references, not content (copyright rule 3): no text, screenshot, icon or image from these pages is in the repository, and the app copies no product's look. Vendor claims are marketing, not measurements.
 
 ### 4.1 Coach: desktop first, a workspace
 
@@ -125,10 +125,10 @@ A bottom tab bar of at most five items, with a "+" in the middle; on a desktop i
 
 ### 4.3 Patterns that carry over, ranked by impact
 
-1. **One `AIDraftCard` component** for every draft: a text label ("AI draft"; after approval "AI draft approved by the coach"), a provenance line ("from 6 messages this week"), the body as plain text, and Approve, Edit, Reject and Regenerate as separate buttons. Reject is one click with no penalty; "Approve and send" becomes the primary button only once the whole draft has been seen. (Microsoft's HAX guidelines, Google PAIR; Intercom Fin, Notion AI.)
-2. **AI labelled in words, not only with a sparkle icon** (NN/g found the icon ambiguous), and kept after approval, in both languages and in the accessible name: what the app already does, and what Article 50 of the EU AI Act asks for.
+1. **One `AIDraftCard` component** for every draft: a text label ("AI draft"; after approval "AI draft approved by the coach"), a provenance line ("from 6 messages this week"), the body as plain text, and Approve, Edit, Reject and Regenerate as separate buttons. Reject is one click with no penalty; "Approve and send" becomes the primary button only once the whole draft has been seen. (Microsoft's HAX guidelines, Google PAIR; Intercom Fin.)
+2. **AI labelled in words, not only with a sparkle icon** (NN/g found the icon ambiguous), and kept after approval, in both languages and in the accessible name: what the app already does, and what meets the disclosure of Article 50(1) of the EU AI Act; whether Article 50(2)'s machine-readable marking of generated text applies is checked in T12.7 and T12.13 (the stored `from_ai_draft` flag is a start) **[verify]**.
 3. **Feedback that does not judge:** no red for eating over a target; the error colour is for errors only; flags state facts ("logged 4 of 7 days"). (MacroFactor's "adherence neutral" design.) It fits the app's health guardrails.
-4. **Scores first, the reasons one tap down,** against the user's own baseline (WHOOP, Oura).
+4. **Scores first, the reasons one tap down,** against the user's own baseline (WHOOP, Oura). A score counts logging or consistency, never a health, risk or recovery score (the app stays outside the medical-device definition, `docs/PRD.md`).
 5. **Charts read at a glance:** bars, lines and bullet bars; colour never carries meaning alone.
 6. **Streaks that forgive:** weekly consistency instead of a streak that breaks, no countdown notifications.
 7. **Empty states that teach** and offer the next action (NN/g); the getting-started checklists of T11.46 move over.
@@ -219,7 +219,7 @@ POST /api/v1/drafts/{kind}/runs/{run_id}/decision   {action: approve|edit|reject
 - The consent checks stay where they are: right before each model call, in the store's own transaction.
 - **Where the run's state lives is a privacy decision (D36, section 12).** The rules say a draft not approved is never stored (it lives in the session's memory and is forgotten). Two options:
   - **(a) Memory, as today:** an in-process registry with a time limit, so a run survives page reloads but not a restart. Simple and keeps every current promise; it needs one `api` process (or sticky routing) until phase 3.
-  - **(b) A persistent checkpointer** (Postgres), encrypted with a key outside the database and deleted after a time limit, as the weekly review's threads already are on disk. It scales and survives restarts, but changes what the consent texts, the privacy notes and `docs/SECURITY.md` say about unapproved drafts, so it needs the owner's decision and a compliance run.
+  - **(b) A persistent checkpointer** (Postgres), encrypted with a key outside the database and deleted after a time limit; the weekly review's threads are already kept on disk (unencrypted today, deleted when the run ends, `docs/SECURITY.md`). It scales and survives restarts, but changes what the consent texts, the privacy notes and `docs/SECURITY.md` say about unapproved drafts, so it needs the owner's decision and a compliance run.
   The recommendation is (a) in phases 1-2 and (b) only with phase 3's move to several processes.
 - The photo and voice drafts keep their rules: the file is read into memory, cleaned and re-encoded, never written to disk, never traced; upload limits are enforced by the reverse proxy and the app (the Starlette spool fix of today, `media.keep_uploads_in_memory()`, stays).
 
