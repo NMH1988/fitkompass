@@ -11,7 +11,7 @@ from streamlit import config as st_config
 from streamlit.runtime.secrets import Secrets
 
 from src import chat, config, i18n, metrics, observability, tracing, usage
-from src.realtime import approvals
+from src.realtime import approvals, server
 from src.store import db
 from src.tools import food_api
 from tests.fakes import TEST_COACH_PART, TEST_LANGUAGE_PARTS, patch_config
@@ -159,8 +159,23 @@ def no_approval_marks():
 
 @pytest.fixture(autouse=True)
 def app_logger_is_reset():
-    """Undo configure_logging() after every test, so its handler never reaches caplog tests."""
+    """Undo configure_logging(), the library loggers' capture and its config hook after a test."""
+    # The public demo's app.py and serve.py's lifespan hook also route the web libraries' loggers
+    # (capture_library_logs()); they are put back as they were too, and the public demo's hook on
+    # Streamlit's config parse is removed, so a later test's parse never captures them again.
+    saved = {}
+    for name in server.LIBRARY_LOGGERS:
+        library = logging.getLogger(name)
+        saved[name] = (list(library.handlers), library.level, library.propagate)
     yield
+    disconnect = server._RECAPTURE["disconnect"]
+    if disconnect is not None:
+        disconnect()
+        server._RECAPTURE["disconnect"] = None
+    for name, (handlers, level, propagate) in saved.items():
+        library = logging.getLogger(name)
+        library.handlers, library.propagate = handlers, propagate
+        library.setLevel(level)  # also empties the logger's cache of enabled levels
     logger = logging.getLogger(observability.LOGGER_NAME)
     for handler in list(logger.handlers):
         logger.removeHandler(handler)
