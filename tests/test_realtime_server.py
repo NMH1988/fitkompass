@@ -398,6 +398,91 @@ def test_uvicorn_s_loggers_write_only_warnings_through_the_json_formatter():
     assert CANARY not in stream.getvalue() and "127.0.0.1" not in stream.getvalue()
 
 
+def test_a_config_parse_after_the_lifespan_hook_leaves_the_loggers_captured(monkeypatch, capsys):
+    """Streamlit's config-parsed receivers run as a parse runs them: the loggers stay captured."""
+    # conftest's app_logger_is_reset puts the library loggers back and removes the hook afterwards.
+    import asyncio
+
+    from streamlit import config as streamlit_config
+
+    seen = []
+    capture_again = chat_server._capture_again
+
+    def spy() -> None:
+        """Record uvicorn's logger as Streamlit's receiver left it, then capture again."""
+        error_logger = logging.getLogger("uvicorn.error")
+        seen.append((error_logger.level, error_logger.propagate, len(error_logger.handlers)))
+        capture_again()
+
+    monkeypatch.setattr(chat_server, "_capture_again", spy)
+    stream = io.StringIO()
+    uvicorn.Config(lambda scope, receive, send: None)  # uvicorn's own logging config, at INFO
+    observability.configure_logging(stream=stream)
+
+    async def run_hook() -> None:
+        """Enter and leave the lifespan hook."""
+        async with chat_server.quiet_library_logs(None):
+            pass
+
+    asyncio.run(run_hook())
+    registered = chat_server._RECAPTURE["disconnect"]
+    assert registered is not None
+    # The public demo's call on the pages and a second start register no second receiver.
+    chat_server.quiet_library_logs_on_pages()
+    asyncio.run(run_hook())
+    assert chat_server._RECAPTURE["disconnect"] is registered
+    capsys.readouterr()
+    streamlit_config._on_config_parsed.send()  # what Streamlit's parse calls when it is done
+    # Streamlit's own receiver ran first and gave uvicorn's logger its console handler at INFO;
+    # the hook ran once, right after it.
+    [(level, propagate, handlers)] = seen
+    assert level == logging.INFO and propagate is False and handlers == 2
+    for name in chat_server.LIBRARY_LOGGERS:
+        library = logging.getLogger(name)
+        assert library.level == logging.WARNING and library.propagate is False, name
+        assert [getattr(h, "is_app_handler", False) for h in library.handlers] == [True], name
+    logging.getLogger("uvicorn.error").info('%s - "WebSocket /ws" [accepted]', ("127.0.0.1", 5))
+    written = capsys.readouterr()
+    assert stream.getvalue() == "" and written.err == "" and written.out == ""
+
+
+def test_a_config_parse_on_the_wrapper_brings_no_client_address_back(relationships, tmp_path):
+    """Streamlit's socket, a config parse, then both sockets: no client's port in any line."""
+    from streamlit.proto.ForwardMsg_pb2 import ForwardMsg
+
+    from tests.test_public_demo_logs import (
+        CONFIG,
+        STREAM,
+        _config_parsed_again,
+        _holds_port,
+        _run_script,
+    )
+
+    config_file = tmp_path / ".streamlit" / "config.toml"
+    config_file.parent.mkdir()
+    config_file.write_text(CONFIG, encoding="utf-8")
+    finished = (ForwardMsg.FINISHED_SUCCESSFULLY, ForwardMsg.FINISHED_EARLY_FOR_RERUN)
+    thread = relationships[world.SHARED]
+    client_ports = []
+    with _streamlit(tmp_path) as (port, logs):
+        with connect(f"ws://127.0.0.1:{port}{STREAM}") as first:
+            client_ports.append(first.local_address[1])
+            assert _run_script(first) in finished
+        _config_parsed_again(port, config_file)
+        with connect(f"ws://127.0.0.1:{port}{STREAM}") as second:
+            client_ports.append(second.local_address[1])
+            assert _run_script(second) in finished
+            with connect(_url(port), origin=_origin(port)) as chat:
+                client_ports.append(chat.local_address[1])
+                chat.send(_auth(world.SHARED, thread))
+                _until_ready(chat)
+        time.sleep(0.5)  # the child writes its last lines (the sockets' close)
+    text = logs["stderr"].read_text(encoding="utf-8") + logs["stdout"].read_text(encoding="utf-8")
+    assert "[accepted]" not in text
+    for number in client_ports:
+        assert not _holds_port(text, number), number
+
+
 def test_reading_the_secret_outside_streamlit_writes_nothing_to_stderr(tmp_path):
     """No secrets.toml, the secret in the environment: read with no Streamlit warning printed."""
     # In a fresh process whose working folder and home have no .streamlit/, as a script would.
