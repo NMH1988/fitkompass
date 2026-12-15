@@ -23,6 +23,12 @@ toolbarMode = "auto"
 # An uncaught error shows a generic message, never its text, type or traceback (T1.7).
 showErrorDetails = "none"
 
+[logger]
+# Off, so Streamlit logs an uncaught error through its logger, where src/page_errors.py turns it
+# into a page_error line with the diagnostic only; on (Streamlit's default when rich is installed)
+# it would print the traceback, which can quote a value, straight to the console (T11.74).
+enableRich = false
+
 [theme]
 # The visitor's own system font (T11.26: Segoe UI on Windows, San Francisco on Apple systems),
 # with Streamlit's bundled sans-serif as the fallback: nothing is fetched from another host, so

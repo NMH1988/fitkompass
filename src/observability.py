@@ -102,6 +102,9 @@ EVENTS = frozenset(
         # A failed timed sweep of the public demo's stores (T11.56): its status and the error's
         # diagnostic only; never a session ID or a path.
         "public_demo_sweep",
+        # An error a page's code did not catch, in a page's run, a fragment or a widget's callback
+        # (T11.74, src/page_errors.py): its diagnostic only; never its message or traceback.
+        "page_error",
         LOG_FAILED_EVENT,
     }
 )
