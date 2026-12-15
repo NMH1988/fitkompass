@@ -39,6 +39,8 @@ STREAM = "/_stcore/stream"
 # The child's page: app.py's own code, run on every rerun as `streamlit run app.py` runs it, with
 # the published index's download stubbed (it leaves a mark and fails as a refused download would).
 # The page lives in the test's folder, so Streamlit reads no config or secrets file of the repo.
+# With NO_RECAPTURE set, it removes app.py's hook on Streamlit's config parse after each run, so a
+# parse leaves the loggers as Streamlit set them until the next run (T11.79).
 PAGE = """
 import os
 import runpy
@@ -54,7 +56,16 @@ def no_index_download(*args, **kwargs):
 
 
 fetch.ensure_index = no_index_download
-runpy.run_path(os.environ["FITKOMPASS_TEST_APP"], run_name="__main__")
+try:
+    runpy.run_path(os.environ["FITKOMPASS_TEST_APP"], run_name="__main__")
+finally:
+    if os.environ.get("FITKOMPASS_TEST_NO_RECAPTURE"):
+        from src.realtime import server
+
+        disconnect = server._RECAPTURE["disconnect"]
+        if disconnect is not None:
+            disconnect()
+        server._RECAPTURE["disconnect"] = lambda: None  # so app.py never registers it again
 """
 # The test's own config file in the script folder: Streamlit parses it again when it changes.
 CONFIG = "[browser]\ngatherUsageStats = false\n"
@@ -71,12 +82,15 @@ UNSET = (
 
 
 @contextmanager
-def _public_demo(tmp_path: Path, *, public: bool = True):
+def _public_demo(tmp_path: Path, *, public: bool = True, recapture: bool = True):
     """Run the public demo's app.py under `streamlit run` in a child; yield its port and logs."""
     page = tmp_path / "page.py"
     page.write_text(PAGE, encoding="utf-8")
     port = _free_port()
     env = {name: value for name, value in os.environ.items() if name not in UNSET}
+    env.pop("FITKOMPASS_TEST_NO_RECAPTURE", None)
+    if not recapture:
+        env["FITKOMPASS_TEST_NO_RECAPTURE"] = "1"
     env.update(
         {
             "PYTHONPATH": str(ROOT),
@@ -165,14 +179,21 @@ def _holds_port(text: str, port: int) -> bool:
     return re.search(rf"(?<!\d){port}(?!\d)", text) is not None
 
 
-@pytest.mark.parametrize("public", [True, False], ids=["public_demo", "local_run"])
-def test_no_line_holds_a_visitor_s_address_in_the_public_demo(tmp_path, public):
+@pytest.mark.parametrize(
+    ("public", "recapture"),
+    [(True, True), (True, False), (False, True)],
+    ids=["public_demo", "public_demo_without_hook", "local_run"],
+)
+def test_no_line_holds_a_visitor_s_address_in_the_public_demo(tmp_path, public, recapture):
     """Two sockets, Streamlit's config parsed again between them: no client's address in the log."""
+    # Without the hook (T11.79) the second socket is accepted while the loggers are as Streamlit's
+    # parse left them (its console handler at INFO), as in the window before the hook runs, and
+    # before the second script run captures them again: only the level filter keeps its line out.
     config_file = tmp_path / ".streamlit" / "config.toml"
     config_file.parent.mkdir()
     config_file.write_text(CONFIG, encoding="utf-8")
     finished = (ForwardMsg.FINISHED_SUCCESSFULLY, ForwardMsg.FINISHED_EARLY_FOR_RERUN)
-    with _public_demo(tmp_path, public=public) as (port, logs):
+    with _public_demo(tmp_path, public=public, recapture=recapture) as (port, logs):
         with connect(f"ws://127.0.0.1:{port}{STREAM}") as first:
             first_port = first.local_address[1]
             assert _run_script(first) in finished
@@ -204,15 +225,25 @@ def no_cached_resources():
 
 
 def _library_state() -> dict:
-    """Return each library logger's handlers, level and propagate flag."""
-    return {
+    """Return each library logger's state, and the names of the loggers with the app's filter."""
+    state = {
         name: (
             list(logging.getLogger(name).handlers),
             logging.getLogger(name).level,
             logging.getLogger(name).propagate,
+            list(logging.getLogger(name).filters),
         )
         for name in server.LIBRARY_LOGGERS
     }
+    # The capture's level filter (T11.79) goes on their child loggers too: every logger is read
+    # here, not through the code under test.
+    state["filtered"] = sorted(
+        name
+        for name, logger in list(logging.Logger.manager.loggerDict.items())
+        if isinstance(logger, logging.Logger)
+        and any(getattr(added, "is_app_filter", False) for added in logger.filters)
+    )
+    return state
 
 
 def _run_app(monkeypatch, *, public: bool) -> AppTest:
@@ -235,6 +266,8 @@ def test_the_public_demo_routes_the_library_loggers_through_the_json_handler(mon
         library = logging.getLogger(name)
         assert library.level == logging.WARNING and library.propagate is False, name
         assert [getattr(h, "is_app_handler", False) for h in library.handlers] == [True], name
+        [level_filter] = [f for f in library.filters if getattr(f, "is_app_filter", False)]
+        assert level_filter.level == logging.WARNING, name
     assert (
         logging.getLogger(observability.LOGGER_NAME).handlers
         == logging.getLogger("uvicorn.error").handlers

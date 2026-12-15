@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-15 · T11.80 The app moves off OpenAI's retired GPT-5 models onto openai/gpt-6-luna · NMH1988/fitkompass#245 (closes NMH1988/fitkompass#244)](progress/2026-12-15-T11.80.md)
+- [2026-12-15 · T11.79 The library loggers drop records below WARNING even while Streamlit parses its config · NMH1988/fitkompass#247 (closes NMH1988/fitkompass#246)](progress/2026-12-15-T11.79.md)
 - [2026-12-15 · T11.78 `serve.py` captures the library loggers again after each of Streamlit's config parses · NMH1988/fitkompass#243 (closes NMH1988/fitkompass#242)](progress/2026-12-15-T11.78-2.md)
 - [2026-12-14 · T11.74 An uncaught error on a page logs only its diagnostic · NMH1988/fitkompass#241 (closes NMH1988/fitkompass#235)](progress/2026-12-14-T11.74.md)
 - [2026-12-15 · T11.78 Plan: tickets for T11.62's two log follow-ups (T11.78, T11.79) · NMH1988/fitkompass#240 (closes NMH1988/fitkompass#239)](progress/2026-12-15-T11.78.md)

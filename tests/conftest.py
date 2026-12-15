@@ -163,19 +163,29 @@ def app_logger_is_reset():
     # The public demo's app.py and serve.py's lifespan hook also route the web libraries' loggers
     # (capture_library_logs()); they are put back as they were too, and the hook that either one
     # registers on Streamlit's config parse is removed, so a later test's parse never captures them
-    # again.
+    # again. The capture's level filter (T11.79) is removed from their child loggers, and the
+    # library loggers get their own filters back.
     saved = {}
     for name in server.LIBRARY_LOGGERS:
         library = logging.getLogger(name)
-        saved[name] = (list(library.handlers), library.level, library.propagate)
+        saved[name] = (
+            list(library.handlers),
+            library.level,
+            library.propagate,
+            list(library.filters),
+        )
     yield
     disconnect = server._RECAPTURE["disconnect"]
     if disconnect is not None:
         disconnect()
         server._RECAPTURE["disconnect"] = None
-    for name, (handlers, level, propagate) in saved.items():
+    for child in observability._with_children(server.LIBRARY_LOGGERS):
+        for added in list(child.filters):
+            if getattr(added, "is_app_filter", False):
+                child.removeFilter(added)
+    for name, (handlers, level, propagate, filters) in saved.items():
         library = logging.getLogger(name)
-        library.handlers, library.propagate = handlers, propagate
+        library.handlers, library.propagate, library.filters = handlers, propagate, filters
         library.setLevel(level)  # also empties the logger's cache of enabled levels
     logger = logging.getLogger(observability.LOGGER_NAME)
     for handler in list(logger.handlers):
