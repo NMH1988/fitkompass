@@ -11,6 +11,8 @@ EN: dict[str, str] = {
     "app.intro": config.APP_INTRO,
     "app.not_medical_advice": "Not medical advice",
     "app.disclaimer": config.DISCLAIMER,
+    # An error the page's code did not catch (T11.74): fixed text, never the error's.
+    "app.page_error": "Something went wrong on this page. Please reload it or try again later.",
     "tab.ask": "Ask",
     "tab.targets": "My targets",
     "tab.food": "Food lookup",
@@ -195,6 +197,10 @@ EN: dict[str, str] = {
 DE: dict[str, str] = {
     # A name is not translated: the German UI and PDF show the English one (T9.22).
     "app.title": config.APP_TITLE,
+    "app.page_error": (
+        "Auf dieser Seite ist etwas schiefgelaufen. Laden Sie sie bitte neu oder versuchen Sie es "
+        "später noch einmal."
+    ),
     "app.intro": (
         "Ein Coaching-Arbeitsbereich für Coaches und die Erwachsenen, die sie trainieren. Sein "
         "KI-Agent antwortet aus der Forschung zu Ernährung und Trainingsprinzipien und erstellt "

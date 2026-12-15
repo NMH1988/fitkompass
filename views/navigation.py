@@ -13,7 +13,9 @@ My data, no chat (T9.24).
 """
 
 import streamlit as st
+from streamlit.errors import FragmentHandledException
 
+from src import page_errors
 from views import (
     account,
     calendar,
@@ -124,3 +126,22 @@ def pages_for(user: dict | None) -> list[st.Page]:
             st.Page(page, title=t(title), icon=icon, url_path=url_path, default=index == 0)
         )
     return found
+
+
+def run_page(page: st.Page) -> None:
+    """Run the page; an error its code did not catch logs its diagnostic and shows a fixed text."""
+    # st.rerun(), st.stop() and st.switch_page() raise BaseExceptions, which pass through. A
+    # fragment's error was logged and shown by Streamlit already (as a page_error line, through
+    # src/page_errors.py's filter) and stops the run with this exception: Streamlit's own handling
+    # of it goes on unchanged (T11.74).
+    try:
+        page.run()
+    except FragmentHandledException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - every bug in a page ends here, as Streamlit would
+        page_errors.record(exc)
+        st.error(t("app.page_error"), icon=":material/error:")
+        # Stopped, not finished: a run that ends normally makes Streamlit drop the state of every
+        # widget the page did not reach (a box typed in lower down), and a stop keeps it, as the
+        # uncaught error did. The rest of app.py is not drawn, also as before.
+        st.stop()

@@ -41,6 +41,11 @@ def test_error_details_are_hidden():
     assert _config()["client"]["showErrorDetails"] == "none"
 
 
+def test_rich_tracebacks_are_off():
+    """Streamlit logs an uncaught error through its logger, never prints a rich traceback."""
+    assert _config()["logger"]["enableRich"] is False
+
+
 def test_every_setting_is_an_option_streamlit_knows():
     """Each key of the file is a real Streamlit option, so a misspelt name cannot be ignored."""
     options = streamlit_config.get_config_options()
@@ -55,6 +60,7 @@ def test_streamlit_reads_the_settings_from_the_file():
         "server.address": "localhost",
         "browser.gatherUsageStats": False,
         "client.showErrorDetails": "none",
+        "logger.enableRich": False,
     }
     script = (
         "import json, sys\n"

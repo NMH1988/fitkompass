@@ -2,12 +2,14 @@
 
 import streamlit as st
 
-from src import config, i18n, observability
+from src import config, i18n, observability, page_errors
 from src.agent import memory
 from views import about, account, getting_started, navigation, notifications, public_demo, sidebar
 
 # One JSON log handler for the app's lines, set up on every rerun (it keeps a single handler, T8.2).
 observability.configure_logging()
+# An uncaught error in a page, a fragment or a callback logs its diagnostic only (T11.74).
+page_errors.capture()
 
 # The language: English at the start of a session, whatever the browser's (T9.5), then the user's
 # choice in the sidebar (T7.1, moved from the header in T9.23) or the start page's link (T9.5).
@@ -60,7 +62,8 @@ current_page = st.navigation(role_pages)
 # bell's link finds its page (T9.29); a guest and the welcome page have none.
 if not on_start:
     notifications.sidebar(user)
-current_page.run()
+# An error the page did not catch logs its diagnostic and shows a fixed text (T11.74).
+navigation.run_page(current_page)
 # A new user's welcome, once per user and session, after the page so its own dialog goes first;
 # its Start button opens the role's home, where the getting started box is (T11.46).
 if not on_start:
