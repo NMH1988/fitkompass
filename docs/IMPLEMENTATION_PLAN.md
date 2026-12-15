@@ -360,11 +360,11 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.71](tickets/T11.71.md) | not opened yet | (P3) Split `src/agent/graph.py` into nodes, routing and visibility, same behaviour | M | T10.10, T11.66 | after 12-16 | todo |
 | [T11.72](tickets/T11.72.md) | not opened yet | (P3) Docs: the chat's core path on one page, and CLAUDE.md points to the tests that enforce its rules | S | T11.71 | after 12-16 | todo |
 | [T11.73](tickets/T11.73.md) | not opened yet | (P3) The query translation prompt leaves the fields to the schema and takes the rewrite count from config | S | O32, T10.3, T11.64 | after 12-16 | todo |
-| [T11.74](tickets/T11.74.md) | not opened yet | (P3) An uncaught error on a page logs only its diagnostic | S | T8.2, T11.4b | after 12-16 | todo |
+| [T11.74](tickets/T11.74.md) | NMH1988/fitkompass#235 | (P3) An uncaught error on a page logs only its diagnostic | S | T8.2, T11.4b | after 12-16 | done |
 | [T11.75](tickets/T11.75.md) | not opened yet | (P3) The turn's log line carries the cached tokens, and the system prompts stay a stable prefix | S | T10.4, T10.6 | after 12-16 | todo |
 | [T11.76](tickets/T11.76.md) | not opened yet | (P3) Retention periods per table, enforced by a purge | M | O35, T9.6 | after 12-16 | todo |
 | [T11.77](tickets/T11.77.md) | not opened yet | (P3) The store is encrypted at rest | M | T9.6, T11.4b | after 12-16 | todo |
-| [T11.78](tickets/T11.78.md) | not opened yet | (P3) `serve.py` captures the library loggers again after each of Streamlit's config parses | S | T11.4b, T11.62 | after 12-16 | todo |
+| [T11.78](tickets/T11.78.md) | NMH1988/fitkompass#242 | (P3) `serve.py` captures the library loggers again after each of Streamlit's config parses | S | T11.4b, T11.62 | after 12-16 | done |
 | [T11.79](tickets/T11.79.md) | not opened yet | (P3) The library loggers drop records below WARNING even while Streamlit parses its config | S | T11.62, T11.78 | after 12-16 | todo |
 | [T11.80](tickets/T11.80.md) | NMH1988/fitkompass#244 | (P0) The app moves off OpenAI's retired GPT-5 models onto `openai/gpt-6-luna` | M | - | 12-16 | in progress |
 | [T11.81](tickets/T11.81.md) | not opened yet | (P2) Voice notes move off `openai/gpt-audio-mini` before its listed expiry, or are hidden | S | T11.80 | before 2027-01-20 | todo |

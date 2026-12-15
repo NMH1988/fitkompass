@@ -2,13 +2,15 @@
 
 import streamlit as st
 
-from src import config, i18n, observability
+from src import config, i18n, observability, page_errors
 from src.agent import memory
 from src.realtime import server
 from views import about, account, getting_started, navigation, notifications, public_demo, sidebar
 
 # One JSON log handler for the app's lines, set up on every rerun (it keeps a single handler, T8.2).
 observability.configure_logging()
+# An uncaught error in a page, a fragment or a callback logs its diagnostic only (T11.74).
+page_errors.capture()
 # The public demo runs app.py without serve.py's lifespan hook: its library loggers go through the
 # JSON handler at WARNING too, now and after each of Streamlit's config parses, so uvicorn's line
 # with a visitor's address stays out of the host's log (docs/SECURITY.md, T11.62).
@@ -66,7 +68,8 @@ current_page = st.navigation(role_pages)
 # bell's link finds its page (T9.29); a guest and the welcome page have none.
 if not on_start:
     notifications.sidebar(user)
-current_page.run()
+# An error the page did not catch logs its diagnostic and shows a fixed text (T11.74).
+navigation.run_page(current_page)
 # A new user's welcome, once per user and session, after the page so its own dialog goes first;
 # its Start button opens the role's home, where the getting started box is (T11.46).
 if not on_start:

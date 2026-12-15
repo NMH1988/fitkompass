@@ -282,6 +282,8 @@ def test_details_says_when_no_input_was_cached(monkeypatch, prices):
     assert _cache_captions(tab) == [expected]
 
 
+# The price read's error ends the page's run on purpose (T11.74's page_error line).
+@pytest.mark.page_error
 def test_the_answer_stays_in_the_history_whatever_the_price_read_does(monkeypatch):
     """The turn is in the history before the price read, so a rerun or an error then keeps it."""
 
@@ -294,6 +296,7 @@ def test_the_answer_stays_in_the_history_whatever_the_price_read_does(monkeypatc
     at = _ask(_start(), QUESTION)
     [*_, last] = at.session_state["messages"]
     assert last["result"].text == ANSWER
+    assert i18n.t("app.page_error", "en") in [error.value for error in at.error]
 
 
 def test_the_session_total_shows_before_any_turn_has_searched(monkeypatch, prices):

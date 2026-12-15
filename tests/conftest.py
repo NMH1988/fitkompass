@@ -10,7 +10,7 @@ import streamlit as st
 from streamlit import config as st_config
 from streamlit.runtime.secrets import Secrets
 
-from src import chat, config, i18n, metrics, observability, tracing, usage
+from src import chat, config, i18n, metrics, observability, page_errors, tracing, usage
 from src.realtime import approvals, server
 from src.store import db
 from src.tools import food_api
@@ -161,8 +161,9 @@ def no_approval_marks():
 def app_logger_is_reset():
     """Undo configure_logging(), the library loggers' capture and its config hook after a test."""
     # The public demo's app.py and serve.py's lifespan hook also route the web libraries' loggers
-    # (capture_library_logs()); they are put back as they were too, and the public demo's hook on
-    # Streamlit's config parse is removed, so a later test's parse never captures them again.
+    # (capture_library_logs()); they are put back as they were too, and the hook that either one
+    # registers on Streamlit's config parse is removed, so a later test's parse never captures them
+    # again.
     saved = {}
     for name in server.LIBRARY_LOGGERS:
         library = logging.getLogger(name)
@@ -184,6 +185,31 @@ def app_logger_is_reset():
     # configure_logging() also keeps these libraries' loggers at WARNING.
     for name in observability._CHATTY_LIBRARIES:
         logging.getLogger(name).setLevel(logging.NOTSET)
+    # page_errors.capture()'s filter on Streamlit's error logger, put there by a test or by app.py
+    # (T11.74), so no later test depends on the order the tests ran in.
+    streamlit_logger = logging.getLogger(page_errors.STREAMLIT_ERROR_LOGGER)
+    for added in list(streamlit_logger.filters):
+        if getattr(added, "is_page_error_filter", False):
+            streamlit_logger.removeFilter(added)
+
+
+@pytest.fixture(autouse=True)
+def page_errors_fail_the_test(monkeypatch, request):
+    """Fail a test whose page, fragment or callback raised, unless it is marked page_error."""
+    # A bug in a page now shows app.page_error instead of an at.exception (T11.74), so a test
+    # that checks only `not at.exception` (the button sweep, T11.53) would pass over it.
+    record = page_errors.record
+    raised = []
+
+    def counted(exc):
+        """Write the line as the app does, and count it."""
+        raised.append(None if exc is None else type(exc).__name__)
+        record(exc)
+
+    monkeypatch.setattr(page_errors, "record", counted)
+    yield
+    if raised and request.node.get_closest_marker("page_error") is None:
+        pytest.fail(f"A page's code raised {raised}: an unexpected page_error (T11.74).")
 
 
 @pytest.fixture(autouse=True)
