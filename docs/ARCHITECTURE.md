@@ -458,7 +458,7 @@ Dev (as in Sprint 1, pinned in the `dev` extra): pytest 9.1.1 (MIT), pytest-cov 
 
 ### 12.1 Planned for Epic 12: licences checked, not yet added (T12.2)
 
-The web app and the API of Epic 12 (`docs/TARGET_ARCHITECTURE.md` sections 3.2, 6 and 8) add the packages below. Each licence was read on 2026-12-14 on the project's own page (the LICENSE file in its repository, linked by its project), the version from the npm or PyPI registry the same day, and the owner reviews the list on T12.2's pull request. None is installed yet: the ticket that adds a package pins it, reads its licence again at that version (copyright rule 9) and moves its row to the table above. The holder is the copyright line of the LICENSE file. Where a package carries an Apache-2.0 NOTICE file or bundles code under another licence, the third-party licence file the build writes (T12.5) carries it.
+The web app and the API of Epic 12 (`docs/TARGET_ARCHITECTURE.md` sections 3.2, 6 and 8) add the packages below. Each licence was read on 2026-12-14 on the project's own page (the LICENSE file in its repository, linked by its project), the version from the npm or PyPI registry the same day, and the owner approved the list on 2026-12-15 (T12.2's pull request). None is installed yet: the ticket that adds a package pins it, reads its licence again at that version (copyright rule 9) and moves its row to the table above. The holder is the copyright line of the LICENSE file. Where a package carries an Apache-2.0 NOTICE file or bundles code under another licence, the third-party licence file the build writes (T12.5) carries it.
 
 **The web app's runtime packages** (shipped in the bundle; held to the runtime allowlist by `tests/test_js_licences.py`):
 
