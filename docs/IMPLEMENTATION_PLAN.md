@@ -366,7 +366,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.79](tickets/T11.79.md) | NMH1988/fitkompass#246 | (P3) The library loggers drop records below WARNING even while Streamlit parses its config | S | T11.62, T11.78 | after 12-16 | done |
 | **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
 | [T12.1](tickets/T12.1.md) | NMH1988/fitkompass#223 | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | done |
-| [T12.2](tickets/T12.2.md) | NMH1988/fitkompass#228 | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | in progress |
+| [T12.2](tickets/T12.2.md) | NMH1988/fitkompass#228 | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | done |
 | [T12.3](tickets/T12.3.md) | NMH1988/fitkompass#229 | API foundation: `src/api/` with versioned routes, a service layer, error handling and security headers | L | T12.1, T12.2, T11.74 | - | todo |
 | [T12.4](tickets/T12.4.md) | NMH1988/fitkompass#230 | Sign-in and sessions in the API: OIDC, server-side sessions, CSRF and the acting user | L | T12.3 | - | todo |
 | [T12.5](tickets/T12.5.md) | NMH1988/fitkompass#231 | Web app skeleton: the monorepo, Vite, routing, styling, translations, the generated API client and tests | L | T12.2, T12.3, T12.4 | - | todo |
