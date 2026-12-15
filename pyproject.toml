@@ -122,6 +122,7 @@ filterwarnings = [
 ]
 markers = [
     "turn_error: the test expects a turn to end in the catch-all's turn.error (T1.8)",
+    "page_error: the test expects a page, fragment or callback to raise an uncaught error (T11.74)",
     "welcome_dialog: the test draws the welcome dialog, which other tests leave out (T11.46)",
     "sweep: the button sweep of every page, run on demand with -m sweep (T11.53)",
 ]
