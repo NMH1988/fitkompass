@@ -34,7 +34,9 @@ DRAFT_MAX_SETS_PER_GROUP = 10
 # of the reply (a value outside these fails the whole reply). A load and a body weight are in the
 # unit the model chose, kg or lb, so their upper bounds sit above the lb form of the kg limits
 # (tests/test_structured_output.py checks each against the code's limit).
-DRAFT_SCHEMA_COUNT_RANGE = (0.0, 100.0)
+# A count far above DRAFT_COUNT_RANGE ("about 120 blueberries") gets no grams in code anyway, so
+# its bound sits well above any count a message names.
+DRAFT_SCHEMA_COUNT_RANGE = (0.0, 1000.0)
 DRAFT_SCHEMA_SETS_RANGE = (0, 100)
 DRAFT_SCHEMA_REPS_RANGE = (0, 1000)
 DRAFT_SCHEMA_LOAD_RANGE = (0.0, 2000.0)
