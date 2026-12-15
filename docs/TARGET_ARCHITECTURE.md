@@ -6,7 +6,7 @@
 
 **The owner's constraints (2026-12-14):** web first, mobile apps (iOS and Android) later, reusing as much as possible; the frontend in TypeScript, which the owner will learn; a commercial product meant to scale; this document in `docs/`.
 
-**How it was made:** four research passes on 2026-12-14: frontend frameworks and libraries, the UI of successful coaching and health apps, backend architecture and security, and a survey of this repository. Facts about third-party projects (versions, licences, release dates) were checked that day from public pages; the ones marked **[verify]** could not be confirmed and must be checked on the project's own page before adoption, as copyright rule 9 asks for every dependency.
+**How it was made:** four research passes on 2026-12-14: frontend frameworks and libraries, the UI of successful coaching and health apps, backend architecture and security, and a survey of this repository. Facts about third-party projects (versions, licences, release dates) were checked that day from public pages; the ones marked **[verify]** could not be confirmed and must be checked on the project's own page before adoption, as copyright rule 9 asks for every dependency. T12.2 read the licences and terms on 2026-12-14 and settled every mark on a licence or terms (`docs/ARCHITECTURE.md` section 12.1; `docs/SOURCES.md`, "Services and CI tools (T12.2)"); the other marks stay for the tickets they belong to.
 
 ---
 
@@ -64,7 +64,7 @@ Other options weighed: React Router v8 framework mode and SvelteKit (good, but t
 
 ### 3.2 The stack, line by line
 
-All MIT unless named. Each is checked again on its own page before it is added (copyright rule 9), and the frontend gets a licence check in CI like `tests/test_dependency_licences.py`.
+All MIT unless named. Each is checked again on its own page before it is added (copyright rule 9), and the frontend's packages are checked by `tests/test_js_licences.py` (T12.2), which shares the Python check's allowlist; each licence read is recorded in `docs/ARCHITECTURE.md` section 12.1.
 
 | Concern | Choice | Notes |
 |---|---|---|
@@ -72,16 +72,16 @@ All MIT unless named. Each is checked again on its own page before it is added (
 | Routing | TanStack Router, file-based | Typed routes and search parameters; route guards only hide UI, the API decides |
 | Server state | TanStack Query v5 | Caching, retries, optimistic updates with undo; also runs in React Native |
 | Styling | Tailwind CSS v4 | Design tokens as CSS variables (section 5) |
-| Components | shadcn/ui on Base UI (or Radix) primitives | Copied into the repo, so we own and review the code; accessible primitives |
-| Fallback component kit | Mantine 9 | If building speed matters more than custom look; it also has charts and a schedule view (MIT) **[verify]** |
+| Components | shadcn/ui on Base UI (or Radix) primitives | Copied into the repo, so we keep and review the code (it stays under MIT, with shadcn's notice kept beside it, T12.2); accessible primitives |
+| Fallback component kit | Mantine 9 | If building speed matters more than custom look; it also has charts and a schedule view (`@mantine/schedule`; all MIT, read by T12.2) |
 | Charts | Recharts 3 through shadcn charts; Apache ECharts (Apache-2.0) for long series | Bars, lines and bullet bars, no pies (section 5) |
-| Calendar | Schedule-X core (MIT) or a grid of our own on `src/booking_calendar.py`'s data | **Excluded:** FullCalendar Premium (a commercial licence, or GPLv3 or CC BY-NC-ND for other uses **[verify]**) and Schedule-X's paid resource scheduler |
+| Calendar | Schedule-X core (MIT) or a grid of our own on `src/booking_calendar.py`'s data | **Excluded:** FullCalendar Premium (a commercial licence; AGPLv3 only for a fully AGPL project and CC BY-NC-ND only for non-profits, read by T12.2) and Schedule-X's premium packages (commercial) |
 | Forms | React Hook Form + Zod 4 | Zod schemas generated from the API where they can be; the server validates again |
 | API client | `@hey-api/openapi-ts` from `/openapi.json`, with its TanStack Query and Zod plugins | CI fails when the generated client is out of date |
 | Translations | i18next + react-i18next (+ ICU plurals) | Works in React Native too; English and German catalogs in a shared package |
 | Markdown (AI answers) | react-markdown **without** `rehype-raw`, with `rehype-sanitize`; images and links rendered as plain text | Keeps today's rule: no HTML from a model, nothing loaded from another server |
 | Real-time | Native WebSocket (chat), Server-Sent Events (streamed answers) | Section 6 |
-| Fonts | Self-hosted font files under an open licence | No Google Fonts or other CDN: a third-party request leaks the visitor's address (GDPR) |
+| Fonts | Self-hosted font files under the SIL Open Font License 1.1 or an allowed licence (T12.2), each recorded in `docs/SOURCES.md` | No Google Fonts or other CDN: a third-party request leaks the visitor's address (GDPR) |
 | Tests | Vitest + Testing Library, MSW for API mocks, Playwright for end-to-end runs of both roles, Storybook for components and states | Storybook is MIT; Playwright Apache-2.0 |
 | Monorepo | pnpm workspaces (+ Turborepo when there are two apps) | `apps/web`, later `apps/mobile`; `packages/api-client` and `packages/i18n` from T12.5, `packages/queries` when the mobile app needs the hooks (T12.26) |
 
@@ -176,8 +176,8 @@ One repository, one container image, two process types:
  +------+-------------------------+--------------------------+----------------------+-----------+
         |                         |                          |                      |
    SQLite now / PostgreSQL     job queue (phase 3)        pub/sub (phase 3,       OpenRouter
-   (store, checkpoints,        Postgres-backed            Valkey) for sockets     (pinned providers,
-   audit log)                  (e.g. Procrastinate)       across replicas         consent-named)
+   (store, checkpoints,        Postgres or Valkey         Valkey) for sockets     (pinned providers,
+   audit log)                  (chosen in T12.24)         across replicas         consent-named)
 ```
 
 Microservices are not needed for a solo developer; a module is split out only when it needs separate scaling or isolation.
@@ -232,14 +232,14 @@ POST /api/v1/drafts/{kind}/runs/{run_id}/decision   {action: approve|edit|reject
 The WebSocket server in `src/realtime/` already works without Streamlit and is tested: the Origin check, no query string, the token in the first frame only, renewal, the store's check before every push, logs without content. It moves from `serve.py` (mounted on Streamlit's server) to the `api` process. Two changes:
 
 - **The token:** the web app asks `POST /api/v1/messages/threads/{id}/socket-token` (authorised by the session cookie and the CSRF header) for the short-lived token it sends as the first frame. The token's format, lifetime and secret stay as they are.
-- **Several processes (phase 3):** messages are written to the store first; then only the message's ID and its thread are published to a pub/sub channel (Valkey, BSD-3; not Redis 8, whose licences are RSAL, SSPL or AGPL **[verify]**) that every process listens to, and the process that holds a socket reads the text from the store, with the store's check of the recipient before every push as today. No message text, token or session reaches Valkey, and its persistence is off, so no personal data is written to disk outside the store. A client resumes from its last message ID after a reconnect, as `after_id` does today.
+- **Several processes (phase 3):** messages are written to the store first; then only the message's ID and its thread are published to a pub/sub channel (Valkey, BSD-3; not Redis 8, whose licences are RSALv2, SSPLv1 or AGPLv3, read by T12.2) that every process listens to, and the process that holds a socket reads the text from the store, with the store's check of the recipient before every push as today. No message text, token or session reaches Valkey, and its persistence is off, so no personal data is written to disk outside the store. A client resumes from its last message ID after a reconnect, as `after_id` does today.
 
 The approved-reply mark (`src/realtime/approvals.py`, in process memory today) moves into the store in phase 3 (the text's hash, the prompt version and the expiry, never the text), so the process that serves the socket sees the mark another process made.
 
 ### 6.6 Data
 
 - **SQLite stays in phases 1-2,** in WAL mode. While both UIs run, two processes share the file (Streamlit's and the API's), as the pages and the socket share it today on their own connections; the API itself runs as **one** process, so the in-memory run registry (D36, option a), the approval marks of `src/realtime/approvals.py` and the socket's pushes all live in the process that serves the socket. Until the Messages page moves (T12.13), the socket stays mounted on Streamlit's server by `serve.py`; T12.13 moves the socket, the gymer's drafts and the reply drafts together.
-- **PostgreSQL in phase 3,** before more than one `api` process: SQLAlchemy Core or constant SQL with parameters (the rule of `tests/test_store_sql_scan.py` carries over), Alembic for migrations (the migration list in `src/store/schema.py` becomes the first Alembic revision), and `asyncpg` (Apache-2.0 **[verify]**) as the driver. psycopg 3 is LGPL-3.0, which the owner's licence decision of T1.11 makes a finding (`tests/test_dependency_licences.py` fails on it, as D5 chose reportlab over fpdf2 for the same reason); it is used only if the owner records an exception.
+- **PostgreSQL in phase 3,** before more than one `api` process: SQLAlchemy Core or constant SQL with parameters (the rule of `tests/test_store_sql_scan.py` carries over), Alembic for migrations (the migration list in `src/store/schema.py` becomes the first Alembic revision), and `asyncpg` (Apache-2.0, read by T12.2) as the driver. psycopg 3 is LGPL-3.0, which the owner's licence decision of T1.11 makes a finding (`tests/test_dependency_licences.py` fails on it, as D5 chose reportlab over fpdf2 for the same reason); it is used only if the owner records an exception.
 - **Row-Level Security as a second line,** on the tables of personal data: `FORCE ROW LEVEL SECURITY`, an app role that is not the tables' owner and has no `BYPASSRLS`, the acting user set per transaction with `set_config(..., true)` (never per session: a connection pool would hand it to the next request), and policies on the same `open_shares` rule. The store's own checks stay the first line.
 - **Encryption:** the disk and backups encrypted by the host; the most sensitive free text (messages, coach notes, AI drafts, transcripts) encrypted in the application with per-user data keys wrapped by a key-management service, which also allows erasing a user from backups by deleting their key (crypto-shredding). T11.77 weighs this.
 - **Retention:** purge jobs per table (T11.76), each logging counts only.
@@ -257,7 +257,7 @@ The app's current rules (`.claude/rules/security-privacy.md`, `docs/SECURITY.md`
 - **The sign-in's own cookie:** the short-lived cookie that carries the OIDC `state`, `nonce` and PKCE verifier to the callback is `SameSite=Lax` (the callback arrives as a navigation from Google's site), and the callback ends with a page that moves to the app by a same-site navigation, so the first request of the app carries the `Strict` session cookie. A browser test signs in through a fake provider and checks it.
 - **CSRF:** `SameSite=Strict`, plus a required custom header on every state-changing request (which forces a CORS preflight a foreign site cannot pass), plus a check of `Origin` and `Sec-Fetch-Site`. CORS allows no other origin.
 - **Step-up:** exporting or deleting data ask for a fresh sign-in (T12.19); a coach's first read of client data after a long idle time asks for the coach's passkey (T12.25).
-- **Later:** passkeys (WebAuthn) and MFA required for coaches, who read other people's health data; a self-hosted identity provider (Keycloak, Apache-2.0) only once there are several sign-in methods or coach organisations. Zitadel (AGPL since v3 **[verify]**) is excluded by the licence rule; a hosted provider such as Clerk is weighed on where it keeps data, which for Clerk appears to be the US only **[verify]**, the riskier choice under the health-data rules.
+- **Later:** passkeys (WebAuthn) and MFA required for coaches, who read other people's health data; a self-hosted identity provider (Keycloak, Apache-2.0) only once there are several sign-in methods or coach organisations. Zitadel (AGPL-3.0 since v3, read by T12.2) is excluded by the licence rule; a hosted provider such as Clerk is weighed on where it keeps data, which for Clerk appears to be the US only **[verify]**, the riskier choice under the health-data rules.
 - **Demo mode** keeps its closed list of made-up users, picked through an endpoint that exists only while demo mode is on and there is no sign-in configured, as today.
 
 ### 7.2 Mobile tokens (later)
@@ -278,7 +278,7 @@ OAuth for native apps: the system browser, PKCE, short-lived access tokens (5-15
 | Cryptography | Vetted libraries only (`cryptography`); keys from a secret manager, one per environment |
 | Configuration | Secrets outside git (SOPS + age, or the host's secret manager; not HashiCorp Vault under its BSL licence); a non-root container with a read-only filesystem; debug off |
 | Logging | Today's allowlisted JSON logs and canary tests, extended to every new endpoint; an error handler that logs `llm.error_diagnostic(exc)` only (T11.74); no access log line with a client's address or a path (uvicorn's access log off and its loggers routed as `serve.py` routes them today; the proxy's access log off or without address and path), as paths carry thread and run IDs (T12.3, T12.6) |
-| Supply chain | `pnpm-lock.yaml` with its integrity hashes, installed frozen in CI, `pnpm audit` and Dependabot for npm next to `pip-audit` and Dependabot for Python (T12.5); a licence check for both languages (T12.2); an SBOM of the image and both lockfiles, Semgrep if its engine's licence and its rules' terms allow **[verify]**, Trivy and an OWASP ZAP baseline scan of a staging copy (T12.6). CodeQL only if its terms allow it on this repository: its CLI's terms appear to limit free use to open-source code, and this repository is all rights reserved (T1.14) **[verify]** |
+| Supply chain | `pnpm-lock.yaml` with its integrity hashes, installed frozen in CI, `pnpm audit` and Dependabot for npm next to `pip-audit` and Dependabot for Python (T12.5); a licence check for both languages (T12.2); an SBOM of the image and both lockfiles, Semgrep Community Edition in CI only (its engine LGPL-2.1, never shipped; its registry rules fetched at run time under their own licence, which allows internal use and forbids redistribution, so never copied into the repository; the owner accepted it on 2026-12-14, T12.2), Trivy and an OWASP ZAP baseline scan of a staging copy (T12.6). No CodeQL: its CLI's terms allow free use only on code under an OSI-approved licence, and this repository is all rights reserved (T1.14; excluded on 2026-12-14, T12.2; `docs/SOURCES.md`, "Services and CI tools (T12.2)") |
 
 ### 7.4 AI-specific controls (OWASP Top 10 for LLM applications, 2025)
 
