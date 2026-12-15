@@ -76,7 +76,6 @@ class Report:
     problems: list[str] = field(default_factory=list)
 
 
-
 def read_licence(metadata) -> tuple[str, str]:
     """Return the field the licence is read from and its text (expression, classifiers, License)."""
     expression = (metadata.get("License-Expression") or "").strip()

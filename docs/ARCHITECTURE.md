@@ -458,39 +458,39 @@ Dev (as in Sprint 1, pinned in the `dev` extra): pytest 9.1.1 (MIT), pytest-cov 
 
 ### 12.1 Planned for Epic 12: licences checked, not yet added (T12.2)
 
-The web app and the API of Epic 12 (`docs/TARGET_ARCHITECTURE.md` sections 3.2, 6 and 8) add the packages below. Each licence was read on 2026-12-14 on the project's own page (the LICENSE file in its repository, linked by its project), the version from the npm or PyPI registry the same day, and the owner approved the list in T12.2. None is installed yet: the ticket that adds a package pins it, reads its licence again at that version (copyright rule 9) and moves its row to the table above. The holder is the copyright line of the LICENSE file. Where a package carries an Apache-2.0 NOTICE file or bundles code under another licence, the third-party licence file the build writes (T12.5) carries it.
+The web app and the API of Epic 12 (`docs/TARGET_ARCHITECTURE.md` sections 3.2, 6 and 8) add the packages below. Each licence was read on 2026-12-14 on the project's own page (the LICENSE file in its repository, linked by its project), the version from the npm or PyPI registry the same day, and the owner reviews the list on T12.2's pull request. None is installed yet: the ticket that adds a package pins it, reads its licence again at that version (copyright rule 9) and moves its row to the table above. The holder is the copyright line of the LICENSE file. Where a package carries an Apache-2.0 NOTICE file or bundles code under another licence, the third-party licence file the build writes (T12.5) carries it.
 
 **The web app's runtime packages** (shipped in the bundle; held to the runtime allowlist by `tests/test_js_licences.py`):
 
-| Package (npm) | Version read | Licence | Holder | Use (section 3.2) |
-|---|---|---|---|---|
-| react, react-dom | 19.3.1 | MIT | Meta Platforms, Inc. and affiliates | the UI |
-| @tanstack/react-router | 1.171.0 | MIT | Tanner Linsley | routing |
-| @tanstack/react-query | 5.108.7 | MIT | Tanner Linsley | server state |
-| tailwindcss | 4.3.5 | MIT | Tailwind Labs, Inc. | styling (a build step whose output is CSS) |
-| shadcn (the CLI; the components are copied into the repo) | 4.24.1 | MIT | shadcn | the component code we own |
-| @base-ui/react | 1.9.0 | MIT | Material-UI SAS | accessible primitives under shadcn |
-| radix-ui | 1.8.4 | MIT | WorkOS | the alternative primitives |
-| class-variance-authority | 0.7.1 | Apache-2.0 (no NOTICE file) | Joe Bell | shadcn's variants |
-| clsx | 2.1.1 | MIT | Luke Edwards | class names |
-| tailwind-merge | 3.7.3 | MIT | Dany Castillo | class names |
-| lucide-react | 1.91.0 | ISC, with the icons derived from Feather under MIT (both in its LICENSE) | Lucide Icons and Contributors; Cole Bemis (Feather) | the icon set (T12.7) |
-| @mantine/core, @mantine/dates, @mantine/schedule | 9.9.1 | MIT (no paid package found) | Vitaly Rtishchev | the fallback kit (D34's alternative) |
-| recharts | 3.11.3 | MIT | recharts | charts |
-| echarts (pulls in zrender, BSD-3-Clause by its npm metadata, and tslib, 0BSD) | 6.1.0 | Apache-2.0, with a NOTICE file (The Apache Software Foundation) and parts of d3 under BSD-3-Clause | The Apache Software Foundation | long series |
-| @schedule-x/calendar | 4.9.2 | MIT | Tom Österlund | the calendar (the premium packages are excluded, `docs/SOURCES.md`) |
-| react-hook-form | 7.93.0 | MIT | Beier (Bill) Luo | forms |
-| @hookform/resolvers | 7.0.17 | MIT | Beier (Bill) Luo | Zod in forms |
-| zod | 4.6.7 | MIT | Colin McDonnell | schemas |
-| @hey-api/openapi-ts (a build tool; since 0.73 the generated client needs no runtime package of its own) | 0.99.0 | MIT | Hey API | the generated API client |
-| i18next, react-i18next, i18next-icu | 27.2.12, 18.0.3, 2.7.1 | MIT | i18next | translations |
-| intl-messageformat (i18next-icu's peer) | 12.2.1 | BSD-3-Clause (its package's LICENSE.md) | Oath Inc. | ICU plurals |
-| react-markdown | 10.1.0 | MIT | Espen Hovlandsdal | a model's Markdown, without raw HTML |
-| rehype-sanitize | 6.0.0 | MIT | Titus Wormer | sanitising that Markdown |
+| Package (npm) | Version read | Licence | Holder | Use (section 3.2) | Page (LICENSE) |
+|---|---|---|---|---|---|
+| react, react-dom | 19.3.1 | MIT | Meta Platforms, Inc. and affiliates | the UI | https://github.com/facebook/react |
+| @tanstack/react-router | 1.171.0 | MIT | Tanner Linsley | routing | https://github.com/TanStack/router |
+| @tanstack/react-query | 5.108.7 | MIT | Tanner Linsley | server state | https://github.com/TanStack/query |
+| tailwindcss | 4.3.5 | MIT | Tailwind Labs, Inc. | styling (a build step whose output is CSS) | https://github.com/tailwindlabs/tailwindcss |
+| shadcn (the CLI; the components it copies into the repo stay shadcn's code under MIT, with its notice kept beside them, T12.5) | 4.24.1 | MIT | shadcn | the component code we keep and review | https://github.com/shadcn-ui/ui |
+| @base-ui/react | 1.9.0 | MIT | Material-UI SAS | accessible primitives under shadcn | https://github.com/mui/base-ui |
+| radix-ui | 1.8.4 | MIT | WorkOS | the alternative primitives | https://github.com/radix-ui/primitives |
+| class-variance-authority | 0.7.1 | Apache-2.0 (no NOTICE file) | Joe Bell | shadcn's variants | https://github.com/joe-bell/cva |
+| clsx | 2.1.1 | MIT | Luke Edwards | class names | https://github.com/lukeed/clsx |
+| tailwind-merge | 3.7.3 | MIT | Dany Castillo | class names | https://github.com/dcastil/tailwind-merge |
+| lucide-react | 1.91.0 | ISC, with the icons derived from Feather under MIT (both in its LICENSE) | Lucide Icons and Contributors; Cole Bemis (Feather) | the icon set (T12.7) | https://github.com/lucide-icons/lucide |
+| @mantine/core, @mantine/dates, @mantine/schedule | 9.9.1 | MIT (no paid package found) | Vitaly Rtishchev | the fallback kit (D34's alternative) | https://github.com/mantinedev/mantine |
+| recharts | 3.11.3 | MIT | recharts | charts | https://github.com/recharts/recharts |
+| echarts (pulls in zrender, BSD-3-Clause by its npm metadata, and tslib, 0BSD by its npm metadata; both read on their LICENSE files when echarts is pinned) | 6.1.0 | Apache-2.0, with a NOTICE file (The Apache Software Foundation) and parts of d3 under BSD-3-Clause | The Apache Software Foundation | long series | https://github.com/apache/echarts |
+| @schedule-x/calendar | 4.9.2 | MIT | Tom Österlund | the calendar (the premium packages are excluded, `docs/SOURCES.md`) | https://github.com/schedule-x/schedule-x |
+| react-hook-form | 7.93.0 | MIT | Beier (Bill) Luo | forms | https://github.com/react-hook-form/react-hook-form |
+| @hookform/resolvers | 7.0.17 | MIT | Beier (Bill) Luo | Zod in forms | https://github.com/react-hook-form/resolvers |
+| zod | 4.6.7 | MIT | Colin McDonnell | schemas | https://github.com/colinhacks/zod |
+| @hey-api/openapi-ts (a build tool; since 0.73 the generated client needs no runtime package of its own) | 0.99.0 | MIT | Hey API | the generated API client | https://github.com/hey-api/openapi-ts |
+| i18next, react-i18next, i18next-icu | 27.2.12, 18.0.3, 2.7.1 | MIT | i18next | translations | https://github.com/i18next/i18next, https://github.com/i18next/react-i18next, https://github.com/i18next/i18next-icu |
+| intl-messageformat (i18next-icu's peer) | 12.2.1 | BSD-3-Clause (its package's LICENSE.md) | Oath Inc. | ICU plurals | https://github.com/formatjs/formatjs (`packages/intl-messageformat`) |
+| react-markdown | 10.1.0 | MIT | Espen Hovlandsdal | a model's Markdown, without raw HTML | https://github.com/remarkjs/react-markdown |
+| rehype-sanitize | 6.0.0 | MIT | Titus Wormer | sanitising that Markdown | https://github.com/rehypejs/rehype-sanitize |
 
 **Build and test tools** (not shipped; held to the dev bar of `tests/test_js_licences.py`): typescript 7.0.2 (Apache-2.0, its LICENSE with no copyright line, and a NOTICE file of third-party notices for what the compiler bundles), vite 8.4.3 (MIT; VoidZero Inc. and Vite contributors), vitest 5.1.2 (MIT; VoidZero Inc. and Vitest contributors), @testing-library/react 16.3.3 (MIT; Kent C. Dodds), msw 3.0.10 (MIT; Artem Zakharchenko), @playwright/test 1.66.0 (Apache-2.0, with a NOTICE naming Puppeteer's Apache-2.0 code; Microsoft Corporation and Google Inc.), storybook 11.0.5 (MIT; Storybook), pnpm 12.29.0 (MIT; the npm package, while one folder of its repository, `pnpr/`, is under PolyForm Shield and is not part of it), turbo 2.11.14 (MIT; Vercel, Inc), eslint 10.17.0 (MIT; OpenJS Foundation and other contributors), typescript-eslint 8.76.0 (MIT), axe-core and @axe-core/playwright 4.14.1 (MPL-2.0, used unchanged; no copyright line in axe-core's LICENSE).
 
-**The API's Python packages:** Authlib 1.9.2 is already pinned (table above). Phase 3 (T12.23) adds SQLAlchemy 2.1.10 (MIT; SQLAlchemy authors and contributors), Alembic 1.20.1 (MIT; Michael Bayer; it pulls in Mako) and asyncpg 0.32.0 (Apache-2.0, no NOTICE file found; the asyncpg authors and contributors), each read on its repository's LICENSE and its PyPI metadata; T12.23 reads Mako's and every other package they pull in when it pins them, and `tests/test_dependency_licences.py` checks them in CI from then on.
+**The API's Python packages:** Authlib 1.9.2 is already pinned (table above). Phase 3 (T12.23) adds SQLAlchemy 2.1.10 (MIT; SQLAlchemy authors and contributors), Alembic 1.20.1 (MIT; Michael Bayer; it pulls in Mako) and asyncpg 0.32.0 (Apache-2.0, no NOTICE file found; the asyncpg authors and contributors), each read on its repository's LICENSE (https://github.com/sqlalchemy/sqlalchemy, https://github.com/sqlalchemy/alembic, https://github.com/MagicStack/asyncpg) and its PyPI metadata; T12.23 reads Mako's and every other package they pull in when it pins them, and `tests/test_dependency_licences.py` checks them in CI from then on.
 
 **Not chosen, by licence:** psycopg 3 (3.3.10, LGPL-3.0-only by its PyPI metadata; the owner's decision of T1.11 makes LGPL a finding) and with it **Procrastinate** (3.12.0, MIT itself, but it requires `psycopg[pool]` with no marker and has no asyncpg connector; owner's decision, 2026-12-14: excluded, and T12.24 chooses the job queue, each candidate's licence read then). The premium calendar and component tiers, Zitadel, Redis 8 and the HashiCorp tools are listed with their reasons in `docs/SOURCES.md`, "Services and CI tools (T12.2)".
 

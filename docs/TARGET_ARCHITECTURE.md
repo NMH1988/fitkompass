@@ -64,7 +64,7 @@ Other options weighed: React Router v8 framework mode and SvelteKit (good, but t
 
 ### 3.2 The stack, line by line
 
-All MIT unless named. Each is checked again on its own page before it is added (copyright rule 9), and the frontend gets a licence check in CI like `tests/test_dependency_licences.py`.
+All MIT unless named. Each is checked again on its own page before it is added (copyright rule 9), and the frontend's packages are checked by `tests/test_js_licences.py` (T12.2), which shares the Python check's allowlist; each licence read is recorded in `docs/ARCHITECTURE.md` section 12.1.
 
 | Concern | Choice | Notes |
 |---|---|---|
@@ -72,7 +72,7 @@ All MIT unless named. Each is checked again on its own page before it is added (
 | Routing | TanStack Router, file-based | Typed routes and search parameters; route guards only hide UI, the API decides |
 | Server state | TanStack Query v5 | Caching, retries, optimistic updates with undo; also runs in React Native |
 | Styling | Tailwind CSS v4 | Design tokens as CSS variables (section 5) |
-| Components | shadcn/ui on Base UI (or Radix) primitives | Copied into the repo, so we own and review the code; accessible primitives |
+| Components | shadcn/ui on Base UI (or Radix) primitives | Copied into the repo, so we keep and review the code (it stays under MIT, with shadcn's notice kept beside it, T12.2); accessible primitives |
 | Fallback component kit | Mantine 9 | If building speed matters more than custom look; it also has charts and a schedule view (`@mantine/schedule`; all MIT, read by T12.2) |
 | Charts | Recharts 3 through shadcn charts; Apache ECharts (Apache-2.0) for long series | Bars, lines and bullet bars, no pies (section 5) |
 | Calendar | Schedule-X core (MIT) or a grid of our own on `src/booking_calendar.py`'s data | **Excluded:** FullCalendar Premium (a commercial licence; AGPLv3 only for a fully AGPL project and CC BY-NC-ND only for non-profits, read by T12.2) and Schedule-X's premium packages (commercial) |
@@ -81,7 +81,7 @@ All MIT unless named. Each is checked again on its own page before it is added (
 | Translations | i18next + react-i18next (+ ICU plurals) | Works in React Native too; English and German catalogs in a shared package |
 | Markdown (AI answers) | react-markdown **without** `rehype-raw`, with `rehype-sanitize`; images and links rendered as plain text | Keeps today's rule: no HTML from a model, nothing loaded from another server |
 | Real-time | Native WebSocket (chat), Server-Sent Events (streamed answers) | Section 6 |
-| Fonts | Self-hosted font files under an open licence | No Google Fonts or other CDN: a third-party request leaks the visitor's address (GDPR) |
+| Fonts | Self-hosted font files under the SIL Open Font License 1.1 or an allowed licence (T12.2), each recorded in `docs/SOURCES.md` | No Google Fonts or other CDN: a third-party request leaks the visitor's address (GDPR) |
 | Tests | Vitest + Testing Library, MSW for API mocks, Playwright for end-to-end runs of both roles, Storybook for components and states | Storybook is MIT; Playwright Apache-2.0 |
 | Monorepo | pnpm workspaces (+ Turborepo when there are two apps) | `apps/web`, later `apps/mobile`; `packages/api-client` and `packages/i18n` from T12.5, `packages/queries` when the mobile app needs the hooks (T12.26) |
 

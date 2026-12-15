@@ -42,7 +42,9 @@ OPERATORS = {"AND", "OR", "WITH", "(", ")"}
 # Free-text spellings of a licence field that are not SPDX expressions, seen in today's set
 # (lower case, spaces collapsed). "apache 2.0" is flatbuffers' (pulled in by chromadb through
 # onnxruntime), which reads only that since 26.12.11 dropped its licence classifier; its LICENSE
-# file at the release's tag is the standard Apache-2.0 text, read by hand (T1.17).
+# file at the release's tag is the standard Apache-2.0 text, read by hand (T1.17). The JavaScript
+# check applies them to npm's `license` field too, which older packages fill with free text
+# (T12.2, 2026-12-14); each spelling still names one allowed licence.
 ALIASES = {
     "apache2.0": "Apache-2.0",
     "apache 2.0": "Apache-2.0",

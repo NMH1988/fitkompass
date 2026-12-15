@@ -10,10 +10,13 @@ it), keyed by each package's real folder, so two versions of a name are both che
 
 Two bars, as the owner chose on 2026-12-14 (T12.2):
 
-- **Runtime** (what the browser receives in the shipped bundle): the workspace's `dependencies` and
-  `optionalDependencies` and everything they pull in, peers included when installed, are held to
-  the same `ALLOWED` list as the Python packages (`tests/licence_rules.py`): MPL-2.0 is allowed,
-  LGPL and GPL are not (T1.11).
+- **Runtime** (what the browser receives; `dependencies` stand in for the shipped bundle, as
+  the bundler takes whatever is imported, so T12.5 forbids importing a dev tool from app code
+  and builds the third-party licence file from the bundle itself): the workspace's
+  `dependencies` and `optionalDependencies` and everything they pull in, peers included when
+  installed (not the ones a package marks optional), are held to the same `ALLOWED` list as
+  the Python packages (`tests/licence_rules.py`): MPL-2.0 is allowed, LGPL and GPL are not
+  (T1.11).
 - **Dev** (build and test tools: `devDependencies` and what only they pull in, never shipped):
   fail only on a copyleft, proprietary, missing or unrecognised licence. "Recognised" means
   `ALLOWED` or the few other permissive licences in `DEV_EXTRA`; anything else needs a hand check.
@@ -23,15 +26,21 @@ A licence is read from `license` (an SPDX expression, or `{"type": ...}`), else 
 `licenses` array (every entry must pass). npm's `UNLICENSED` and `SEE LICENSE IN <file>` fail, as
 does a missing field. A package the owner checked by hand goes into `JS_LICENCE_EXCEPTIONS` with the
 exact text, the reason and the date; the entry stops applying when that text changes or the
-package leaves both sets. The workspace's own packages (`"private": true` and outside every
-`node_modules` folder) are ours: not checked, but their dependencies are followed.
+package leaves both sets. The workspace folders the check is given (`workspace_projects()`) are
+ours: not checked, but their dependencies are followed. A dependency that is not installed, or
+whose real folder lies outside the repository (a `link:` to another folder), is a problem.
 
 Until the web app exists (T12.5) there is no `pnpm-lock.yaml`, and the walk of the real tree is
 skipped with that reason; once the lockfile exists, a missing `node_modules` fails, so CI must
 install the packages (frozen) before pytest (T12.5). What it does not check: whether a package's
 `license` field is right or it bundles code under another licence (the third-party licence file
 the build writes, T12.5, carries the notices), fonts and images (`docs/SOURCES.md`), and packages
-installed only on another platform (optional native builds; CI runs on Linux). No network.
+installed only on another platform (optional native builds; CI runs on Linux), or an optional
+peer a runtime package imports when present but the app installs only as a dev tool (held to
+the dev bar; optional peers are mostly type-only, such as `typescript`). pnpm's
+`enableGlobalVirtualStore`, a `virtualStoreDir` outside the repository and
+`dependenciesMeta.injected` make the check fail (packages outside the repository, a workspace
+package with no licence), so the web app does not use them (T12.5). No network.
 """
 
 import json
@@ -52,8 +61,8 @@ WORKSPACE_GLOBS = ("package.json", "apps/*/package.json", "packages/*/package.js
 # Permissive licences seen in JavaScript build and test tool trees that are not in `ALLOWED`. A
 # dev tool under one of these passes; a runtime package does not. None is copyleft or restricts
 # use: the Unlicense and WTFPL put the work in or near the public domain, CC-BY-3.0 needs credit
-# only (spdx-exceptions' data), Python-2.0 is Python's own permissive licence, and the two Unicode
-# licences cover Unicode's data files.
+# only, Python-2.0 is Python's own permissive licence, and the two Unicode licences cover Unicode's
+# data files.
 DEV_EXTRA = frozenset(
     name.lower()
     for name in (
@@ -128,11 +137,6 @@ def js_licence_allowed(text: str, allowed: frozenset[str] = ALLOWED) -> bool:
         return False
 
 
-def is_own(folder: Path, manifest: dict) -> bool:
-    """Whether a package is the workspace's own code: private and outside every `node_modules`."""
-    return manifest.get("private") is True and "node_modules" not in folder.parts
-
-
 def resolve(name: str, start: Path, top: Path) -> Path | None:
     """Find a dependency as Node does, from `start` up to `top`, and return its real folder."""
     for folder in (start, *start.parents):
@@ -147,13 +151,21 @@ def resolve(name: str, start: Path, top: Path) -> Path | None:
 
 def _edges(manifest: dict, with_dev: bool) -> Iterable[tuple[str, bool]]:
     """Yield the dependencies a manifest names, each with whether it may be missing."""
+    optional = manifest.get("optionalDependencies") or {}
+    peers_meta = manifest.get("peerDependenciesMeta") or {}
     for name in manifest.get("dependencies") or {}:
-        yield name, False
-    for name in manifest.get("optionalDependencies") or {}:
+        # npm lets an `optionalDependencies` entry override the same name in `dependencies`.
+        if name not in optional:
+            yield name, False
+    for name in optional:
         yield name, True
-    # A peer is provided by whoever installs the package; it is checked when it is installed.
+    # A peer is provided by whoever installs the package; it is followed when it is installed,
+    # unless the package marks it optional (often a type-only peer such as `typescript`), as a
+    # package that really uses it at run time lists it as its own dependency.
     for name in manifest.get("peerDependencies") or {}:
-        yield name, True
+        meta = peers_meta.get(name)
+        if not (isinstance(meta, dict) and meta.get("optional") is True):
+            yield name, True
     if with_dev:
         for name in manifest.get("devDependencies") or {}:
             yield name, False
@@ -162,17 +174,16 @@ def _edges(manifest: dict, with_dev: bool) -> Iterable[tuple[str, bool]]:
 def walk(
     starts: list[tuple[Path, bool]], top: Path, problems: list[str]
 ) -> dict[Path, tuple[Package, dict]]:
-    """Follow dependencies from the workspace folders and return every third-party package found.
-
-    Each start is a workspace folder and whether to follow its `devDependencies` (the dev walk does,
-    the runtime walk does not). A workspace package reached as a dependency is followed without its
-    dev tools, as they are not installed with it.
-    """
+    """Follow dependencies from the workspace folders and return every third-party package found."""
+    # Each start is a workspace folder and whether to follow its `devDependencies` (the dev walk
+    # does, the runtime walk does not). The starts are the workspace's own code, whatever their
+    # manifest says; every other folder is a third-party package.
     top = top.resolve()
-    # The workspace folders given are ours, whatever their manifest says.
     own_folders = {folder.resolve() for folder, _ in starts}
     found: dict[Path, tuple[Package, dict]] = {}
     seen: set[Path] = set()
+    # Breadth first, with every start queued before any child: a workspace package that another
+    # one depends on is reached first as a start, so its `devDependencies` are still followed.
     todo: list[tuple[Path, bool]] = [(folder.resolve(), with_dev) for folder, with_dev in starts]
     while todo:
         folder, with_dev = todo.pop(0)
@@ -180,7 +191,7 @@ def walk(
             continue
         seen.add(folder)
         manifest = read_manifest(folder)
-        own = folder in own_folders or is_own(folder, manifest)
+        own = folder in own_folders
         parent = manifest.get("name") or folder.name
         for name, may_miss in _edges(manifest, with_dev and own):
             child = resolve(name, folder, top)
@@ -190,6 +201,12 @@ def walk(
                         f"{name} (required by {parent}) is not installed: run "
                         "pnpm install --frozen-lockfile"
                     )
+                continue
+            if not child.is_relative_to(top):
+                problems.append(
+                    f"{name} (required by {parent}) is installed outside the repository; "
+                    "check it by hand"
+                )
                 continue
             todo.append((child, False))
         if not own:
@@ -495,8 +512,21 @@ def test_a_dependency_cycle_ends(tmp_path):
     assert set(report.runtime) == {"a@1.0.0", "b@1.0.0"}
 
 
+def link(target: Path, at: Path) -> None:
+    """Link a folder to `target` as pnpm does, with a junction where Windows refuses a symlink."""
+    at.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.symlink(target, at, target_is_directory=True)
+    except OSError:
+        if os.name != "nt":
+            pytest.skip("this system cannot make symbolic links")
+        import _winapi  # Windows only: a junction needs no special privilege.
+
+        _winapi.CreateJunction(str(target), str(at))
+
+
 def test_the_workspaces_own_packages_are_followed_not_checked(tmp_path):
-    """A workspace package (private, outside node_modules) is ours: its dependencies are checked."""
+    """The workspace folders given are ours: not checked, but their dependencies are."""
     web = app(tmp_path / "apps" / "web", dependencies={"@app/i18n": "workspace:*"})
     i18n = write_manifest(
         tmp_path / "packages" / "i18n",
@@ -505,19 +535,69 @@ def test_the_workspaces_own_packages_are_followed_not_checked(tmp_path):
         dependencies={"i18next": "27"},
         devDependencies={"linter": "1"},
     )
-    link = web / "node_modules" / "@app" / "i18n"
-    link.parent.mkdir(parents=True)
-    try:
-        os.symlink(i18n, link, target_is_directory=True)
-    except OSError:
-        pytest.skip("this system cannot make symbolic links")
+    link(i18n, web / "node_modules" / "@app" / "i18n")
     install(i18n, "i18next", licence="GPL-3.0-only")
-    report = check([web], tmp_path, {})
+    install(i18n, "linter")
+    report = check([web, i18n], tmp_path, {})
     assert "@app/i18n@?" not in report.runtime
     assert set(report.runtime) == {"i18next@1.0.0"}
-    # The workspace package's own dev tools are not installed with it, so not required.
+    # The workspace package is a start too, so its own dev tools are walked on the dev bar.
+    assert set(report.dev) == {"linter@1.0.0"}
     [problem] = report.problems
     assert problem.startswith("runtime package i18next@1.0.0")
+
+
+def test_a_private_folder_outside_the_repository_is_a_problem(tmp_path):
+    """A `link:` to a folder outside the repository is reported, not taken as our own code."""
+    repo = tmp_path / "repo"
+    app(repo, dependencies={"outside": "link:../elsewhere"})
+    elsewhere = write_manifest(
+        tmp_path / "elsewhere", name="outside", private=True, license="GPL-3.0-only"
+    )
+    link(elsewhere, repo / "node_modules" / "outside")
+    report = check([repo], repo, {})
+    assert report.runtime == {}
+    assert report.problems == [
+        "outside (required by web) is installed outside the repository; check it by hand"
+    ]
+
+
+def test_an_optional_entry_overrides_the_same_dependency(tmp_path):
+    """A name in both `dependencies` and `optionalDependencies` may be missing, as npm reads it."""
+    app(tmp_path, dependencies={"watcher": "1"})
+    install(
+        tmp_path,
+        "watcher",
+        dependencies={"native-build": "2"},
+        optionalDependencies={"native-build": "2"},
+    )
+    assert problems_for(tmp_path) == []
+
+
+def test_an_optional_peer_is_not_followed(tmp_path):
+    """A peer the package marks optional (a type-only peer) is not part of the runtime set."""
+    app(tmp_path, dependencies={"i18n-lib": "1"}, devDependencies={"compiler": "7"})
+    install(
+        tmp_path,
+        "i18n-lib",
+        peerDependencies={"compiler": "*"},
+        peerDependenciesMeta={"compiler": {"optional": True}},
+    )
+    install(tmp_path, "compiler", licence="Unlicense")
+    report = check([tmp_path], tmp_path, {})
+    assert set(report.runtime) == {"i18n-lib@1.0.0"}
+    assert set(report.dev) == {"compiler@1.0.0"}
+    assert report.problems == []
+
+
+def test_an_npm_alias_is_checked_under_its_real_name(tmp_path):
+    """`"my-lib": "npm:lib@1"` installs under the alias; the report names the package's own name."""
+    app(tmp_path, dependencies={"my-lib": "npm:lib@1"})
+    write_manifest(
+        tmp_path / "node_modules" / "my-lib", name="lib", version="1.2.0", license="GPL-3.0-only"
+    )
+    [problem] = problems_for(tmp_path)
+    assert problem.startswith("runtime package lib@1.2.0")
 
 
 def test_a_private_package_inside_node_modules_is_still_checked(tmp_path):
