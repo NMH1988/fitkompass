@@ -362,8 +362,8 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.75](tickets/T11.75.md) | not opened yet | (P3) The turn's log line carries the cached tokens, and the system prompts stay a stable prefix | S | T10.4, T10.6 | after 12-16 | todo |
 | [T11.76](tickets/T11.76.md) | not opened yet | (P3) Retention periods per table, enforced by a purge | M | O35, T9.6 | after 12-16 | todo |
 | [T11.77](tickets/T11.77.md) | not opened yet | (P3) The store is encrypted at rest | M | T9.6, T11.4b | after 12-16 | todo |
-| [T11.78](tickets/T11.78.md) | not opened yet | (P3) `serve.py` captures the library loggers again after each of Streamlit's config parses | S | T11.4b, T11.62 | after 12-16 | todo |
-| [T11.79](tickets/T11.79.md) | not opened yet | (P3) The library loggers drop records below WARNING even while Streamlit parses its config | S | T11.62, T11.78 | after 12-16 | todo |
+| [T11.78](tickets/T11.78.md) | NMH1988/fitkompass#242 | (P3) `serve.py` captures the library loggers again after each of Streamlit's config parses | S | T11.4b, T11.62 | after 12-16 | done |
+| [T11.79](tickets/T11.79.md) | NMH1988/fitkompass#246 | (P3) The library loggers drop records below WARNING even while Streamlit parses its config | S | T11.62, T11.78 | after 12-16 | done |
 | **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
 | [T12.1](tickets/T12.1.md) | NMH1988/fitkompass#223 | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | done |
 | [T12.2](tickets/T12.2.md) | NMH1988/fitkompass#228 | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | in progress |
