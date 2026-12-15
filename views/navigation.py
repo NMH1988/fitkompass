@@ -142,6 +142,6 @@ def run_page(page: st.Page) -> None:
         page_errors.record(exc)
         st.error(t("app.page_error"), icon=":material/error:")
         # Stopped, not finished: a run that ends normally makes Streamlit drop the state of every
-        # widget the page did not reach (a box typed in lower down), and a stop keeps it, as the
-        # uncaught error did. The rest of app.py is not drawn, also as before.
+        # widget the page did not reach (a box typed in lower down), and a stopped run keeps it.
+        # The rest of app.py is not drawn after a failed page.
         st.stop()

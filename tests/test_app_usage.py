@@ -289,6 +289,7 @@ def test_the_answer_stays_in_the_history_whatever_the_price_read_does(monkeypatc
     at = _ask(_start(), QUESTION)
     [*_, last] = at.session_state["messages"]
     assert last["result"].text == ANSWER
+    assert i18n.t("app.page_error", "en") in [error.value for error in at.error]
 
 
 def test_the_session_total_shows_before_any_turn_has_searched(monkeypatch, prices):
