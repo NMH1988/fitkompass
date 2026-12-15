@@ -38,10 +38,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SECRET = "test-chat-secret-" + "x" * 32
 CANARY = "CANARY-uvicorn-7f3e"
 PATH = config.CHAT_MOUNT_PATH + config.CHAT_SOCKET_PATH
-# The child's wrapper: serve.py's call with a test store, and, with BROKEN set, a store write that
-# fails with the canary in its message.
+# The child's wrapper: serve.py's call with a test store; with BROKEN set, a store write that fails
+# with the canary in its message; with NO_RECAPTURE set, a lifespan that runs serve.py's and then
+# removes its hook on Streamlit's config parse, so a parse leaves the loggers as Streamlit set them.
 WRAPPER = """
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from src.realtime import server
@@ -53,12 +55,26 @@ if os.environ.get("FITKOMPASS_TEST_BROKEN"):
     messages.send_message = broken
     video_clicks.open_video = broken
 
+
+@asynccontextmanager
+async def without_recapture(app):
+    \"\"\"Run serve.py's lifespan hook, then remove its hook on the config parse for good.\"\"\"
+    async with server.quiet_library_logs(app):
+        server._RECAPTURE["disconnect"]()
+        server._RECAPTURE["disconnect"] = lambda: None  # so nothing registers it again
+        yield
+
+
+lifespan = server.quiet_library_logs
+if os.environ.get("FITKOMPASS_TEST_NO_RECAPTURE"):
+    lifespan = without_recapture
+
 import streamlit as st
 
 app = st.App(
     str(Path(__file__).with_name("page.py")),
     routes=server.chat_routes(store_path=lambda: Path(os.environ["FITKOMPASS_TEST_STORE"])),
-    lifespan=server.quiet_library_logs,
+    lifespan=lifespan,
 )
 """
 
@@ -77,7 +93,7 @@ def _free_port() -> int:
 
 
 @contextmanager
-def _streamlit(tmp_path: Path, *, broken: bool = False):
+def _streamlit(tmp_path: Path, *, broken: bool = False, recapture: bool = True):
     """Run `streamlit run` on a wrapper like serve.py in a child process; yield port and logs."""
     (tmp_path / "page.py").write_text('import streamlit as st\n\nst.write("page")\n', "utf-8")
     wrapper = tmp_path / "wrapper.py"
@@ -93,8 +109,11 @@ def _streamlit(tmp_path: Path, *, broken: bool = False):
         "FITKOMPASS_TEST_CANARY": CANARY,
     }
     env.pop("FITKOMPASS_TEST_BROKEN", None)
+    env.pop("FITKOMPASS_TEST_NO_RECAPTURE", None)
     if broken:
         env["FITKOMPASS_TEST_BROKEN"] = "1"
+    if not recapture:
+        env["FITKOMPASS_TEST_NO_RECAPTURE"] = "1"
     out, err = tmp_path / "stdout.txt", tmp_path / "stderr.txt"
     command = [
         sys.executable,
@@ -446,8 +465,56 @@ def test_a_config_parse_after_the_lifespan_hook_leaves_the_loggers_captured(monk
     assert stream.getvalue() == "" and written.err == "" and written.out == ""
 
 
-def test_a_config_parse_on_the_wrapper_brings_no_client_address_back(relationships, tmp_path):
+def test_during_a_config_parse_the_level_filter_drops_an_address_line(capsys):
+    """Streamlit's parse without the capture after it: INFO lines with an address write nothing."""
+    # conftest's app_logger_is_reset puts the library loggers back and removes the filters.
+    from streamlit import logger as streamlit_logger
+
+    address = ("203.0.113.79", 50179)  # a documentation address, as a canary
+    stream = io.StringIO()
+    uvicorn.Config(lambda scope, receive, send: None)  # uvicorn's own logging config, at INFO
+    observability.configure_logging(stream=stream)
+    # A child logger of the web socket library, made before the capture as using the library makes
+    # it; a filter on its parent alone would not see its records.
+    child = logging.getLogger("websockets.server")
+    observability.capture_library_logs(chat_server.LIBRARY_LOGGERS)
+    capsys.readouterr()
+    try:
+        # The three steps of Streamlit's own receiver on a config parse, with no capture after it:
+        # the window between Streamlit's receiver and the app's hook, held open.
+        streamlit_logger.set_log_level("INFO")
+        streamlit_logger.update_formatter()
+        streamlit_logger.init_uvicorn_logs()
+        error_logger = logging.getLogger("uvicorn.error")
+        assert error_logger.getEffectiveLevel() == logging.INFO
+        assert len(error_logger.handlers) == 2  # the app's JSON handler and Streamlit's console
+        assert child.getEffectiveLevel() == logging.INFO
+        error_logger.info('%s - "WebSocket %s" [accepted]', address, "/_stcore/stream")
+        child.info("connection open from %s", address)
+        written = capsys.readouterr()
+        assert stream.getvalue() == "" and written.err == "" and written.out == ""
+        # A warning still reaches the JSON handler, as a line with no text; in the window,
+        # Streamlit's console handler writes it too, as the library wrote it (a known limit in
+        # docs/SECURITY.md, which the re-capture hook ends).
+        error_logger.warning("closing %s", address)
+        [line] = [json.loads(text) for text in stream.getvalue().splitlines()]
+        assert line == {**line, "event": observability.UNNAMED_EVENT, "logger": "uvicorn.error"}
+        assert address[0] not in stream.getvalue()
+        assert f"closing {address}" in capsys.readouterr().err
+    finally:
+        # Streamlit's console handlers write to the stream the test captured: give them stderr.
+        with capsys.disabled():
+            streamlit_logger.update_formatter()
+
+
+@pytest.mark.parametrize("recapture", [True, False], ids=["with_hook", "without_hook"])
+def test_a_config_parse_on_the_wrapper_brings_no_client_address_back(
+    relationships, tmp_path, recapture
+):
     """Streamlit's socket, a config parse, then both sockets: no client's port in any line."""
+    # Without the hook (T11.79) the loggers stay as Streamlit's parse left them (its console
+    # handler at INFO), as in the window before the hook runs: only the level filter keeps the
+    # accept lines out.
     from streamlit.proto.ForwardMsg_pb2 import ForwardMsg
 
     from tests.test_public_demo_logs import (
@@ -464,7 +531,7 @@ def test_a_config_parse_on_the_wrapper_brings_no_client_address_back(relationshi
     finished = (ForwardMsg.FINISHED_SUCCESSFULLY, ForwardMsg.FINISHED_EARLY_FOR_RERUN)
     thread = relationships[world.SHARED]
     client_ports = []
-    with _streamlit(tmp_path) as (port, logs):
+    with _streamlit(tmp_path, recapture=recapture) as (port, logs):
         with connect(f"ws://127.0.0.1:{port}{STREAM}") as first:
             client_ports.append(first.local_address[1])
             assert _run_script(first) in finished

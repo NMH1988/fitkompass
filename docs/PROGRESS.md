@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-15 · T11.79 The library loggers drop records below WARNING even while Streamlit parses its config · PR not opened yet (closes NMH1988/fitkompass#246)](progress/2026-12-15-T11.79.md)
 - [2026-12-15 · T11.78 `serve.py` captures the library loggers again after each of Streamlit's config parses · NMH1988/fitkompass#243 (closes NMH1988/fitkompass#242)](progress/2026-12-15-T11.78-2.md)
 - [2026-12-14 · T11.74 An uncaught error on a page logs only its diagnostic · NMH1988/fitkompass#241 (closes NMH1988/fitkompass#235)](progress/2026-12-14-T11.74.md)
 - [2026-12-15 · T11.78 Plan: tickets for T11.62's two log follow-ups (T11.78, T11.79) · NMH1988/fitkompass#240 (closes NMH1988/fitkompass#239)](progress/2026-12-15-T11.78.md)
