@@ -4,12 +4,18 @@ import streamlit as st
 
 from src import config, i18n, observability, page_errors
 from src.agent import memory
+from src.realtime import server
 from views import about, account, getting_started, navigation, notifications, public_demo, sidebar
 
 # One JSON log handler for the app's lines, set up on every rerun (it keeps a single handler, T8.2).
 observability.configure_logging()
 # An uncaught error in a page, a fragment or a callback logs its diagnostic only (T11.74).
 page_errors.capture()
+# The public demo runs app.py without serve.py's lifespan hook: its library loggers go through the
+# JSON handler at WARNING too, now and after each of Streamlit's config parses, so uvicorn's line
+# with a visitor's address stays out of the host's log (docs/SECURITY.md, T11.62).
+if config.public_demo_requested():
+    server.quiet_library_logs_on_pages()
 
 # The language: English at the start of a session, whatever the browser's (T9.5), then the user's
 # choice in the sidebar (T7.1, moved from the header in T9.23) or the start page's link (T9.5).
