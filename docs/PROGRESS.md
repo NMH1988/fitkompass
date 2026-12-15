@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-14 · T11.70 The structured output schemas bound every number the model fills · NMH1988/fitkompass#238 (closes NMH1988/fitkompass#236)](progress/2026-12-14-T11.70.md)
+- [2026-12-14 · T12.2 The new stack's licences checked and recorded, and a licence check for JavaScript packages · NMH1988/fitkompass#237 (closes NMH1988/fitkompass#228)](progress/2026-12-14-T12.2.md)
 - [2026-12-15 · T11.79 The library loggers drop records below WARNING even while Streamlit parses its config · NMH1988/fitkompass#247 (closes NMH1988/fitkompass#246)](progress/2026-12-15-T11.79.md)
 - [2026-12-15 · T11.78 `serve.py` captures the library loggers again after each of Streamlit's config parses · NMH1988/fitkompass#243 (closes NMH1988/fitkompass#242)](progress/2026-12-15-T11.78-2.md)
 - [2026-12-14 · T11.74 An uncaught error on a page logs only its diagnostic · NMH1988/fitkompass#241 (closes NMH1988/fitkompass#235)](progress/2026-12-14-T11.74.md)
