@@ -713,6 +713,46 @@ def test_a_blocked_program_logs_its_code_and_the_turn_id_only(index):
     assert "squats" not in stream.getvalue()
 
 
+def _with_usage(reply: AIMessage, input_tokens: int, cached: int) -> AIMessage:
+    """Return the reply reporting these input tokens, of which the prompt cache served `cached`."""
+    reply.usage_metadata = {
+        "input_tokens": input_tokens,
+        "output_tokens": 10,
+        "total_tokens": input_tokens + 10,
+        "input_token_details": {"cache_read": cached},
+    }
+    return reply
+
+
+def test_the_turn_line_counts_the_input_and_the_cached_tokens(index):
+    """T11.75: the turn line holds the turn's input tokens and the part the prompt cache served."""
+    stream = io.StringIO()
+    observability.configure_logging(stream=stream)
+    model = ScriptedChatModel(
+        replies=[
+            _with_usage(tool_reply((registry.TDEE_TOOL, {})), 2000, 1024),
+            # A provider that reports more cached tokens than input counts no more than the input.
+            _with_usage(AIMessage("Spread it over four meals."), 2100, 3000),
+        ],
+        search_first=False,
+    )
+    result = _canary_turn(CANARY_QUESTION, index, model, _rewrites_translator())
+    [line] = [line for line in _lines(stream) if line["event"] == "turn"]
+    # The translator's 5 input tokens (none cached), then the two answer calls.
+    assert (line["input_tokens"], line["cached_tokens"]) == (5 + 2000 + 2100, 1024 + 2100)
+    assert line["tokens"] == line["input_tokens"] + 5 + 10 + 10
+    assert line["turn_id"] == result.turn_id
+
+
+def test_a_turn_with_no_usage_logs_zero_input_and_cached_tokens(index):
+    """T11.75: a turn whose calls report no usage logs both counts as 0, never leaves them out."""
+    stream = io.StringIO()
+    observability.configure_logging(stream=stream)
+    _canary_turn(CANARY_QUESTION, index, _answer_model())
+    [line] = [line for line in _lines(stream) if line["event"] == "turn"]
+    assert (line["input_tokens"], line["cached_tokens"]) == (0, 0)
+
+
 def test_the_injury_guardrail_logs_its_category_not_the_question(index):
     """A pain or injury redirect leaves `guardrail.injury` in `code` and no text (T9.19a)."""
     stream = io.StringIO()

@@ -131,6 +131,9 @@ ALLOWED_FIELDS = frozenset(
         "tools",
         "tool_statuses",
         "tokens",
+        # Of the tokens, the turn's input and the part of it the prompt cache served (T11.75).
+        "input_tokens",
+        "cached_tokens",
         "cost_usd",
         "duration_ms",
         "searches",
