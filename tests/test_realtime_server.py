@@ -64,19 +64,6 @@ app = st.App(
 
 
 @pytest.fixture
-def library_loggers_are_reset():
-    """Put the library loggers the server routes back as they were after the test."""
-    saved = {}
-    for name in chat_server.LIBRARY_LOGGERS:
-        library = logging.getLogger(name)
-        saved[name] = (list(library.handlers), library.level, library.propagate)
-    yield
-    for name, (handlers, level, propagate) in saved.items():
-        library = logging.getLogger(name)
-        library.handlers, library.level, library.propagate = handlers, level, propagate
-
-
-@pytest.fixture
 def relationships(store_conn):
     """Build the made-up world in the test's store; return its relationship IDs by gymer."""
     return world.build(store_conn)
@@ -381,10 +368,9 @@ def test_the_allowed_origins_follow_the_port_streamlit_serves(monkeypatch):
     assert "http://localhost:8503" in chat_server.current_origins()
 
 
-def test_uvicorn_s_loggers_write_only_warnings_through_the_json_formatter(
-    library_loggers_are_reset,
-):
+def test_uvicorn_s_loggers_write_only_warnings_through_the_json_formatter():
     """After uvicorn sets its loggers up, the lifespan hook routes them through the JSON handler."""
+    # conftest's app_logger_is_reset puts the library loggers back after the test.
     import asyncio
 
     stream = io.StringIO()
