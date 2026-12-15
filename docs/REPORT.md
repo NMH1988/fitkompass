@@ -121,7 +121,7 @@ Streamlit shows its own generic error for anything uncaught, with no details.
 **Logs.**
 - `src/observability.py` writes one JSON line per event to stderr. Each event name is one of a fixed list of 29, and the fields come from an allowlist (IDs, counts, codes, statuses and durations). Anything else is dropped, so no line can hold a question, an answer, a message, a profile value or an error's text. Canary tests in `tests/test_observability.py` run every ending of a turn and the store with marker values and fail on any line that holds one.
 - A chat turn writes one `turn` line however it ends: its `turn_id` (a UUID), how it ended, the language, the chunks and source IDs found, the tools and their statuses, the tokens, the cost in US dollars, the time in milliseconds, the searches, and the prompt versions.
-- The turn's warnings (`llm_error`, `guard_rejected`, `tool_failed`) carry the same `turn_id`. The chat socket's library loggers go through the same formatter at WARNING, so no handshake or request line with an address is written.
+- The turn's warnings (`llm_error`, `guard_rejected`, `tool_failed`) carry the same `turn_id`. The chat socket's library loggers go through the same formatter at WARNING, so no handshake or request line with an address is written, also after Streamlit parses its config again (T11.78), but for a connection accepted during a config parse (a known limit in [`SECURITY.md`](SECURITY.md), T11.79).
 
 **Tokens and cost.**
 - Every model call is recorded with its step, model, and input, cached, output and reasoning tokens. Its cost is worked out from OpenRouter's public price list ([`ARCHITECTURE.md`](ARCHITECTURE.md) section 9). The owner's check matched OpenRouter's own record of a call.

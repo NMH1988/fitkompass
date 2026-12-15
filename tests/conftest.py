@@ -161,8 +161,9 @@ def no_approval_marks():
 def app_logger_is_reset():
     """Undo configure_logging(), the library loggers' capture and its config hook after a test."""
     # The public demo's app.py and serve.py's lifespan hook also route the web libraries' loggers
-    # (capture_library_logs()); they are put back as they were too, and the public demo's hook on
-    # Streamlit's config parse is removed, so a later test's parse never captures them again.
+    # (capture_library_logs()); they are put back as they were too, and the hook that either one
+    # registers on Streamlit's config parse is removed, so a later test's parse never captures them
+    # again.
     saved = {}
     for name in server.LIBRARY_LOGGERS:
         library = logging.getLogger(name)
