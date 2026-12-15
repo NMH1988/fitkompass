@@ -13,8 +13,9 @@ loggers write through the app's JSON formatter at WARNING only, so a handshake l
 address (INFO), a request line or a traceback never reaches stderr; this holds for Streamlit's own
 socket too. Streamlit's parse of its config while the server runs (a changed config.toml) gives
 uvicorn's loggers its console handler at INFO again, so the hook also registers a receiver that
-captures them again right after each parse (a connection accepted during a parse, between the two
-receivers, still gets its line: docs/SECURITY.md). The public demo runs `streamlit run app.py`
+captures them again right after each parse; in between, the capture's level filter, which the parse
+leaves in place, drops the records below WARNING, so a connection accepted during a parse writes no
+line either (T11.79; what remains in docs/SECURITY.md). The public demo runs `streamlit run app.py`
 without the hook: app.py calls `quiet_library_logs_on_pages()`, which captures them on every run
 and registers the same receiver, one per process. The chat routes run no model, so nothing they do
 is traced.
@@ -95,8 +96,10 @@ def _register_recapture() -> None:
     # changes) gives uvicorn's loggers its console handler at INFO, which writes the line with a
     # client's address. Streamlit connects its receiver when it is imported, before serve.py's
     # lifespan hook or app.py runs, and calls the receivers in the order they connected, so this
-    # one captures the loggers again right after each parse (a connection accepted in between
-    # still gets its line, a known limit in docs/SECURITY.md).
+    # one captures the loggers again right after each parse. In between, the capture's level filter
+    # drops the records below WARNING (T11.79); this hook is still needed, as without it a WARNING
+    # or ERROR record after a parse would be written in Streamlit's own format too, a traceback
+    # included.
     with _RECAPTURE_LOCK:
         if _RECAPTURE["disconnect"] is None:
             _RECAPTURE["disconnect"] = streamlit_config.on_config_parsed(
