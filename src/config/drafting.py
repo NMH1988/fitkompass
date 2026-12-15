@@ -28,6 +28,17 @@ DRAFT_MAX_FOODS = 10
 DRAFT_COUNT_RANGE = (0.25, 20.0)
 DRAFT_MAX_SET_GROUPS = 10
 DRAFT_MAX_SETS_PER_GROUP = 10
+# The bounds the draft schema gives the provider for each number the model fills (T11.70): outer
+# bounds that no real entry reaches, so the provider stops nonsense while the code's own ranges
+# above, the workout log's and the profile's still drop or empty a single entry and keep the rest
+# of the reply (a value outside these fails the whole reply). A load and a body weight are in the
+# unit the model chose, kg or lb, so their upper bounds sit above the lb form of the kg limits
+# (tests/test_structured_output.py checks each against the code's limit).
+DRAFT_SCHEMA_COUNT_RANGE = (0.0, 100.0)
+DRAFT_SCHEMA_SETS_RANGE = (0, 100)
+DRAFT_SCHEMA_REPS_RANGE = (0, 1000)
+DRAFT_SCHEMA_LOAD_RANGE = (0.0, 2000.0)
+DRAFT_SCHEMA_BODY_WEIGHT_RANGE = (0.0, 1000.0)
 # The step limit of one run: up to four nodes per message (next, extract, decide, save), twice
 # that for decisions asked again, and slack.
 DRAFT_MAX_STEPS = 8 * DRAFT_MAX_MESSAGES_PER_RUN + 10

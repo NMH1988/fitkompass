@@ -13,7 +13,7 @@ from src.store import ai_consents, dish_counts
 from src.store.access import NotFound
 from src.tools.food import FoodTableError
 from tests import store_world as world
-from tests.fakes import FOODS, ScriptedTranslator
+from tests.fakes import FOODS, ScriptedTranslator, fake_server_model
 
 PROMPT = "Name well-known dishes from the meal's foods. Test prompt."
 OATS, CHICKEN, OTHER = FOODS[0].description, FOODS[1].description, FOODS[2].description
@@ -288,6 +288,15 @@ def test_a_failed_call_still_counts_and_the_recipes_are_still_offered(
     assert len(model.calls) == 1 and _used(store_conn) == 1
     assert _names(result) == ["Oat bowl"] and result.note == "model_error"
     assert result.error_code == code
+
+
+def test_grams_outside_the_schema_s_bounds_are_an_invalid_reply(store_conn, world_with_plan):
+    """The real client's SDK refuses the whole reply: counted, recipes offered, invalid reply."""
+    _recipe(store_conn)
+    reply = _reply(_idea(foods=((OATS, config.SCHEMA_GRAMS_RANGE[1] + 1),)), _idea(name="Other"))
+    _, result = _start(fake_server_model(reply, model=config.DISH_MODEL))
+    assert _used(store_conn) == 1 and _names(result) == ["Oat bowl"]
+    assert (result.note, result.error_code) == ("model_error", "llm.invalid_reply")
 
 
 def test_a_call_whose_dishes_all_fail_the_checks_counts_and_shows_none(store_conn, world_with_plan):

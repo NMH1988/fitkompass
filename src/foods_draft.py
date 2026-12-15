@@ -62,11 +62,15 @@ class FoodIdea(BaseModel):
         )
     )
     meal: str = Field(description="One of the meal slots in <meals>.")
+    # The description names the code's limits; the schema's bounds are outer ones, so a food
+    # between the two is dropped alone in resolve() and the rest of the draft is kept.
     grams: float = Field(
+        ge=config.SCHEMA_GRAMS_RANGE[0],
+        le=config.SCHEMA_GRAMS_RANGE[1],
         description=(
             f"The suggested amount in grams, from {config.FOOD_MIN_GRAMS:g} to "
             f"{config.FOOD_MAX_GRAMS:g}."
-        )
+        ),
     )
 
 

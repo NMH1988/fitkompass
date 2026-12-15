@@ -11,7 +11,7 @@ from src.agent import drafts as workflow
 from src.prompt_data import escape_prompt_data
 from src.store import ai_consents, drafts, messages, users
 from tests import store_world as world
-from tests.fakes import FOODS, ScriptedTranslator
+from tests.fakes import FOODS, ScriptedTranslator, fake_server_model
 
 PROMPT = "Draft log entries from the client's message. Test prompt."
 OATS = FOODS[0].description
@@ -326,6 +326,70 @@ def test_entries_off_the_list_or_ranges_are_dropped_in_code(store_conn, relation
     _, result = _start(_model(reply), relationships)
     assert result.outcome == "done"
     assert result.counts["cards"] == 0 and result.counts["dropped"] == 3
+
+
+def test_an_amount_between_the_code_s_limit_and_the_schema_s_bound_touches_that_entry_only(
+    store_conn, relationships
+):
+    """'2.5 kg oats, 150 g chicken, bench 3x8 at 60 kg': only the oats lose their grams."""
+    _send(store_conn, relationships, "2.5 kg oats, 150 g chicken, bench 3x8 at 60 kg.")
+    assert config.FOOD_MAX_GRAMS < 2500 < config.SCHEMA_GRAMS_RANGE[1]
+    reply = _reply(
+        foods=[_food(grams=2500.0), _food(CHICKEN, 150.0, "lunch")],
+        workout=[
+            {"exercise_id": "bench_press", "sets": 3, "reps": 8, "weight": 60.0, "unit": "kg"}
+        ],
+    )
+    _, result = _start(_model(reply), relationships)
+    assert result.outcome == "pending" and result.counts["dropped"] == 0
+    assert [card["kind"] for card in result.cards] == ["food", "food", "workout"]
+    # The code leaves an amount outside the food log's range empty for the gymer to fill.
+    assert [card["grams"] for card in result.cards[:2]] == [None, 150.0]
+    assert len(result.cards[2]["sets"]) == 3
+
+
+def test_a_body_weight_and_a_load_in_lb_above_the_kg_limits_keep_every_card(
+    store_conn, relationships
+):
+    """'Weighed in at 320 lb, leg press 2x10 at 600 lb': both are in range once in kg."""
+    _send(store_conn, relationships, "Weighed in at 320 lb, leg press 2x10 at 600 lb.")
+    assert 320 > config.PROFILE_WEIGHT_KG_RANGE[1] and 600 > config.WORKOUT_WEIGHT_KG_RANGE[1]
+    reply = _reply(
+        foods=[_food()],
+        weight={"value": 320.0, "unit": "lb"},
+        workout=[
+            {"exercise_id": "leg_press", "sets": 2, "reps": 10, "weight": 600.0, "unit": "lb"}
+        ],
+    )
+    _, result = _start(_model(reply), relationships)
+    assert result.outcome == "pending" and result.counts["dropped"] == 0
+    assert [card["kind"] for card in result.cards] == ["food", "weight", "workout"]
+    assert result.cards[1]["weight_kg"] == pytest.approx(145.1, abs=0.1)
+    assert result.cards[2]["sets"][0]["weight_kg"] == pytest.approx(272.2, abs=0.1)
+
+
+@pytest.mark.parametrize(
+    ("food", "weight", "group"),
+    [
+        ({"grams": config.SCHEMA_GRAMS_RANGE[1] + 1}, None, {}),
+        ({"grams": None, "count": config.DRAFT_SCHEMA_COUNT_RANGE[1] + 1}, None, {}),
+        ({}, {"value": config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE[1] + 1, "unit": "lb"}, {}),
+        ({}, None, {"sets": config.DRAFT_SCHEMA_SETS_RANGE[1] + 1}),
+        ({}, None, {"reps": -1}),
+        ({}, None, {"weight": config.DRAFT_SCHEMA_LOAD_RANGE[1] + 1, "unit": "lb"}),
+    ],
+    ids=["grams", "count", "body-weight", "sets", "reps", "load"],
+)
+def test_a_value_outside_the_schema_s_bounds_is_an_invalid_reply(
+    store_conn, relationships, food, weight, group
+):
+    """The real client's SDK refuses the whole reply: an invalid reply's error, nothing marked."""
+    _send(store_conn, relationships, "Oats and squats.")
+    one_set = {"exercise_id": "squat", "sets": 3, "reps": 5, "weight": 100.0, "unit": "kg"}
+    reply = _reply(foods=[{**_food(), **food}], weight=weight, workout=[{**one_set, **group}])
+    _, result = _start(fake_server_model(reply, model=config.DRAFT_MODEL), relationships)
+    assert result.outcome == "error" and result.error_code == "llm.invalid_reply"
+    assert store_conn.execute("SELECT count(*) FROM message_drafts").fetchone()[0] == 0
 
 
 def test_a_model_error_ends_the_run_with_nothing_marked(store_conn, relationships):

@@ -327,6 +327,13 @@ NEW_NAMES = frozenset(
         "PUBLIC_INDEX_MAX_UNPACKED_BYTES",
         "PUBLIC_INDEX_TIMEOUT_SECONDS",
         "INDEX_PACKAGE_PATH",
+        # T11.70: the outer bounds the structured output schemas give the provider.
+        "SCHEMA_GRAMS_RANGE",
+        "DRAFT_SCHEMA_COUNT_RANGE",
+        "DRAFT_SCHEMA_SETS_RANGE",
+        "DRAFT_SCHEMA_REPS_RANGE",
+        "DRAFT_SCHEMA_LOAD_RANGE",
+        "DRAFT_SCHEMA_BODY_WEIGHT_RANGE",
     }
 )
 

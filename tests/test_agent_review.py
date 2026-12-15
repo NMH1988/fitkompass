@@ -32,7 +32,7 @@ from src.store import (
     users,
 )
 from tests import store_world as world
-from tests.fakes import ScriptedTranslator
+from tests.fakes import ScriptedTranslator, fake_server_model
 
 ARCHITECTURE = Path(__file__).resolve().parents[1] / "docs" / "ARCHITECTURE.md"
 MONDAY = date(2026, 10, 26)  # world.DAY's week: one meal, one weight, one squat session
@@ -439,6 +439,23 @@ def test_a_reply_the_schema_refuses_is_retried_with_its_cause(
     assert _start(_context(model)).outcome == "pending"
     second = model.calls[1][1].content
     assert wr.ERROR_TEXTS[code] in second and "CANARY-LONG" not in second
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("target_kcal", config.REVIEW_TARGET_KCAL_RANGE[1] + 1),
+        ("kcal_change", config.REVIEW_KCAL_CHANGE_RANGE[0] - 1),
+    ],
+)
+def test_a_kcal_field_outside_its_bounds_through_the_real_client_is_a_schema_failure(
+    store_conn, relationships, field, value
+):
+    """The real client's SDK refuses the reply: retried once, then invalid with code "schema"."""
+    reply = _draft(recommendations=[{**_NUTRITION, field: value}])
+    result = _start(_context(fake_server_model(reply, reply, model=config.REVIEW_MODEL)))
+    assert result.outcome == "invalid" and result.errors == ("schema",)
+    assert _stored(store_conn) == []
 
 
 def test_a_too_long_text_and_a_too_long_field_are_told_apart():

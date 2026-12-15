@@ -1027,13 +1027,21 @@ def _recommendation_schema() -> dict:
 
 
 def test_the_two_kcal_fields_are_sent_required_nullable_and_described():
-    """Strict mode: both fields are required, an integer or null, with the owner's wording (O18)."""
+    """Strict mode: both fields are required, an integer in its range or null, owner's wording."""
     schema = _recommendation_schema()
+    ranges = {
+        "target_kcal": config.REVIEW_TARGET_KCAL_RANGE,
+        "kcal_change": config.REVIEW_KCAL_CHANGE_RANGE,
+    }
     for field in wr.KCAL_FIELDS:
         assert field in schema["required"]
         sent = schema["properties"][field]
-        assert sent["anyOf"] == [{"type": "integer"}, {"type": "null"}]
-        assert "default" not in sent and "minimum" not in json.dumps(sent)
+        low, high = ranges[field]
+        assert sent["anyOf"] == [
+            {"type": "integer", "minimum": low, "maximum": high},
+            {"type": "null"},
+        ]
+        assert "default" not in sent
     target = schema["properties"]["target_kcal"]["description"]
     assert f"Never below {config.CALORIE_FLOOR_KCAL} kcal per day." in target
     assert target.startswith("A daily energy intake in kcal that this recommendation proposes")
