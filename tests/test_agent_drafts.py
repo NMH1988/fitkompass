@@ -368,10 +368,10 @@ def test_a_body_weight_and_a_load_in_lb_above_the_kg_limits_keep_every_card(
     assert result.cards[2]["sets"][0]["weight_kg"] == pytest.approx(272.2, abs=0.1)
 
 
-def test_a_count_far_above_the_code_s_range_leaves_only_that_card_s_grams_empty(
+def test_a_count_far_above_the_code_s_range_passes_the_schema_and_keeps_every_card(
     store_conn, relationships
 ):
-    """A count of 120 passes the schema; the code gives that card no grams, the rest stay."""
+    """A count of 120 passes the schema, so the message keeps every card (test_portions: grams)."""
     _send(store_conn, relationships, "80 g oats and about 120 pieces of chicken.")
     assert config.DRAFT_COUNT_RANGE[1] < 120 < config.DRAFT_SCHEMA_COUNT_RANGE[1]
     counted = {**_food(CHICKEN, None, "lunch"), "count": 120.0}
