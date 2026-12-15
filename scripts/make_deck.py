@@ -171,7 +171,7 @@ ARCHITECTURE = (
 ARCHITECTURE_ROW = (
     ("Retrieval", "Chroma + BM25, merged by RRF"),
     ("SQLite store", "constant SQL, one sharing rule, audit log"),
-    ("OpenRouter models", "gpt-6-luna, gpt-audio-mini, qwen3-embedding-8b"),
+    ("OpenRouter models", "gpt-5-mini, gpt-5-nano, gpt-audio-mini, qwen3-embedding-8b"),
     ("USDA foods", "11,643 foods; values worked out in code"),
 )
 

@@ -16,9 +16,11 @@ from src.usage import (
     TurnUsage,
     UsageRecorder,
 )
+from tests.fakes import SEPARATE_TRANSLATION_MODEL
 
 ANSWER = config.DEFAULT_ANSWER_MODEL
-REWRITE = config.QUERY_TRANSLATION_MODEL
+# Its own name, as the rewrite and the answer share a model since T11.80 and are priced apart here.
+REWRITE = SEPARATE_TRANSLATION_MODEL
 EMBEDDING = config.EMBEDDING_MODEL
 # Made-up round prices, in dollars per token, so the expected costs are easy to check by hand.
 PRICES = {

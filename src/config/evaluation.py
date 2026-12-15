@@ -38,8 +38,7 @@ EVAL_TOLERANCES_BY_QUESTIONS_FILE: dict[str, float] = {
 # How long each of the three git calls that read the evaluated code's state may take (T8.4, T9.21).
 EVAL_GIT_TIMEOUT_SECONDS = 10
 # The judge of the evaluation scores (`scripts/run_evaluation.py --score`, T9.10): a stronger model
-# than the one that writes the answers, so no model grades its own (T11.80; the course's key
-# refused GPT-5 for this in T9.10, and the answers' own model judged until then). Built by
+# than the one that writes the answers, so no model grades its own (T11.80). Built by
 # llm.build_chat_model(), so it must be on ALLOWED_MODELS.
 EVAL_JUDGE_MODEL = "openai/gpt-6.1-sol"
 # Twice the app's default: faithfulness lists the facts of every chunk an answer got in one reply,
