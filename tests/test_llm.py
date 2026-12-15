@@ -126,7 +126,9 @@ def test_chat_model_accepts_every_allowed_model(name):
     assert llm.build_chat_model(name, api_key=FAKE_KEY).model_name == name
 
 
-@pytest.mark.parametrize("name", ["openai/gpt-4o", "anthropic/claude-opus-5.5", "", "gpt-5-mini"])
+@pytest.mark.parametrize(
+    "name", ["openai/gpt-4o", "anthropic/claude-opus-5.5", "", "gpt-6-luna", "openai/gpt-5-mini"]
+)
 def test_chat_model_rejects_models_not_on_the_allowlist(name):
     """A model outside the allowlist is refused before any client is built."""
     with pytest.raises(ValueError, match="not on the allowed list"):
@@ -619,13 +621,14 @@ def test_refused_or_empty_structured_reply_maps_to_invalid_reply(message, raised
     assert excinfo.value.diagnostic.startswith(f"{raised_by} in langchain_openai.")
 
 
-def test_a_client_without_providers_sends_no_routing():
-    """A client built without providers lets OpenRouter route as before (no provider object)."""
+def test_a_client_without_providers_is_pinned_to_the_chat_providers():
+    """A client built without providers is pinned to config.CHAT_PROVIDERS, no fallback (T11.80)."""
     server = Recorder(body=CHAT_OK)
     client = _chat(server)
     client.invoke("Hi")
-    assert "provider" not in server.last_json() and "models" not in server.last_json()
-    assert client.extra_body is None
+    assert server.last_json()["provider"] == {"only": ["openai"], "allow_fallbacks": False}
+    assert "models" not in server.last_json()
+    assert set(client.extra_body) == {"provider"}
 
 
 def test_a_client_with_providers_pins_them_with_no_fallback():
@@ -637,9 +640,9 @@ def test_a_client_with_providers_pins_them_with_no_fallback():
     assert set(client.extra_body) == {"provider"}
 
 
-@pytest.mark.parametrize("providers", [(), ("",), (None,), "openai", ["openai"]])
+@pytest.mark.parametrize("providers", [None, (), ("",), (None,), "openai", ["openai"]])
 def test_providers_must_name_one(providers):
-    """An empty list or an empty name is refused when the client is built."""
+    """No providers, an empty list or an empty name is refused when the client is built."""
     with pytest.raises(ValueError, match="providers"):
         llm.build_chat_model(api_key=FAKE_KEY, providers=providers)
 

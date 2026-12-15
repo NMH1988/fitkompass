@@ -44,7 +44,7 @@ Every number is the one recorded in `docs/TESTING.md` and `docs/REPORT.md`, exce
   - LangGraph: one ReAct agent (the chat) and seven fixed workflows that pause with `interrupt()` for a person
   - Retrieval: Chroma vectors and BM25 keywords, merged by Reciprocal Rank Fusion, with query translation
   - A SQLite store with constant SQL, one sharing rule and an audit log
-  - Models through OpenRouter: gpt-5-mini, gpt-5-nano, gpt-audio-mini and qwen3-embedding-8b; the flows that send a gymer's data are pinned to one provider
+  - Models through OpenRouter: gpt-6-luna, gpt-audio-mini and qwen3-embedding-8b; every chat model call is pinned to one provider
 - **Visual:** architecture (the parts and how they connect)
 - **Say:** The chat is the one real agent: the model chooses its next tool from what the tools return. Every other flow is a fixed LangGraph workflow. The code fixes the steps, the model writes one of them, and the graph pauses for a person. The model reads the foods and amounts; the app matches each food to USDA's data, works out the nutrients in code and checks the grams.
 

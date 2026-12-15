@@ -371,7 +371,7 @@ def diagram_phrases() -> dict[str, list[str]]:
     articles = chat.knowledge_base_summary(manifest).articles
     rounds, top_k = config.MAX_TOOL_ROUNDS, config.RETRIEVAL_TOP_K
     # Each value has fixed text on both sides (a model its label and the character after it), so
-    # neither a shorter name (openai/gpt-5 inside openai/gpt-5-mini) nor a longer drawn number
+    # neither a shorter name (openai/gpt-6 inside openai/gpt-6-luna) nor a longer drawn number
     # (13 for 3) passes; and each is looked up in its own section, so a value drawn in two
     # diagrams must change in both.
     whole_app, rag, loop, _store, realtime, drafts, reply, _classes = DIAGRAM_SECTIONS
@@ -509,19 +509,19 @@ def test_a_diagram_out_of_step_is_caught(old, new, expected):
 @pytest.mark.parametrize(
     ("name", "value"),
     [
-        ("DEFAULT_ANSWER_MODEL", "openai/gpt-5"),
-        ("REVIEW_MODEL", "openai/gpt-5"),
-        ("QUERY_TRANSLATION_MODEL", "openai/gpt-5"),
+        ("DEFAULT_ANSWER_MODEL", "openai/gpt-6"),
+        ("REVIEW_MODEL", "openai/gpt-6"),
+        ("QUERY_TRANSLATION_MODEL", "openai/gpt-6"),
         ("EMBEDDING_MODEL", "qwen/qwen3-embedding"),
         ("QUERY_REWRITES", 5),
         ("CHUNK_SIZE", 800),
         ("MAX_SEARCHES_PER_TURN", 3),
-        ("DRAFT_MODEL", "openai/gpt-5"),
-        ("PHOTO_MODEL", "openai/gpt-5"),
+        ("DRAFT_MODEL", "openai/gpt-6"),
+        ("PHOTO_MODEL", "openai/gpt-6"),
         ("VOICE_MODEL", "openai/gpt-audio"),
-        ("DISH_MODEL", "openai/gpt-5"),
-        ("NOTE_MODEL", "openai/gpt-5"),
-        ("FOODS_MODEL", "openai/gpt-5"),
+        ("DISH_MODEL", "openai/gpt-6"),
+        ("NOTE_MODEL", "openai/gpt-6"),
+        ("FOODS_MODEL", "openai/gpt-6"),
         ("DISH_DAILY_LIMIT", 5),
         ("DRAFT_MAX_MESSAGES_PER_RUN", 20),
         ("PHOTO_MAX_MB", 8),
