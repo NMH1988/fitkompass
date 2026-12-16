@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-16 · T1.18 CI: tokenizers pinned at 0.23.3, as 1.0.0's wheel states no licence · PR not opened yet (closes NMH1988/fitkompass#248)](progress/2026-12-16-T1.18.md)
+- [2026-12-16 · T1.18 CI: tokenizers pinned at 0.23.3, as 1.0.0's wheel states no licence · NMH1988/fitkompass#249 (closes NMH1988/fitkompass#248)](progress/2026-12-16-T1.18.md)
 - [2026-12-14 · T12.2 The new stack's licences checked and recorded, and a licence check for JavaScript packages · NMH1988/fitkompass#237 (closes NMH1988/fitkompass#228)](progress/2026-12-14-T12.2.md)
 - [2026-12-15 · T11.79 The library loggers drop records below WARNING even while Streamlit parses its config · NMH1988/fitkompass#247 (closes NMH1988/fitkompass#246)](progress/2026-12-15-T11.79.md)
 - [2026-12-15 · T11.78 `serve.py` captures the library loggers again after each of Streamlit's config parses · NMH1988/fitkompass#243 (closes NMH1988/fitkompass#242)](progress/2026-12-15-T11.78-2.md)
