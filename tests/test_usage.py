@@ -400,8 +400,7 @@ def test_cost_of_a_call_prices_input_cached_input_and_output():
 
 
 def test_cache_writes_cost_the_cache_write_price():
-    """Input written to the cache costs its own price, the rest of the uncached input the input
-    price (T11.80: OpenRouter bills gpt-6-luna's cache writes above its input price)."""
+    """Input written to the cache costs the cache-write price, the rest the input price."""
     prices = {ANSWER: ModelPrice(Decimal("0.000001"), Decimal("0.00001"), Decimal("0.0000001"),
                                  Decimal("0.000002"))}  # fmt: skip
     call = CallUsage("Answer", ANSWER, input_tokens=3000, output_tokens=100, cached_tokens=1000,

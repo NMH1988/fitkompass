@@ -214,7 +214,7 @@ STREAM_USAGE = {
     "prompt_tokens": 2400,
     "completion_tokens": 350,
     "total_tokens": 2750,
-    "prompt_tokens_details": {"cached_tokens": 0},
+    "prompt_tokens_details": {"cached_tokens": 0, "cache_write_tokens": 2000},
     "completion_tokens_details": {"reasoning_tokens": 128},
 }
 
@@ -250,6 +250,8 @@ def test_chat_model_streams_its_token_use():
     assert reply.usage_metadata["input_tokens"] == 2400
     assert reply.usage_metadata["output_tokens"] == 350
     assert reply.usage_metadata["output_token_details"]["reasoning"] == 128
+    # The count the cost line prices cache writes by (T11.80).
+    assert reply.usage_metadata["input_token_details"]["cache_creation"] == 2000
 
 
 def _embeddings_body(count: int, usage: dict | None) -> dict:
