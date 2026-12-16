@@ -226,6 +226,7 @@ def test_details_lists_each_call_with_its_tokens_and_cost(monkeypatch, prices, i
     assert r"**This session:** 3,724 tokens · \$0.0074" in markdown
     [note] = [c.value for c in tab.caption if c.value.startswith("Costs are priced")]
     assert "Reasoning is shown as OpenRouter reports it and is not priced again" in note
+    assert "read from or written to the provider's prompt cache has its own price" in note
     assert "include the model's reasoning" not in note
 
 

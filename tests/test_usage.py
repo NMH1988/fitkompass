@@ -51,6 +51,23 @@ def test_a_chat_call_records_its_tokens_cached_input_and_reasoning():
     assert recorder.calls[0].tokens == 2500
 
 
+def test_a_chat_call_records_its_cache_writes():
+    """LangChain's cache_creation (OpenRouter's cache_write_tokens) is kept for pricing (T11.80)."""
+    recorder = UsageRecorder()
+    recorder.add_chat(
+        "Answer, round 1",
+        ANSWER,
+        {
+            "input_tokens": 2000,
+            "output_tokens": 10,
+            "total_tokens": 2010,
+            "input_token_details": {"cache_read": 0, "cache_creation": 1500},
+        },
+    )
+    assert recorder.calls[0].cache_write_tokens == 1500
+    assert recorder.calls[0].written_input == 1500
+
+
 def test_calls_are_kept_in_order_and_unreported_ones_left_out():
     """Each call is kept in the order made; a call that reported nothing adds no row."""
     recorder = UsageRecorder()
@@ -103,14 +120,22 @@ def _entry(model: str, **pricing) -> dict:
 def test_prices_are_read_as_exact_decimals():
     """Prices are strings of dollars per token; they are read exactly, cached input too."""
     payload = _models(
-        _entry(ANSWER, prompt="0.00000025", completion="0.000002", input_cache_read="0.000000025"),
+        _entry(
+            ANSWER,
+            prompt="0.00000025",
+            completion="0.000002",
+            input_cache_read="0.000000025",
+            input_cache_write="0.0000003",
+        ),
         _entry(REWRITE, prompt="0.00000005", completion="0.0000004"),
         _entry("someone/other-model", prompt="1", completion="1"),
     )
     prices = usage.parse_prices(payload, config.ALLOWED_MODELS)
     assert prices == {
-        ANSWER: ModelPrice(Decimal("0.00000025"), Decimal("0.000002"), Decimal("0.000000025")),
-        REWRITE: ModelPrice(Decimal("0.00000005"), Decimal("0.0000004"), None),
+        ANSWER: ModelPrice(
+            Decimal("0.00000025"), Decimal("0.000002"), Decimal("0.000000025"), Decimal("0.0000003")
+        ),
+        REWRITE: ModelPrice(Decimal("0.00000005"), Decimal("0.0000004"), None, None),
     }
 
 
@@ -147,6 +172,14 @@ def test_an_unusable_cache_price_falls_back_to_the_input_price():
     """A bad cached-input price is dropped; cached tokens are then priced as input."""
     payload = _models(_entry(ANSWER, prompt="0.000001", completion="0.00001", input_cache_read="x"))
     assert usage.parse_prices(payload, [ANSWER])[ANSWER].cache_read is None
+
+
+def test_an_unusable_cache_write_price_falls_back_to_the_input_price():
+    """A bad cache-write price is dropped; written tokens are then priced as input."""
+    payload = _models(
+        _entry(ANSWER, prompt="0.000001", completion="0.00001", input_cache_write="-1")
+    )
+    assert usage.parse_prices(payload, [ANSWER])[ANSWER].cache_write is None
 
 
 @pytest.mark.parametrize(
@@ -364,6 +397,34 @@ def test_cost_of_a_call_prices_input_cached_input_and_output():
                      reasoning_tokens=300)  # fmt: skip
     # 1000 x 0.000001 + 1000 x 0.0000001 + 500 x 0.00001 = 0.001 + 0.0001 + 0.005
     assert usage.call_cost(call, PRICES) == Decimal("0.0061")
+
+
+def test_cache_writes_cost_the_cache_write_price():
+    """Input written to the cache costs its own price, the rest of the uncached input the input
+    price (T11.80: OpenRouter bills gpt-6-luna's cache writes above its input price)."""
+    prices = {ANSWER: ModelPrice(Decimal("0.000001"), Decimal("0.00001"), Decimal("0.0000001"),
+                                 Decimal("0.000002"))}  # fmt: skip
+    call = CallUsage("Answer", ANSWER, input_tokens=3000, output_tokens=100, cached_tokens=1000,
+                     cache_write_tokens=1500)  # fmt: skip
+    # 500 x 0.000001 + 1000 x 0.0000001 + 1500 x 0.000002 + 100 x 0.00001
+    assert usage.call_cost(call, prices) == Decimal("0.0046")
+
+
+def test_cache_writes_without_a_write_price_cost_the_input_price():
+    """A model with no cache-write price prices written tokens as input."""
+    written = CallUsage("Answer", ANSWER, 2000, 500, cached_tokens=1000, cache_write_tokens=800)
+    plain = CallUsage("Answer", ANSWER, 2000, 500, cached_tokens=1000)
+    assert usage.call_cost(written, PRICES) == usage.call_cost(plain, PRICES)
+
+
+def test_cache_writes_above_the_uncached_input_are_capped():
+    """A write count above the uncached input (a provider bug) cannot make a cost negative."""
+    prices = {ANSWER: ModelPrice(Decimal("0.000001"), Decimal("0"), Decimal("0.0000001"),
+                                 Decimal("0.000002"))}  # fmt: skip
+    call = CallUsage("Answer", ANSWER, input_tokens=100, cached_tokens=60, cache_write_tokens=500)
+    assert call.written_input == 40
+    # 60 x 0.0000001 + 40 x 0.000002
+    assert usage.call_cost(call, prices) == Decimal("0.000086")
 
 
 def test_reasoning_tokens_are_not_priced_twice():
