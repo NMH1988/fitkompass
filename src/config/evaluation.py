@@ -101,9 +101,9 @@ FLOW_EVAL_SCHEMA_VERSION = 1
 # on the model's wording and a run that ends invalid cites nothing), so its rule gave 0.34,
 # applied to every rate of the part; T11.80's baseline spreads less (recall 1.00, 0.83 and 0.83,
 # 0.11), and 0.34 is kept until more than one run shows the narrower spread holds, as the
-# training tolerance was. Its check
-# catches a review that stops storing drafts, reads other messages or cites again what bears on
-# nothing of the week (precision and quiet below 0.66), or a rate lost altogether, not a small
+# training tolerance was. Its check catches a review that stops storing drafts, reads other
+# messages or cites again what bears on nothing of the week (precision and quiet below 0.66), or
+# a rate lost altogether, not a small
 # drift (docs/TESTING.md).
 FLOW_EVAL_TOLERANCES: dict[str, float] = {"chat": 0.07, "media": 0.05, "review": 0.34}
 # The parts the evaluation measures, each with its own fixture, results file and baseline.
