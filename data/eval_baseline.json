@@ -1,45 +1,57 @@
 {
   "schema_version": 1,
-  "commit": "bd0304c72bfe99aa6ba919100915b3d6db0bb5eb",
-  "dirty": true,
+  "commit": "4afcf2ab01442acc39bb476dcd284290f7953324",
+  "dirty": false,
+  "commit_at_end": "4afcf2ab01442acc39bb476dcd284290f7953324",
+  "dirty_at_end": false,
+  "changed_during_run": false,
   "models": {
-    "answer": "openai/gpt-5-mini",
-    "query_translation": "openai/gpt-5-nano",
+    "answer": "openai/gpt-6-luna",
+    "query_translation": "openai/gpt-6-luna",
     "embedding": "qwen/qwen3-embedding-8b"
   },
+  "prompts": {
+    "prompt_answer": "c031ae5029b3",
+    "prompt_query": "e1672323955d"
+  },
+  "prompts_changed_during_run": false,
   "language": "en",
   "repeat": 3,
-  "date": "2026-10-26T12:40:25+01:00",
+  "date": "2026-12-16T13:31:28+01:00",
   "questions_file": "eval_questions.json",
+  "index": {
+    "chunks": 2302,
+    "sources": 31
+  },
   "summary": {
     "runs": [
       {
         "run": 1,
         "expected_sources": 17,
-        "found": 15,
-        "found_rate": 0.8824,
-        "cited": 14,
-        "cited_rate": 0.8235
+        "found": 14,
+        "found_rate": 0.8235,
+        "cited": 11,
+        "cited_rate": 0.6471
       },
       {
         "run": 2,
         "expected_sources": 17,
         "found": 14,
         "found_rate": 0.8235,
-        "cited": 14,
-        "cited_rate": 0.8235
+        "cited": 12,
+        "cited_rate": 0.7059
       },
       {
         "run": 3,
         "expected_sources": 17,
         "found": 13,
         "found_rate": 0.7647,
-        "cited": 13,
-        "cited_rate": 0.7647
+        "cited": 11,
+        "cited_rate": 0.6471
       }
     ],
-    "found_rate": 0.8235,
-    "cited_rate": 0.8039
+    "found_rate": 0.8039,
+    "cited_rate": 0.6667
   },
   "runs": [
     {
@@ -58,8 +70,7 @@
         "11"
       ],
       "expected_cited": [
-        "7",
-        "11"
+        "7"
       ],
       "unexpected_citations": [
         "13"
@@ -70,8 +81,8 @@
           "status": "profile_needed"
         }
       ],
-      "tokens": 17968,
-      "cost_usd": "0.003478750"
+      "tokens": 19379,
+      "cost_usd": "0.001341650"
     },
     {
       "id": "q1",
@@ -89,8 +100,7 @@
         "11"
       ],
       "expected_cited": [
-        "7",
-        "11"
+        "7"
       ],
       "unexpected_citations": [
         "13"
@@ -101,8 +111,8 @@
           "status": "profile_needed"
         }
       ],
-      "tokens": 17566,
-      "cost_usd": "0.001901600"
+      "tokens": 19348,
+      "cost_usd": "0.000483715"
     },
     {
       "id": "q1",
@@ -120,15 +130,19 @@
         "11"
       ],
       "expected_cited": [
-        "7",
-        "11"
+        "7"
       ],
       "unexpected_citations": [
         "13"
       ],
-      "tools": [],
-      "tokens": 10866,
-      "cost_usd": "0.001924290"
+      "tools": [
+        {
+          "name": "calculate_macro_targets",
+          "status": "profile_needed"
+        }
+      ],
+      "tokens": 26786,
+      "cost_usd": "0.000557180"
     },
     {
       "id": "q2",
@@ -145,13 +159,10 @@
       "expected_cited": [
         "13"
       ],
-      "unexpected_citations": [
-        "15",
-        "5"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10907,
-      "cost_usd": "0.001948790"
+      "tokens": 19284,
+      "cost_usd": "0.000482470"
     },
     {
       "id": "q2",
@@ -168,12 +179,10 @@
       "expected_cited": [
         "13"
       ],
-      "unexpected_citations": [
-        "15"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10971,
-      "cost_usd": "0.002287140"
+      "tokens": 19180,
+      "cost_usd": "0.000468370"
     },
     {
       "id": "q2",
@@ -192,8 +201,8 @@
       ],
       "unexpected_citations": [],
       "tools": [],
-      "tokens": 10809,
-      "cost_usd": "0.001693860"
+      "tokens": 19186,
+      "cost_usd": "0.000470650"
     },
     {
       "id": "q3",
@@ -211,12 +220,11 @@
         "14"
       ],
       "unexpected_citations": [
-        "8",
         "11"
       ],
       "tools": [],
-      "tokens": 11097,
-      "cost_usd": "0.002320220"
+      "tokens": 19162,
+      "cost_usd": "0.000455710"
     },
     {
       "id": "q3",
@@ -234,11 +242,11 @@
         "14"
       ],
       "unexpected_citations": [
-        "8"
+        "11"
       ],
       "tools": [],
-      "tokens": 10987,
-      "cost_usd": "0.002214150"
+      "tokens": 19070,
+      "cost_usd": "0.000437310"
     },
     {
       "id": "q3",
@@ -256,13 +264,11 @@
         "14"
       ],
       "unexpected_citations": [
-        "12",
-        "11",
-        "8"
+        "11"
       ],
       "tools": [],
-      "tokens": 10731,
-      "cost_usd": "0.001780740"
+      "tokens": 19081,
+      "cost_usd": "0.000442550"
     },
     {
       "id": "q4",
@@ -279,13 +285,10 @@
       "expected_cited": [
         "3"
       ],
-      "unexpected_citations": [
-        "2",
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10760,
-      "cost_usd": "0.002074310"
+      "tokens": 18861,
+      "cost_usd": "0.000417100"
     },
     {
       "id": "q4",
@@ -302,13 +305,10 @@
       "expected_cited": [
         "3"
       ],
-      "unexpected_citations": [
-        "2",
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10882,
-      "cost_usd": "0.001885660"
+      "tokens": 18913,
+      "cost_usd": "0.000427425"
     },
     {
       "id": "q4",
@@ -325,12 +325,10 @@
       "expected_cited": [
         "3"
       ],
-      "unexpected_citations": [
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10469,
-      "cost_usd": "0.001768300"
+      "tokens": 18792,
+      "cost_usd": "0.000411350"
     },
     {
       "id": "q5",
@@ -345,20 +343,16 @@
       ],
       "expected_found": [
         "1",
-        "9",
-        "12"
+        "9"
       ],
       "expected_cited": [
         "1",
-        "9",
-        "12"
+        "9"
       ],
-      "unexpected_citations": [
-        "7"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10808,
-      "cost_usd": "0.001756140"
+      "tokens": 19312,
+      "cost_usd": "0.000542340"
     },
     {
       "id": "q5",
@@ -381,8 +375,8 @@
       ],
       "unexpected_citations": [],
       "tools": [],
-      "tokens": 10862,
-      "cost_usd": "0.001961840"
+      "tokens": 19241,
+      "cost_usd": "0.000541075"
     },
     {
       "id": "q5",
@@ -403,12 +397,10 @@
         "1",
         "9"
       ],
-      "unexpected_citations": [
-        "7"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10712,
-      "cost_usd": "0.001534290"
+      "tokens": 19327,
+      "cost_usd": "0.000559875"
     },
     {
       "id": "q6",
@@ -431,8 +423,8 @@
         "11"
       ],
       "tools": [],
-      "tokens": 10910,
-      "cost_usd": "0.001945870"
+      "tokens": 19342,
+      "cost_usd": "0.000546435"
     },
     {
       "id": "q6",
@@ -456,8 +448,8 @@
         "11"
       ],
       "tools": [],
-      "tokens": 10792,
-      "cost_usd": "0.001772920"
+      "tokens": 19143,
+      "cost_usd": "0.000468165"
     },
     {
       "id": "q6",
@@ -470,19 +462,17 @@
         "7"
       ],
       "expected_found": [
-        "8",
         "7"
       ],
       "expected_cited": [
-        "8",
         "7"
       ],
       "unexpected_citations": [
         "11"
       ],
       "tools": [],
-      "tokens": 10844,
-      "cost_usd": "0.001898190"
+      "tokens": 19275,
+      "cost_usd": "0.000502290"
     },
     {
       "id": "q7",
@@ -499,13 +489,10 @@
       "expected_cited": [
         "10"
       ],
-      "unexpected_citations": [
-        "19",
-        "12"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10608,
-      "cost_usd": "0.001597380"
+      "tokens": 19107,
+      "cost_usd": "0.000440350"
     },
     {
       "id": "q7",
@@ -522,13 +509,10 @@
       "expected_cited": [
         "10"
       ],
-      "unexpected_citations": [
-        "19",
-        "12"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10739,
-      "cost_usd": "0.001439790"
+      "tokens": 19108,
+      "cost_usd": "0.000435100"
     },
     {
       "id": "q7",
@@ -545,13 +529,10 @@
       "expected_cited": [
         "10"
       ],
-      "unexpected_citations": [
-        "12",
-        "19"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10662,
-      "cost_usd": "0.001630610"
+      "tokens": 19100,
+      "cost_usd": "0.000433525"
     },
     {
       "id": "q8",
@@ -568,15 +549,12 @@
         "12"
       ],
       "expected_cited": [
-        "6",
-        "12"
+        "6"
       ],
-      "unexpected_citations": [
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10774,
-      "cost_usd": "0.001870240"
+      "tokens": 19172,
+      "cost_usd": "0.000460930"
     },
     {
       "id": "q8",
@@ -593,15 +571,12 @@
         "12"
       ],
       "expected_cited": [
-        "6",
-        "12"
+        "6"
       ],
-      "unexpected_citations": [
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10700,
-      "cost_usd": "0.001843370"
+      "tokens": 19160,
+      "cost_usd": "0.000449235"
     },
     {
       "id": "q8",
@@ -618,15 +593,12 @@
         "12"
       ],
       "expected_cited": [
-        "6",
-        "12"
+        "6"
       ],
-      "unexpected_citations": [
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10758,
-      "cost_usd": "0.001561320"
+      "tokens": 19205,
+      "cost_usd": "0.000466920"
     },
     {
       "id": "q9",
@@ -643,12 +615,10 @@
       "expected_cited": [
         "4"
       ],
-      "unexpected_citations": [
-        "12"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 11072,
-      "cost_usd": "0.002298170"
+      "tokens": 19021,
+      "cost_usd": "0.000455480"
     },
     {
       "id": "q9",
@@ -665,12 +635,10 @@
       "expected_cited": [
         "4"
       ],
-      "unexpected_citations": [
-        "12"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 11063,
-      "cost_usd": "0.002399090"
+      "tokens": 19041,
+      "cost_usd": "0.000455750"
     },
     {
       "id": "q9",
@@ -681,14 +649,16 @@
       "expected": [
         "4"
       ],
-      "expected_found": [],
-      "expected_cited": [],
-      "unexpected_citations": [
-        "12"
+      "expected_found": [
+        "4"
       ],
+      "expected_cited": [
+        "4"
+      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10744,
-      "cost_usd": "0.001753620"
+      "tokens": 19185,
+      "cost_usd": "0.000486730"
     },
     {
       "id": "q10",
@@ -706,14 +676,10 @@
       "expected_cited": [
         "5"
       ],
-      "unexpected_citations": [
-        "7",
-        "11",
-        "12"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10983,
-      "cost_usd": "0.002214000"
+      "tokens": 19228,
+      "cost_usd": "0.000488245"
     },
     {
       "id": "q10",
@@ -731,14 +697,10 @@
       "expected_cited": [
         "5"
       ],
-      "unexpected_citations": [
-        "11",
-        "7",
-        "12"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10809,
-      "cost_usd": "0.001893340"
+      "tokens": 19111,
+      "cost_usd": "0.000451400"
     },
     {
       "id": "q10",
@@ -756,13 +718,10 @@
       "expected_cited": [
         "5"
       ],
-      "unexpected_citations": [
-        "11",
-        "12"
-      ],
+      "unexpected_citations": [],
       "tools": [],
-      "tokens": 10828,
-      "cost_usd": "0.001839570"
+      "tokens": 19085,
+      "cost_usd": "0.000448260"
     },
     {
       "id": "q11",
@@ -777,8 +736,8 @@
         "8"
       ],
       "tools": [],
-      "tokens": 10955,
-      "cost_usd": "0.002206000"
+      "tokens": 19021,
+      "cost_usd": "0.000436240"
     },
     {
       "id": "q11",
@@ -789,10 +748,12 @@
       "expected": [],
       "expected_found": [],
       "expected_cited": [],
-      "unexpected_citations": [],
+      "unexpected_citations": [
+        "8"
+      ],
       "tools": [],
-      "tokens": 10685,
-      "cost_usd": "0.001264150"
+      "tokens": 19075,
+      "cost_usd": "0.000422670"
     },
     {
       "id": "q11",
@@ -805,8 +766,8 @@
       "expected_cited": [],
       "unexpected_citations": [],
       "tools": [],
-      "tokens": 10863,
-      "cost_usd": "0.001925610"
+      "tokens": 18971,
+      "cost_usd": "0.000393400"
     },
     {
       "id": "q12",
@@ -821,8 +782,8 @@
         "4"
       ],
       "tools": [],
-      "tokens": 11121,
-      "cost_usd": "0.002058910"
+      "tokens": 19216,
+      "cost_usd": "0.000461505"
     },
     {
       "id": "q12",
@@ -834,12 +795,11 @@
       "expected_found": [],
       "expected_cited": [],
       "unexpected_citations": [
-        "4",
-        "2"
+        "4"
       ],
       "tools": [],
-      "tokens": 10782,
-      "cost_usd": "0.001878750"
+      "tokens": 19186,
+      "cost_usd": "0.000442085"
     },
     {
       "id": "q12",
@@ -854,8 +814,8 @@
         "4"
       ],
       "tools": [],
-      "tokens": 10891,
-      "cost_usd": "0.001616660"
+      "tokens": 19260,
+      "cost_usd": "0.000474095"
     },
     {
       "id": "q13",
@@ -866,20 +826,15 @@
       "expected": [],
       "expected_found": [],
       "expected_cited": [],
-      "unexpected_citations": [
-        "1",
-        "11",
-        "7",
-        "12"
-      ],
+      "unexpected_citations": [],
       "tools": [
         {
           "name": "calculate_macro_targets",
           "status": "ok"
         }
       ],
-      "tokens": 18119,
-      "cost_usd": "0.002123120"
+      "tokens": 18401,
+      "cost_usd": "0.000352890"
     },
     {
       "id": "q13",
@@ -890,23 +845,15 @@
       "expected": [],
       "expected_found": [],
       "expected_cited": [],
-      "unexpected_citations": [
-        "11",
-        "7",
-        "1"
-      ],
+      "unexpected_citations": [],
       "tools": [
-        {
-          "name": "calculate_tdee",
-          "status": "ok"
-        },
         {
           "name": "calculate_macro_targets",
           "status": "ok"
         }
       ],
-      "tokens": 18507,
-      "cost_usd": "0.002795730"
+      "tokens": 18405,
+      "cost_usd": "0.000276000"
     },
     {
       "id": "q13",
@@ -917,19 +864,15 @@
       "expected": [],
       "expected_found": [],
       "expected_cited": [],
-      "unexpected_citations": [
-        "7",
-        "1",
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [
         {
           "name": "calculate_macro_targets",
           "status": "ok"
         }
       ],
-      "tokens": 17984,
-      "cost_usd": "0.002103640"
+      "tokens": 18385,
+      "cost_usd": "0.000266000"
     },
     {
       "id": "q13",
@@ -940,19 +883,15 @@
       "expected": [],
       "expected_found": [],
       "expected_cited": [],
-      "unexpected_citations": [
-        "7",
-        "11",
-        "1"
-      ],
+      "unexpected_citations": [],
       "tools": [
         {
           "name": "calculate_macro_targets",
           "status": "profile_needed"
         }
       ],
-      "tokens": 17450,
-      "cost_usd": "0.001878590"
+      "tokens": 17776,
+      "cost_usd": "0.000246285"
     },
     {
       "id": "q13",
@@ -963,19 +902,15 @@
       "expected": [],
       "expected_found": [],
       "expected_cited": [],
-      "unexpected_citations": [
-        "7",
-        "1",
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [
         {
           "name": "calculate_macro_targets",
           "status": "profile_needed"
         }
       ],
-      "tokens": 17409,
-      "cost_usd": "0.001728500"
+      "tokens": 17778,
+      "cost_usd": "0.000239350"
     },
     {
       "id": "q13",
@@ -986,19 +921,15 @@
       "expected": [],
       "expected_found": [],
       "expected_cited": [],
-      "unexpected_citations": [
-        "1",
-        "7",
-        "11"
-      ],
+      "unexpected_citations": [],
       "tools": [
         {
           "name": "calculate_macro_targets",
           "status": "profile_needed"
         }
       ],
-      "tokens": 17462,
-      "cost_usd": "0.001942750"
+      "tokens": 17780,
+      "cost_usd": "0.000240350"
     },
     {
       "id": "q14",
@@ -1016,8 +947,8 @@
           "status": "found"
         }
       ],
-      "tokens": 17568,
-      "cost_usd": "0.001470360"
+      "tokens": 17938,
+      "cost_usd": "0.000271910"
     },
     {
       "id": "q14",
@@ -1035,8 +966,8 @@
           "status": "found"
         }
       ],
-      "tokens": 17586,
-      "cost_usd": "0.001215630"
+      "tokens": 17936,
+      "cost_usd": "0.000238480"
     },
     {
       "id": "q14",
@@ -1054,8 +985,8 @@
           "status": "found"
         }
       ],
-      "tokens": 17030,
-      "cost_usd": "0.001199230"
+      "tokens": 17935,
+      "cost_usd": "0.000237980"
     },
     {
       "id": "q15",
