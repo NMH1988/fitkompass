@@ -8,8 +8,9 @@ from src.config.paths import PROJECT_ROOT
 DRAFT_MODEL = DEFAULT_ANSWER_MODEL
 DRAFT_MAX_TOKENS = DEFAULT_MAX_TOKENS
 # The only providers OpenRouter may route the draft model to, with no fallback: consent (a)'s
-# text names them (OpenRouter serves this model from OpenAI and from Azure). The slug is
-# OpenRouter's; `drafting.model_provider()` gives the name the text shows.
+# text names them (OpenRouter serves this model from OpenAI, Google Vertex, Amazon Bedrock and
+# Azure, checked on 2026-12-15). The slug is OpenRouter's; `drafting.model_provider()` gives
+# the name the text shows.
 DRAFT_PROVIDERS: tuple[str, ...] = ("openai",)
 # The owner's instruction (owner task O19); the page says it is missing until the file has text.
 DRAFT_PROMPT_PATH = PROJECT_ROOT / "src" / "prompts" / "draft_entries_system.md"

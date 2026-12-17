@@ -53,7 +53,7 @@ These screenshots come from demo mode, with made-up users and data ([`docs/TESTI
 - **Real-time messages:** a FastAPI WebSocket mounted on Streamlit's own server (`serve.py`), with a signed 15-minute token per user and thread.
 - **Retrieval:** query translation, then vector search in a local Chroma index plus BM25 keyword search, merged with Reciprocal Rank Fusion, over 30 open-access (CC BY) nutrition and resistance training articles and one correction notice.
 - **Store:** SQLite with constant SQL; a coach's read of a client's data checks the role, the relationship and the scope the client shares, and is audited; the messages, the AI's reads of a thread and a few others follow rules of their own ([`docs/SECURITY.md`](docs/SECURITY.md)).
-- **Models**, through OpenRouter: `openai/gpt-5-mini` (answers and drafts), `openai/gpt-5-nano` (query translation), `openai/gpt-audio-mini` (voice notes), `qwen/qwen3-embedding-8b` (embeddings).
+- **Models**, through OpenRouter: `openai/gpt-6-luna` (answers, drafts and query translation), `openai/gpt-audio-mini` (voice notes), `qwen/qwen3-embedding-8b` (embeddings); `openai/gpt-6.1-sol` judges the evaluation's answers.
 - **Quality and safety:**
   - evaluations by code with committed baselines and check scripts ([`docs/TESTING.md`](docs/TESTING.md));
   - user tests with three testers;

@@ -35,7 +35,7 @@ dependencies = [
     # The chat turn's StateGraph (T9.2); langgraph-prebuilt holds the ToolNode we import.
     "langgraph==1.2.17",
     # The InMemorySaver of the chat's short-term memory (T9.4).
-    "langgraph-checkpoint==4.3.0",
+    "langgraph-checkpoint==4.3.2",
     # The weekly review's SqliteSaver (T9.16, D12): a review waiting for the coach survives a
     # restart. MIT; it pulls in aiosqlite (MIT) and sqlite-vec (MIT or Apache-2.0), checked by
     # tests/test_dependency_licences.py.
@@ -71,7 +71,7 @@ dev = [
     "pip-audit==2.10.1",
     # Reads the session summary PDF's text back in the tests (T5.2).
     "pypdf==7.0.0",
-    "pytest==9.1.1",
+    "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "ruff==0.17.4",
 ]
@@ -92,7 +92,7 @@ eval = [
 # make media"). tests/test_dependency_licences.py does not walk this extra (a local tool, recorded
 # by hand); a PR that changes this pin gets a hand `pip-audit` like the eval extra's.
 media = [
-    "playwright==1.64.1",
+    "playwright==1.66.0",
 ]
 
 [tool.setuptools.packages.find]
