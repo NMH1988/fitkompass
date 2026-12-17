@@ -195,6 +195,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T1.15](tickets/T1.15.md) | NMH1988/fitcoach-ai-assistant#112 | Docs: split PROGRESS and IMPLEMENTATION_PLAN into an index and one file per entry (owner's request) | M | - (before T9.11b) | 11-11 | done |
 | [T1.16](tickets/T1.16.md) | NMH1988/fitcoach-ai-assistant#114 | Docs: diagrams of the app, the RAG search, the tool loop and the store's sharing (owner's request) | S | - | 11-11 | done |
 | [T1.17](tickets/T1.17.md) | NMH1988/fitkompass#225 | CI: the licence check reads flatbuffers' "Apache 2.0" as Apache-2.0 (found when the `test` job failed on NMH1988/fitkompass#222) | S | T1.11 | 12-14 | done |
+| [T1.18](tickets/T1.18.md) | NMH1988/fitkompass#248 | CI: tokenizers pinned at 0.23.3, as 1.0.0's wheel states no licence (found when the `test` job failed on NMH1988/fitkompass#245) | S | T1.11 | 12-16 | done |
 | [T3.2](tickets/T3.2.md) | #8 | Query translation and structured filters | M | T3.1, O7 | 10-26 | done |
 | [T3.3](tickets/T3.3.md) | #9 | Hybrid search (BM25 + RRF) | M | T3.2 | 10-27 | done |
 | [T3.4](tickets/T3.4.md) | #10 | Prompt injection hardening | S | T3.1 | 10-27 | done |
@@ -420,6 +421,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 - [T1.15 Docs: split PROGRESS and IMPLEMENTATION_PLAN into an index and one file per entry (M)](tickets/T1.15.md)
 - [T1.16 Docs: diagrams of the app, the RAG search, the tool loop and the store's sharing (S)](tickets/T1.16.md)
 - [T1.17 CI: the licence check reads flatbuffers' "Apache 2.0" as Apache-2.0 (S)](tickets/T1.17.md)
+- [T1.18 CI: tokenizers pinned at 0.23.3, as 1.0.0's wheel states no licence (S)](tickets/T1.18.md)
 
 ## Epic 2: Knowledge base
 
