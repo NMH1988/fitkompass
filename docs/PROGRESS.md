@@ -22,6 +22,14 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2026-12-14 · T11.75 The turn's log line carries the cached tokens, and the system prompts stay a stable prefix · PR not opened yet (issue not opened yet)](progress/2026-12-14-T11.75.md)
+- [2026-12-15 · T11.80 The app moves off OpenAI's retired GPT-5 models onto openai/gpt-6-luna · NMH1988/fitkompass#245 (closes NMH1988/fitkompass#244)](progress/2026-12-15-T11.80.md)
+- [2026-12-16 · T1.18 CI: tokenizers pinned at 0.23.3, as 1.0.0's wheel states no licence · NMH1988/fitkompass#249 (closes NMH1988/fitkompass#248)](progress/2026-12-16-T1.18.md)
+- [2026-12-14 · T12.2 The new stack's licences checked and recorded, and a licence check for JavaScript packages · NMH1988/fitkompass#237 (closes NMH1988/fitkompass#228)](progress/2026-12-14-T12.2.md)
+- [2026-12-15 · T11.79 The library loggers drop records below WARNING even while Streamlit parses its config · NMH1988/fitkompass#247 (closes NMH1988/fitkompass#246)](progress/2026-12-15-T11.79.md)
+- [2026-12-15 · T11.78 `serve.py` captures the library loggers again after each of Streamlit's config parses · NMH1988/fitkompass#243 (closes NMH1988/fitkompass#242)](progress/2026-12-15-T11.78-2.md)
+- [2026-12-14 · T11.74 An uncaught error on a page logs only its diagnostic · NMH1988/fitkompass#241 (closes NMH1988/fitkompass#235)](progress/2026-12-14-T11.74.md)
+- [2026-12-15 · T11.78 Plan: tickets for T11.62's two log follow-ups (T11.78, T11.79) · NMH1988/fitkompass#240 (closes NMH1988/fitkompass#239)](progress/2026-12-15-T11.78.md)
+- [2026-12-11 · T11.62 The public demo's own log holds no visitor's address · NMH1988/fitkompass#220 (closes NMH1988/fitkompass#209)](progress/2026-12-11-T11.62-2.md)
 - [2026-12-14 · T12.1 Record the issues of Epic 12's phase 1 (T12.2-T12.7) · NMH1988/fitkompass#234 (closes NMH1988/fitkompass#223)](progress/2026-12-14-T12.1-3.md)
 - [2026-12-14 · T12.1 Mark T12.1 and T1.17 done · NMH1988/fitkompass#227 (closes NMH1988/fitkompass#223)](progress/2026-12-14-T12.1-2.md)
 - [2026-12-14 · T12.1 Plan: the target architecture, decisions D33-D38 and Epic 12 · NMH1988/fitkompass#224 (closes NMH1988/fitkompass#223)](progress/2026-12-14-T12.1.md)

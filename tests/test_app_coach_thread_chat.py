@@ -17,7 +17,7 @@ from src import coach_thread
 from src.store import ai_consents, db, messages, users
 from src.tools.client_thread import THREAD_TOOL
 from src.tools.coach_clients import LIST_TOOL
-from tests.fakes import ScriptedChatModel, tool_reply
+from tests.fakes import ScriptedChatModel, separate_translation_model, tool_reply
 from tests.test_app_account import USER_ID, signed_in, start, store_account, texts
 from tests.test_app_chat import _use_model, fakes, index_path  # noqa: F401 (fixtures)
 
@@ -145,6 +145,8 @@ def _recording_builder(monkeypatch) -> list[dict]:
         replies=[tool_reply((LIST_TOOL, {})), AIMessage("client-1 logged no day.")],
         search_first=False,
     )
+
+    separate_translation_model(monkeypatch)
 
     def build(name: str = config.DEFAULT_ANSWER_MODEL, *args, **kwargs):
         """Record the build and return the fake for its model."""

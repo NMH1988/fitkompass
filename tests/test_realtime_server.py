@@ -38,10 +38,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SECRET = "test-chat-secret-" + "x" * 32
 CANARY = "CANARY-uvicorn-7f3e"
 PATH = config.CHAT_MOUNT_PATH + config.CHAT_SOCKET_PATH
-# The child's wrapper: serve.py's call with a test store, and, with BROKEN set, a store write that
-# fails with the canary in its message.
+# The child's wrapper: serve.py's call with a test store; with BROKEN set, a store write that fails
+# with the canary in its message; with NO_RECAPTURE set, a lifespan that runs serve.py's and then
+# removes its hook on Streamlit's config parse, so a parse leaves the loggers as Streamlit set them.
 WRAPPER = """
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from src.realtime import server
@@ -53,27 +55,28 @@ if os.environ.get("FITKOMPASS_TEST_BROKEN"):
     messages.send_message = broken
     video_clicks.open_video = broken
 
+
+@asynccontextmanager
+async def without_recapture(app):
+    \"\"\"Run serve.py's lifespan hook, then remove its hook on the config parse for good.\"\"\"
+    async with server.quiet_library_logs(app):
+        server._RECAPTURE["disconnect"]()
+        server._RECAPTURE["disconnect"] = lambda: None  # so nothing registers it again
+        yield
+
+
+lifespan = server.quiet_library_logs
+if os.environ.get("FITKOMPASS_TEST_NO_RECAPTURE"):
+    lifespan = without_recapture
+
 import streamlit as st
 
 app = st.App(
     str(Path(__file__).with_name("page.py")),
     routes=server.chat_routes(store_path=lambda: Path(os.environ["FITKOMPASS_TEST_STORE"])),
-    lifespan=server.quiet_library_logs,
+    lifespan=lifespan,
 )
 """
-
-
-@pytest.fixture
-def library_loggers_are_reset():
-    """Put the library loggers the server routes back as they were after the test."""
-    saved = {}
-    for name in chat_server.LIBRARY_LOGGERS:
-        library = logging.getLogger(name)
-        saved[name] = (list(library.handlers), library.level, library.propagate)
-    yield
-    for name, (handlers, level, propagate) in saved.items():
-        library = logging.getLogger(name)
-        library.handlers, library.level, library.propagate = handlers, level, propagate
 
 
 @pytest.fixture
@@ -90,7 +93,7 @@ def _free_port() -> int:
 
 
 @contextmanager
-def _streamlit(tmp_path: Path, *, broken: bool = False):
+def _streamlit(tmp_path: Path, *, broken: bool = False, recapture: bool = True):
     """Run `streamlit run` on a wrapper like serve.py in a child process; yield port and logs."""
     (tmp_path / "page.py").write_text('import streamlit as st\n\nst.write("page")\n', "utf-8")
     wrapper = tmp_path / "wrapper.py"
@@ -106,8 +109,11 @@ def _streamlit(tmp_path: Path, *, broken: bool = False):
         "FITKOMPASS_TEST_CANARY": CANARY,
     }
     env.pop("FITKOMPASS_TEST_BROKEN", None)
+    env.pop("FITKOMPASS_TEST_NO_RECAPTURE", None)
     if broken:
         env["FITKOMPASS_TEST_BROKEN"] = "1"
+    if not recapture:
+        env["FITKOMPASS_TEST_NO_RECAPTURE"] = "1"
     out, err = tmp_path / "stdout.txt", tmp_path / "stderr.txt"
     command = [
         sys.executable,
@@ -381,10 +387,9 @@ def test_the_allowed_origins_follow_the_port_streamlit_serves(monkeypatch):
     assert "http://localhost:8503" in chat_server.current_origins()
 
 
-def test_uvicorn_s_loggers_write_only_warnings_through_the_json_formatter(
-    library_loggers_are_reset,
-):
+def test_uvicorn_s_loggers_write_only_warnings_through_the_json_formatter():
     """After uvicorn sets its loggers up, the lifespan hook routes them through the JSON handler."""
+    # conftest's app_logger_is_reset puts the library loggers back after the test.
     import asyncio
 
     stream = io.StringIO()
@@ -410,6 +415,139 @@ def test_uvicorn_s_loggers_write_only_warnings_through_the_json_formatter(
     [line] = [json.loads(text) for text in stream.getvalue().splitlines()]
     assert line == {**line, "event": observability.UNNAMED_EVENT, "logger": "uvicorn.error"}
     assert CANARY not in stream.getvalue() and "127.0.0.1" not in stream.getvalue()
+
+
+def test_a_config_parse_after_the_lifespan_hook_leaves_the_loggers_captured(monkeypatch, capsys):
+    """Streamlit's config-parsed receivers run as a parse runs them: the loggers stay captured."""
+    # conftest's app_logger_is_reset puts the library loggers back and removes the hook afterwards.
+    import asyncio
+
+    from streamlit import config as streamlit_config
+
+    seen = []
+    capture_again = chat_server._capture_again
+
+    def spy() -> None:
+        """Record uvicorn's logger as Streamlit's receiver left it, then capture again."""
+        error_logger = logging.getLogger("uvicorn.error")
+        seen.append((error_logger.level, error_logger.propagate, len(error_logger.handlers)))
+        capture_again()
+
+    monkeypatch.setattr(chat_server, "_capture_again", spy)
+    stream = io.StringIO()
+    uvicorn.Config(lambda scope, receive, send: None)  # uvicorn's own logging config, at INFO
+    observability.configure_logging(stream=stream)
+
+    async def run_hook() -> None:
+        """Enter and leave the lifespan hook."""
+        async with chat_server.quiet_library_logs(None):
+            pass
+
+    asyncio.run(run_hook())
+    registered = chat_server._RECAPTURE["disconnect"]
+    assert registered is not None
+    # The public demo's call on the pages and a second start register no second receiver.
+    chat_server.quiet_library_logs_on_pages()
+    asyncio.run(run_hook())
+    assert chat_server._RECAPTURE["disconnect"] is registered
+    capsys.readouterr()
+    streamlit_config._on_config_parsed.send()  # what Streamlit's parse calls when it is done
+    # Streamlit's own receiver ran first and gave uvicorn's logger its console handler at INFO;
+    # the hook ran once, right after it.
+    [(level, propagate, handlers)] = seen
+    assert level == logging.INFO and propagate is False and handlers == 2
+    for name in chat_server.LIBRARY_LOGGERS:
+        library = logging.getLogger(name)
+        assert library.level == logging.WARNING and library.propagate is False, name
+        assert [getattr(h, "is_app_handler", False) for h in library.handlers] == [True], name
+    logging.getLogger("uvicorn.error").info('%s - "WebSocket /ws" [accepted]', ("127.0.0.1", 5))
+    written = capsys.readouterr()
+    assert stream.getvalue() == "" and written.err == "" and written.out == ""
+
+
+def test_during_a_config_parse_the_level_filter_drops_an_address_line(capsys):
+    """Streamlit's parse without the capture after it: INFO lines with an address write nothing."""
+    # conftest's app_logger_is_reset puts the library loggers back and removes the filters.
+    from streamlit import logger as streamlit_logger
+
+    address = ("203.0.113.79", 50179)  # a documentation address, as a canary
+    stream = io.StringIO()
+    uvicorn.Config(lambda scope, receive, send: None)  # uvicorn's own logging config, at INFO
+    observability.configure_logging(stream=stream)
+    # A child logger of the web socket library, made before the capture as using the library makes
+    # it; a filter on its parent alone would not see its records.
+    child = logging.getLogger("websockets.server")
+    observability.capture_library_logs(chat_server.LIBRARY_LOGGERS)
+    capsys.readouterr()
+    try:
+        # The three steps of Streamlit's own receiver on a config parse, with no capture after it:
+        # the window between Streamlit's receiver and the app's hook, held open.
+        streamlit_logger.set_log_level("INFO")
+        streamlit_logger.update_formatter()
+        streamlit_logger.init_uvicorn_logs()
+        error_logger = logging.getLogger("uvicorn.error")
+        assert error_logger.getEffectiveLevel() == logging.INFO
+        assert len(error_logger.handlers) == 2  # the app's JSON handler and Streamlit's console
+        assert child.getEffectiveLevel() == logging.INFO
+        error_logger.info('%s - "WebSocket %s" [accepted]', address, "/_stcore/stream")
+        child.info("connection open from %s", address)
+        written = capsys.readouterr()
+        assert stream.getvalue() == "" and written.err == "" and written.out == ""
+        # A warning still reaches the JSON handler, as a line with no text; in the window,
+        # Streamlit's console handler writes it too, as the library wrote it (a known limit in
+        # docs/SECURITY.md, which the re-capture hook ends).
+        error_logger.warning("closing %s", address)
+        [line] = [json.loads(text) for text in stream.getvalue().splitlines()]
+        assert line == {**line, "event": observability.UNNAMED_EVENT, "logger": "uvicorn.error"}
+        assert address[0] not in stream.getvalue()
+        assert f"closing {address}" in capsys.readouterr().err
+    finally:
+        # Streamlit's console handlers write to the stream the test captured: give them stderr.
+        with capsys.disabled():
+            streamlit_logger.update_formatter()
+
+
+@pytest.mark.parametrize("recapture", [True, False], ids=["with_hook", "without_hook"])
+def test_a_config_parse_on_the_wrapper_brings_no_client_address_back(
+    relationships, tmp_path, recapture
+):
+    """Streamlit's socket, a config parse, then both sockets: no client's port in any line."""
+    # Without the hook (T11.79) the loggers stay as Streamlit's parse left them (its console
+    # handler at INFO), as in the window before the hook runs: only the level filter keeps the
+    # accept lines out.
+    from streamlit.proto.ForwardMsg_pb2 import ForwardMsg
+
+    from tests.test_public_demo_logs import (
+        CONFIG,
+        STREAM,
+        _config_parsed_again,
+        _holds_port,
+        _run_script,
+    )
+
+    config_file = tmp_path / ".streamlit" / "config.toml"
+    config_file.parent.mkdir()
+    config_file.write_text(CONFIG, encoding="utf-8")
+    finished = (ForwardMsg.FINISHED_SUCCESSFULLY, ForwardMsg.FINISHED_EARLY_FOR_RERUN)
+    thread = relationships[world.SHARED]
+    client_ports = []
+    with _streamlit(tmp_path, recapture=recapture) as (port, logs):
+        with connect(f"ws://127.0.0.1:{port}{STREAM}") as first:
+            client_ports.append(first.local_address[1])
+            assert _run_script(first) in finished
+        _config_parsed_again(port, config_file)
+        with connect(f"ws://127.0.0.1:{port}{STREAM}") as second:
+            client_ports.append(second.local_address[1])
+            assert _run_script(second) in finished
+            with connect(_url(port), origin=_origin(port)) as chat:
+                client_ports.append(chat.local_address[1])
+                chat.send(_auth(world.SHARED, thread))
+                _until_ready(chat)
+        time.sleep(0.5)  # the child writes its last lines (the sockets' close)
+    text = logs["stderr"].read_text(encoding="utf-8") + logs["stdout"].read_text(encoding="utf-8")
+    assert "[accepted]" not in text
+    for number in client_ports:
+        assert not _holds_port(text, number), number
 
 
 def test_reading_the_secret_outside_streamlit_writes_nothing_to_stderr(tmp_path):

@@ -3,7 +3,10 @@
 A turn records the tokens of every model and embedding call it makes (query translation, the query
 embedding, each answer round) in a UsageRecorder. The app then prices them with OpenRouter's
 per-token prices, read from its public model lists (no key sent) and kept for a day. A call costs
-its input and output tokens; the reasoning count is shown as reported and never priced or added
+its input and output tokens, the input it read from the provider's prompt cache at the
+cache-read price and the input it wrote to the cache at the cache-write price, when the model lists
+them (T11.80: OpenRouter bills gpt-6-luna's cache writes above its input price); the reasoning count
+is shown as reported and never priced or added
 (OpenRouter bills input x prompt + output x completion, even when the reported reasoning count is
 higher than the output count: the owner's O5 check, docs/TESTING.md). Prices
 are untrusted data from the network: only finite, non-negative numbers are used, and a model
@@ -46,6 +49,9 @@ class CallUsage:
     cached_tokens: int = 0
     # As the provider reports it; shown, never priced or added (it can exceed output_tokens).
     reasoning_tokens: int = 0
+    # Input tokens written to the provider's prompt cache (part of input_tokens, priced at the
+    # cache-write price when the model lists one).
+    cache_write_tokens: int = 0
 
     @property
     def tokens(self) -> int:
@@ -56,6 +62,11 @@ class CallUsage:
     def cached_input(self) -> int:
         """Return the cached input tokens, never more than the input they are part of."""
         return min(self.cached_tokens, self.input_tokens)
+
+    @property
+    def written_input(self) -> int:
+        """Return the input tokens written to the cache, never more than the uncached input."""
+        return min(self.cache_write_tokens, self.input_tokens - self.cached_input)
 
 
 def model_name(client: Any) -> str:
@@ -81,14 +92,18 @@ class UsageRecorder:
         """Record a chat call's usage as langchain reports it; a call with none is left out."""
         if not usage:
             return
+        # LangChain reads OpenRouter's cached_tokens as cache_read and cache_write_tokens as
+        # cache_creation.
+        input_details = usage.get("input_token_details") or {}
         self.calls.append(
             CallUsage(
                 step=step,
                 model=model,
                 input_tokens=_count(usage.get("input_tokens")),
                 output_tokens=_count(usage.get("output_tokens")),
-                cached_tokens=_count((usage.get("input_token_details") or {}).get("cache_read")),
+                cached_tokens=_count(input_details.get("cache_read")),
                 reasoning_tokens=_count((usage.get("output_token_details") or {}).get("reasoning")),
+                cache_write_tokens=_count(input_details.get("cache_creation")),
             )
         )
 
@@ -101,11 +116,12 @@ class UsageRecorder:
 
 @dataclass(frozen=True)
 class ModelPrice:
-    """A model's price in US dollars per token: input, output and cached input."""
+    """A model's price in US dollars per token: input, output, cache reads and cache writes."""
 
     prompt: Decimal
     completion: Decimal
     cache_read: Decimal | None = None
+    cache_write: Decimal | None = None
 
 
 class PriceError(RuntimeError):
@@ -143,7 +159,8 @@ def parse_prices(payload: Any, models: Iterable[str]) -> dict[str, ModelPrice]:
         if prompt is None or completion is None:
             continue
         cache_read = _price(pricing.get("input_cache_read"))
-        prices[entry["id"]] = ModelPrice(prompt, completion, cache_read)
+        cache_write = _price(pricing.get("input_cache_write"))
+        prices[entry["id"]] = ModelPrice(prompt, completion, cache_read, cache_write)
     return prices
 
 
@@ -232,10 +249,11 @@ def call_cost(call: CallUsage, prices: Mapping[str, ModelPrice] | None) -> Decim
     price = prices.get(call.model) if prices else None
     if price is None:
         return None
-    cached = call.cached_input
+    cached, written = call.cached_input, call.written_input
     return (
-        (call.input_tokens - cached) * price.prompt
+        (call.input_tokens - cached - written) * price.prompt
         + cached * _cache_price(price)
+        + written * _write_price(price)
         + call.output_tokens * price.completion
     )
 
@@ -243,6 +261,11 @@ def call_cost(call: CallUsage, prices: Mapping[str, ModelPrice] | None) -> Decim
 def _cache_price(price: ModelPrice) -> Decimal:
     """Return the price of a cached input token: the cache price, or the input price without one."""
     return price.prompt if price.cache_read is None else price.cache_read
+
+
+def _write_price(price: ModelPrice) -> Decimal:
+    """Return the price of an input token written to the cache, or the input price without one."""
+    return price.prompt if price.cache_write is None else price.cache_write
 
 
 def call_saving(call: CallUsage, prices: Mapping[str, ModelPrice] | None) -> Decimal | None:

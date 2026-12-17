@@ -34,6 +34,7 @@ from tests.fakes import (
     chunk,
     open_fixture_index,
     plan_json,
+    separate_translation_model,
     tool_reply,
 )
 
@@ -322,6 +323,7 @@ def real_pieces(index, tmp_path, monkeypatch):
     calls = {"input_tokens": 1000, "output_tokens": 100, "total_tokens": 1100}
     model = ScriptedChatModel(replies=[AIMessage(ANSWER, usage_metadata=calls)])
     translator = ScriptedTranslator()
+    translator.model_name = separate_translation_model(monkeypatch)
     monkeypatch.setattr(store, "open_index", lambda: index)
     monkeypatch.setattr(
         llm,
@@ -773,6 +775,7 @@ def test_the_results_file_holds_no_text_from_the_answer_the_chunks_or_the_key(
     index = open_fixture_index(build_fixture_index(tmp_path / "chroma", [canary_chunk]))
     model = ScriptedChatModel(replies=[AIMessage("CANARY-ANSWER [S1].")])
     translator = ScriptedTranslator()
+    translator.model_name = separate_translation_model(monkeypatch)
     monkeypatch.setattr(store, "open_index", lambda: index)
     monkeypatch.setattr(
         llm,

@@ -9,7 +9,13 @@ from src import config, i18n, llm, usage
 from src.chat import retrieval
 from src.rag import store
 from src.usage import ModelPrice, PriceCache, PriceError
-from tests.fakes import FailsAfterFirstCall, ScriptedChatModel, ScriptedTranslator, _open_index
+from tests.fakes import (
+    SEPARATE_TRANSLATION_MODEL,
+    FailsAfterFirstCall,
+    ScriptedChatModel,
+    ScriptedTranslator,
+    _open_index,
+)
 from tests.test_app_chat import (
     QUESTION,
     _ask,
@@ -29,7 +35,8 @@ ANSWER = "Spread it over four meals [S1]."
 # Round made-up prices (dollars per token), so the costs below are easy to check by hand.
 PRICES = {
     config.DEFAULT_ANSWER_MODEL: ModelPrice(Decimal("0.000001"), Decimal("0.00001")),
-    config.QUERY_TRANSLATION_MODEL: ModelPrice(Decimal("0.0000001"), Decimal("0.000001")),
+    # The rewrite's own name (tests/fakes.py), as the two share a model since T11.80.
+    SEPARATE_TRANSLATION_MODEL: ModelPrice(Decimal("0.0000001"), Decimal("0.000001")),
     config.EMBEDDING_MODEL: ModelPrice(Decimal("0.00000001"), Decimal("0")),
 }
 REWRITE_USAGE = {"input_tokens": 900, "output_tokens": 300, "total_tokens": 1200}
@@ -219,6 +226,7 @@ def test_details_lists_each_call_with_its_tokens_and_cost(monkeypatch, prices, i
     assert r"**This session:** 3,724 tokens · \$0.0074" in markdown
     [note] = [c.value for c in tab.caption if c.value.startswith("Costs are priced")]
     assert "Reasoning is shown as OpenRouter reports it and is not priced again" in note
+    assert "read from or written to the provider's prompt cache has its own price" in note
     assert "include the model's reasoning" not in note
 
 
@@ -275,6 +283,8 @@ def test_details_says_when_no_input_was_cached(monkeypatch, prices):
     assert _cache_captions(tab) == [expected]
 
 
+# The price read's error ends the page's run on purpose (T11.74's page_error line).
+@pytest.mark.page_error
 def test_the_answer_stays_in_the_history_whatever_the_price_read_does(monkeypatch):
     """The turn is in the history before the price read, so a rerun or an error then keeps it."""
 
@@ -287,6 +297,7 @@ def test_the_answer_stays_in_the_history_whatever_the_price_read_does(monkeypatc
     at = _ask(_start(), QUESTION)
     [*_, last] = at.session_state["messages"]
     assert last["result"].text == ANSWER
+    assert i18n.t("app.page_error", "en") in [error.value for error in at.error]
 
 
 def test_the_session_total_shows_before_any_turn_has_searched(monkeypatch, prices):

@@ -36,6 +36,7 @@ from tests.fakes import (
     ScriptedChatModel,
     ScriptedTranslator,
     build_fixture_index,
+    separate_translation_model,
 )
 from tests.test_app_account import APP, FakeUser
 from tests.test_ingest import make_source
@@ -342,6 +343,8 @@ def _record_chat(monkeypatch) -> ScriptedChatModel:
     """Record the first demo question as the coach, with scripted models and keyword embeddings."""
     model = ScriptedChatModel(replies=[AIMessage(CHAT_ANSWER)])
     translator = ScriptedTranslator()
+
+    separate_translation_model(monkeypatch)
 
     def build(name: str = config.DEFAULT_ANSWER_MODEL, *args, **kwargs):
         """Return the fake translator for the query translation model, else the answer fake."""

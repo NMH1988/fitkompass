@@ -46,7 +46,7 @@ flowchart LR
         HL --> ST
         WS <--> ST
         UI <-- "pages read and write:<br/>logs, sharing, recipes, bookings" --> ST
-        OR["<b>OpenRouter</b><br/>chat, reply drafts and review: openai/gpt-5-mini<br/>message drafts: openai/gpt-5-mini<br/>photo: openai/gpt-5-mini<br/>voice: openai/gpt-audio-mini<br/>dishes: openai/gpt-5-mini<br/>client notes: openai/gpt-5-mini<br/>suggested foods: openai/gpt-5-mini<br/>query translation: openai/gpt-5-nano<br/>embeddings: qwen/qwen3-embedding-8b"]:::ext
+        OR["<b>OpenRouter</b><br/>chat, reply drafts and review: openai/gpt-6-luna<br/>message drafts: openai/gpt-6-luna<br/>photo: openai/gpt-6-luna<br/>voice: openai/gpt-audio-mini<br/>dishes: openai/gpt-6-luna<br/>client notes: openai/gpt-6-luna<br/>suggested foods: openai/gpt-6-luna<br/>query translation: openai/gpt-6-luna<br/>embeddings: qwen/qwen3-embedding-8b"]:::ext
         AG -.-> OR
         TL -.-> OR
         CG -.-> OR
@@ -63,7 +63,7 @@ flowchart LR
 
 - A gymer has no free chat with the AI. They log food, weight and workouts by hand, talk with their coach in real time (diagram 5), and may press a button to have their own messages, a photo or a voice note turned into draft entries, or to get dish suggestions for a meal of the coach's plan (diagram 6). A coach's AI reads a client's figures within the scopes the client shares; beyond them, each AI use of a gymer's messages, files or plan has its own Art. 9 consent, given and withdrawn by the gymer: (a) drafts from their messages, (b) their coach's AI reading the thread, with a switch per use (chat, reply, review, foods), (c) a photo or a voice note, (d) dish suggestions, (e) client notes.
 - A coach's AI reads a client's week only within the scopes the client shares, and the thread only with consent (b)'s use on and an active relationship (diagram 4). Every draft, the coach's (a weekly review, a reply, a client note, a suggested foods list) and the gymer's (log entries, a dish), waits for a person's decision before anything is saved or sent (diagram 7 for a reply).
-- Dotted lines are paid calls through OpenRouter: the chat model, query translation and embeddings inside a search, the review's evidence search and draft, and the workflows' calls. Every call that may carry a gymer's messages, file or plan is pinned to the provider its consent's text names (OpenAI, no fallback). The chat socket runs no model: a message reaches a model only when a person presses a button.
+- Dotted lines are paid calls through OpenRouter: the chat model, query translation and embeddings inside a search, the review's evidence search and draft, and the workflows' calls. Every call that may carry a gymer's messages, file or plan is pinned to the provider its consent's text names (OpenAI, no fallback), and since T11.80 every other chat model call is pinned to OpenAI too (`config.CHAT_PROVIDERS`). The chat socket runs no model: a message reaches a model only when a person presses a button.
 
 ## 2. One knowledge base search (RAG)
 
@@ -85,7 +85,7 @@ flowchart TB
         end
         subgraph search ["One search, on the query the model wrote"]
             direction TB
-            Q["query, 1-500 characters"]:::user --> QT["query translation (openai/gpt-5-nano)<br/>3 rewrites + filters:<br/>topics, min_year, evidence tier"]:::agent
+            Q["query, 1-500 characters"]:::user --> QT["query translation (openai/gpt-6-luna)<br/>3 rewrites + filters:<br/>topics, min_year, evidence tier"]:::agent
             QT --> VS["vector search for the query<br/>and each rewrite, top 6 each,<br/>same metadata filter"]:::tool
             VS --> GATE{"query's own nearest chunk<br/>within distance 0.62?"}:::guard
             GATE -- "no (after a looser-filter retry)" --> NS["no excerpt close enough<br/>(the turn may end: not covered)"]:::deny
@@ -127,7 +127,7 @@ sequenceDiagram
         G-->>UI: fixed message, no API call
     else accepted
         G->>P: question in #lt;user_input#gt;
-        Note over P: query plan (openai/gpt-5-nano):<br/>its topics give the domain
+        Note over P: query plan (openai/gpt-6-luna):<br/>its topics give the domain
         P->>A: system prompt, recent history, question,<br/>the tools of the conversation's domain
         loop until a reply has no tool calls, at most 4 rounds
             A->>T: tool calls (name + JSON arguments)
@@ -253,13 +253,13 @@ flowchart TB
         M["the gymer's own new messages<br/>to their coach, at most 10 a press"]:::user --> CA{"consent (a)<br/>to the current text?"}:::guard
         F["a photo, JPEG or PNG, at most 5 MB,<br/>or a voice note recorded in the app,<br/>at most 60 seconds"]:::user --> CL["cleaned in memory: re-encoded from<br/>its pixels or samples alone,<br/>so no metadata or tag leaves the app"]:::guard
         CL --> CC{"consent (c)<br/>to the current text?"}:::guard
-        CC -- yes --> DT["describe or transcribe: the owner's fixed<br/>instruction and the file only<br/>photo: openai/gpt-5-mini<br/>voice: openai/gpt-audio-mini"]:::agent
+        CC -- yes --> DT["describe or transcribe: the owner's fixed<br/>instruction and the file only<br/>photo: openai/gpt-6-luna<br/>voice: openai/gpt-audio-mini"]:::agent
         CA -- yes --> GU{"input guard +<br/>domain guardrails"}:::guard
         DT -- "its text" --> GU
         CA -- no --> NO["nothing sent to a model"]:::deny
         CC -- no --> NO
         GU -- refused --> RF["no draft and no call for it<br/>(a message is marked finished,<br/>the run goes on with the next)"]:::deny
-        GU -- passed --> EX["extract entries, structured output,<br/>consent checked again right before<br/>message drafts: openai/gpt-5-mini"]:::agent
+        GU -- passed --> EX["extract entries, structured output,<br/>consent checked again right before<br/>message drafts: openai/gpt-6-luna"]:::agent
         EX --> CODE["code: foods matched to the USDA table,<br/>nutrients computed, the diary's rules checked"]:::tool
         USDA[("USDA table<br/>(CC0)")]:::data --> CODE
         CODE --> CARD["cards: foods with grams,<br/>a weight, workout sets"]:::ui

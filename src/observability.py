@@ -102,6 +102,9 @@ EVENTS = frozenset(
         # A failed timed sweep of the public demo's stores (T11.56): its status and the error's
         # diagnostic only; never a session ID or a path.
         "public_demo_sweep",
+        # An error a page's code did not catch, in a page's run, a fragment or a widget's callback
+        # (T11.74, src/page_errors.py): its diagnostic only; never its message or traceback.
+        "page_error",
         LOG_FAILED_EVENT,
     }
 )
@@ -252,13 +255,57 @@ def configure_logging(level: str | int | None = None, stream: IO[str] | None = N
     tracing.configure_tracing()
 
 
+class _LevelFilter(logging.Filter):
+    """Drop a library logger's records below a level, whatever level the logger itself has."""
+
+    # Found by this marker, not by class: Streamlit's reloader can define the class again.
+    is_app_filter = True
+
+    def __init__(self, level: int) -> None:
+        """Keep the records from `level` up."""
+        super().__init__()
+        self.level = level
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Return True for a record at or above the filter's level."""
+        return record.levelno >= self.level
+
+
+def _with_children(names: tuple[str, ...]) -> list[logging.Logger]:
+    """Return these loggers and every logger under them that exists now."""
+    # A logger's own filters see only the records created on it, not those a child logger
+    # propagates to it, so each child gets the filter too. A copy of the manager's dict, as another
+    # thread may add a logger meanwhile; a PlaceHolder is a name no logger has been made for yet.
+    prefixes = tuple(f"{name}." for name in names)
+    existing = list(logging.Logger.manager.loggerDict.items())
+    children = [
+        logger
+        for name, logger in existing
+        if isinstance(logger, logging.Logger) and name.startswith(prefixes)
+    ]
+    named = [logging.getLogger(name) for name in names]
+    return named + [child for child in children if child not in named]
+
+
+def _drop_below(logger: logging.Logger, level: int) -> None:
+    """Give the logger the app's level filter once, at this level."""
+    found = next((f for f in logger.filters if getattr(f, "is_app_filter", False)), None)
+    if found is None:
+        logger.addFilter(_LevelFilter(level))
+    else:
+        found.level = level
+
+
 def capture_library_logs(names: tuple[str, ...], level: int = logging.WARNING) -> None:
     """Send these libraries' records, from `level` up, through the app's JSON handler only."""
     # For the server under the chat socket (T11.4a, T11.4b): uvicorn's and asyncio's own lines could
     # quote a client's address, a request line or an error's traceback. Through the JSON formatter
     # each becomes a line with its level and logger name only (the event `unnamed_event`), never its
     # text or arguments; propagate is off, so no other handler (Python's last resort) prints them.
-    # Call configure_logging() first.
+    # Streamlit's parse of its config sets uvicorn's and the WebSocket library's loggers' levels and
+    # handlers again (its console handler at INFO) until the caller's hook captures them again, but
+    # leaves their filters: the level filter on them and on their child loggers drops what is below
+    # `level` in between (T11.79). Call configure_logging() first.
     app_logger = logging.getLogger(LOGGER_NAME)
     handler = next((h for h in app_logger.handlers if getattr(h, "is_app_handler", False)), None)
     if handler is None:
@@ -269,3 +316,5 @@ def capture_library_logs(names: tuple[str, ...], level: int = logging.WARNING) -
             library.handlers = [handler]
             library.setLevel(level)
             library.propagate = False
+        for logger in _with_children(names):
+            _drop_below(logger, level)
