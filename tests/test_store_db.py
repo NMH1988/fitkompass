@@ -61,6 +61,7 @@ TABLES = {
     "request_days",
     "request_minutes",
     "app_spend",
+    "store_key_check",
 }
 # SQLite's own table behind recipes' AUTOINCREMENT (T11.8): the highest recipe ID, no user data.
 SQLITE_SEQUENCE = "sqlite_sequence"
@@ -606,7 +607,8 @@ def test_deleted_rows_are_overwritten_in_the_file(tmp_path):
     assert b"CANARY-DELETED" not in path.read_bytes()
 
 
-@pytest.mark.parametrize("table", sorted(TABLES))
+# The key's check table holds the one row the migration wrote (tests/test_store_sealing.py).
+@pytest.mark.parametrize("table", sorted(TABLES - {"store_key_check"}))
 def test_every_valid_row_is_accepted(store_conn, table):
     """The test's valid rows really are valid, so the refusals below test one thing each."""
     _seed(store_conn)
@@ -1211,7 +1213,9 @@ def test_an_upgraded_message_is_not_from_an_ai_draft(tmp_path):
 _CHILD_WRITE = """
 import sys
 from pathlib import Path
+from src import config
 from src.store import db, users
+config.STORE_PATH = Path(sys.argv[1])  # the real store's path, so both processes use one key
 with db.connect(Path(sys.argv[1])) as conn:
     users.create_user(conn, "gym-child", "gymer", "Child Process")
 """
@@ -1233,7 +1237,9 @@ def test_the_store_is_in_write_ahead_log_mode(tmp_path):
 def test_an_existing_store_is_moved_to_wal_with_its_data_kept(tmp_path):
     """A file written in the old rollback-journal mode is switched on connect; nothing is lost."""
     path = tmp_path / "s.sqlite3"
-    audit_rows = _old_file(path, len(schema.MIGRATIONS))
+    # One version back: a file built by the scripts alone at the newest version lacks the key's
+    # check value, which only the migration writes, and would not open.
+    audit_rows = _old_file(path, len(schema.MIGRATIONS) - 1)
     plain = sqlite3.connect(path)
     assert plain.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
     plain.close()
@@ -1289,9 +1295,11 @@ def test_a_second_writer_waits_for_the_first_instead_of_failing(tmp_path):
         assert _user_ids(first) == ["gym-first", "gym-second"]
 
 
-def test_a_second_process_writes_while_the_app_holds_the_store_open(tmp_path):
+def test_a_second_process_writes_while_the_app_holds_the_store_open():
     """Another process writes while this one is inside a read (WAL: a commit never waits)."""
-    path = tmp_path / "s.sqlite3"
+    # The real store's path (the test's own, tests/conftest.py) and the key from the environment
+    # the child inherits: a temporary store's key lives only in the process that made it.
+    path = config.STORE_PATH
     with db.connect(path) as conn:
         conn.execute("BEGIN")
         assert _user_ids(conn) == []

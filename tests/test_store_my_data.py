@@ -255,8 +255,10 @@ def test_a_gymers_export_holds_all_their_rows_as_json(full_world):
         r[0] for r in full_world.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     # sqlite_sequence is SQLite's own counter behind recipes' AUTOINCREMENT (T11.8), no user data;
-    # app_spend is the app's spend per day (T11.68), with no user either.
-    assert set(document) == (tables - {"users", "sqlite_sequence", "app_spend"}) | {"user"}
+    # app_spend is the app's spend per day (T11.68), and store_key_check the key's check value
+    # (T11.77), with no user either.
+    left_out = {"users", "sqlite_sequence", "app_spend", "store_key_check"}
+    assert set(document) == (tables - left_out) | {"user"}
     assert document["user"]["id"] == world.SHARED
     for table in ("profile_entries", "body_measurements", "nutrition_targets"):
         assert len(document[table]) == 1 and document[table][0]["user_id"] == world.SHARED

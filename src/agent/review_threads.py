@@ -15,9 +15,11 @@ The file is prepared like the store's (owner-only on POSIX), opened per unit of 
 overwritten in the file and not left in the `-wal` file (docs/SECURITY.md).
 
 Every state and pending write is sealed with the store's key (T11.77) (AES-256-GCM, through
-LangGraph's EncryptedSerializer), so a copy of the file shows a run's state only as ciphertext; a
-plain one an older version wrote is sealed when the file is next opened, and a plain one found
-after that is refused. The metadata stays readable: the coach's and the client's keyed IDs, the
+LangGraph's EncryptedSerializer), so a copy of the file shows a run's state only as ciphertext; the
+plain ones an older version wrote are sealed once, the first time a version that seals opens the
+file, which then records that in the file's `user_version`; a plain one found after that is
+refused, so whoever can write the file without the key cannot hand a run a state of their own. The
+metadata stays readable: the coach's and the client's keyed IDs, the
 `turn_id` and the prompt's version, which the delete above filters by (no text, no value).
 """
 
@@ -59,6 +61,12 @@ _PLAIN_WRITES = (
 )
 _SEAL_WRITE = "UPDATE writes SET type = ?, value = ? WHERE rowid = ?"
 _PLAIN_BLOB = "A review run's saved state was not sealed with the store's key."
+# The file's user_version once its plain blobs were sealed: from then on a plain blob is refused,
+# never sealed, so the sealing runs once per file, not on every open.
+_SEALED_VERSION = 1
+_READ_VERSION = "PRAGMA user_version"
+_MARK_SEALED = "PRAGMA user_version = 1"
+_BEGIN_WRITE = "BEGIN IMMEDIATE"
 
 
 def threads_path(store_path: Path) -> Path:
@@ -131,11 +139,21 @@ def _serializer(cipher: crypto.StoreCipher) -> _SealedSerializer:
     return _SealedSerializer(_ThreadCipher(cipher), serde=_strict_serializer())
 
 
+def _file_version(conn: sqlite3.Connection) -> int:
+    """Return the threads file's user_version: _SEALED_VERSION once its plain blobs were sealed."""
+    return conn.execute(_READ_VERSION).fetchone()[0]
+
+
 def _seal_plain_blobs(conn: sqlite3.Connection, cipher: crypto.StoreCipher) -> None:
-    """Seal the blobs an older version wrote unsealed, then move them out of the log."""
+    """Seal, once per file, the blobs an older version wrote unsealed; move them out of the log."""
+    if _file_version(conn) >= _SEALED_VERSION:
+        return
     sealer = _ThreadCipher(cipher)
     sealed_any = False
     with conn:  # one transaction: committed at the end, rolled back on any error
+        conn.execute(_BEGIN_WRITE)  # takes the write lock, so two sessions never both seal
+        if _file_version(conn) >= _SEALED_VERSION:
+            return
         for table_read, update in (
             (_PLAIN_CHECKPOINTS, _SEAL_CHECKPOINT),
             (_PLAIN_WRITES, _SEAL_WRITE),
@@ -144,6 +162,7 @@ def _seal_plain_blobs(conn: sqlite3.Connection, cipher: crypto.StoreCipher) -> N
                 name, sealed = sealer.encrypt(blob)
                 conn.execute(update, (f"{kind}+{name}", sealed, row_id))
                 sealed_any = True
+        conn.execute(_MARK_SEALED)  # in the same transaction as the blobs it vouches for
     if sealed_any:  # the plain copies leave the write-ahead log, as after a delete
         conn.execute(_CHECKPOINT_WAL)
 

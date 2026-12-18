@@ -65,6 +65,12 @@ PREFERENCE_TEXT = Column("preferences", "text")
 REVIEW_DRAFT = Column("ai_reviews", "draft")
 REVIEW_FINAL = Column("ai_reviews", "final")
 
+# The store's one check value (not personal data): a known text sealed under the key when the
+# store starts sealing, opened on every connection, so a wrong key is refused before it seals a
+# value that the right key could never open (db.migrate()).
+KEY_CHECK = Column("store_key_check", "value")
+KEY_CHECK_TEXT = "fitkompass store key check"
+
 # Every sealed column; the migration that seals an older store's rows reads this list.
 SEALED = (
     MESSAGE_TEXT,

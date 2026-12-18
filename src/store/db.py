@@ -58,6 +58,9 @@ _JOURNAL_SIZE_LIMIT = "PRAGMA journal_size_limit = 0"
 _DATABASES = "PRAGMA database_list"
 _MAIN = "main"
 _SCHEMA_VERSION = "PRAGMA user_version"
+# The key's check value (crypto.KEY_CHECK), written once when the store starts sealing.
+_READ_KEY_CHECK = "SELECT value FROM store_key_check WHERE id = 1"
+_ADD_KEY_CHECK = "INSERT INTO store_key_check (id, value) VALUES (1, ?)"
 # IMMEDIATE takes the write lock at once, so two sessions migrating (or writing) at the same time
 # wait for each other (up to the busy timeout) instead of failing halfway.
 _BEGIN = "BEGIN IMMEDIATE"
@@ -105,19 +108,40 @@ def schema_version(conn: sqlite3.Connection) -> int:
     return conn.execute(_SCHEMA_VERSION).fetchone()[0]
 
 
+def _check_key(conn: sqlite3.Connection) -> None:
+    """Open the store's check value with the connection's key; StoreError if it does not open."""
+    # Fail closed: with a wrong key the store would seal new values under it, which the right key
+    # could never open, and every read of an older value would fail. A missing row counts as a
+    # wrong key. StoreError is raised outside the `except`, so it has no __context__.
+    row = conn.execute(_READ_KEY_CHECK).fetchone()
+    text = None
+    if row is not None:
+        try:
+            text = crypto.open_value(conn, row[0], crypto.KEY_CHECK)
+        except StoreError:
+            pass
+    if text != crypto.KEY_CHECK_TEXT:
+        raise StoreError(_NO_KEY)
+
+
 def migrate(conn: sqlite3.Connection) -> None:
-    """Run the migrations the database has not had yet, all in one transaction."""
+    """Check the key, then run the migrations the database has not had yet, in one transaction."""
     sealed = False
     with transaction(conn):
         version = schema_version(conn)
         if version > len(MIGRATIONS):
             raise StoreError("The data file was written by a newer version of the app.")
+        if version >= SEALED_SINCE:  # a store that seals: never touched with another key
+            _check_key(conn)
         for script in MIGRATIONS[version:]:
             conn.executescript(script)
         # The rows written before the store sealed its free-text columns are sealed once, in the
-        # same transaction as the migration that starts it (T11.77).
+        # same transaction as the migration that starts it (T11.77), and the key's check value
+        # is written with them, so the store's first key is the one it keeps.
         if version < SEALED_SINCE <= len(MIGRATIONS):
             sealing.seal_plain_rows(conn)
+            check = crypto.seal(conn, crypto.KEY_CHECK_TEXT, crypto.KEY_CHECK)
+            conn.execute(_ADD_KEY_CHECK, (check,))
             sealed = version > 0
     if sealed:  # the plain copies leave the write-ahead log now, as after a delete
         checkpoint(conn)

@@ -299,13 +299,50 @@ def test_the_export_holds_every_sealed_value_as_plain_text(store_conn):
     assert CANARIES[crypto.REVIEW_DRAFT] in coach
 
 
-def test_the_real_store_with_another_key_reads_nothing(store_conn, monkeypatch):
-    """Opened with another key, a sealed value is the fixed StoreError, never ciphertext."""
+def test_the_real_store_does_not_open_with_another_key(store_conn, monkeypatch):
+    """Another key is refused at the connection, before it could read or seal a value."""
     relationship = world.build(store_conn)[world.SHARED]
     messages.send_message(store_conn, world.SHARED, relationship, "hello")
     monkeypatch.setenv(config.STORE_KEY_ENV_NAME, OTHER_KEY)
-    with db.connect() as conn, pytest.raises(db.StoreError):
-        messages.list_messages(conn, world.SHARED, relationship)
+    with pytest.raises(db.StoreError) as caught, db.connect():
+        pass
+    assert str(caught.value) == "The data file's key is not set or not valid."
+    assert caught.value.__context__ is None
+    monkeypatch.setenv(config.STORE_KEY_ENV_NAME, TEST_STORE_KEY)
+    with db.connect() as conn:
+        listed = messages.list_messages(conn, world.SHARED, relationship)
+        assert [row["text"] for row in listed] == ["hello"]
+
+
+def test_a_value_sealed_with_another_key_does_not_open(store_conn):
+    """A stored value sealed under another key is the fixed StoreError, never ciphertext."""
+    other = crypto.StoreCipher(base64.urlsafe_b64decode(OTHER_KEY))
+    with pytest.raises(db.StoreError):
+        crypto.open_value(store_conn, other.seal("hello", crypto.MESSAGE_TEXT), crypto.MESSAGE_TEXT)
+
+
+def test_the_store_holds_one_check_value_sealed_with_its_key(store_conn):
+    """The key's check value is one sealed row that opens to the known text."""
+    rows = store_conn.execute("SELECT id, value FROM store_key_check").fetchall()
+    assert [row["id"] for row in rows] == [1]
+    assert crypto.KEY_CHECK_TEXT not in rows[0]["value"]
+    assert crypto.open_value(store_conn, rows[0]["value"], crypto.KEY_CHECK) == (
+        crypto.KEY_CHECK_TEXT
+    )
+
+
+def test_the_check_value_is_never_changed_in_place(store_conn):
+    """Its trigger refuses an update, as every record table's does."""
+    with pytest.raises(sqlite3.IntegrityError, match="never changed in place"):
+        store_conn.execute("UPDATE store_key_check SET value = value")
+
+
+def test_a_store_without_its_check_value_does_not_open(store_conn):
+    """A missing check row counts as a wrong key: the store stays closed."""
+    path = Path(store_conn.execute("PRAGMA database_list").fetchone()[2])
+    store_conn.execute("DELETE FROM store_key_check")
+    with pytest.raises(db.StoreError), db.connect(path):
+        pass
 
 
 # --- The migration ----------------------------------------------------------------------------
@@ -347,8 +384,11 @@ def test_moving_to_schema_23_seals_every_existing_row(tmp_path, monkeypatch):
         found = conn.execute("SELECT type, name, sql FROM sqlite_master ORDER BY name")
         assert [tuple(row) for row in found] == expected
         # The sealing dropped the never-changed triggers and made them again as they were; the
-        # two client_notes triggers are made by migration 23's rebuild, so they are compared too.
+        # two client_notes triggers are made by migration 23's rebuild, so they are compared too;
+        # the key check's table and its trigger are new in that migration.
         triggers_after = dict(conn.execute(_TRIGGERS).fetchall())
+        assert "store_key_check_never_changed" in triggers_after
+        del triggers_after["store_key_check_never_changed"]
         assert triggers_after == triggers_before
         assert db.checkpoint(conn)
     assert b"CANARY" not in _store_bytes(path)
@@ -412,30 +452,67 @@ def test_a_run_s_state_is_sealed_in_the_threads_file():
     assert b"CANARY-THREAD" not in _store_bytes(path)
 
 
-def test_a_plain_blob_from_an_older_version_is_sealed_when_the_file_opens():
-    """A checkpoint written unsealed is sealed on the next open and then reads back."""
-    config_ = {"configurable": {"thread_id": "review-old", "checkpoint_ns": ""}}
-    path = review_threads.threads_path(config.STORE_PATH)
+def _put_plain_checkpoint(path: Path, thread_id: str, draft: str, checkpoint_id: str) -> dict:
+    """Write one checkpoint unsealed, as an older version (or a planted write) would; its config."""
+    config_ = {"configurable": {"thread_id": thread_id, "checkpoint_ns": ""}}
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, check_same_thread=False)
     old = review_threads.SqliteSaver(conn, serde=review_threads._strict_serializer())
     old.setup()
     checkpoint = {
         "v": 1,
-        "id": "1f0a0000-0000-6000-8000-000000000002",
+        "id": checkpoint_id,
         "ts": "2026-12-17T00:00:00+00:00",
-        "channel_values": {"draft": "CANARY-OLD-THREAD"},
+        "channel_values": {"draft": draft},
         "channel_versions": {"draft": 1},
         "versions_seen": {},
     }
     saved = old.put(config_, checkpoint, {}, {"draft": 1})
+    conn.commit()
     conn.close()
+    return saved
+
+
+def _file_version(path: Path) -> int:
+    """Return the threads file's user_version, read on a plain connection."""
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute("PRAGMA user_version").fetchone()[0]
+    finally:
+        conn.close()
+
+
+def test_a_plain_blob_from_an_older_version_is_sealed_when_the_file_opens():
+    """A checkpoint written unsealed is sealed on the next open and then reads back."""
+    path = review_threads.threads_path(config.STORE_PATH)
+    saved = _put_plain_checkpoint(
+        path, "review-old", "CANARY-OLD-THREAD", "1f0a0000-0000-6000-8000-000000000002"
+    )
     assert b"CANARY-OLD-THREAD" in _store_bytes(path)
+    assert _file_version(path) == 0
     with review_threads.open_saver(config.STORE_PATH) as saver:
         loaded = saver.get_tuple(saved)
         assert loaded.checkpoint["channel_values"]["draft"] == "CANARY-OLD-THREAD"
     assert all("+" in kind for kind, _ in _blobs(path))
     assert b"CANARY-OLD-THREAD" not in _store_bytes(path)
+    assert _file_version(path) == 1
+
+
+def test_a_plain_blob_written_after_the_first_sealing_is_refused_not_sealed():
+    """Once the file is marked sealed, a planted plain checkpoint stays plain and never loads."""
+    path = review_threads.threads_path(config.STORE_PATH)
+    with review_threads.open_saver(config.STORE_PATH):
+        pass
+    assert _file_version(path) == 1
+    planted = _put_plain_checkpoint(
+        path, "review-planted", "CANARY-PLANTED", "1f0a0000-0000-6000-8000-000000000003"
+    )
+    with (
+        pytest.raises(review_threads.StoreUnavailable),
+        review_threads.open_saver(config.STORE_PATH) as saver,
+    ):
+        saver.get_tuple(planted)
+    assert ("msgpack", True) in {(kind, b"CANARY-PLANTED" in blob) for kind, blob in _blobs(path)}
 
 
 def test_a_plain_blob_is_never_loaded():

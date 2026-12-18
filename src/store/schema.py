@@ -1132,7 +1132,8 @@ PRAGMA user_version = 22;
 # (notes.add_client_note()); the table is built again without it, everything else as it was.
 # Nothing refers to client_notes but its own `replaces`, so dropping the old table after the copy
 # breaks no reference. The rows of the free-text columns are sealed right after this script, in
-# the same transaction (src/store/sealing.py, db.migrate()).
+# the same transaction (src/store/sealing.py, db.migrate()), which also writes the key's check
+# value into store_key_check (one row, no personal data): every later connection opens it first.
 _V23 = """
 CREATE TABLE client_notes_v23 (
     id INTEGER PRIMARY KEY,
@@ -1167,6 +1168,13 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 CREATE TRIGGER client_notes_prompt_version_known BEFORE INSERT ON client_notes
 WHEN NEW.prompt_version = 'unknown'
 BEGIN SELECT RAISE(ABORT, 'a new note names its prompt version'); END;
+
+CREATE TABLE store_key_check (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    value TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER store_key_check_never_changed BEFORE UPDATE ON store_key_check
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 
 PRAGMA user_version = 23;
 """

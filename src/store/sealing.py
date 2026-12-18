@@ -1,4 +1,4 @@
-"""Sealing the rows an older store wrote in plain text, once, as it moves to schema 22 (T11.77).
+"""Sealing the rows an older store wrote in plain text, once, as it moves to schema 23 (T11.77).
 
 `db.migrate()` calls `seal_plain_rows()` right after migration 23, in the same transaction, so a
 store is either all plain (before) or all sealed (after), never half of each: any error rolls the
