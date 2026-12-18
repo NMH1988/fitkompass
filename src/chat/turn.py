@@ -84,6 +84,7 @@ def _log_turn(
         for chunk in trace.chunks
         if chunk.metadata.get("source_id")
     )
+    totals = usage.TurnUsage(tuple(result.usage))
     logger.info(
         "turn",
         extra={
@@ -95,7 +96,12 @@ def _log_turn(
             "source_ids": list(source_ids),
             "tools": [run.name for run in trace.tool_runs],
             "tool_statuses": [run.status for run in trace.tool_runs],
-            "tokens": sum(call.tokens for call in result.usage),
+            "tokens": totals.tokens,
+            # The input tokens and the part of them the provider's prompt cache served (T11.75),
+            # over every call of the turn, read as the Details tab reads them; cached never above
+            # the input.
+            "input_tokens": totals.input_tokens,
+            "cached_tokens": totals.cached_tokens,
             "cost_usd": _cost_text(result, prices),
             "duration_ms": round(seconds * 1000),
             "searches": trace.searches,
