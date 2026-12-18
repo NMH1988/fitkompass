@@ -18,9 +18,11 @@ Every state and pending write is sealed with the store's key (T11.77) (AES-256-G
 LangGraph's EncryptedSerializer), so a copy of the file shows a run's state only as ciphertext; the
 plain ones an older version wrote are sealed once, the first time a version that seals opens the
 file, which then records that in the file's `user_version`; a plain one found after that is
-refused, so whoever can write the file without the key cannot hand a run a state of their own. The
-metadata stays readable: the coach's and the client's keyed IDs, the
-`turn_id` and the prompt's version, which the delete above filters by (no text, no value).
+refused. The mark lives in the file, and a sealed blob is not bound to its run, so whoever can
+write the file can still reset the mark, swap a run's blobs for another's or delete them: sealing
+hides a run's state, it does not make the file tamper-proof. The metadata stays readable: the
+coach's and the client's keyed IDs, the `turn_id` and the prompt's version, which the delete above
+filters by (no text, no value).
 """
 
 import logging
@@ -110,8 +112,9 @@ class _SealedSerializer(EncryptedSerializer):
 
     def loads_typed(self, data: tuple[str, bytes]) -> object:
         """Return the value of a sealed blob; StoreError for a plain one (never loaded)."""
-        # LangGraph's own loads a plain blob as it is; whoever could write the file could then
-        # hand a run a state of their own, so only a blob sealed with the key is read.
+        # LangGraph's own loads a plain blob as it is, so whoever could write the file without the
+        # key could make up a run's state; only a blob sealed with the key is read (a sealed blob
+        # can still be moved between runs, as the module's docstring says).
         if "+" not in data[0]:
             raise db.StoreError(_PLAIN_BLOB)
         return super().loads_typed(data)
@@ -173,6 +176,8 @@ def open_saver(store_path: Path) -> Iterator[SqliteSaver]:
     # A file that cannot be prepared, opened or written (another session holding its lock past the
     # busy timeout, say) gives the store's one fixed error, with the class name logged only, as
     # account.open_store() does: an error's text may name the path (T9.16).
+    # The file has no key check of its own: every caller opens the store first, whose connection
+    # refuses a wrong key (db._check_key()), so no blob is sealed here under a key it refused.
     try:
         target = threads_path(store_path)
         cipher = db.cipher_for(store_path)  # the store's key: without it the file stays closed
