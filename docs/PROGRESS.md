@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-14 · T11.75 The turn's log line carries the cached tokens, and the system prompts stay a stable prefix · PR not opened yet (issue not opened yet)](progress/2026-12-14-T11.75.md)
+- [2026-12-14 · T11.75 The turn's log line carries the cached tokens, and the system prompts stay a stable prefix · PR not opened yet (closes NMH1988/fitkompass#250)](progress/2026-12-14-T11.75.md)
 - [2026-12-15 · T11.80 The app moves off OpenAI's retired GPT-5 models onto openai/gpt-6-luna · NMH1988/fitkompass#245 (closes NMH1988/fitkompass#244)](progress/2026-12-15-T11.80.md)
 - [2026-12-16 · T1.18 CI: tokenizers pinned at 0.23.3, as 1.0.0's wheel states no licence · NMH1988/fitkompass#249 (closes NMH1988/fitkompass#248)](progress/2026-12-16-T1.18.md)
 - [2026-12-14 · T12.2 The new stack's licences checked and recorded, and a licence check for JavaScript packages · NMH1988/fitkompass#237 (closes NMH1988/fitkompass#228)](progress/2026-12-14-T12.2.md)
