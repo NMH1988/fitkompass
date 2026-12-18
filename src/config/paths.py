@@ -62,7 +62,8 @@ FLOW_EVAL_BASELINE_PATHS: dict[str, Path] = {
 FLOW_EVAL_MEDIA_DIR = PROJECT_ROOT / "data" / "eval_media"
 
 # The store of signed-in users' data (T9.6, D13): one SQLite file in a gitignored folder, local.
-# Not encrypted: anyone who can read the file reads the data (docs/SECURITY.md).
+# Its free-text columns are sealed with the store's key (T11.77, D39); the rest is readable to
+# anyone who can read the file, unless the disk is encrypted (docs/SECURITY.md).
 STORE_DIR = PROJECT_ROOT / "data" / "store"
 STORE_PATH = STORE_DIR / "fitkompass.sqlite3"
 # The weekly review workflow's checkpointer (T9.16, D12): a SqliteSaver file next to the store file

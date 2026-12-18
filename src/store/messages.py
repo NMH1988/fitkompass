@@ -31,7 +31,7 @@ import sqlite3
 from datetime import datetime
 
 from src import config
-from src.store import ai_consents, values
+from src.store import ai_consents, crypto, values
 from src.store.access import NotFound, role_of
 from src.store.db import StoreError, transaction
 
@@ -114,7 +114,8 @@ def send_message(
             raise NotFound  # read-only after the end: the same answer as a foreign thread
         if from_ai_draft and relationship["coach_id"] != sender_id:
             raise NotFound
-        row = (relationship_id, sender_id, checked, sent, int(from_ai_draft), prompt_version)
+        sealed = crypto.seal(conn, checked, crypto.MESSAGE_TEXT)
+        row = (relationship_id, sender_id, sealed, sent, int(from_ai_draft), prompt_version)
         return conn.execute(_INSERT, row).lastrowid
 
 
@@ -132,7 +133,8 @@ def list_messages(
     bound = -1 if limit is None else values.whole_number(limit, "limit", minimum=1)
     with transaction(conn):
         _thread_side(conn, reader_id, relationship_id)
-        return [dict(row) for row in conn.execute(_THREAD, (relationship_id, after_id, bound))]
+        rows = conn.execute(_THREAD, (relationship_id, after_id, bound)).fetchall()
+    return [crypto.opened(conn, row, crypto.MESSAGE_TEXT) for row in rows]
 
 
 def _ai_thread(
@@ -225,7 +227,7 @@ def thread_for_coach_ai(
     with transaction(conn):
         relationship_id = _ai_thread(conn, coach_id, client_id, use, version)
         rows = conn.execute(_WINDOW, (relationship_id, first, last, bound)).fetchall()
-    return [dict(row) for row in reversed(rows)]
+    return [crypto.opened(conn, row, crypto.MESSAGE_TEXT) for row in reversed(rows)]
 
 
 def client_messages_for_coach_ai(
@@ -249,7 +251,7 @@ def client_messages_for_coach_ai(
         rows = conn.execute(
             _CLIENT_WINDOW, (relationship_id, client_id, first, last, bound)
         ).fetchall()
-    return [dict(row) for row in reversed(rows)]
+    return [crypto.opened(conn, row, crypto.MESSAGE_TEXT) for row in reversed(rows)]
 
 
 def client_messages_for_notes(
@@ -275,4 +277,4 @@ def client_messages_for_notes(
         rows = conn.execute(
             _CLIENT_WINDOW, (relationship_id, client_id, first, last, bound)
         ).fetchall()
-    return [dict(row) for row in reversed(rows)]
+    return [crypto.opened(conn, row, crypto.MESSAGE_TEXT) for row in reversed(rows)]

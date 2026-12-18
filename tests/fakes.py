@@ -32,6 +32,8 @@ from src.profile import UserProfile
 from src.rag import store
 from src.tools.food import TABLE_COLUMNS, Food
 
+# The store's key in tests (T11.77): an obvious fake, the URL-safe base64 of 32 ASCII bytes.
+TEST_STORE_KEY = "ZmFrZS10ZXN0LXN0b3JlLWtleS1ub3QtcmVhbC0zMmI="
 # What the test files of the answer's language parts hold (tests/conftest.py, T7.2).
 TEST_LANGUAGE_PARTS = {
     "en": "Test language part: write the answer in English.",

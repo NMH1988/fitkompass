@@ -8,7 +8,7 @@ import pytest
 
 from src import chat, coach_thread, config, guard, llm, reply_drafting
 from src.agent import replies as workflow
-from src.store import ai_consents, messages, users
+from src.store import ai_consents, crypto, messages, users
 from tests import store_world as world
 from tests.fakes import ScriptedTranslator
 
@@ -78,7 +78,12 @@ def _sent_at(conn, rel, sender, text, when: datetime):
     """Store a message as sent at a given time."""
     conn.execute(
         "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
-        (rel, sender, text, when.astimezone(UTC).isoformat(timespec="seconds")),
+        (
+            rel,
+            sender,
+            crypto.seal(conn, text, crypto.MESSAGE_TEXT),
+            when.astimezone(UTC).isoformat(timespec="seconds"),
+        ),
     )
 
 

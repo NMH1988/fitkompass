@@ -32,7 +32,8 @@ def _ask(conn, gymer=world.SHARED, name=NAME, note=NOTE):
 
 def _rows(conn, table):
     """Return every row of a table as a dict."""
-    return [dict(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY id")]
+    rows = conn.execute(f"SELECT * FROM {table} ORDER BY id")
+    return [world.opened(conn, table, row) for row in rows]
 
 
 def _audit(conn):
