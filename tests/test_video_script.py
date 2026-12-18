@@ -1,6 +1,5 @@
 """What the presentation videos' approved scripts must and must not say (T9.28, T11.49)."""
 
-import json
 import re
 
 from scripts import make_video
@@ -132,19 +131,6 @@ def _capstone_scene(scene_id: str) -> str:
     return " ".join(next(s for s in CAPSTONE_SCENES if s.id == scene_id).narration)
 
 
-def _numbers(value) -> list[float]:
-    """Return every number in a parsed JSON value, however deep."""
-    if isinstance(value, bool):
-        return []
-    if isinstance(value, int | float):
-        return [float(value)]
-    if isinstance(value, dict):
-        return [number for item in value.values() for number in _numbers(item)]
-    if isinstance(value, list):
-        return [number for item in value for number in _numbers(item)]
-    return []
-
-
 def test_the_capstone_script_has_its_scenes_in_order():
     """The approved script's scenes, from the opening to the credits, each with its own id."""
     assert [scene.id for scene in CAPSTONE_SCENES] == CAPSTONE_SCENE_IDS
@@ -215,14 +201,18 @@ def test_no_capstone_line_claims_a_medical_use_or_an_endorsement():
     assert "is affiliated with or endorses it" in credits[-1]
 
 
-def test_the_baselines_card_shows_only_committed_rates():
-    """Every rate on the evaluation card is a committed baseline's value, rounded to two places."""
-    values = set()
-    for path in sorted((make_video.ROOT / "data").glob("eval_baseline*.json")):
-        values |= {round(n, 2) for n in _numbers(json.loads(path.read_text(encoding="utf-8")))}
+# The rates the published video's evaluation card showed: the committed baselines of the time
+# (drafts 1.00, voice-note food precision and recall 0.91, the coach chat's recall 0.90 and
+# precision 1.00, the review's precision 1.00, the research chat's found 0.8235 and cited 0.8039).
+# T11.80 replaced all but the voice notes' with runs on another model, so the card, a record of
+# the video like its description, is checked against the rates it was made from.
+CAPSTONE_CARD_RATES = [1.00, 0.91, 0.90, 1.00, 1.00, 0.82, 0.80]
+
+
+def test_the_baselines_card_shows_the_rates_it_was_made_from():
+    """The evaluation card keeps the rates of the baselines the published video was made from."""
     rates = [float(rate) for line in CAPSTONE_CARDS["evaluation"] for rate in RATE.findall(line)]
-    assert len(rates) >= 5
-    assert [rate for rate in rates if rate not in values] == []
+    assert rates == CAPSTONE_CARD_RATES
 
 
 def test_the_capstone_credits_name_the_voice_its_licence_and_this_repositorys_sources():

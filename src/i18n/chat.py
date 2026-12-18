@@ -87,7 +87,8 @@ EN: dict[str, str] = {
     "usage.cached_none": "None of this answer's input came from the provider's prompt cache.",
     "usage.explain": (
         "Costs are priced on the input and output tokens, with OpenRouter's prices per token, "
-        "read once a day. Reasoning is shown as OpenRouter reports it and is not priced again; "
+        "read once a day; input read from or written to the provider's prompt cache has its own "
+        "price. Reasoning is shown as OpenRouter reports it and is not priced again; "
         'it can be higher than the output count. "price unknown" means the prices could not be '
         "read when the answer ended."
     ),
@@ -301,7 +302,9 @@ DE: dict[str, str] = {
     "usage.cached_none": "Keine Eingabe dieser Antwort kam aus dem Prompt-Cache des Anbieters.",
     "usage.explain": (
         "Die Kosten werden aus den Eingabe- und Ausgabe-Token berechnet, mit den Preisen pro "
-        "Token von OpenRouter, die einmal am Tag gelesen werden. Reasoning wird gezeigt, wie "
+        "Token von OpenRouter, die einmal am Tag gelesen werden; Eingabe, die aus dem "
+        "Prompt-Cache des Anbieters gelesen oder in ihn geschrieben wird, hat einen eigenen "
+        "Preis. Reasoning wird gezeigt, wie "
         "OpenRouter es meldet, und nicht noch einmal berechnet; es kann höher sein als die "
         'Ausgabe. "Preis unbekannt" heißt, dass die Preise am Ende der Antwort nicht gelesen '
         "werden konnten."

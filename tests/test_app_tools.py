@@ -19,6 +19,7 @@ from tests.fakes import (
     ScriptedTranslator,
     build_fixture_index,
     open_fixture_index,
+    separate_translation_model,
     tool_reply,
     write_food_table,
 )
@@ -62,6 +63,8 @@ def _use_model(
     model = ScriptedChatModel(replies=list(replies))
     # The model searches the question first (tests/fakes.py), then gives these replies.
     translator = translator or ScriptedTranslator()
+
+    separate_translation_model(monkeypatch)
 
     def build(name: str = config.DEFAULT_ANSWER_MODEL, *args, **kwargs):
         """Return the fake translator for the query translation model, else the answer fake."""

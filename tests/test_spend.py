@@ -19,7 +19,7 @@ from src.store import spend as spend_store
 
 NOW = datetime(2026, 12, 17, 11, 0, tzinfo=UTC)
 DAY = date(2026, 12, 17)
-MODEL = "openai/gpt-5-mini"
+MODEL = "openai/gpt-6-luna"
 # $1 and $2 per million tokens, input and output.
 PRICES = {MODEL: usage.ModelPrice(prompt=Decimal("0.000001"), completion=Decimal("0.000002"))}
 USAGE = {"input_tokens": 1000, "output_tokens": 500, "total_tokens": 1500}
@@ -451,7 +451,12 @@ def test_the_ceiling_and_prices_in_config_are_sane():
     """The ceiling is $2 and the fallback price is no lower than any allowed model's output."""
     assert spend.ceiling_micro_usd() == 2_000_000
     fallback = Decimal(config.SPEND_FALLBACK_PRICE_PER_TOKEN)
-    # openai/gpt-5's output on OpenRouter, the dearest of ALLOWED_MODELS ($10 per million,
-    # checked 2026-12-17); a model added to the list needs this checked again.
+    # openai/gpt-6.1-sol's output on OpenRouter, the dearest of ALLOWED_MODELS ($10 per million;
+    # gpt-6-luna $0.50, gpt-audio-mini $2.40; checked 2026-12-18); a model added to the list
+    # fails the second assert until its price is checked against the fallback.
     assert fallback >= Decimal("0.00001")
-    assert "openai/gpt-5" in config.ALLOWED_MODELS
+    assert set(config.ALLOWED_MODELS) == {
+        "openai/gpt-6-luna",
+        "openai/gpt-6.1-sol",
+        "openai/gpt-audio-mini",
+    }

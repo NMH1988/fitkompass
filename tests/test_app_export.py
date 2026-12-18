@@ -18,6 +18,7 @@ from tests.fakes import (
     build_fixture_index,
     open_fixture_index,
     pdf_text,
+    separate_translation_model,
 )
 
 APP = Path(__file__).resolve().parent.parent / "app.py"
@@ -46,6 +47,8 @@ def fakes(tmp_path, monkeypatch, index_path):
         ScriptedChatModel(replies=[AIMessage("Four meals [S1].")]),
         ScriptedTranslator(),
     )
+
+    separate_translation_model(monkeypatch)
 
     def build(name: str = config.DEFAULT_ANSWER_MODEL, *args, **kwargs):
         """Return the fake translator for the query translation model, else the answer fake."""
@@ -141,6 +144,7 @@ def test_the_pdf_built_on_click_holds_the_turn_that_just_ran(monkeypatch):
 def test_after_new_chat_the_pdf_holds_only_the_new_chat(monkeypatch):
     """ "New chat" starts the summary again: the PDF holds only the question asked after it."""
     model = ScriptedChatModel(replies=[AIMessage("Four meals [S1]."), AIMessage("Creatine [S1].")])
+    separate_translation_model(monkeypatch)
     monkeypatch.setattr(llm, "build_chat_model", lambda name=None, *a, **k: _pick(name, model))
     built = _recorded_builds(monkeypatch)
     at = _start(PROFILE)

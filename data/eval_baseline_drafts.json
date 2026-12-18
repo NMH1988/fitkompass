@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "kind": "draft_evaluation",
-  "created": "2026-12-03T18:11:15",
-  "commit": "95b80ac9dee52e0030b914fa8f679290d490e3a4",
+  "created": "2026-12-16T13:39:12",
+  "commit": "4afcf2ab01442acc39bb476dcd284290f7953324",
   "dirty": false,
   "fixture": "eval_drafts.json",
   "fixture_sha256": "5bb771141184eb9bb64f607d6d20589b492e72db9978a59e7f83189f8c228d60",
@@ -37,8 +37,8 @@
   ],
   "repeat": 3,
   "models": {
-    "drafts": "openai/gpt-5-mini",
-    "dishes": "openai/gpt-5-mini"
+    "drafts": "openai/gpt-6-luna",
+    "dishes": "openai/gpt-6-luna"
   },
   "prompts": {
     "drafts": "2f15a5b2a587",
@@ -53,7 +53,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 6.004,
+      "seconds": 1.557,
       "kinds": {
         "food": {
           "expected": 2,
@@ -83,7 +83,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.271,
+      "seconds": 1.363,
       "kinds": {
         "food": {
           "expected": 2,
@@ -113,7 +113,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.043,
+      "seconds": 1.097,
       "kinds": {
         "food": {
           "expected": 1,
@@ -143,7 +143,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.546,
+      "seconds": 1.271,
       "kinds": {
         "food": {
           "expected": 2,
@@ -173,7 +173,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 6.213,
+      "seconds": 1.548,
       "kinds": {
         "food": {
           "expected": 2,
@@ -203,7 +203,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 6.452,
+      "seconds": 1.768,
       "kinds": {
         "food": {
           "expected": 2,
@@ -233,7 +233,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.064,
+      "seconds": 1.113,
       "kinds": {
         "food": {
           "expected": 1,
@@ -263,7 +263,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.37,
+      "seconds": 1.67,
       "kinds": {
         "food": {
           "expected": 2,
@@ -293,7 +293,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.295,
+      "seconds": 2.0,
       "kinds": {
         "food": {
           "expected": 0,
@@ -323,7 +323,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.579,
+      "seconds": 1.021,
       "kinds": {
         "food": {
           "expected": 0,
@@ -353,7 +353,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.356,
+      "seconds": 1.145,
       "kinds": {
         "food": {
           "expected": 0,
@@ -383,7 +383,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.276,
+      "seconds": 1.004,
       "kinds": {
         "food": {
           "expected": 0,
@@ -413,7 +413,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.517,
+      "seconds": 1.096,
       "kinds": {
         "food": {
           "expected": 0,
@@ -443,7 +443,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.901,
+      "seconds": 0.965,
       "kinds": {
         "food": {
           "expected": 0,
@@ -473,7 +473,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 4.576,
+      "seconds": 0.873,
       "kinds": {
         "food": {
           "expected": 0,
@@ -503,7 +503,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.159,
+      "seconds": 1.274,
       "kinds": {
         "food": {
           "expected": 1,
@@ -533,7 +533,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 6.383,
+      "seconds": 1.269,
       "kinds": {
         "food": {
           "expected": 1,
@@ -563,7 +563,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 3.63,
+      "seconds": 0.848,
       "kinds": {
         "food": {
           "expected": 0,
@@ -593,7 +593,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 3.338,
+      "seconds": 0.897,
       "kinds": {
         "food": {
           "expected": 0,
@@ -713,7 +713,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 7.659,
+      "seconds": 1.164,
       "kinds": {
         "food": {
           "expected": 1,
@@ -743,7 +743,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 6.665,
+      "seconds": 1.449,
       "kinds": {
         "food": {
           "expected": 2,
@@ -773,7 +773,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.2,
+      "seconds": 1.094,
       "kinds": {
         "food": {
           "expected": 0,
@@ -803,7 +803,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.407,
+      "seconds": 1.056,
       "kinds": {
         "food": {
           "expected": 1,
@@ -863,7 +863,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.456,
+      "seconds": 1.372,
       "kinds": {
         "food": {
           "expected": 2,
@@ -893,7 +893,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.895,
+      "seconds": 1.529,
       "kinds": {
         "food": {
           "expected": 2,
@@ -923,7 +923,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 7.267,
+      "seconds": 1.298,
       "kinds": {
         "food": {
           "expected": 1,
@@ -953,7 +953,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.747,
+      "seconds": 1.522,
       "kinds": {
         "food": {
           "expected": 2,
@@ -983,7 +983,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.29,
+      "seconds": 1.266,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1013,7 +1013,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 6.554,
+      "seconds": 1.394,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1043,7 +1043,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.205,
+      "seconds": 1.056,
       "kinds": {
         "food": {
           "expected": 1,
@@ -1073,7 +1073,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.484,
+      "seconds": 1.306,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1103,7 +1103,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 2.921,
+      "seconds": 0.943,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1133,7 +1133,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.407,
+      "seconds": 1.357,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1163,7 +1163,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.646,
+      "seconds": 1.051,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1193,7 +1193,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.114,
+      "seconds": 1.244,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1223,7 +1223,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.472,
+      "seconds": 1.395,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1253,7 +1253,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.924,
+      "seconds": 1.006,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1283,7 +1283,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 5.506,
+      "seconds": 0.856,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1313,7 +1313,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 6.379,
+      "seconds": 1.632,
       "kinds": {
         "food": {
           "expected": 1,
@@ -1343,7 +1343,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 6.556,
+      "seconds": 1.129,
       "kinds": {
         "food": {
           "expected": 1,
@@ -1373,7 +1373,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 1.677,
+      "seconds": 1.079,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1403,7 +1403,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 3.471,
+      "seconds": 1.036,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1523,7 +1523,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.861,
+      "seconds": 1.146,
       "kinds": {
         "food": {
           "expected": 1,
@@ -1553,7 +1553,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 2.283,
+      "seconds": 1.289,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1583,7 +1583,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.572,
+      "seconds": 1.047,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1613,7 +1613,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 5.332,
+      "seconds": 1.109,
       "kinds": {
         "food": {
           "expected": 1,
@@ -1673,7 +1673,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.081,
+      "seconds": 1.909,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1703,7 +1703,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.207,
+      "seconds": 1.425,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1733,7 +1733,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.462,
+      "seconds": 1.0,
       "kinds": {
         "food": {
           "expected": 1,
@@ -1763,7 +1763,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.825,
+      "seconds": 1.481,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1793,7 +1793,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.16,
+      "seconds": 1.606,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1823,7 +1823,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 8.01,
+      "seconds": 1.598,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1853,7 +1853,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.904,
+      "seconds": 1.059,
       "kinds": {
         "food": {
           "expected": 1,
@@ -1883,7 +1883,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.656,
+      "seconds": 1.588,
       "kinds": {
         "food": {
           "expected": 2,
@@ -1913,7 +1913,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.255,
+      "seconds": 1.096,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1943,7 +1943,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.242,
+      "seconds": 0.929,
       "kinds": {
         "food": {
           "expected": 0,
@@ -1973,7 +1973,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.606,
+      "seconds": 1.101,
       "kinds": {
         "food": {
           "expected": 0,
@@ -2003,7 +2003,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.887,
+      "seconds": 1.429,
       "kinds": {
         "food": {
           "expected": 0,
@@ -2033,7 +2033,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.104,
+      "seconds": 1.139,
       "kinds": {
         "food": {
           "expected": 0,
@@ -2063,7 +2063,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.56,
+      "seconds": 1.225,
       "kinds": {
         "food": {
           "expected": 0,
@@ -2093,7 +2093,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 3.079,
+      "seconds": 0.829,
       "kinds": {
         "food": {
           "expected": 0,
@@ -2123,7 +2123,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 2.326,
+      "seconds": 1.228,
       "kinds": {
         "food": {
           "expected": 1,
@@ -2153,7 +2153,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.277,
+      "seconds": 1.46,
       "kinds": {
         "food": {
           "expected": 1,
@@ -2183,7 +2183,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 3.122,
+      "seconds": 1.403,
       "kinds": {
         "food": {
           "expected": 0,
@@ -2213,7 +2213,7 @@
       "outcome": "done",
       "refused": false,
       "error": null,
-      "seconds": 3.085,
+      "seconds": 0.996,
       "kinds": {
         "food": {
           "expected": 0,
@@ -2333,7 +2333,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.74,
+      "seconds": 1.112,
       "kinds": {
         "food": {
           "expected": 1,
@@ -2363,7 +2363,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 4.04,
+      "seconds": 1.355,
       "kinds": {
         "food": {
           "expected": 2,
@@ -2393,7 +2393,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.29,
+      "seconds": 1.133,
       "kinds": {
         "food": {
           "expected": 0,
@@ -2423,7 +2423,7 @@
       "outcome": "pending",
       "refused": false,
       "error": null,
-      "seconds": 3.698,
+      "seconds": 1.061,
       "kinds": {
         "food": {
           "expected": 1,
@@ -2483,20 +2483,20 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 12.186,
+      "seconds": 1.036,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 1,
       "dropped": 0
     },
     {
       "meal": "lunch",
       "asking": 1,
-      "outcome": "pending",
-      "note": "",
+      "outcome": "nothing",
+      "note": "all_dropped",
       "error": null,
-      "seconds": 13.793,
+      "seconds": 5.947,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 0,
       "dropped": 0
     },
     {
@@ -2505,9 +2505,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 11.863,
+      "seconds": 2.752,
       "model_calls": 1,
-      "passed": 2,
+      "passed": 1,
       "dropped": 0
     },
     {
@@ -2516,9 +2516,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 16.501,
+      "seconds": 1.715,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 2,
       "dropped": 0
     },
     {
@@ -2527,9 +2527,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 18.896,
+      "seconds": 1.054,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 1,
       "dropped": 0
     },
     {
@@ -2538,9 +2538,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 13.567,
+      "seconds": 1.687,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 1,
       "dropped": 0
     },
     {
@@ -2549,9 +2549,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 12.959,
+      "seconds": 2.623,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 1,
       "dropped": 0
     },
     {
@@ -2560,9 +2560,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 13.682,
+      "seconds": 1.145,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 2,
       "dropped": 0
     },
     {
@@ -2571,9 +2571,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 14.949,
+      "seconds": 0.987,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 1,
       "dropped": 0
     },
     {
@@ -2582,9 +2582,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 16.337,
+      "seconds": 0.98,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 1,
       "dropped": 0
     },
     {
@@ -2593,9 +2593,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 12.015,
+      "seconds": 1.343,
       "model_calls": 1,
-      "passed": 2,
+      "passed": 1,
       "dropped": 0
     },
     {
@@ -2604,9 +2604,9 @@
       "outcome": "pending",
       "note": "",
       "error": null,
-      "seconds": 12.798,
+      "seconds": 1.101,
       "model_calls": 1,
-      "passed": 3,
+      "passed": 2,
       "dropped": 0
     }
   ],
@@ -2646,18 +2646,18 @@
       "passed_not_expected": 0
     },
     "first_draft_seconds": {
-      "median": 4.271,
-      "max": 8.01
+      "median": 1.164,
+      "max": 2.0
     },
     "dishes": {
       "calls": 12,
-      "proposed": 34,
-      "passed": 34,
+      "proposed": 14,
+      "passed": 14,
       "pass_rate": 1.0
     },
     "first_dishes_seconds": {
-      "median": 13.625,
-      "max": 18.896
+      "median": 1.244,
+      "max": 5.947
     },
     "errors": 0,
     "rates": {

@@ -433,7 +433,7 @@ def test_a_run_on_another_index_is_a_note_not_a_failure(tmp_path, capsys):
 
 
 def test_a_baseline_that_does_not_record_its_index_is_a_note(tmp_path, capsys):
-    """The committed baselines predate the field: the check says so and still compares (T8.6)."""
+    """A baseline from before the field (T8.6): the check says so and still compares."""
     results = _results(index={"chunks": 2304, "sources": 31})
     assert _check(tmp_path, results, _results()) == 0
     assert (

@@ -243,7 +243,7 @@ _REAL_USAGE = {
     "prompt_tokens": 1500,
     "completion_tokens": 420,
     "total_tokens": 1920,
-    "prompt_tokens_details": {"cached_tokens": 1024},
+    "prompt_tokens_details": {"cached_tokens": 1024, "cache_write_tokens": 300},
     "completion_tokens_details": {"reasoning_tokens": 320},
 }
 
@@ -254,11 +254,14 @@ _REAL_USAGE = {
     ids=["ok", "refusal"],
 )
 def test_the_real_client_reports_the_rewrite_tokens(body):
-    """The real client's usage, with cached input and reasoning, is recorded (T5.1)."""
+    """The real client's usage, with cache reads and writes and reasoning, is recorded (T5.1)."""
     recorder = UsageRecorder()
     _real_translate(200, {**body, "usage": _REAL_USAGE}, recorder)
+    # LangChain reads OpenRouter's cache_write_tokens as cache_creation, which prices them (T11.80).
     assert recorder.calls == [
-        CallUsage(config.USAGE_STEP_REWRITE, config.QUERY_TRANSLATION_MODEL, 1500, 420, 1024, 320)
+        CallUsage(
+            config.USAGE_STEP_REWRITE, config.QUERY_TRANSLATION_MODEL, 1500, 420, 1024, 320, 300
+        )
     ]
 
 

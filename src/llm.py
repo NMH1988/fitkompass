@@ -188,30 +188,27 @@ def build_chat_model(
     model: str = config.DEFAULT_ANSWER_MODEL,
     max_tokens: int = config.DEFAULT_MAX_TOKENS,
     *,
-    providers: tuple[str, ...] | None = None,
+    providers: tuple[str, ...] = config.CHAT_PROVIDERS,
     api_key: str | None = None,
     http_client: Any = None,
 ) -> ChatOpenAI:
-    """Build a ChatOpenAI client for an allowed model on OpenRouter, with capped max_tokens."""
+    """Build a pinned ChatOpenAI client for an allowed model on OpenRouter, capping max_tokens."""
     if model not in config.ALLOWED_MODELS:
         raise ValueError(f"Model {model!r} is not on the allowed list.")
     if max_tokens < 1:
         raise ValueError("max_tokens must be at least 1.")
-    if providers is not None and (
+    if (
         not isinstance(providers, tuple)
         or not providers
         or not all(isinstance(name, str) and name for name in providers)
     ):
         raise ValueError("providers must name at least one provider.")
-    # With providers, OpenRouter routes the model only to them, with no fallback to another: a
-    # consent text that names the provider stays true (T11.5). Set here, once, when the client is
-    # built, and holding only OpenRouter's routing object, so no call can change the model or the
-    # budget through it.
-    routing = (
-        None
-        if providers is None
-        else {"provider": {"only": list(providers), "allow_fallbacks": False}}
-    )
+    # OpenRouter routes the model only to these providers, with no fallback to another: a consent
+    # text that names the provider stays true (T11.5), and a flow that names none reaches only
+    # config.CHAT_PROVIDERS, never another provider that serves the same model (T11.80). Set here,
+    # once, when the client is built, and holding only OpenRouter's routing object, so no call can
+    # change the model or the budget through it.
+    routing = {"provider": {"only": list(providers), "allow_fallbacks": False}}
     return ChatOpenAI(
         model=model,
         base_url=config.OPENROUTER_BASE_URL,
