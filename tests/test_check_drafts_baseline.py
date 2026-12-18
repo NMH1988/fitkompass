@@ -69,3 +69,12 @@ def test_files_that_cannot_be_compared_exit_2(tmp_path, capsys):
     failed = _write(tmp_path / "f.json", _record(2, error="llm.error"))
     assert check.main([failed, "--baseline", results]) == 2
     assert "ended in an error" in capsys.readouterr().err
+
+
+def test_the_committed_baseline_fits_its_fixture_and_passes_its_own_check(capsys):
+    """The committed baseline holds the fixture's message IDs and passes its own check."""
+    baseline = json.loads(config.DRAFT_EVAL_BASELINE_PATH.read_text(encoding="utf-8"))
+    fixture = json.loads(config.DRAFT_EVAL_FIXTURE_PATH.read_text(encoding="utf-8"))
+    assert sorted(baseline["fixture_ids"]) == sorted(m["id"] for m in fixture["messages"])
+    assert check.main([str(config.DRAFT_EVAL_BASELINE_PATH)]) == 0
+    capsys.readouterr()

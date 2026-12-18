@@ -17,6 +17,7 @@ from tests.fakes import (
     build_fixture_index,
     open_fixture_index,
     plan_json,
+    separate_translation_model,
     tool_reply,
 )
 from tests.test_brand_motion import LogoLog, keys_starting, logo_states
@@ -65,6 +66,8 @@ def _use_model(
 ) -> ScriptedChatModel:
     """Make the app build these fakes instead of the real clients (rewrites repeat the question)."""
     translator = translator or ScriptedTranslator()
+    # The fake reports the rewrite's own name, so its call is priced and shown apart.
+    translator.model_name = separate_translation_model(monkeypatch)
 
     def build(name: str = config.DEFAULT_ANSWER_MODEL, *args, **kwargs):
         """Return the fake translator for the query translation model, else the answer fake."""

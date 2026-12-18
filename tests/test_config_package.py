@@ -342,6 +342,7 @@ NEW_NAMES = frozenset(
         "API_OPENAPI_PATH",
         "API_PERMISSIONS_POLICY",
         "API_SECURITY_HEADERS",
+        "CHAT_PROVIDERS",  # T11.80: the pin of every chat client whose flow names no provider
     }
 )
 
@@ -428,7 +429,7 @@ def test_no_module_of_the_package_is_over_the_size_limit(package):
 
 
 def test_every_model_reply_budget_is_at_least_the_default():
-    """No model's token cap is below the default: gpt-5 reasoning comes out of it too (T11.52)."""
+    """No model's token cap is below the default: reasoning comes out of it too (T11.52)."""
     from src import config
 
     # HISTORY_MAX_TOKENS trims the chat's history; it is no reply budget.

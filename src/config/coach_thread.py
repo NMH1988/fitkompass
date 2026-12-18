@@ -21,8 +21,9 @@ TOO_MANY_THREAD_CALLS_MESSAGE = (
 )
 # The only providers OpenRouter may route a coach's chat model to, with no fallback: consent (b)'s
 # text names them, as the chat may now send a client's messages (OpenRouter serves the answer model
-# from OpenAI and from Azure). The slug is OpenRouter's; `coach_thread.model_provider()` gives the
-# name the text shows. A guest's chat is not pinned.
+# from OpenAI, Google Vertex, Amazon Bedrock and Azure, checked on 2026-12-15). The slug is
+# OpenRouter's; `coach_thread.model_provider()` gives the name the text shows. A guest's chat is
+# pinned too, to config.CHAT_PROVIDERS (T11.80).
 COACH_CHAT_PROVIDERS: tuple[str, ...] = ("openai",)
 # What the model reads when it calls the knowledge base search in a turn that holds a client's
 # thread: the search sends its query to a query translation model and an embedding model that

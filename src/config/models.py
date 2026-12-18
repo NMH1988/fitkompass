@@ -3,22 +3,30 @@
 # All model calls go through OpenRouter's OpenAI-compatible API (docs/ARCHITECTURE.md, D3).
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-# The chat models the app may use: the Sprint 1 list, reused by choice (docs/ARCHITECTURE.md), and
-# OpenAI's audio model, which only transcribes a voice note (T11.10, config.VOICE_MODEL).
+# The chat models the app may use, all on the course's OpenRouter list (T11.80, after OpenAI shut
+# down the GPT-5 models on 2026-12-11): the model of every flow, a stronger one that judges the
+# evaluation's answers (config.EVAL_JUDGE_MODEL) and is the fallback if the first one's quality
+# does not hold, and OpenAI's audio model, which only transcribes a voice note (T11.10,
+# config.VOICE_MODEL).
 ALLOWED_MODELS: tuple[str, ...] = (
-    "openai/gpt-5-mini",
-    "openai/gpt-5-nano",
-    "openai/gpt-5",
+    "openai/gpt-6-luna",
+    "openai/gpt-6.1-sol",
     "openai/gpt-audio-mini",
 )
 # Writes the answers and calls the tools.
-DEFAULT_ANSWER_MODEL = "openai/gpt-5-mini"
-# Rewrites the question for retrieval; a simple task, so the cheapest model (D6).
-QUERY_TRANSLATION_MODEL = "openai/gpt-5-nano"
+DEFAULT_ANSWER_MODEL = "openai/gpt-6-luna"
+# Rewrites the question for retrieval; a simple task, so the cheapest model on the list (D6).
+QUERY_TRANSLATION_MODEL = "openai/gpt-6-luna"
+# The only providers OpenRouter may route a chat client to when its flow names none of its own,
+# with no fallback (T11.80): llm.build_chat_model() pins every client, so a question reaches the
+# provider the consent-backed flows name (their own *_PROVIDERS), never another one that serves
+# the same model. The slug is OpenRouter's; it leaves out OpenAI's service-tier endpoints.
+CHAT_PROVIDERS: tuple[str, ...] = ("openai",)
 EMBEDDING_MODEL = "qwen/qwen3-embedding-8b"
 
-# gpt-5 reasoning effort for every chat call: answers are grounded in retrieved sources, so "low"
-# keeps cost and latency down without hurting them (T1.2).
+# The reasoning effort of every chat call (the models above reason before they answer): answers
+# are grounded in retrieved sources, so "low" keeps cost and latency down without hurting them
+# (T1.2).
 REASONING_EFFORT = "low"
 # Seconds one model or embedding request may take before it counts as a timeout.
 LLM_TIMEOUT_SECONDS = 60
@@ -30,8 +38,8 @@ LLM_MAX_RETRIES = 2
 # The token budgets below are the values that worked in Sprint 1, as are the input length and the
 # rate limits (src/config/limits.py).
 
-# gpt-5 models spend reasoning tokens from this budget too, so keep it generous: a low budget can
-# be used up by thinking alone and return no text (learned in Sprint 1).
+# Reasoning models spend reasoning tokens from this budget too, so keep it generous: a low budget
+# can be used up by thinking alone and return no text (learned in Sprint 1 on gpt-5).
 DEFAULT_MAX_TOKENS = 4000
 # Every request is clamped to this, whatever a caller asks for, to bound the cost of one reply.
 MAX_TOKENS_CAP = 16000
@@ -44,15 +52,15 @@ MAX_TOKENS_CAP = 16000
 PROMPT_VERSION_LENGTH = 12
 # The version stored for a weekly review written before migration 7 recorded one.
 PROMPT_VERSION_UNKNOWN = "unknown"
-# Query translation's budget (T3.2): the same as the answers', as gpt-5 reasoning tokens come out of
-# it too (learned in Sprint 1).
+# Query translation's budget (T3.2): the same as the answers', as reasoning tokens come out of it
+# too (learned in Sprint 1).
 QUERY_TRANSLATION_MAX_TOKENS = DEFAULT_MAX_TOKENS
 # The weekly review (T9.16, D17; src/weekly_review.py, src/agent/review.py): the model that drafts
 # it (on the allowlist, built by build_chat_model()) and its token cap.
 REVIEW_MODEL = DEFAULT_ANSWER_MODEL
 # The model and the cap of a coach's note drafts from a client's messages (T11.16): the default, as
-# gpt-5 reasoning tokens come out of it too, and a lower cap can be used up by reasoning
-# before any note is written (T11.52).
+# reasoning tokens come out of it too, and a lower cap can be used up by reasoning before any
+# note is written (T11.52).
 NOTE_MODEL = DEFAULT_ANSWER_MODEL
 NOTE_MAX_TOKENS = DEFAULT_MAX_TOKENS
 REVIEW_MAX_TOKENS = DEFAULT_MAX_TOKENS

@@ -1,5 +1,7 @@
 """Tests for src/config/: models, limits and API key loading."""
 
+from pathlib import Path
+
 import pytest
 import streamlit as st
 
@@ -7,13 +9,53 @@ from src import config
 
 
 def test_allowed_models():
-    """Allowed: the three gpt-5 models of docs/ARCHITECTURE.md and the audio model (T11.10)."""
+    """Allowed: the course's two OpenAI chat models (T11.80) and the audio model (T11.10)."""
     assert config.ALLOWED_MODELS == (
-        "openai/gpt-5-mini",
-        "openai/gpt-5-nano",
-        "openai/gpt-5",
+        "openai/gpt-6-luna",
+        "openai/gpt-6.1-sol",
         "openai/gpt-audio-mini",
     )
+
+
+def test_every_flow_s_model_is_the_default_and_the_judge_is_the_stronger_one():
+    """Each AI flow follows the answer model; the evaluation's judge is another model (T11.80)."""
+    flows = {
+        name: getattr(config, name)
+        for name in (
+            "DRAFT_MODEL",
+            "DISH_MODEL",
+            "PHOTO_MODEL",
+            "REVIEW_MODEL",
+            "NOTE_MODEL",
+            "FOODS_MODEL",
+        )
+    }
+    assert set(flows.values()) == {config.DEFAULT_ANSWER_MODEL}
+    assert config.EVAL_JUDGE_MODEL == "openai/gpt-6.1-sol"
+    assert config.EVAL_JUDGE_MODEL in config.ALLOWED_MODELS
+    assert config.EVAL_JUDGE_MODEL != config.DEFAULT_ANSWER_MODEL
+
+
+def test_every_chat_client_is_pinned_to_openai():
+    """A flow with no providers of its own is pinned to OpenAI, as the consent-backed ones are."""
+    pins = {
+        config.CHAT_PROVIDERS,
+        config.DRAFT_PROVIDERS,
+        config.DISH_PROVIDERS,
+        config.COACH_CHAT_PROVIDERS,
+        config.MEDIA_PROVIDERS,
+    }
+    assert pins == {("openai",)}
+
+
+@pytest.mark.parametrize("folder", ["src", "views", "scripts", "app.py"])
+def test_no_retired_gpt5_model_is_named_in_the_code(folder):
+    """OpenAI shut the GPT-5 models down on 2026-12-11: no code calls one any more (T11.80)."""
+    root = Path(__file__).resolve().parent.parent / folder
+    files = [root] if root.is_file() else sorted(root.rglob("*.py"))
+    assert files
+    named = [str(path) for path in files if "openai/gpt-5" in path.read_text(encoding="utf-8")]
+    assert named == []
 
 
 def test_media_models_are_allowed():
@@ -24,9 +66,9 @@ def test_media_models_are_allowed():
 
 
 def test_default_models_are_allowed():
-    """Answers use gpt-5-mini and query translation gpt-5-nano, both on the allowed list."""
-    assert config.DEFAULT_ANSWER_MODEL == "openai/gpt-5-mini"
-    assert config.QUERY_TRANSLATION_MODEL == "openai/gpt-5-nano"
+    """Answers and query translation use gpt-6-luna (T11.80), on the allowed list."""
+    assert config.DEFAULT_ANSWER_MODEL == "openai/gpt-6-luna"
+    assert config.QUERY_TRANSLATION_MODEL == "openai/gpt-6-luna"
     assert config.DEFAULT_ANSWER_MODEL in config.ALLOWED_MODELS
     assert config.QUERY_TRANSLATION_MODEL in config.ALLOWED_MODELS
 
