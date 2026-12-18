@@ -795,7 +795,9 @@ def _versions(store_conn, thread) -> list[tuple[str, str | None]]:
     rows = store_conn.execute(
         "SELECT text, prompt_version FROM messages WHERE relationship_id = ? ORDER BY id", (thread,)
     )
-    return [(row["text"], row["prompt_version"]) for row in rows]
+    return [
+        (world.opened(store_conn, "messages", row)["text"], row["prompt_version"]) for row in rows
+    ]
 
 
 def test_the_approved_text_stores_its_prompt_s_version_and_a_typed_one_none(

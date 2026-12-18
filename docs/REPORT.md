@@ -72,7 +72,7 @@ The workspace around the agent has no AI. It covers sign-in and roles, invitatio
 
 Anything else uncaught shows no details. An error in a page's run shows a fixed text of the app's own in the chosen language; an error in a fragment or a widget's callback shows Streamlit's generic error. The log gets one `page_error` line with the error's type and the function that raised it, never its message or traceback (T11.74).
 
-**Limits.** No uptime, scaling or backup work has been done: the public demo is a free tier with made-up data, at most `config.PUBLIC_DEMO_MAX_SESSIONS` sessions at once, and nothing in it needs keeping. The store file is SQLite on one machine, not encrypted ([`SECURITY.md`](SECURITY.md)). The live evaluation workflow cannot run until the owner sets a key of their own: its secret was deleted on 2026-11-09 because the only key was the school's.
+**Limits.** No uptime, scaling or backup work has been done: the public demo is a free tier with made-up data, at most `config.PUBLIC_DEMO_MAX_SESSIONS` sessions at once, and nothing in it needs keeping. The store file is SQLite on one machine; since T11.77 its free-text columns (messages, notes, review texts and the like) and the saved review runs are sealed with AES-256-GCM under a key kept like the other secrets, while its numbers, IDs and dates rely on the host's encrypted disk, which the app does not check ([`SECURITY.md`](SECURITY.md), [`DEPLOYMENT.md`](DEPLOYMENT.md)). The live evaluation workflow cannot run until the owner sets a key of their own: its secret was deleted on 2026-11-09 because the only key was the school's.
 
 ## 4. K2 AI evaluations (required)
 

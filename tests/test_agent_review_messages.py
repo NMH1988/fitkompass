@@ -13,7 +13,7 @@ import pytest
 from src import coach_thread, config, review_messages
 from src import weekly_review as wr
 from src.agent import review, review_threads
-from src.store import ai_consents
+from src.store import ai_consents, crypto
 from tests import store_world as world
 from tests import test_agent_review as base
 from tests.test_agent_review import relationships  # noqa: F401 - the fixture
@@ -51,7 +51,7 @@ def _sent(conn, relationships, sender, text, when) -> int:  # noqa: F811
     """Store a message in the shared client's thread as sent at a given time; return its ID."""
     cursor = conn.execute(
         "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
-        (relationships[world.SHARED], sender, text, when),
+        (relationships[world.SHARED], sender, crypto.seal(conn, text, crypto.MESSAGE_TEXT), when),
     )
     return cursor.lastrowid
 
@@ -80,11 +80,15 @@ def _run_state(thread_id: str) -> dict:
 
 
 def _checkpoint_bytes() -> bytes:
-    """Return the checkpointer file's bytes, its write-ahead log included."""
+    """Return the checkpointer file's bytes (its write-ahead log included) and its opened states."""
     path = review_threads.threads_path(config.STORE_PATH)
     found = path.read_bytes()
     wal = path.with_name(path.name + "-wal")
-    return found + (wal.read_bytes() if wal.exists() else b"")
+    found += wal.read_bytes() if wal.exists() else b""
+    # The states are sealed (T11.77), so a canary is looked for in them opened as well.
+    with review_threads.open_saver(config.STORE_PATH) as saver:
+        states = [item.checkpoint["channel_values"] for item in saver.list(None)]
+    return found + json.dumps(states, default=str).encode()
 
 
 def test_with_the_use_on_only_the_clients_guarded_messages_reach_the_model(
@@ -254,7 +258,8 @@ def _edit_of(store_conn) -> dict:
 
 def _all_rows_text(conn) -> str:
     """Return every column of every review row as one text."""
-    return json.dumps([dict(row) for row in conn.execute("SELECT * FROM ai_reviews")])
+    rows = conn.execute("SELECT * FROM ai_reviews")
+    return json.dumps([world.opened(conn, "ai_reviews", row) for row in rows])
 
 
 @pytest.mark.parametrize("decision", ["approve", "edit", "reject"])

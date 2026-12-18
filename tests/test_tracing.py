@@ -24,7 +24,7 @@ from src.agent import search
 from src.agent.memory import Conversation
 from src.config import tracing_requested as real_tracing_requested
 from src.preferences import PreferenceCheck
-from src.store import ai_consents, db
+from src.store import ai_consents, crypto, db
 from src.tools import client_thread, coach_clients, registry
 from tests import store_world as world
 from tests import test_agent_clients as clients_tests
@@ -1253,10 +1253,22 @@ def test_a_turn_that_reads_a_thread_leaves_no_message_in_a_trace(
     ai_consents.give(store_conn, world.SHARED, "coach_thread", version, thread, "chat")
     sent = "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)"
     store_conn.execute(
-        sent, (thread, world.SHARED, "CANARYMSG client", "2026-10-27T07:00:00+00:00")
+        sent,
+        (
+            thread,
+            world.SHARED,
+            crypto.seal(store_conn, "CANARYMSG client", crypto.MESSAGE_TEXT),
+            "2026-10-27T07:00:00+00:00",
+        ),
     )
     store_conn.execute(
-        sent, (thread, world.COACH_A, "CANARYMSG coach", "2026-10-27T08:00:00+00:00")
+        sent,
+        (
+            thread,
+            world.COACH_A,
+            crypto.seal(store_conn, "CANARYMSG coach", crypto.MESSAGE_TEXT),
+            "2026-10-27T08:00:00+00:00",
+        ),
     )
     clients = clients_tests._clients()
     result, _ = clients_tests._turn(

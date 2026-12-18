@@ -14,7 +14,7 @@ from langchain_core.messages import AIMessage
 from src import client_notes, config, guard, preferences
 from src.agent import search
 from src.agent.memory import Conversation
-from src.store import ai_consents, notes, users
+from src.store import ai_consents, crypto, notes, users
 from src.tools import client_notes as notes_tool
 from src.tools import coach_clients, registry
 from src.tools.client_notes import NOTES_TOOL
@@ -252,7 +252,8 @@ def test_a_turn_that_holds_notes_has_no_search_and_no_preference(store_conn, not
     refused = [run.result.message for run in result.tool_runs if run.name is None]
     assert refused == [config.THREAD_NO_PREFERENCE_MESSAGE]
     saved = store_conn.execute("SELECT text FROM preferences").fetchall()
-    assert "Keep answers short." not in [row[0] for row in saved]
+    texts = [crypto.open_value(store_conn, row[0], crypto.PREFERENCE_TEXT) for row in saved]
+    assert "Keep answers short." not in texts
 
 
 @pytest.mark.parametrize(

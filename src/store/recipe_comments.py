@@ -22,7 +22,7 @@ No other client ever reads a comment. A comment is never logged, traced or sent 
 import sqlite3
 
 from src import config
-from src.store import recipes, values
+from src.store import crypto, recipes, values
 from src.store.access import NotFound, authorised_read, role_of
 from src.store.db import checkpoint, transaction
 
@@ -91,7 +91,14 @@ def save_comment(conn: sqlite3.Connection, user_id: str, recipe_id: int, text: s
             raise NotFound
         conn.execute(_DELETE_OWN, (recipe_id, user_id))
         comment_id = conn.execute(
-            _ADD, (recipe_id, recipe["version_id"], user_id, checked, values.utc_text())
+            _ADD,
+            (
+                recipe_id,
+                recipe["version_id"],
+                user_id,
+                crypto.seal(conn, checked, crypto.COMMENT_TEXT),
+                values.utc_text(),
+            ),
         ).lastrowid
     # After the commit: the replaced words' earlier copies leave the write-ahead log too.
     checkpoint(conn)
@@ -119,7 +126,7 @@ def own_comment(conn: sqlite3.Connection, user_id: str, recipe_id: int) -> str |
         if role_of(conn, user_id) is None:
             raise NotFound
         found = conn.execute(_OWN, (recipe_id, user_id)).fetchone()
-    return None if found is None else found["text"]
+    return None if found is None else crypto.open_value(conn, found["text"], crypto.COMMENT_TEXT)
 
 
 def client_comments(conn: sqlite3.Connection, actor_id: str, subject_id: str) -> list[dict]:
@@ -131,4 +138,4 @@ def client_comments(conn: sqlite3.Connection, actor_id: str, subject_id: str) ->
             rows = conn.execute(_FOR_SELF, (subject_id,)).fetchall()
         else:
             rows = conn.execute(_FOR_COACH, (actor_id, subject_id)).fetchall()
-    return [dict(row) for row in rows]
+    return [crypto.opened(conn, row, crypto.COMMENT_TEXT) for row in rows]

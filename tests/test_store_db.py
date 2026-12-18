@@ -16,7 +16,7 @@ import pytest
 
 from src import config, profile
 from src.store import access, db, my_data, schema, users, values
-from tests.store_world import no_threads
+from tests.store_world import no_threads, opened
 
 ROOT = config.PROJECT_ROOT
 TABLES = {
@@ -391,7 +391,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 21
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 22
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -1846,7 +1846,8 @@ def test_upgrading_keeps_every_review_and_marks_its_prompt_version_unknown(tmp_p
     raw.close()
     assert len(before) == 1
     with db.connect(path) as conn:
-        after = [dict(row) for row in conn.execute("SELECT * FROM ai_reviews ORDER BY id")]
+        rows = conn.execute("SELECT * FROM ai_reviews ORDER BY id")
+        after = [opened(conn, "ai_reviews", row) for row in rows]
         assert [row["prompt_version"] for row in after] == [config.PROMPT_VERSION_UNKNOWN]
         # Columns an earlier migration added (thread_id, migration 2) are left to their own tests.
         assert [{name: row[name] for name in before[0]} for row in after] == before
@@ -2121,7 +2122,6 @@ def test_upgrading_a_version_18_file_adds_an_empty_notes_table_and_the_note_set_
     [
         ("kind", "injury"),
         ("text", "   "),
-        ("text", "x" * 201),
         ("created_at", "2026-10-26"),
         ("client_id", "c1"),
         ("replaces", 999),
@@ -2130,20 +2130,21 @@ def test_upgrading_a_version_18_file_adds_an_empty_notes_table_and_the_note_set_
     ],
 )
 def test_a_note_with_a_bad_value_or_a_missing_reference_is_refused(store_conn, column, value):
-    """The kind list, the text length, the time, the two sides and every reference are checked."""
+    """The kind list, a blank text, the time, the two sides and every reference are checked."""
     _seed(store_conn)
     with pytest.raises(sqlite3.IntegrityError):
         _insert(store_conn, "client_notes", {**VALID_ROWS["client_notes"], column: value})
 
 
 def test_the_notes_kind_list_is_the_configured_one(store_conn):
-    """The kind CHECK lists config.NOTE_KINDS in order; the text CHECK is MAX_NOTE_CHARS."""
+    """The kind CHECK lists config.NOTE_KINDS in order; the text's length is checked in code."""
     sql = store_conn.execute(
         "SELECT sql FROM sqlite_master WHERE name = 'client_notes'"
     ).fetchone()[0]
     listed = re.search(r"kind IN \(([^)]*)\)", sql).group(1)
     assert tuple(re.findall(r"'([a-z_]+)'", listed)) == config.NOTE_KINDS
-    assert f"length(text) <= {config.MAX_NOTE_CHARS})" in sql
+    # A sealed note is longer than its text (T11.77): notes.add_client_note() checks the length.
+    assert "length(text) <=" not in sql
 
 
 # --- A list saved from an AI draft (T11.15, migration 20) -----------------------------------------
@@ -2199,9 +2200,10 @@ def test_upgrading_marks_older_ai_rows_unknown_and_leaves_the_others_without_a_v
     }
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 21
+        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 22
         for table, rows in before.items():
-            after = [dict(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY id")]  # noqa: S608
+            found = conn.execute(f"SELECT * FROM {table} ORDER BY id")  # noqa: S608
+            after = [opened(conn, table, row) for row in found]
             assert [{name: row[name] for name in rows[0]} for row in after] == rows
             # A note is always AI-drafted; a message or a list only when it says so.
             assert [row["prompt_version"] for row in after] == [

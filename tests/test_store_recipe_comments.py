@@ -19,7 +19,7 @@ from src import config
 from src.store import my_data, ratings, recipe_comments, recipes, users
 from src.store.access import NotFound
 from src.store.values import StoreValueError
-from tests.store_world import no_threads
+from tests.store_world import no_threads, opened
 from tests.test_store_recipes import CLIENTS, COACH, MILK, OATS, OTHER_COACH, _count, _log, _save
 from tests.test_store_recipes import world as world  # noqa: F401 (the fixture)
 
@@ -63,7 +63,7 @@ def test_a_new_comment_replaces_the_earlier_one_and_a_delete_removes_it(store_co
     recipe_comments.save_comment(store_conn, FIRST, rated, "First words")
     recipe_comments.save_comment(store_conn, FIRST, rated, "Second words")
     rows = store_conn.execute("SELECT text FROM recipe_comments").fetchall()
-    assert [row["text"] for row in rows] == ["Second words"]
+    assert [opened(store_conn, "recipe_comments", row)["text"] for row in rows] == ["Second words"]
     recipe_comments.delete_comment(store_conn, FIRST, rated)
     assert _count(store_conn, "recipe_comments") == 0
     assert recipe_comments.own_comment(store_conn, FIRST, rated) is None

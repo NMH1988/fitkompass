@@ -26,7 +26,7 @@ notifications. Nothing here is sent to a model or to the USDA API.
 import sqlite3
 
 from src import config
-from src.store import recipes, values
+from src.store import crypto, recipes, values
 from src.store.access import NotFound, audit, authorise_read, authorised_read, role_of
 from src.store.db import transaction
 
@@ -186,7 +186,14 @@ def ask_food_request(
         # Asking one's own coach reads nothing of another user, so it is not audited.
         cursor = conn.execute(
             _INSERT,
-            (gymer_id, share["coach_id"], share["consent_id"], food, remark, values.utc_text()),
+            (
+                gymer_id,
+                share["coach_id"],
+                share["consent_id"],
+                crypto.seal(conn, food, crypto.FOOD_REQUEST_NAME),
+                crypto.seal(conn, remark, crypto.FOOD_REQUEST_NOTE),
+                values.utc_text(),
+            ),
         )
     return cursor.lastrowid
 
@@ -250,6 +257,11 @@ def _status(row: sqlite3.Row, *, consent_open: bool) -> str:
     return "open" if consent_open else "closed"
 
 
+def _opened(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    """Return a request's row as a dict with its name and note opened (T11.77)."""
+    return crypto.opened(conn, row, crypto.FOOD_REQUEST_NAME, crypto.FOOD_REQUEST_NOTE)
+
+
 def _for_coach(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> list[dict]:
     """Return a coach's rows with their status and the linked recipe's name (None if deleted)."""
     found = []
@@ -259,7 +271,11 @@ def _for_coach(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> list[dict]:
             named = conn.execute(_RECIPE_NAME, (row["recipe_id"], row["coach_id"])).fetchone()
             recipe_name = None if named is None else named["name"]
         found.append(
-            {**dict(row), "status": _status(row, consent_open=True), "recipe_name": recipe_name}
+            {
+                **_opened(conn, row),
+                "status": _status(row, consent_open=True),
+                "recipe_name": recipe_name,
+            }
         )
     return found
 
@@ -274,7 +290,7 @@ def _for_gymer(conn: sqlite3.Connection, gymer_id: str, rows: list[sqlite3.Row])
             # shows; a deleted recipe, or a former coach's, shows as removed.
             recipe = recipes.recipe_for_client(conn, gymer_id, row["recipe_id"])
             recipe_name = None if recipe is None else recipe["name"]
-        entry = {key: row[key] for key in row.keys() if key != "consent_open"}
+        entry = {key: value for key, value in _opened(conn, row).items() if key != "consent_open"}
         found.append(
             {
                 **entry,

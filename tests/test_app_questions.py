@@ -12,6 +12,7 @@ from streamlit.testing.v1 import AppTest
 from src import account as accounts
 from src import config, i18n, metrics
 from src.store import db, questions, reviews, users
+from tests.store_world import opened
 from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_account
 from tests.test_app_sharing import open_page, page_text
 from views import account, client_week, navigation
@@ -67,7 +68,8 @@ def _pair(conn, coach, client, scopes) -> int:
 def _rows() -> list[dict]:
     """Return every stored thread row, oldest first."""
     with db.connect() as conn:
-        return [dict(row) for row in conn.execute("SELECT * FROM review_questions ORDER BY id")]
+        rows = conn.execute("SELECT * FROM review_questions ORDER BY id")
+        return [opened(conn, "review_questions", row) for row in rows]
 
 
 def _plain_texts(at: AppTest) -> list[str]:
