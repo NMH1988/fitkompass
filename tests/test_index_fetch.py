@@ -386,7 +386,7 @@ def opened(monkeypatch):
     calls: list[str] = []
     monkeypatch.setattr(fetch, "ensure_index", lambda: calls.append("fetch"))
 
-    def open_index(embeddings=None, persist_dir=None):
+    def open_index(embeddings=None, persist_dir=None, meter=None):
         """Record the opening and return a stand-in index."""
         calls.append("open")
         return object()

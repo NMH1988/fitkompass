@@ -1079,14 +1079,62 @@ BEGIN SELECT RAISE(ABORT, 'a new note names its prompt version'); END;
 PRAGMA user_version = 21;
 """
 
+# T11.68 (migration 22): the rate limit per signed-in or demo user, and the app's spend per day.
+# request_days holds one row per accepted request of the user's latest request day (the
+# Europe/Berlin day, no time), request_minutes one row per accepted request of the minute of their
+# latest request (in UTC, so a minute never repeats, not even when the clocks go back);
+# request_counts.try_acquire() deletes the user's rows of other days and minutes in the same
+# transaction as it adds them. Both are WITHOUT ROWID, keyed by the user, the day or minute and the
+# request's number within it, so the file keeps them in key order, not in the order they were
+# written: within a day or a minute it does not show whose request came first, though the minute
+# dates each user's latest request (and the -wal file keeps commit order until a checkpoint).
+# SQLite reads an hour of 24 as the day's end, so the minute's CHECK refuses it on its own.
+# app_spend holds one row per model or embedding call made with the owner's key: the Berlin day,
+# the tokens and the cost in millionths of a dollar, no user; spend.add() deletes earlier days'.
+_V22 = """
+CREATE TABLE request_days (
+    user_id TEXT NOT NULL REFERENCES users (id),
+    day TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        AND date(day) IS day),
+    n INTEGER NOT NULL CHECK (n >= 1),
+    PRIMARY KEY (user_id, day, n)
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER request_days_never_changed BEFORE UPDATE ON request_days
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE request_minutes (
+    user_id TEXT NOT NULL REFERENCES users (id),
+    minute TEXT NOT NULL
+        CHECK (minute GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]'
+            AND strftime('%Y-%m-%dT%H:%M', minute) IS minute AND substr(minute, 12, 2) < '24'),
+    n INTEGER NOT NULL CHECK (n >= 1),
+    PRIMARY KEY (user_id, minute, n)
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER request_minutes_never_changed BEFORE UPDATE ON request_minutes
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE app_spend (
+    id INTEGER PRIMARY KEY,
+    day TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        AND date(day) IS day),
+    tokens INTEGER NOT NULL CHECK (tokens >= 0),
+    cost_micro_usd INTEGER NOT NULL CHECK (cost_micro_usd >= 0)
+) STRICT;
+CREATE INDEX app_spend_day ON app_spend (day);
+CREATE TRIGGER app_spend_never_changed BEFORE UPDATE ON app_spend
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 22;
+"""
+
 # T11.77: a note's text is sealed in code (src/store/crypto.py), and a sealed text is longer
 # than the note, so its length limit (config.MAX_NOTE_CHARS) is checked in code only
 # (notes.add_client_note()); the table is built again without it, everything else as it was.
 # Nothing refers to client_notes but its own `replaces`, so dropping the old table after the copy
 # breaks no reference. The rows of the free-text columns are sealed right after this script, in
 # the same transaction (src/store/sealing.py, db.migrate()).
-_V22 = """
-CREATE TABLE client_notes_v22 (
+_V23 = """
+CREATE TABLE client_notes_v23 (
     id INTEGER PRIMARY KEY,
     relationship_id INTEGER NOT NULL REFERENCES coach_clients (id),
     coach_id TEXT NOT NULL REFERENCES users (id),
@@ -1095,7 +1143,7 @@ CREATE TABLE client_notes_v22 (
         CHECK (kind IN ('food_preference', 'food_dislike', 'eating_schedule',
             'training_schedule_equipment', 'goal_context')),
     text TEXT NOT NULL CHECK (length(trim(text)) > 0),
-    replaces INTEGER REFERENCES client_notes_v22 (id),
+    replaces INTEGER REFERENCES client_notes_v23 (id),
     created_at TEXT NOT NULL
         CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
             AND date(created_at) IS substr(created_at, 1, 10)),
@@ -1104,13 +1152,13 @@ CREATE TABLE client_notes_v22 (
             OR (length(prompt_version) = 12 AND prompt_version NOT GLOB '*[^0-9a-f]*')),
     CHECK (client_id <> coach_id)
 ) STRICT;
-INSERT INTO client_notes_v22 (
+INSERT INTO client_notes_v23 (
     id, relationship_id, coach_id, client_id, kind, text, replaces, created_at, prompt_version
 )
 SELECT id, relationship_id, coach_id, client_id, kind, text, replaces, created_at, prompt_version
 FROM client_notes ORDER BY id;
 DROP TABLE client_notes;
-ALTER TABLE client_notes_v22 RENAME TO client_notes;
+ALTER TABLE client_notes_v23 RENAME TO client_notes;
 CREATE INDEX client_notes_relationship ON client_notes (relationship_id);
 CREATE INDEX client_notes_client ON client_notes (client_id);
 CREATE INDEX client_notes_coach ON client_notes (coach_id);
@@ -1120,11 +1168,11 @@ CREATE TRIGGER client_notes_prompt_version_known BEFORE INSERT ON client_notes
 WHEN NEW.prompt_version = 'unknown'
 BEGIN SELECT RAISE(ABORT, 'a new note names its prompt version'); END;
 
-PRAGMA user_version = 22;
+PRAGMA user_version = 23;
 """
 
 # The schema version whose migration seals the free-text columns' existing rows (T11.77).
-SEALED_SINCE = 22
+SEALED_SINCE = 23
 
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
@@ -1150,4 +1198,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V20,
     _V21,
     _V22,
+    _V23,
 )

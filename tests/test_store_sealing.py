@@ -311,10 +311,10 @@ def test_the_real_store_with_another_key_reads_nothing(store_conn, monkeypatch):
 # --- The migration ----------------------------------------------------------------------------
 
 
-def _plain_store_at_21(path: Path, monkeypatch, fill: bool) -> dict:
-    """Write a store at schema 21 as an older version did: free-text columns plain; return them."""
+def _plain_store_at_22(path: Path, monkeypatch, fill: bool) -> dict:
+    """Write a store at schema 22 as an older version did: free-text columns plain; return them."""
     with monkeypatch.context() as patched:
-        patched.setattr(db, "MIGRATIONS", schema.MIGRATIONS[:21])
+        patched.setattr(db, "MIGRATIONS", schema.MIGRATIONS[:22])
         patched.setattr(crypto, "seal", lambda conn, plain, column: plain)
         patched.setattr(crypto, "open_value", lambda conn, stored, column: stored)
         with db.connect(path) as conn:
@@ -326,17 +326,17 @@ def _plain_store_at_21(path: Path, monkeypatch, fill: bool) -> dict:
 _TRIGGERS = "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name"
 
 
-def test_moving_to_schema_22_seals_every_existing_row(tmp_path, monkeypatch):
+def test_moving_to_schema_23_seals_every_existing_row(tmp_path, monkeypatch):
     """A plain store's rows are sealed in the migration's transaction; the schema is a new one's."""
     path = tmp_path / "old.sqlite3"
-    plain = _plain_store_at_21(path, monkeypatch, fill=True)
+    plain = _plain_store_at_22(path, monkeypatch, fill=True)
     assert all(plain.values())
     raw = sqlite3.connect(path)
     triggers_before = dict(raw.execute(_TRIGGERS).fetchall())
     raw.close()
     assert b"CANARY-SEAL-MESSAGE" in _store_bytes(path)
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 22
+        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 23
         for column in crypto.SEALED:
             stored = _column_values(conn, column)
             opened = sorted(crypto.open_value(conn, value, column) for value in stored)
@@ -347,7 +347,7 @@ def test_moving_to_schema_22_seals_every_existing_row(tmp_path, monkeypatch):
         found = conn.execute("SELECT type, name, sql FROM sqlite_master ORDER BY name")
         assert [tuple(row) for row in found] == expected
         # The sealing dropped the never-changed triggers and made them again as they were; the
-        # two client_notes triggers are made by migration 22's rebuild, so they are compared too.
+        # two client_notes triggers are made by migration 23's rebuild, so they are compared too.
         triggers_after = dict(conn.execute(_TRIGGERS).fetchall())
         assert triggers_after == triggers_before
         assert db.checkpoint(conn)
@@ -362,9 +362,9 @@ def test_the_migration_seals_every_sealed_column():
 
 
 def test_a_failed_sealing_rolls_the_whole_migration_back(tmp_path, monkeypatch):
-    """An error while sealing leaves the store at schema 21 with its rows as they were."""
+    """An error while sealing leaves the store at schema 22 with its rows as they were."""
     path = tmp_path / "old.sqlite3"
-    _plain_store_at_21(path, monkeypatch, fill=False)
+    _plain_store_at_22(path, monkeypatch, fill=False)
 
     def fail(conn):
         """Stand in for the sealing step and fail halfway."""
@@ -374,7 +374,7 @@ def test_a_failed_sealing_rolls_the_whole_migration_back(tmp_path, monkeypatch):
     with pytest.raises(db.StoreError), db.connect(path):
         pass
     conn = sqlite3.connect(path)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 21
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 22
     conn.close()
 
 

@@ -171,8 +171,9 @@ def _rows_naming(conn, user_id):
 def _all_rows(conn):
     """Return every row of every table, as {table: [tuples]}."""
     tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+    # Sorted in Python: the rate limit's tables have no rowid to order by (T11.68).
     return {
-        t: [tuple(r) for r in conn.execute(f"SELECT * FROM {t} ORDER BY rowid")] for t in tables
+        t: sorted((tuple(r) for r in conn.execute(f"SELECT * FROM {t}")), key=repr) for t in tables
     }
 
 
@@ -209,6 +210,8 @@ def test_the_store_has_the_columns_this_test_expects(full_world):
         ("client_notes", "coach_id"),
         ("ai_consents", "user_id"),
         ("dish_suggestion_counts", "user_id"),
+        ("request_days", "user_id"),
+        ("request_minutes", "user_id"),
         ("food_requests", "client_id"),
         ("food_requests", "coach_id"),
         ("food_request_answers", "coach_id"),
@@ -251,8 +254,9 @@ def test_a_gymers_export_holds_all_their_rows_as_json(full_world):
     tables = {
         r[0] for r in full_world.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
-    # sqlite_sequence is SQLite's own counter behind recipes' AUTOINCREMENT (T11.8), no user data.
-    assert set(document) == (tables - {"users", "sqlite_sequence"}) | {"user"}
+    # sqlite_sequence is SQLite's own counter behind recipes' AUTOINCREMENT (T11.8), no user data;
+    # app_spend is the app's spend per day (T11.68), with no user either.
+    assert set(document) == (tables - {"users", "sqlite_sequence", "app_spend"}) | {"user"}
     assert document["user"]["id"] == world.SHARED
     for table in ("profile_entries", "body_measurements", "nutrition_targets"):
         assert len(document[table]) == 1 and document[table][0]["user_id"] == world.SHARED

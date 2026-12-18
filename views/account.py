@@ -9,14 +9,15 @@ The session's user is worked out again on every run (`resolve()`): from the sign
 account (`st.user`, hashed with the secret into the user ID; its name, email and picture are
 never read) or, in demo mode, from the demo user picked on the start page or in the sidebar (a
 closed list). It is never taken from a form, a URL or a model argument (docs/SECURITY.md). A
-guest never opens the store.
+guest's data never reaches the store; only the app's daily spend, with no user, is kept there for
+a guest's model calls too (T11.68, `src/spend.py`).
 """
 
 from pathlib import Path
 
 import streamlit as st
 
-from src import account, chat, config, demo, guard, i18n, tracing
+from src import account, chat, config, demo, guard, i18n, quota, tracing
 from src.store import users
 from views import header, resources
 from views.text import label_of, t
@@ -136,6 +137,17 @@ def needs_start(user: dict | None) -> bool:
 def current_user() -> dict | None:
     """Return this run's user as resolve() found it (None for a guest)."""
     return st.session_state.get("account")
+
+
+def limiter() -> guard.Limiter:
+    """Return the rate limit for this run: the user's in the store, else the session's (T11.68)."""
+    # A signed-in or demo user with an account counts in the store, so a reload is no new quota.
+    # A guest, a first sign-in with no account yet and a public demo visitor (whose calls use the
+    # replay or their own key, never the owner's) keep the session's limiter.
+    user = current_user()
+    if user is None or user.get("role") not in ("coach", "gymer") or config.public_demo():
+        return guard.session_limiter(st.session_state)
+    return quota.StoreRateLimiter(store_path(), user["id"])
 
 
 def clear_session() -> None:

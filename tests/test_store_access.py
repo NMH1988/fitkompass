@@ -199,6 +199,9 @@ WRITES = {
     # T11.21: the gymer's own request to the coach they share nutrition with now (NotFound for
     # anyone else, nothing written; tests/test_store_food_requests.py).
     "food_requests.ask_food_request",
+    # T11.68: the user's own request count (an unknown ID gets NotFound, nothing written;
+    # tests/test_store_request_counts.py).
+    "request_counts.try_acquire",
 }
 INTERNALS = {
     # No user data in or out: opening the file, checks, and the access layer itself.
@@ -229,6 +232,10 @@ INTERNALS = {
     # The migration's own step: seals the rows an older store holds plain, for no one user.
     "sealing.seal_plain_rows",
     *(f"crypto.{name}" for name in ("cipher_of", "new_key", "open_value", "opened", "seal")),
+    # T11.68: a time in, its UTC minute out; and the app's spend per day, which holds no user.
+    "request_counts.minute_text",
+    "spend.add",
+    "spend.spent_on",
 }
 
 

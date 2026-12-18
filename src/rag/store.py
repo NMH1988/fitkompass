@@ -105,14 +105,20 @@ def check_index(persist_dir: Path | None = None) -> int:
     return count
 
 
-def open_index(embeddings: Embeddings | None = None, persist_dir: Path | None = None) -> Chroma:
+def open_index(
+    embeddings: Embeddings | None = None,
+    persist_dir: Path | None = None,
+    meter: llm.SpendMeter | None = None,
+) -> Chroma:
     """Open the built index for search; raise IndexNotReadyError if it cannot be used."""
     persist_dir = persist_dir or config.CHROMA_DIR
     # Checked first, so a missing index is reported even when no API key is set.
     check_index(persist_dir)
     index = Chroma(
         collection_name=config.CHROMA_COLLECTION,
-        embedding_function=embeddings or llm.build_embeddings(),
+        # Built after the check, so a missing index is named before a missing key; with a meter,
+        # each embedding call counts against the daily spend ceiling (T11.68).
+        embedding_function=embeddings or llm.build_embeddings(meter=meter),
         client=_client(persist_dir),
     )
     # Chroma(...) creates the collection if it is gone, which happens when a rebuild drops it

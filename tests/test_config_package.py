@@ -335,6 +335,11 @@ NEW_NAMES = frozenset(
         "PUBLIC_INDEX_TIMEOUT_SECONDS",
         "INDEX_PACKAGE_PATH",
         "CHAT_PROVIDERS",  # T11.80: the pin of every chat client whose flow names no provider
+        # T11.68: the store's daily rate limit and the daily spend ceiling.
+        "RATE_LIMIT_PER_DAY",
+        "DAILY_SPEND_CEILING_USD",
+        "SPEND_FALLBACK_PRICE_PER_TOKEN",
+        "SPEND_UNREPORTED_TOKENS",
     }
 )
 
