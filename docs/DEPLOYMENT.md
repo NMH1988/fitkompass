@@ -117,6 +117,17 @@ The chat socket is mounted on Streamlit's own server: `streamlit run serve.py` s
 
 The video button's counting redirect (T11.11, D28) is on the same app, at `/realtime/r/<recipe ID>`. It takes no token: locally a program on the same computer can raise a count, a limit the owner accepted while the app runs locally only (`docs/SECURITY.md`, "Known limits"). Before a public deployment, the button needs a token or a signed link (so that only a signed-in client of the recipe's coach is counted), a rate limit on the redirect, and the proxy must pass the browser's `Sec-Fetch-Site` header and its `Host` (the public origin's host, in `config.CHAT_PUBLIC_ORIGINS`) unchanged, as the redirect answers any other `Host` with a 404; the counted values (`config.VIDEO_COUNTED_FETCH_SITES`) assume the page and the redirect share one origin.
 
+## The API beside the pages (T12.3, D33, D35)
+
+The JSON API that the web app will use (`docs/TARGET_ARCHITECTURE.md`) runs as a process of its own beside Streamlit. Start both from the repository's root with the venv active, each in its own terminal:
+
+```
+streamlit run serve.py
+python -m src.api
+```
+
+The API listens on `http://127.0.0.1:8000` (`config.API_HOST`, `config.API_PORT`; `python -m src.api --port 8001` for another port) and answers only requests whose `Host` is `localhost` or `127.0.0.1` on that port. Today it serves `GET /api/v1/health`. Outside demo mode both processes use the store file `data/store/fitkompass.sqlite3`, in write-ahead log mode, so each reads and writes it on its own connections as the pages and the chat socket already do; in demo mode the pages keep their made-up users in a temporary store of their own process, and the API opens no store until T12.4. The API reads its secrets from the same `.streamlit/secrets.toml` (and the environment) as the pages, without Streamlit. Its OpenAPI document is committed at `docs/api/openapi.json`: after changing a route or a model, run `python -m scripts.export_openapi` and commit the file (a test fails otherwise); `FITKOMPASS_API_DOCS = true` makes the running API serve it at `/openapi.json` too, for development only. Uvicorn's access log is off and its own lines go through the app's JSON log at WARNING, so the API's log holds no client's address or request path. A public deployment puts it behind the reverse proxy with TLS on the app's one origin (T12.6).
+
 ## Deploy steps (Streamlit Community Cloud, first time, for real users)
 
 For the key-free public demo, follow "First deploy" in section "The public demo" instead.

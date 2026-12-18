@@ -2,6 +2,7 @@
 
 import chromadb
 import pytest
+import streamlit as st
 from chromadb.api.shared_system_client import SharedSystemClient
 from langchain_core.documents import Document
 from langchain_core.embeddings import DeterministicFakeEmbedding
@@ -284,7 +285,7 @@ def test_a_missing_index_says_to_run_the_build_script(index_dir):
 
 def test_open_index_reports_a_missing_index_even_without_a_key(index_dir, monkeypatch, no_env_key):
     """A missing index is reported before the embeddings client needs the API key."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     with pytest.raises(IndexNotReadyError) as caught:
         store.open_index(persist_dir=index_dir)
     _assert_build_hint(caught.value, "missing")

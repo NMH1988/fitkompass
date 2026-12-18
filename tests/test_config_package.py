@@ -327,6 +327,21 @@ NEW_NAMES = frozenset(
         "PUBLIC_INDEX_MAX_UNPACKED_BYTES",
         "PUBLIC_INDEX_TIMEOUT_SECONDS",
         "INDEX_PACKAGE_PATH",
+        # T12.3: the secrets' source (the files, or st.secrets on the pages) and the API's settings.
+        "SECRETS_FOLDER",
+        "SECRETS_FILE_NAME",
+        "SecretsSource",
+        "secrets_files",
+        "use_secrets_source",
+        "API_DOCS_FLAG_NAME",
+        "api_docs_on",
+        "API_HOST",
+        "API_PORT",
+        "API_PREFIX",
+        "API_MAX_BODY_BYTES",
+        "API_OPENAPI_PATH",
+        "API_PERMISSIONS_POLICY",
+        "API_SECURITY_HEADERS",
         "CHAT_PROVIDERS",  # T11.80: the pin of every chat client whose flow names no provider
     }
 )

@@ -1424,8 +1424,9 @@ def test_every_script_configures_logging_first_in_main(script):
         pytest.skip("not a script")
     if script.name == "capture_media.py":
         # T9.27's capture script writes no log lines and runs no model; configure_logging() would
-        # read the secrets file and put the key in the environment its browser and FFmpeg inherit
-        # (owner's decision, 2026-11-09). tests/test_capture_media.py checks it imports no `src`.
+        # read the secrets file and, through st.secrets before T12.3, put the key in the
+        # environment its browser and FFmpeg inherit (owner's decision, 2026-11-09).
+        # tests/test_capture_media.py checks it imports no `src`.
         pytest.skip("imports nothing of the app (T9.27)")
     if script.name == "record_demo_replays.py":
         # T11.56's recording drives the browser with capture_media's helpers, for the same reason:
@@ -1433,9 +1434,9 @@ def test_every_script_configures_logging_first_in_main(script):
         # no `src`.
         pytest.skip("imports nothing of the app (T11.56)")
     if script.name == "make_video.py":
-        # T9.28's video build runs Piper and FFmpeg, which would inherit the key the same way;
-        # it writes no log lines and runs no model. tests/test_make_video.py checks it imports
-        # no `src`.
+        # T9.28's video build runs Piper and FFmpeg, which would have inherited the key the same
+        # way; it writes no log lines and runs no model. tests/test_make_video.py checks it
+        # imports no `src`.
         pytest.skip("imports nothing of the app (T9.28)")
     if script.name == "make_deck.py":
         # T11.13's deck build runs with the deck tools' own Python, which lacks the app's

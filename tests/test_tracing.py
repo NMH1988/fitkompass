@@ -14,6 +14,7 @@ from pathlib import Path
 import langsmith
 import pytest
 import requests
+import streamlit as st
 from langchain_core.load import dumpd
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tracers.langchain import wait_for_all_tracers
@@ -96,7 +97,7 @@ def traced(monkeypatch):
     """Turn masked tracing on with the fake session and the fake key; return the session."""
     session = RecordingSession()
     # Not the machine's secrets.toml, which may hold the owner's real key (code review round 2).
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     patch_config(monkeypatch, "tracing_requested", lambda: True)
     monkeypatch.setenv(config.LANGSMITH_API_KEY_NAME, FAKE_LANGSMITH_KEY)
     build = tracing.build_client
@@ -149,7 +150,7 @@ def _metadata(runs: list[dict]) -> list[dict]:
 def test_tracing_is_on_only_with_the_flag_and_the_key(monkeypatch, flag, key, on):
     """configure_tracing() turns LangSmith on only when both are set, and off otherwise."""
     # Not the machine's secrets.toml, which may hold the owner's real key (code review round 2).
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     patch_config(monkeypatch, "tracing_requested", lambda: flag)
     if key is not None:
         monkeypatch.setenv(config.LANGSMITH_API_KEY_NAME, key)
@@ -175,7 +176,7 @@ def test_the_installed_client_masks_and_sends_to_the_eu_endpoint(traced):
 @pytest.mark.parametrize("name", ["LANGSMITH_RUNS_ENDPOINTS", "LANGCHAIN_RUNS_ENDPOINTS"])
 def test_tracing_stays_off_when_the_environment_adds_destinations(monkeypatch, name):
     """Write replicas would send the runs beyond the EU project, so tracing stays off."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     patch_config(monkeypatch, "tracing_requested", lambda: True)
     monkeypatch.setenv(config.LANGSMITH_API_KEY_NAME, FAKE_LANGSMITH_KEY)
     monkeypatch.setenv(name, '{"https://replica.test": "lsv2-test-not-a-real-key"}')
@@ -268,7 +269,7 @@ def test_a_rerun_keeps_the_client_already_installed(traced):
 def test_the_flag_reads_on_values_from_the_environment(monkeypatch, value):
     """The app's own flag is on for the usual spellings of yes."""
     # Not the machine's secrets.toml, which may set the flag (code review round 3).
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setenv(config.TRACING_FLAG_NAME, value)
     assert real_tracing_requested()
 
@@ -276,7 +277,7 @@ def test_the_flag_reads_on_values_from_the_environment(monkeypatch, value):
 @pytest.mark.parametrize("value", ["", "false", "0", "no", "maybe"])
 def test_the_flag_is_off_for_anything_else(monkeypatch, value):
     """Anything that is not a clear yes leaves tracing off."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setenv(config.TRACING_FLAG_NAME, value)
     assert not real_tracing_requested()
 
@@ -1475,7 +1476,7 @@ def _demo_setup(monkeypatch, *, tracing_on=True, demo=True, flag="true", key=FAK
     """Set the demo gate's four conditions as given, with fake clients on a fake session."""
     session = RecordingSession()
     # Not the machine's secrets.toml, which may hold the owner's real key and flags.
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     patch_config(monkeypatch, "tracing_requested", lambda: tracing_on)
     patch_config(monkeypatch, "demo_mode", lambda: demo)
     monkeypatch.delenv(config.TRACING_DEMO_UNMASKED_FLAG_NAME, raising=False)
@@ -1539,7 +1540,7 @@ def test_the_demo_flag_is_off_by_default(monkeypatch):
 
 def test_with_auth_configured_the_demo_flag_is_no_use(monkeypatch):
     """[auth] set means demo mode is off (real users), so the flag cannot unmask anything."""
-    monkeypatch.setattr(config.st, "secrets", {config.AUTH_SECTION: {"cookie_secret": "x" * 40}})
+    monkeypatch.setattr(st, "secrets", {config.AUTH_SECTION: {"cookie_secret": "x" * 40}})
     patch_config(monkeypatch, "tracing_requested", lambda: True)
     monkeypatch.setenv(config.TRACING_DEMO_UNMASKED_FLAG_NAME, "true")
     monkeypatch.setenv(config.DEMO_MODE_NAME, "true")

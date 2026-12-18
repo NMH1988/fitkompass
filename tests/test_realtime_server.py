@@ -3,9 +3,10 @@
 FastAPI's TestClient never runs uvicorn's protocol code, which writes the handshake lines (with the
 client's address) and the tracebacks of uncaught errors. These tests start a real Streamlit server
 with `streamlit run` in a child process, through a wrapper like serve.py that mounts the chat app
-with `server.chat_routes()`, bound to 127.0.0.1 on a free port, and talk to it with the `websockets`
-client. The child's working folder and home are a temporary folder, and its page script is a tiny
-one there, so it reads no secrets file of the repo; the secret comes from its environment.
+with `serving.chat_routes()`, bound to 127.0.0.1 on a free port, and talk to it with the
+`websockets` client. The child's working folder and home are a temporary folder, and its page
+script is a tiny one there, so it reads no secrets file of the repo; the secret comes from its
+environment.
 """
 
 import http.client
@@ -33,6 +34,7 @@ from src.realtime import server as chat_server
 from src.realtime import tokens
 from src.store import recipes
 from tests import store_world as world
+from views import serving
 
 ROOT = Path(__file__).resolve().parent.parent
 SECRET = "test-chat-secret-" + "x" * 32
@@ -46,8 +48,8 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from src.realtime import server
 from src.store import messages, video_clicks
+from views import serving
 
 if os.environ.get("FITKOMPASS_TEST_BROKEN"):
     def broken(*args, **kwargs):
@@ -59,13 +61,13 @@ if os.environ.get("FITKOMPASS_TEST_BROKEN"):
 @asynccontextmanager
 async def without_recapture(app):
     \"\"\"Run serve.py's lifespan hook, then remove its hook on the config parse for good.\"\"\"
-    async with server.quiet_library_logs(app):
-        server._RECAPTURE["disconnect"]()
-        server._RECAPTURE["disconnect"] = lambda: None  # so nothing registers it again
+    async with serving.quiet_library_logs(app):
+        serving._RECAPTURE["disconnect"]()
+        serving._RECAPTURE["disconnect"] = lambda: None  # so nothing registers it again
         yield
 
 
-lifespan = server.quiet_library_logs
+lifespan = serving.quiet_library_logs
 if os.environ.get("FITKOMPASS_TEST_NO_RECAPTURE"):
     lifespan = without_recapture
 
@@ -73,7 +75,7 @@ import streamlit as st
 
 app = st.App(
     str(Path(__file__).with_name("page.py")),
-    routes=server.chat_routes(store_path=lambda: Path(os.environ["FITKOMPASS_TEST_STORE"])),
+    routes=serving.chat_routes(store_path=lambda: Path(os.environ["FITKOMPASS_TEST_STORE"])),
     lifespan=lifespan,
 )
 """
@@ -343,10 +345,10 @@ def test_serve_py_mounts_the_chat_beside_app_py(tmp_path):
     """serve.py builds Streamlit's app for app.py with the chat mounted, on the pages' store."""
     # In a child process: building an st.App pins the process's script folder for config files.
     code = (
-        "import serve; from src.realtime import server;"
+        "import serve; from src.realtime import server; from views import serving;"
         "routes = serve.app._user_routes;"
         "print(serve.app._script_path.name, [r.path for r in routes], server.mounted(),"
-        " serve.app._user_lifespan is server.quiet_library_logs)"
+        " serve.app._user_lifespan is serving.quiet_library_logs)"
     )
     env = {
         **os.environ,
@@ -365,7 +367,7 @@ def test_chat_routes_mount_the_chat_and_mark_the_process(monkeypatch):
     """The chat app is mounted at the mount path; mounted() turns true only then."""
     monkeypatch.setitem(chat_server._MOUNTED, "chat", False)
     assert chat_server.mounted() is False
-    [route] = chat_server.chat_routes(store_path=lambda: config.STORE_PATH)
+    [route] = chat_server.chat_routes(store_path=lambda: config.STORE_PATH, port=lambda: 8501)
     assert isinstance(route, Mount) and route.path == config.CHAT_MOUNT_PATH
     assert chat_server.mounted() is True
 
@@ -383,8 +385,25 @@ def test_the_allowed_origins_follow_the_port_streamlit_serves(monkeypatch):
     assert realtime_page.allowed_origins(8502) == {"http://localhost:8502", "http://127.0.0.1:8502"}
     monkeypatch.setattr(config, "CHAT_PUBLIC_ORIGINS", frozenset({"https://app.example"}))
     assert "https://app.example" in realtime_page.allowed_origins(8501)
-    monkeypatch.setattr(chat_server.st, "get_option", lambda name: 8503)
-    assert "http://localhost:8503" in chat_server.current_origins()
+    monkeypatch.setattr(serving.st, "get_option", lambda name: 8503)
+    assert serving.serving_port() == 8503
+
+
+def test_the_socket_reads_the_port_at_each_check_not_when_mounted(monkeypatch):
+    """serve.py mounts before Streamlit binds: the origins must follow a port that moves later."""
+    captured = {}
+
+    def fake_create_app(store_path, origins):
+        """Keep the origins callable the chat app would check each handshake against."""
+        captured["origins"] = origins
+        return object()
+
+    monkeypatch.setattr(chat_server, "create_app", fake_create_app)
+    current = [8501]
+    chat_server.chat_routes(store_path=lambda: config.STORE_PATH, port=lambda: current[0])
+    assert captured["origins"]() == realtime_page.allowed_origins(8501)
+    current[0] = 8502  # 8501 was taken, and Streamlit moved on
+    assert captured["origins"]() == realtime_page.allowed_origins(8502)
 
 
 def test_uvicorn_s_loggers_write_only_warnings_through_the_json_formatter():
@@ -398,7 +417,7 @@ def test_uvicorn_s_loggers_write_only_warnings_through_the_json_formatter():
 
     async def run_hook() -> None:
         """Enter and leave the lifespan hook."""
-        async with chat_server.quiet_library_logs(None):
+        async with serving.quiet_library_logs(None):
             pass
 
     asyncio.run(run_hook())
@@ -425,7 +444,7 @@ def test_a_config_parse_after_the_lifespan_hook_leaves_the_loggers_captured(monk
     from streamlit import config as streamlit_config
 
     seen = []
-    capture_again = chat_server._capture_again
+    capture_again = serving._capture_again
 
     def spy() -> None:
         """Record uvicorn's logger as Streamlit's receiver left it, then capture again."""
@@ -433,23 +452,23 @@ def test_a_config_parse_after_the_lifespan_hook_leaves_the_loggers_captured(monk
         seen.append((error_logger.level, error_logger.propagate, len(error_logger.handlers)))
         capture_again()
 
-    monkeypatch.setattr(chat_server, "_capture_again", spy)
+    monkeypatch.setattr(serving, "_capture_again", spy)
     stream = io.StringIO()
     uvicorn.Config(lambda scope, receive, send: None)  # uvicorn's own logging config, at INFO
     observability.configure_logging(stream=stream)
 
     async def run_hook() -> None:
         """Enter and leave the lifespan hook."""
-        async with chat_server.quiet_library_logs(None):
+        async with serving.quiet_library_logs(None):
             pass
 
     asyncio.run(run_hook())
-    registered = chat_server._RECAPTURE["disconnect"]
+    registered = serving._RECAPTURE["disconnect"]
     assert registered is not None
     # The public demo's call on the pages and a second start register no second receiver.
-    chat_server.quiet_library_logs_on_pages()
+    serving.quiet_library_logs_on_pages()
     asyncio.run(run_hook())
-    assert chat_server._RECAPTURE["disconnect"] is registered
+    assert serving._RECAPTURE["disconnect"] is registered
     capsys.readouterr()
     streamlit_config._on_config_parsed.send()  # what Streamlit's parse calls when it is done
     # Streamlit's own receiver ran first and gave uvicorn's logger its console handler at INFO;

@@ -5,6 +5,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import streamlit as st
 
 from src import config
 
@@ -116,7 +117,7 @@ def test_no_secrets_file_means_no_sign_in(monkeypatch):
             """Fail like Streamlit does when there is no secrets file."""
             raise FileNotFoundError("No secrets found.")
 
-    monkeypatch.setattr(config.st, "secrets", NoFile())
+    monkeypatch.setattr(st, "secrets", NoFile())
     assert not config.auth_configured()
     assert config.user_key_secret() is None
     assert not config.sign_in_ready()

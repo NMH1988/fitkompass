@@ -2,6 +2,7 @@
 
 import httpx2
 import pytest
+import streamlit as st
 
 from scripts import build_index
 from src import config, llm
@@ -65,7 +66,7 @@ def test_an_unwritable_index_directory_fails_cleanly(monkeypatch, capsys, tmp_pa
 def test_a_missing_key_fails_cleanly(monkeypatch, capsys, index_dir, no_env_key):
     """With no key configured the script says so and exits 1 without touching the index."""
     monkeypatch.setattr(build_index, "load_chunks", lambda: list(CHUNKS))
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     assert build_index.main() == 1
     assert config.API_KEY_NAME in capsys.readouterr().err
     assert not index_dir.exists()
