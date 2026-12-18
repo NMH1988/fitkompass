@@ -258,6 +258,7 @@ def test_the_stream_check_records_the_real_clients_usage_once():
         STREAM_USAGE["completion_tokens"],
         0,
         STREAM_USAGE["completion_tokens_details"]["reasoning_tokens"],
+        STREAM_USAGE["prompt_tokens_details"]["cache_write_tokens"],
     )
     assert lines == [
         "chat (streamed, as the app's answer rounds): 3 characters, recorded tokens in 2400 / "

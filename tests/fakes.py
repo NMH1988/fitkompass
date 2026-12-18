@@ -50,6 +50,18 @@ KEYWORDS = ("protein", "creatine", "carbohydrate", "sleep", "fat")
 _BIAS = 0.1
 
 
+# Since T11.80 the answer and the query translation models are the same, so a test whose fake
+# builder hands each its own fake by name, or that prices them apart, names the translation model
+# apart: another allowed model, as some of the builders a test wraps check the allowlist.
+SEPARATE_TRANSLATION_MODEL = "openai/gpt-6.1-sol"
+
+
+def separate_translation_model(monkeypatch) -> str:
+    """Give query translation a model name of its own for the test, so fakes can tell it apart."""
+    monkeypatch.setattr(config, "QUERY_TRANSLATION_MODEL", SEPARATE_TRANSLATION_MODEL)
+    return SEPARATE_TRANSLATION_MODEL
+
+
 class KeywordEmbeddings(Embeddings):
     """Embed a text as the counts of a few keywords, so tests control which chunks are close."""
 

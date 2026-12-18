@@ -640,7 +640,12 @@ def test_the_model_client_is_described_by_its_settings_only():
     model = llm.build_chat_model(api_key=obs.CANARY_KEY)
     text = json.dumps(dumpd(model))
     assert obs.CANARY_KEY not in text
+    # Since T11.80 every client carries OpenRouter's routing object: the providers only.
+    assert dumpd(model)["kwargs"]["extra_body"] == {
+        "provider": {"only": list(config.CHAT_PROVIDERS), "allow_fallbacks": False}
+    }
     assert set(dumpd(model)["kwargs"]) <= {
+        "extra_body",
         "model_name",
         "openai_api_key",
         "openai_api_base",
