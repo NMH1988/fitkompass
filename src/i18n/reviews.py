@@ -175,6 +175,13 @@ EN: dict[str, str] = {
         "This session has reached its limit of {limit} requests to the AI model (questions and "
         "reviews)."
     ),
+    "review.rate_day": (
+        "You have reached today's limit of {limit} requests to the AI model (questions and "
+        "reviews). It starts again at midnight (Berlin time)."
+    ),
+    "review.limit_unavailable": (
+        "Your limit of requests to the AI model could not be checked. Please try again later."
+    ),
     "review.check.schema": "a section is empty or too long, or Observations has no text.",
     "review.check.cut_off": "the model's reply was cut off before it was finished.",
     "review.check.too_long": "a text is empty or longer than its limit.",
@@ -426,6 +433,14 @@ DE: dict[str, str] = {
     "review.rate_session": (
         "Diese Sitzung hat ihr Limit von {limit} Anfragen an das KI-Modell erreicht (Fragen und "
         "Berichte)."
+    ),
+    "review.rate_day": (
+        "Sie haben das heutige Limit von {limit} Anfragen an das KI-Modell erreicht (Fragen und "
+        "Berichte). Es beginnt um Mitternacht (Berliner Zeit) neu."
+    ),
+    "review.limit_unavailable": (
+        "Ihr Limit an Anfragen an das KI-Modell konnte nicht geprüft werden. Bitte versuchen Sie "
+        "es später erneut."
     ),
     "review.check.schema": (
         "ein Abschnitt ist leer oder zu lang, oder Beobachtungen hat keinen Text."

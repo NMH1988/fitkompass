@@ -19,6 +19,7 @@ from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_acc
 from tests.test_app_dashboards import ALEX, BO, MONDAY, _gymer_with_week, _pair
 from tests.test_app_sharing import open_page, page_text
 from tests.test_brand_motion import LogoLog, logo_states
+from views import account as account_view
 from views import client_week, navigation, resources, tables
 from views import weekly_review as view
 
@@ -347,13 +348,21 @@ def test_a_gymer_reads_an_approved_review_s_sections_and_label(monkeypatch):
     assert any(item.value.endswith("AI draft, approved by the coach") for item in at.caption)
 
 
+def _run_limiter(monkeypatch):
+    """Give the page's runs a session limiter of the test's own, as a guest's (T11.68)."""
+    from src import guard
+
+    limiter = guard.RateLimiter()
+    monkeypatch.setattr(account_view, "limiter", lambda: limiter)
+    return limiter
+
+
 def test_the_session_rate_limit_stops_a_new_run(monkeypatch, coach_world):
     """A review counts against the session's limit: at the limit no model is called."""
-    from src import guard
 
     fake = _model(monkeypatch, GOOD)
     at = _week(monkeypatch)
-    limiter = guard.session_limiter(at.session_state)
+    limiter = _run_limiter(monkeypatch)
     limiter.total = limiter.per_session
     _button(at, "Draft weekly review").click()
     at.run(timeout=30)
@@ -379,11 +388,10 @@ def test_a_store_that_fails_during_a_run_shows_its_fixed_message(monkeypatch, co
 
 def test_too_many_starts_in_the_window_are_refused_with_the_wait(monkeypatch, coach_world):
     """The window limit: the coach is told how long to wait, and no model is called."""
-    from src import guard
 
     fake = _model(monkeypatch, GOOD)
     at = _week(monkeypatch)
-    limiter = guard.session_limiter(at.session_state)
+    limiter = _run_limiter(monkeypatch)
     for _ in range(limiter.per_window):
         assert limiter.try_acquire() is None
     _button(at, "Draft weekly review").click()
@@ -1064,11 +1072,10 @@ def test_a_store_failure_on_a_decision_plays_error_only_for_an_approval(
 
 def test_the_rate_limit_plays_nothing_on_the_review(monkeypatch, coach_world):
     """A pause, not a failure: the warning only."""
-    from src import guard
 
     _model(monkeypatch, GOOD)
     at = _week(monkeypatch)
-    limiter = guard.session_limiter(at.session_state)
+    limiter = _run_limiter(monkeypatch)
     limiter.total = limiter.per_session
     _button(at, "Draft weekly review").click()
     at.run(timeout=30)

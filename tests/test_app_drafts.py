@@ -14,6 +14,7 @@ from tests.fakes import ScriptedTranslator
 from tests.test_app_account import PROFILE, USER_ID, store_account, texts
 from tests.test_app_messages import _pair, _run, _user
 from tests.test_brand_motion import LogoLog, WeekLog, keys_starting, logo_states
+from views import account as account_view
 from views import brand_motion, resources
 from views import drafts as drafts_view
 
@@ -251,7 +252,7 @@ def test_a_press_counts_against_the_session_limit(monkeypatch, gymer_thread, fak
     _consent()
     limiter = guard.RateLimiter(per_session=1)
     assert limiter.try_acquire() is None
-    monkeypatch.setattr(guard, "session_limiter", lambda state: limiter)
+    monkeypatch.setattr(account_view, "limiter", lambda: limiter)
     at = _run(monkeypatch)
     _press(at)
     assert fake_model.calls == []
@@ -789,7 +790,7 @@ def test_the_rate_limit_plays_nothing(monkeypatch, gymer_thread, fake_model):
     _consent()
     limiter = guard.RateLimiter(per_session=1)
     assert limiter.try_acquire() is None
-    monkeypatch.setattr(guard, "session_limiter", lambda state: limiter)
+    monkeypatch.setattr(account_view, "limiter", lambda: limiter)
     at = _run(monkeypatch)
     _press(at)
     assert at.warning and logo_states(at) == []

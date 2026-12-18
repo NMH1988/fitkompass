@@ -14,6 +14,21 @@ MAX_RAW_INPUT_CHARS = 4 * MAX_INPUT_CHARS
 RATE_LIMIT_PER_MINUTE = 10
 RATE_LIMIT_WINDOW_SECONDS = 60
 RATE_LIMIT_PER_SESSION = 50
+# A signed-in or demo user's limit lives in the store instead (T11.68), so a reload keeps it:
+# RATE_LIMIT_PER_MINUTE in each UTC minute (a fixed window, so up to twice that may pass across a
+# minute's boundary) and this many per Europe/Berlin day. A guest and a public demo visitor keep
+# the session's limits above.
+RATE_LIMIT_PER_DAY = 100
+# What the whole app may spend on the owner's key per Europe/Berlin day, in US dollars (T11.68):
+# a call is refused before it starts once the day's spend has reached it, so a day may end above
+# it by the calls already under way. A call whose model has no known price is charged at
+# SPEND_FALLBACK_PRICE_PER_TOKEN for each input and output token ($10 per million, no lower than
+# any allowed model's output price on OpenRouter, openai/gpt-5's the dearest, checked 2026-12-17),
+# and a call that reports no tokens as SPEND_UNREPORTED_TOKENS of them, so neither a failed price
+# read nor a missing count can lift the ceiling. Decimal strings, read with Decimal.
+DAILY_SPEND_CEILING_USD = "2.00"
+SPEND_FALLBACK_PRICE_PER_TOKEN = "0.00001"
+SPEND_UNREPORTED_TOKENS = 20_000
 
 # The store of signed-in users' data (T9.6, D13; the file is STORE_PATH). How long a write waits
 # for another connection's write (another session's, or the chat socket's, D24) to finish before

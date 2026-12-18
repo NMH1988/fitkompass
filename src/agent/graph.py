@@ -194,7 +194,7 @@ class TurnContext:
     recorder: UsageRecorder | None = None
     on_tool_run: Callable[[ToolRun], None] | None = None
     # Only the whole turn uses these; the answer loop alone (chat.answer_with_tools()) does not.
-    limiter: guard.RateLimiter | None = None
+    limiter: guard.Limiter | None = None
     open_index: Callable[[], Chroma] | None = None
     translation_model: Callable[[], BaseChatModel] | None = None
     manifest: Mapping[str, Source] | None = None

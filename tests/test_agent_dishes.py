@@ -251,6 +251,41 @@ def test_a_short_burst_waits_for_the_window_and_is_not_the_session_s_end(
     assert result.note == "rate_window"
 
 
+class _StoreLimiter:
+    """The store's limiter (T11.68) refusing with the given reason."""
+
+    def __init__(self, reason: guard.Rejection):
+        """Keep the reason to refuse with."""
+        self.reason = reason
+
+    def try_acquire(self) -> guard.GuardResult:
+        """Refuse, as the store's limiter does."""
+        params = {"limit": 1} if self.reason is guard.Rejection.RATE_DAY else {}
+        return guard.reject_rate(self.reason, **params)
+
+
+@pytest.mark.parametrize("reason", [guard.Rejection.RATE_DAY, guard.Rejection.LIMIT_UNAVAILABLE])
+def test_the_store_s_limiter_stops_the_call_and_nothing_counts(store_conn, world_with_plan, reason):
+    """The day used up, or the limit unreadable: its own note, no call and no count (T11.68)."""
+    model = _model(GOOD)
+    _, result = _start(model, limiter=_StoreLimiter(reason))
+    assert model.calls == [] and _used(store_conn) == 0
+    assert result.note == reason.value
+
+
+def test_the_spend_ceiling_stops_the_call_before_the_day_s_count(store_conn, world_with_plan):
+    """At the ceiling the metered client refuses before the dish count: none of it is used."""
+    from src import spend
+    from src.store import spend as spend_store
+
+    spend_store.add(store_conn, metrics.berlin_day(), 0, spend.ceiling_micro_usd())
+    model = _model(GOOD)
+    metered = spend.MeteredChatModel(model, spend.SpendMeter(lambda: config.STORE_PATH))
+    _, result = _start(model, chat_model=lambda: metered)
+    assert model.calls == [] and _used(store_conn) == 0
+    assert result.note == "model_setup" and result.error_code == "llm.spend_ceiling"
+
+
 @pytest.mark.parametrize(
     ("error", "code"),
     [(config.MissingAPIKeyError(), "key.missing"), (config.SecretsFileError(), "key.secrets_file")],

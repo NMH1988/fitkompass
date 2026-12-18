@@ -348,7 +348,7 @@ def _record_chat(monkeypatch) -> ScriptedChatModel:
         return translator if name == config.QUERY_TRANSLATION_MODEL else model
 
     monkeypatch.setattr(llm, "build_chat_model", build)
-    monkeypatch.setattr(llm, "build_embeddings", KeywordEmbeddings)
+    monkeypatch.setattr(llm, "build_embeddings", lambda **_: KeywordEmbeddings())
     at = _chat_page(_start(monkeypatch, demo.COACH.id, public=False, record=True))
     at.chat_input(key="chat_input").set_value(demo.CHAT_QUESTIONS[0]).run(timeout=TIMEOUT)
     assert not at.exception

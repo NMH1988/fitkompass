@@ -168,7 +168,7 @@ def _no_thread_open(_reference: str) -> bool:
 
 def run_turn(
     text: str,
-    limiter: guard.RateLimiter,
+    limiter: guard.Limiter,
     *,
     deps: TurnDeps,
     language: i18n.Language = "en",

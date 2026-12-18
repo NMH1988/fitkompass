@@ -673,7 +673,8 @@ def test_the_page_and_the_workflow_build_the_draft_client_one_way(monkeypatch):
     monkeypatch.setattr(drafting, "build_model", lambda: built)
     resources._shared_client.clear()
     try:
-        assert resources.draft_model() is built
+        # Wrapped by the spend meter (T11.68), the real client inside.
+        assert resources.draft_model()._inner is built
     finally:
         resources._shared_client.clear()
     context = workflow.DraftContext(store_path=config.STORE_PATH, prompt=None)
