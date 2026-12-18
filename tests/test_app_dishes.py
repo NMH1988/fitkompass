@@ -26,6 +26,7 @@ from tests.test_app_meal_plan import (
     _page_text,
     coached,  # noqa: F401 (a fixture used by name)
 )
+from views import account as account_view
 from views import resources
 
 pytestmark = pytest.mark.usefixtures("no_env_key", "coached")
@@ -337,7 +338,7 @@ def test_the_session_limiter_is_the_page_s_own(monkeypatch, prompt, fake_model):
     """The run uses the session's limiter, so a session at its limit makes no AI call."""
     limiter = guard.RateLimiter(per_session=1)
     limiter.try_acquire()
-    monkeypatch.setattr(guard, "session_limiter", lambda state: limiter)
+    monkeypatch.setattr(account_view, "limiter", lambda: limiter)
     _consent()
     at = _press(_meal_plan_page(monkeypatch))
     assert fake_model.calls == []
@@ -349,7 +350,7 @@ def test_a_short_burst_shows_the_window_s_own_note(monkeypatch, prompt, fake_mod
     """The limiter's per-minute window refused: its whole note with the window filled, no call."""
     limiter = guard.RateLimiter(per_window=1, window_seconds=config.RATE_LIMIT_WINDOW_SECONDS)
     limiter.try_acquire()
-    monkeypatch.setattr(guard, "session_limiter", lambda state: limiter)
+    monkeypatch.setattr(account_view, "limiter", lambda: limiter)
     _consent()
     _recipe()
     press = "Gerichte vorschlagen" if language == "de" else "Suggest dishes"

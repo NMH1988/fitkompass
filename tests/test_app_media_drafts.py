@@ -10,7 +10,7 @@ from starlette.formparsers import MultiPartParser
 from streamlit.testing.v1 import AppTest
 
 from src import account as account_service
-from src import chat, config, guard, llm, media
+from src import chat, config, guard, i18n, llm, media, quota
 from src.agent import media_drafts as media_agent
 from src.store import ai_consents, db
 from src.store import drafts as store_drafts
@@ -19,6 +19,7 @@ from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_acc
 from tests.test_app_today import open_today
 from tests.test_brand_motion import LogoLog, WeekLog, keys_starting, logo_states
 from tests.test_media import _wav
+from views import account as account_view
 from views import drafts, media_drafts, resources
 
 pytestmark = pytest.mark.usefixtures("no_env_key")
@@ -501,9 +502,23 @@ def test_a_rate_limit_plays_nothing_for_a_photo(monkeypatch, gymer, fakes):
     _consent()
     limiter = guard.RateLimiter(per_session=1)
     assert limiter.try_acquire() is None
-    monkeypatch.setattr(guard, "session_limiter", lambda state: limiter)
+    monkeypatch.setattr(account_view, "limiter", lambda: limiter)
     at = _press_with(monkeypatch, _today(monkeypatch), "photo", _photo())
     assert at.warning and logo_states(at) == []
+    first, draft = fakes
+    assert first.calls == [] and draft.calls == []
+
+
+def test_the_gymer_s_day_used_up_in_the_store_sends_no_photo(monkeypatch, gymer, fakes):
+    """The store's limit (T11.68) counts the gymer's requests of the day: no model is called."""
+    _consent()
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_DAY", 1)
+    assert quota.StoreRateLimiter(config.STORE_PATH, USER_ID).try_acquire() is None
+    at = _press_with(monkeypatch, _today(monkeypatch), "photo", _photo())
+    warnings = "\n".join(str(item.value) for item in at.warning)
+    assert i18n.t("drafts.rate_day", "en", limit=1) in warnings
+    first, draft = fakes
+    assert first.calls == [] and draft.calls == []
 
 
 def test_a_photo_save_that_completes_the_week_draws_one_done(monkeypatch, gymer, fakes):

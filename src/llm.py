@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, Protocol
 
 import openai
 import pydantic
@@ -226,18 +226,47 @@ def build_chat_model(
     )
 
 
+class SpendMeter(Protocol):
+    """What an embeddings client needs of the daily spend ceiling (src/spend.py, T11.68)."""
+
+    def check(self) -> None:
+        """Raise an LLMError if no call may be made now."""
+        ...
+
+    def charge(self, model: str, input_tokens: int | None, output_tokens: int | None = 0) -> None:
+        """Add one call's tokens and cost to the day's spend."""
+        ...
+
+
 class CountingEmbeddings(OpenAIEmbeddings):
     """OpenAIEmbeddings that can also return the input tokens the API reports (T5.1)."""
 
     # The client is shared by all sessions (views/resources.py caches it), so the count is
     # returned with the vectors, never kept on the client.
+    # The daily spend ceiling's meter (T11.68), set only by build_embeddings(meter=...): each call
+    # is checked before it is made and charged after it. None for a client of no owner's key.
+    _meter: SpendMeter | None = pydantic.PrivateAttr(default=None)
+
+    def embed_documents(self, texts: list[str], chunk_size: int | None = None, **kwargs: Any):
+        """Embed the texts; with a meter, through embed_with_usage so the call is charged."""
+        if self._meter is None or self.check_embedding_ctx_length:
+            return super().embed_documents(texts, chunk_size, **kwargs)
+        return self.embed_with_usage(list(texts))[0]
+
+    def embed_query(self, text: str, **kwargs: Any) -> list[float]:
+        """Embed one text; with a meter, through embed_with_usage so the call is charged."""
+        if self._meter is None or self.check_embedding_ctx_length:
+            return super().embed_query(text, **kwargs)
+        return self.embed_with_usage([text])[0][0]
 
     def embed_with_usage(self, texts: list[str]) -> tuple[list[list[float]], int | None]:
         """Embed the texts as embed_documents does; also return the tokens, None if unreported."""
         # The parent's raw-text path (check_embedding_ctx_length=False, set by build_embeddings),
         # which drops the response's "usage".
         if self.check_embedding_ctx_length:
-            return self.embed_documents(texts), None
+            return super().embed_documents(texts), None
+        if self._meter is not None:
+            self._meter.check()
         self._ensure_sync_client_available()
         vectors: list[list[float]] = []
         tokens: int | None = 0
@@ -254,12 +283,16 @@ class CountingEmbeddings(OpenAIEmbeddings):
                 tokens = None
             else:
                 tokens += reported
+        if self._meter is not None:
+            self._meter.charge(self.model, tokens, 0)
         return vectors, tokens
 
 
-def build_embeddings(*, api_key: str | None = None, http_client: Any = None) -> CountingEmbeddings:
+def build_embeddings(
+    *, api_key: str | None = None, http_client: Any = None, meter: SpendMeter | None = None
+) -> CountingEmbeddings:
     """Build the embeddings client for the configured embedding model on OpenRouter."""
-    return CountingEmbeddings(
+    client = CountingEmbeddings(
         model=config.EMBEDDING_MODEL,
         base_url=config.OPENROUTER_BASE_URL,
         api_key=api_key or config.get_api_key(),
@@ -269,3 +302,6 @@ def build_embeddings(*, api_key: str | None = None, http_client: Any = None) -> 
         max_retries=config.LLM_MAX_RETRIES,
         http_client=http_client,
     )
+    # Set here, while the client is built, never on a client in use.
+    client._meter = meter
+    return client

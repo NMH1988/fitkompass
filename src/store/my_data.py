@@ -15,7 +15,8 @@ reads), and the
 user's Art. 9 consents with their history and which of their messages the drafting workflow has
 finished with (T11.5), and the requests for a food the table lacks with their answers (T11.21: a
 gymer's every one, a coach's only those of clients who still share nutrition under the consent the
-request was asked under, audited per client).
+request was asked under, audited per client), and the rate limit's rows of the user's latest
+request day and minute (T11.68; the delete removes them too).
 The delete removes the user's rows in every table, their relationships and scopes, the reviews about
 them and those they wrote as a coach (with their evidence, questions and answers), every question or
 answer the user wrote, the lists of suggested foods between the user and a coach or client (T9.34)
@@ -248,6 +249,8 @@ WHERE message.sender_id = ? ORDER BY drafted.message_id
 # The gymer's model-backed dish suggestions of the Berlin day of the latest one, one row each
 # (T11.9): the earlier days' rows are deleted when a new one is counted.
 _DISH_COUNTS = "SELECT * FROM dish_suggestion_counts WHERE user_id = ? ORDER BY id"
+_REQUEST_DAYS = "SELECT * FROM request_days WHERE user_id = ? ORDER BY day, n"
+_REQUEST_MINUTES = "SELECT * FROM request_minutes WHERE user_id = ? ORDER BY minute, n"
 # The booking calendar (T11.39): a coach's own slots, withdrawn ones too; every booking the user
 # is a side of and its events, as both sides read a booking, also after the relationship ended.
 _BOOKING_SLOTS = "SELECT * FROM booking_slots WHERE coach_id = ? ORDER BY id"
@@ -386,6 +389,8 @@ _DELETE_WEIGHTS = "DELETE FROM body_measurements WHERE user_id = ?"
 _DELETE_PROFILES = "DELETE FROM profile_entries WHERE user_id = ?"
 _DELETE_PREFERENCES = "DELETE FROM preferences WHERE user_id = ?"
 _DELETE_DISH_COUNTS = "DELETE FROM dish_suggestion_counts WHERE user_id = ?"
+_DELETE_REQUEST_DAYS = "DELETE FROM request_days WHERE user_id = ?"
+_DELETE_REQUEST_MINUTES = "DELETE FROM request_minutes WHERE user_id = ?"
 _DELETE_READ_MARKS = "DELETE FROM notification_reads WHERE user_id = ?"
 _DELETE_USER = "DELETE FROM users WHERE id = ?"
 _REVIEW_JSON = ("metrics", "data_quality", "draft", "final")
@@ -462,6 +467,8 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             "ai_consents": [dict(r) for r in conn.execute(_AI_CONSENTS, one)],
             "message_drafts": [dict(r) for r in conn.execute(_MESSAGE_DRAFTS, one)],
             "dish_suggestion_counts": [dict(r) for r in conn.execute(_DISH_COUNTS, one)],
+            "request_days": [dict(r) for r in conn.execute(_REQUEST_DAYS, one)],
+            "request_minutes": [dict(r) for r in conn.execute(_REQUEST_MINUTES, one)],
             "food_requests": [
                 *(dict(r) for r in conn.execute(_GYMER_FOOD_REQUESTS, one)),
                 *coach_requests,
@@ -532,6 +539,8 @@ def delete_user_data(
         conn.execute(_DELETE_PROFILES, one)
         conn.execute(_DELETE_PREFERENCES, one)
         conn.execute(_DELETE_DISH_COUNTS, one)
+        conn.execute(_DELETE_REQUEST_DAYS, one)
+        conn.execute(_DELETE_REQUEST_MINUTES, one)
         conn.execute(_DELETE_READ_MARKS, one)
         conn.execute(_DELETE_USER, one)
         delete_threads(threads)

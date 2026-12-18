@@ -25,7 +25,7 @@ A coach follows each client's nutrition and training. The conversation usually h
 |---|---|---|
 | **Coach** | A nutrition coach or personal trainer | One role per account, chosen at first sign-in. Qualifications are not verified. |
 | **Gymer** | The client: a healthy adult (18+) doing recreational strength training | Has **no free AI chat**; meets the agent only in fixed flows that end in a card they approve. |
-| **Guest** | No account | Only in a copy with no Google sign-in set up; a chat with nothing stored. |
+| **Guest** | No account | Only in a copy with no Google sign-in set up; a chat with nothing about the guest stored (only the app's AI spend per day, with no user). |
 | **Demo users** | Synthetic coach and gymers | `DEMO_MODE`, for reviewers and user testers. Seeds made-up messages, a meal plan and recipes. |
 
 A gymer has one coach at a time. Sign-in is Google (`st.login`); the Google name, email and picture are never stored. The UI is in English and German, with light and dark mode.

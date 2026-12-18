@@ -19,7 +19,7 @@ from datetime import date, timedelta
 import streamlit as st
 
 from src import account as accounts
-from src import chat, config, diary, dishes, guard, i18n, metrics, usage
+from src import chat, config, diary, dishes, i18n, metrics, usage
 from src import recipes as recipe_service
 from src.agent import dishes as workflow
 from src.agent import graph
@@ -59,7 +59,7 @@ def _context() -> workflow.DishContext:
         store_path=account.store_path(),
         prompt=prompt,
         chat_model=resources.dish_model,
-        limiter=guard.session_limiter(st.session_state),
+        limiter=account.limiter(),
     )
 
 

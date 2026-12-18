@@ -1079,6 +1079,54 @@ BEGIN SELECT RAISE(ABORT, 'a new note names its prompt version'); END;
 PRAGMA user_version = 21;
 """
 
+# T11.68 (migration 22): the rate limit per signed-in or demo user, and the app's spend per day.
+# request_days holds one row per accepted request of the user's latest request day (the
+# Europe/Berlin day, no time), request_minutes one row per accepted request of the minute of their
+# latest request (in UTC, so a minute never repeats, not even when the clocks go back);
+# request_counts.try_acquire() deletes the user's rows of other days and minutes in the same
+# transaction as it adds them. Both are WITHOUT ROWID, keyed by the user, the day or minute and the
+# request's number within it, so the file keeps them in key order, not in the order they were
+# written: within a day or a minute it does not show whose request came first, though the minute
+# dates each user's latest request (and the -wal file keeps commit order until a checkpoint).
+# SQLite reads an hour of 24 as the day's end, so the minute's CHECK refuses it on its own.
+# app_spend holds one row per model or embedding call made with the owner's key: the Berlin day,
+# the tokens and the cost in millionths of a dollar, no user; spend.add() deletes earlier days'.
+_V22 = """
+CREATE TABLE request_days (
+    user_id TEXT NOT NULL REFERENCES users (id),
+    day TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        AND date(day) IS day),
+    n INTEGER NOT NULL CHECK (n >= 1),
+    PRIMARY KEY (user_id, day, n)
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER request_days_never_changed BEFORE UPDATE ON request_days
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE request_minutes (
+    user_id TEXT NOT NULL REFERENCES users (id),
+    minute TEXT NOT NULL
+        CHECK (minute GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]'
+            AND strftime('%Y-%m-%dT%H:%M', minute) IS minute AND substr(minute, 12, 2) < '24'),
+    n INTEGER NOT NULL CHECK (n >= 1),
+    PRIMARY KEY (user_id, minute, n)
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER request_minutes_never_changed BEFORE UPDATE ON request_minutes
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+CREATE TABLE app_spend (
+    id INTEGER PRIMARY KEY,
+    day TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        AND date(day) IS day),
+    tokens INTEGER NOT NULL CHECK (tokens >= 0),
+    cost_micro_usd INTEGER NOT NULL CHECK (cost_micro_usd >= 0)
+) STRICT;
+CREATE INDEX app_spend_day ON app_spend (day);
+CREATE TRIGGER app_spend_never_changed BEFORE UPDATE ON app_spend
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 22;
+"""
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -1102,4 +1150,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V19,
     _V20,
     _V21,
+    _V22,
 )

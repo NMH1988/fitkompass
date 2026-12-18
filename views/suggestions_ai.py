@@ -14,7 +14,7 @@ before the save.
 
 import streamlit as st
 
-from src import chat, coach_thread, config, guard
+from src import chat, coach_thread, config
 from src.agent import food_drafts as workflow
 from src.agent import graph
 from views import account, public_demo, resources
@@ -94,9 +94,9 @@ def _start(user: dict, client_id: str, draft_key: str) -> None:
     except chat.PromptMissingError as missing:
         st.error(t(missing.code), icon=":material/error:")
         return
-    # A press may spend a model call on the owner's key, so it counts against the session's limit,
+    # A press may spend a model call on the owner's key, so it counts against the rate limit,
     # as a chat question, a weekly review and a reply draft do; a refusal makes no call.
-    refused = guard.session_limiter(st.session_state).try_acquire()
+    refused = account.limiter().try_acquire()
     if refused is not None:
         st.warning(t(f"drafts.{refused.reason.value}", **refused.params), icon=":material/timer:")
         return
