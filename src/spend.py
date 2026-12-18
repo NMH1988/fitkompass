@@ -85,6 +85,7 @@ def call_cost_micro_usd(
     output_tokens: int | None,
     cached_tokens: int,
     prices: Mapping[str, usage.ModelPrice] | None,
+    cache_write_tokens: int = 0,
 ) -> tuple[int, int]:
     """Return a call's tokens and cost in millionths of a dollar, rounded up, never priced at 0."""
     fallback = Decimal(config.SPEND_FALLBACK_PRICE_PER_TOKEN)
@@ -98,6 +99,8 @@ def call_cost_micro_usd(
         input_tokens=max(input_tokens or 0, 0),
         output_tokens=max(output_tokens or 0, 0),
         cached_tokens=max(cached_tokens, 0),
+        # Priced at the model's cache-write price, as usage.call_cost() prices the cost line.
+        cache_write_tokens=max(cache_write_tokens, 0),
     )
     cost = usage.call_cost(call, prices)
     if cost is None:
@@ -141,12 +144,13 @@ class SpendMeter:
         input_tokens: int | None,
         output_tokens: int | None = 0,
         cached_tokens: int = 0,
+        cache_write_tokens: int = 0,
     ) -> None:
         """Add one call's tokens and cost to the day's spend; a store failure is only logged."""
         # Looked up at each call, never bound at import, so a replaced price cache is read.
         prices = (self._prices or usage.PRICES.peek)()
         tokens, cost = call_cost_micro_usd(
-            model, input_tokens, output_tokens, cached_tokens, prices
+            model, input_tokens, output_tokens, cached_tokens, prices, cache_write_tokens
         )
         day = metrics.berlin_day(self._clock())
         try:
@@ -200,12 +204,16 @@ class SpendMeter:
             self.charge(model, None, None)
             return
         details = metadata.get("input_token_details") or {}
-        cached = details.get("cache_read") if isinstance(details, Mapping) else 0
+        if not isinstance(details, Mapping):
+            details = {}
+        # LangChain reads OpenRouter's cached_tokens as cache_read and cache_write_tokens as
+        # cache_creation, as usage.from_message() does.
         self.charge(
             model,
             _count(metadata.get("input_tokens")),
             _count(metadata.get("output_tokens")),
-            _count(cached) or 0,
+            _count(details.get("cache_read")) or 0,
+            _count(details.get("cache_creation")) or 0,
         )
 
 

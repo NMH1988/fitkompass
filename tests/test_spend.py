@@ -2,6 +2,7 @@
 
 import io
 import logging
+import math
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
@@ -156,6 +157,37 @@ def test_only_the_current_day_s_rows_are_kept(store_file):
     with db.connect(config.STORE_PATH) as conn:
         days = sorted(row[0] for row in conn.execute("SELECT day FROM app_spend"))
     assert days == ["2026-12-17", "2026-12-18"]
+
+
+def test_cache_reads_and_writes_are_priced_as_the_cost_line_prices_them(store_file):
+    """Input read from or written to the prompt cache costs what usage.call_cost() says."""
+    price = usage.ModelPrice(
+        prompt=Decimal("0.0000001"),
+        completion=Decimal("0.0000005"),
+        cache_read=Decimal("0.00000001"),
+        cache_write=Decimal("0.000000125"),
+    )
+    metadata = {
+        "input_tokens": 20_000,
+        "output_tokens": 500,
+        "total_tokens": 20_500,
+        "input_token_details": {"cache_read": 4_000, "cache_creation": 15_000},
+    }
+    model = spend.MeteredChatModel(FakeInner(metadata), _meter(store_file, prices={MODEL: price}))
+    model.invoke("hi")
+    expected = usage.call_cost(
+        usage.CallUsage(
+            step="answer",
+            model=MODEL,
+            input_tokens=20_000,
+            output_tokens=500,
+            cached_tokens=4_000,
+            cache_write_tokens=15_000,
+        ),
+        {MODEL: price},
+    )
+    # 1,000 uncached at 0.10, 4,000 read at 0.01, 15,000 written at 0.125, 500 out at 0.50 per M.
+    assert _spent() == math.ceil(expected * 1_000_000) == 100 + 40 + 1_875 + 250
 
 
 def test_an_unknown_price_counts_at_the_fallback_never_at_zero(store_file):
