@@ -159,7 +159,8 @@ def test_only_the_current_day_s_rows_are_kept(store_file):
     assert days == ["2026-12-17", "2026-12-18"]
 
 
-def test_cache_reads_and_writes_are_priced_as_the_cost_line_prices_them(store_file):
+@pytest.mark.parametrize("path", ["invoke", "stream", "structured"])
+def test_cache_reads_and_writes_are_priced_as_the_cost_line_prices_them(store_file, path):
     """Input read from or written to the prompt cache costs what usage.call_cost() says."""
     price = usage.ModelPrice(
         prompt=Decimal("0.0000001"),
@@ -174,7 +175,12 @@ def test_cache_reads_and_writes_are_priced_as_the_cost_line_prices_them(store_fi
         "input_token_details": {"cache_read": 4_000, "cache_creation": 15_000},
     }
     model = spend.MeteredChatModel(FakeInner(metadata), _meter(store_file, prices={MODEL: price}))
-    model.invoke("hi")
+    if path == "invoke":
+        model.invoke("hi")
+    elif path == "stream":
+        list(model.stream("hi"))
+    else:
+        model.with_structured_output(Answer, include_raw=True).invoke("hi")
     expected = usage.call_cost(
         usage.CallUsage(
             step="answer",
