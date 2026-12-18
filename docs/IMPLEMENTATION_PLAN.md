@@ -355,7 +355,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.65](tickets/T11.65.md) | NMH1988/fitkompass#212 | (P2) The report names the Capstone's pattern-based checks as limits, and its red-team figures follow the fixture | S | T10.1, T10.2, T11.13 | - | done |
 | [T11.66](tickets/T11.66.md) | not opened yet | (P3) Split `weekly_review` into a package by concern, same behaviour | M | T10.10, T11.14, T11.37 | after 12-16 | todo |
 | [T11.67](tickets/T11.67.md) | not opened yet | (P3) The pages reach the store and the agent only through a service layer | L | O31, T11.66, T11.71 | after 12-16 | todo |
-| [T11.68](tickets/T11.68.md) | NMH1988/fitkompass#258 | (P3) The rate limit and a daily spend ceiling live in the store, per signed-in user | M | T9.5, T9.6, T11.56 | after 12-16 | in progress |
+| [T11.68](tickets/T11.68.md) | NMH1988/fitkompass#258 | (P3) The rate limit and a daily spend ceiling live in the store, per signed-in user | M | T9.5, T9.6, T11.56 | after 12-16 | done |
 | [T11.69](tickets/T11.69.md) | not opened yet | (P3) A model judge checks each client message for injected instructions before the coach's AI reads it | M | O36, T10.1, T11.6a, T11.6b, T11.14, T11.15, T11.16, T11.65 | after 12-16 | todo |
 | [T11.70](tickets/T11.70.md) | not opened yet | (P3) The structured output schemas bound every number the model fills | S | T11.5, T11.9, T11.14, T11.15 | after 12-16 | todo |
 | [T11.71](tickets/T11.71.md) | not opened yet | (P3) Split `src/agent/graph.py` into nodes, routing and visibility, same behaviour | M | T10.10, T11.66 | after 12-16 | todo |
