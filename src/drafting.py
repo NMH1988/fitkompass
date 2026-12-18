@@ -79,13 +79,17 @@ class FoodEntry(BaseModel):
             "cooked'; translate a food named in another language into English."
         )
     )
+    # Every number field carries outer bounds for the provider's schema (config); the code's own
+    # ranges in cards_from() still drop or empty a single entry and keep the rest of the reply.
     grams: float | None = Field(
+        ge=config.SCHEMA_GRAMS_RANGE[0],
+        le=config.SCHEMA_GRAMS_RANGE[1],
         description=(
             "The grams eaten, from an amount stated in g or kg (kg converted to g); null for any "
             "other amount or none. When the message states g or kg, count and portion are null. "
             "Never work out grams from a count, a portion or a usual serving: the app does that "
             "from USDA's portion weights."
-        )
+        ),
     )
     meal: records.Meal | None = Field(
         description="The meal the message names; null when it names none."
@@ -94,6 +98,8 @@ class FoodEntry(BaseModel):
     # portions (src/portions.py). Optional, so a reply without them reads as before.
     count: float | None = Field(
         default=None,
+        ge=config.DRAFT_SCHEMA_COUNT_RANGE[0],
+        le=config.DRAFT_SCHEMA_COUNT_RANGE[1],
         description=(
             "How many pieces or servings of the food the message states: 'two eggs' is 2, 'a "
             "banana' 1, 'half an avocado' 0.5. Null when the message states g or kg, gives no "
@@ -116,7 +122,12 @@ class WeightEntry(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    value: float = Field(description="The body weight as written in the message.")
+    # In the unit the model chose: the bound sits above the lb form of the profile's kg limit.
+    value: float = Field(
+        ge=config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE[0],
+        le=config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE[1],
+        description="The body weight as written in the message.",
+    )
     unit: Literal["kg", "lb"] = Field(
         description="The unit the message uses for it; kg when the message gives no unit."
     )
@@ -131,10 +142,21 @@ class SetGroup(BaseModel):
         description="The ID of the exercise in <exercises>, exactly as listed there."
     )
     sets: int = Field(
-        description="How many identical sets the message names; 1 when it names no count."
+        ge=config.DRAFT_SCHEMA_SETS_RANGE[0],
+        le=config.DRAFT_SCHEMA_SETS_RANGE[1],
+        description="How many identical sets the message names; 1 when it names no count.",
     )
-    reps: int = Field(description="The repetitions of each set.")
-    weight: float = Field(description="The load of each set; 0 for body weight.")
+    reps: int = Field(
+        ge=config.DRAFT_SCHEMA_REPS_RANGE[0],
+        le=config.DRAFT_SCHEMA_REPS_RANGE[1],
+        description="The repetitions of each set.",
+    )
+    # In the unit the model chose: the bound sits above the lb form of the workout log's kg limit.
+    weight: float = Field(
+        ge=config.DRAFT_SCHEMA_LOAD_RANGE[0],
+        le=config.DRAFT_SCHEMA_LOAD_RANGE[1],
+        description="The load of each set; 0 for body weight.",
+    )
     unit: Literal["kg", "lb"] = Field(
         description="The unit of the load; kg when the message gives no unit."
     )
