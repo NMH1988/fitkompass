@@ -198,6 +198,9 @@ WRITES = {
     # T11.21: the gymer's own request to the coach they share nutrition with now (NotFound for
     # anyone else, nothing written; tests/test_store_food_requests.py).
     "food_requests.ask_food_request",
+    # T11.68: the user's own request count (an unknown ID gets NotFound, nothing written;
+    # tests/test_store_request_counts.py).
+    "request_counts.try_acquire",
 }
 INTERNALS = {
     # No user data in or out: opening the file, checks, and the access layer itself.
@@ -223,6 +226,10 @@ INTERNALS = {
     "reviews.holds_reports",
     # T11.16: whether a review text was drafted with notes; a text in, a bool out.
     "reviews.holds_notes",
+    # T11.68: a time in, its UTC minute out; and the app's spend per day, which holds no user.
+    "request_counts.minute_text",
+    "spend.add",
+    "spend.spent_on",
 }
 
 

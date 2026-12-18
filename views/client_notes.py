@@ -15,7 +15,7 @@ On the My data page a gymer reads every note about them and deletes any of them.
 import streamlit as st
 
 from src import account as accounts
-from src import chat, client_notes, config, guard
+from src import chat, client_notes, config
 from src.agent import graph, review_threads
 from src.agent import notes as workflow
 from src.store import notes
@@ -94,9 +94,9 @@ def _start(user_id: str, client_id: str) -> None:
     except chat.PromptMissingError as missing:
         st.error(t(missing.code), icon=":material/error:")
         return
-    # A press may spend a model call on the owner's key, so it counts against the session's limit,
+    # A press may spend a model call on the owner's key, so it counts against the rate limit,
     # as a chat question, a weekly review and a reply draft do; a refusal makes no call.
-    refused = guard.session_limiter(st.session_state).try_acquire()
+    refused = account.limiter().try_acquire()
     if refused is not None:
         st.warning(t(f"drafts.{refused.reason.value}", **refused.params), icon=":material/timer:")
         return

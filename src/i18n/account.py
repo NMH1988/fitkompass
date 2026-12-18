@@ -2,14 +2,16 @@
 
 EN: dict[str, str] = {
     "account.guest_note": (
-        "You are using the app as a guest: this app stores nothing; your questions (and your "
+        "You are using the app as a guest: this app stores nothing about you (only what the app "
+        "spends on AI per day, with no user); your questions (and your "
         "details, when a question needs them) go to the AI model through OpenRouter."
         " Food names from a question may also go to USDA's FoodData Central API (US), when this "
         "copy of the app has its key."
     ),
     "account.secrets_broken": (
         "Sign-in is off: `.streamlit/secrets.toml` could not be read (a TOML syntax error?). Fix "
-        "the file and restart the app. Until then this app stores nothing, and the chat answers "
+        "the file and restart the app. Until then this app stores nothing about you (only what "
+        "the app spends on AI per day, with no user), and the chat answers "
         "only if the API key is set as an environment variable (your questions then go to the AI "
         "model through OpenRouter)."
         " Food names from a question may also go to USDA's FoodData Central API (US), when this "
@@ -24,7 +26,8 @@ EN: dict[str, str] = {
     "account.signed_in_google": "Signed in with Google",
     "account.sign_in_off": (
         "Sign-in is off: this copy of the app has no Google sign-in set up. "
-        "You can use the chat as a guest: this app stores nothing, and your questions (and your "
+        "You can use the chat as a guest: this app stores nothing about you (only what the app "
+        "spends on AI per day, with no user), and your questions (and your "
         "details, when a question needs them) go to the AI model through OpenRouter."
         " Food names from a question may also go to USDA's FoodData Central API (US), when this "
         "copy of the app has its key."
@@ -86,7 +89,10 @@ EN: dict[str, str] = {
         "you gave and "
         "withdrew them), which of your "
         "messages the AI drafting has already handled, how many AI dish suggestions you asked for "
-        "on the latest day you used them, your coach's reads of your data and your notification "
+        "on the latest day you used them, how many AI requests you made on the day of your latest "
+        "one and the minute of that request (for the request limit: the count grows with each "
+        "request and starts again on a new day, the minute is replaced at each request), your "
+        "coach's reads of your data and your notification "
         "read mark (when "
         "you last marked your notifications as read) are in the export. Reading your messages is "
         "not recorded, for you or your coach, so those reads are not in the export. Clicks on "
@@ -99,8 +105,11 @@ EN: dict[str, str] = {
         "have some, your messages with your clients (both sides' messages, former clients' "
         "too, with the mark on a reply you sent from an AI draft), the free times you opened in "
         "the calendar and your clients' bookings of them (each confirm, decline or cancel with who "
-        "did it and when), and your notification read "
-        "mark (when you last marked your notifications as read); they are in the export. The "
+        "did it and when), how many AI requests you made on the day of your latest one and the "
+        "minute of that request (for the request limit: the count grows with each request and "
+        "starts again on a new day, the minute is replaced at each request), and your "
+        "notification read mark (when you last marked your notifications as read); they are in "
+        "the export. The "
         "foods you suggest to a client and the meal plans you set for them are stored as the "
         "client's data: your export holds when you saved each list and plan. The foods a client "
         "asked you to add, with your answers, are the client's data too: your export holds those "
@@ -111,7 +120,7 @@ EN: dict[str, str] = {
         "same average beside the recipe's name; it shows a comment with its client's name while "
         "that client shares nutrition with you, so you see who commented and so rated, and your "
         "export holds only the record of your reads of the comments. "
-        "Nothing else of your chats with the AI is stored."
+        "Of your chats with the AI, nothing else is stored."
     ),
     "my_data.account": "**Account:** {name} · {role} · created {created}",
     "my_data.count": "{count} stored",
@@ -264,7 +273,8 @@ EN: dict[str, str] = {
 
 DE: dict[str, str] = {
     "account.guest_note": (
-        "Sie nutzen die App als Gast: Diese App speichert nichts; Ihre Fragen (und Ihre Angaben, "
+        "Sie nutzen die App als Gast: Diese App speichert nichts über Sie (nur, was die App pro "
+        "Tag für KI ausgibt, ohne Personenbezug); Ihre Fragen (und Ihre Angaben, "
         "wenn eine Frage sie braucht) gehen über OpenRouter an das KI-Modell."
         " Lebensmittelnamen aus einer Frage können außerdem an die FoodData Central API des USDA "
         "(USA) gehen, wenn diese Kopie der App ihren Schlüssel hat."
@@ -272,7 +282,8 @@ DE: dict[str, str] = {
     "account.secrets_broken": (
         "Die Anmeldung ist aus: `.streamlit/secrets.toml` konnte nicht gelesen werden "
         "(ein TOML-Syntaxfehler?). Korrigieren Sie die Datei und starten Sie die App neu. Bis "
-        "dahin speichert diese App nichts, und der Chat antwortet nur, wenn der API-Schlüssel als "
+        "dahin speichert diese App nichts über Sie (nur, was die App pro Tag für KI ausgibt, ohne "
+        "Personenbezug), und der Chat antwortet nur, wenn der API-Schlüssel als "
         "Umgebungsvariable gesetzt ist (Ihre Fragen gehen dann über OpenRouter an das KI-Modell)."
         " Lebensmittelnamen aus einer Frage können außerdem an die FoodData Central API des USDA "
         "(USA) gehen, wenn diese Kopie der App ihren Schlüssel hat."
@@ -286,7 +297,8 @@ DE: dict[str, str] = {
     "account.signed_in_google": "Mit Google angemeldet",
     "account.sign_in_off": (
         "Die Anmeldung ist aus: In dieser Kopie der App ist keine Google-Anmeldung eingerichtet. "
-        "Sie können den Chat als Gast nutzen: Diese App speichert nichts, und Ihre Fragen (und "
+        "Sie können den Chat als Gast nutzen: Diese App speichert nichts über Sie (nur, was die "
+        "App pro Tag für KI ausgibt, ohne Personenbezug), und Ihre Fragen (und "
         "Ihre Angaben, wenn eine Frage sie braucht) gehen über OpenRouter an das KI-Modell."
         " Lebensmittelnamen aus einer Frage können außerdem an die FoodData Central API des USDA "
         "(USA) gehen, wenn diese Kopie der App ihren Schlüssel hat."
@@ -356,7 +368,10 @@ DE: dict[str, str] = {
         "KI-Modell zu senden (mit dem Zeitpunkt der Erteilung und des "
         "Widerrufs), welche Ihrer "
         "Nachrichten die KI-Entwürfe schon bearbeitet haben, wie viele KI-Gerichtsvorschläge Sie "
-        "am letzten Tag angefragt haben, an dem Sie sie genutzt haben, die Zugriffe Ihres Coachs "
+        "am letzten Tag angefragt haben, an dem Sie sie genutzt haben, wie viele KI-Anfragen Sie "
+        "am Tag Ihrer letzten gestellt haben und die Minute dieser Anfrage (für das Anfragelimit: "
+        "die Zahl wächst mit jeder Anfrage und beginnt an einem neuen Tag neu, die Minute wird bei "
+        "jeder Anfrage ersetzt), die Zugriffe Ihres Coachs "
         "auf Ihre Daten und Ihre Lesemarkierung der "
         "Benachrichtigungen (wann Sie sie zuletzt als gelesen markiert haben) stehen im Export. "
         "Das Lesen Ihrer Nachrichten wird nicht aufgezeichnet, weder bei Ihnen noch bei Ihrem "
@@ -371,7 +386,10 @@ DE: dict[str, str] = {
         "Seiten, auch mit früheren Klienten, mit der Kennzeichnung einer Antwort, die Sie aus "
         "einem KI-Entwurf gesendet haben), die freien Zeiten, die Sie im Kalender freigegeben "
         "haben, und die Buchungen Ihrer Klienten dafür (jede Bestätigung, Ablehnung oder "
-        "Stornierung mit Person und Zeitpunkt) und Ihre Lesemarkierung der Benachrichtigungen "
+        "Stornierung mit Person und Zeitpunkt), wie viele KI-Anfragen Sie am Tag Ihrer letzten "
+        "gestellt haben und die Minute dieser Anfrage (für das Anfragelimit: die Zahl wächst mit "
+        "jeder Anfrage und beginnt an einem neuen Tag neu, die Minute wird bei jeder Anfrage "
+        "ersetzt) und Ihre Lesemarkierung der Benachrichtigungen "
         "(wann Sie sie zuletzt als gelesen markiert haben); sie stehen im Export. Die "
         "Lebensmittel, die Sie einem Klienten vorschlagen, und die Ernährungspläne, die Sie für "
         "ihn festlegen, werden als Daten des Klienten gespeichert: Ihr Export enthält, wann Sie "
@@ -384,8 +402,8 @@ DE: dict[str, str] = {
         "eines Klienten, und Ihre Klienten sehen denselben Durchschnitt neben dem Namen des "
         "Rezepts; sie zeigt einen Kommentar mit dem Namen des Klienten, solange er Ernährung mit "
         "Ihnen teilt, so dass Sie sehen, wer kommentiert und damit bewertet hat, und Ihr Export "
-        "enthält nur den Nachweis Ihrer Lesezugriffe auf die Kommentare. Sonst wird von Ihren "
-        "Chats mit der KI nichts gespeichert."
+        "enthält nur den Nachweis Ihrer Lesezugriffe auf die Kommentare. Von Ihren Chats mit der "
+        "KI wird sonst nichts gespeichert."
     ),
     "my_data.account": "**Konto:** {name} · {role} · angelegt am {created}",
     "my_data.count": "{count} gespeichert",

@@ -52,7 +52,7 @@ def fakes(tmp_path, monkeypatch, index_path):
     monkeypatch.setattr(config, "QUERY_TRANSLATION_PROMPT_PATH", translation_prompt)
     # No pacing pauses in UI tests; tests/test_chat.py covers the pacing itself.
     monkeypatch.setattr(config, "ANSWER_WORDS_PER_SECOND", 0)
-    monkeypatch.setattr(store, "open_index", lambda: open_fixture_index(index_path))
+    monkeypatch.setattr(store, "open_index", lambda **_: open_fixture_index(index_path))
     monkeypatch.setattr(
         chat, "manifest_by_id", lambda: {"1": make_source(journal="Journal of Made-up Results")}
     )
@@ -448,7 +448,7 @@ def test_the_index_is_opened_again_after_it_was_not_ready(monkeypatch, tmp_path)
     monkeypatch.setattr(config, "CHROMA_DIR", index_dir)
     opened = []
 
-    def open_index():
+    def open_index(**_kwargs):
         """Open the configured index with the keyword embeddings, recording each attempt."""
         opened.append(index_dir)
         return open_fixture_index(index_dir)
@@ -943,3 +943,24 @@ def test_source_cards_carry_the_key_the_hover_lift_selects(monkeypatch):
     _use_model(monkeypatch, _answers(ANSWER))
     at = _ask(_start(), QUESTION)
     assert keys_starting(at, sources_view.CARD_KEY_PREFIX)
+
+
+def test_a_guest_s_question_writes_only_the_app_s_spend(monkeypatch):
+    """A guest's call is metered (T11.68): the store gets a spend row and nothing of the guest."""
+    from src.store import db
+
+    _use_model(monkeypatch, _answers(ANSWER))
+    at = _ask(_start(), QUESTION)
+    assert _assistant(at).markdown[0].value == ANSWER
+    with db.connect(config.STORE_PATH) as conn:
+        spent = conn.execute("SELECT count(*), sum(cost_micro_usd) FROM app_spend").fetchone()
+        assert spent[0] >= 1 and spent[1] > 0
+        tables = [
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'app_spend' "
+                "AND name NOT LIKE 'sqlite_%'"
+            )
+        ]
+        for table in tables:
+            assert conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0, table

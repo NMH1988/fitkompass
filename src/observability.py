@@ -105,6 +105,10 @@ EVENTS = frozenset(
         # An error a page's code did not catch, in a page's run, a fragment or a widget's callback
         # (T11.74, src/page_errors.py): its diagnostic only; never its message or traceback.
         "page_error",
+        # A request or a model call refused by a limit kept in the store (T11.68): the kind (rate,
+        # a signed-in or demo user's request limit; spend, the app's daily spend ceiling) and the
+        # refusal's code only; never the user, the day's count or the amount spent.
+        "limit_refused",
         LOG_FAILED_EVENT,
     }
 )
