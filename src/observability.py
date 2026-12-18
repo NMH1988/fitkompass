@@ -105,6 +105,9 @@ EVENTS = frozenset(
         # An error a page's code did not catch, in a page's run, a fragment or a widget's callback
         # (T11.74, src/page_errors.py): its diagnostic only; never its message or traceback.
         "page_error",
+        # An error the API's routes did not catch (T12.3, src/api/errors.py): its diagnostic only;
+        # never its message, its traceback, the request's path or the client's address.
+        "api_error",
         LOG_FAILED_EVENT,
     }
 )
@@ -282,6 +285,21 @@ def _with_children(names: tuple[str, ...]) -> list[logging.Logger]:
     ]
     named = [logging.getLogger(name) for name in names]
     return named + [child for child in children if child not in named]
+
+
+# Every logger uvicorn and the libraries under it write to: its server and protocol lines, the
+# WebSocket library's, FastAPI's and Starlette's, and asyncio's "exception was never retrieved".
+# Both servers capture them: the pages' with the chat socket (views/serving.py) and the API's.
+LIBRARY_LOGGERS = (
+    "uvicorn",
+    "uvicorn.error",
+    "uvicorn.access",
+    "uvicorn.asgi",
+    "websockets",
+    "fastapi",
+    "starlette",
+    "asyncio",
+)
 
 
 def _drop_below(logger: logging.Logger, level: int) -> None:

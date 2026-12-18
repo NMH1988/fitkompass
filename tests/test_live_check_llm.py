@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import httpx2
 import openai
 import pytest
+import streamlit as st
 from langchain_core.messages import AIMessage
 
 from scripts import live_check_llm
@@ -92,7 +93,7 @@ def _streaming_fake(usage=STREAM_REPLY_USAGE, ids=()):
 def offline(monkeypatch):
     """Keep main() offline: a fake streamed call, no prices, no generation record by default."""
     # No key unless a test sets one with _use_fake_key(): a local secrets.toml is never read.
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setattr(live_check_llm, "read_prices", lambda: None)
     monkeypatch.setattr(live_check_llm, "fetch_generation", lambda generation_id, key: None)
     monkeypatch.setattr(live_check_llm, "build_streaming_model", _streaming_fake)
@@ -107,7 +108,7 @@ def _use_clients(monkeypatch, chat, embeddings):
 def _use_fake_key(monkeypatch):
     """Make get_api_key() return FAKE_KEY, whatever a local secrets.toml holds."""
     # st.secrets is read before the env var, so setting only the env var is not enough.
-    monkeypatch.setattr(config.st, "secrets", {config.API_KEY_NAME: FAKE_KEY})
+    monkeypatch.setattr(st, "secrets", {config.API_KEY_NAME: FAKE_KEY})
 
 
 def _record_generation_keys(monkeypatch) -> list[tuple[str, bool]]:
@@ -167,7 +168,7 @@ def test_api_error_shows_the_mapped_message_without_the_key(monkeypatch, capsys)
 
 def test_missing_key_fails_cleanly(monkeypatch, capsys, no_env_key):
     """With no key configured the script says so and exits 1 instead of crashing."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     assert live_check_llm.main() == 1
     assert config.API_KEY_NAME in capsys.readouterr().err
 

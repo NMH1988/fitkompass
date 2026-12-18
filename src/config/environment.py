@@ -1,12 +1,18 @@
 """The keys, sign-in, demo mode, logging and tracing settings, and the functions that read them.
 
-These functions are the only code that reads `.streamlit/secrets.toml` or the environment.
+These functions are the only code that reads `.streamlit/secrets.toml` or the environment. They read
+the secrets through a source: by default the same secrets.toml files Streamlit reads (the user's,
+then the project's, the later winning), so the API and the scripts need no Streamlit (T12.3); the
+Streamlit pages set `st.secrets` as the source (`views/serving.use_streamlit_secrets()`), so a
+page, AppTest and a host that hands Streamlit its secrets read them as before.
 """
 
 import os
+import threading
+import tomllib
 from collections.abc import Mapping
-
-import streamlit as st
+from pathlib import Path
+from typing import Protocol
 
 # The level of the app's JSON log lines (src/observability.py, T8.2): INFO writes one line per chat
 # turn, WARNING only the guard rejections, model errors and failed tool calls.
@@ -72,6 +78,69 @@ FOOD_API_KEY_PLACEHOLDER = "your-fdc-api-key-here"
 # The keys the public demo must never hold (T11.56): set in its secrets or its environment, any of
 # them stops every page, so a key added there by mistake is never used. The placeholder counts too.
 SERVER_KEY_NAMES = (API_KEY_NAME, FOOD_API_KEY_NAME, LANGSMITH_API_KEY_NAME)
+# The API's development flag (T12.3): with it, the API serves its OpenAPI document at
+# /openapi.json; off by default, as the web app's client is generated from the committed file.
+API_DOCS_FLAG_NAME = "FITKOMPASS_API_DOCS"
+
+
+# Where the default source finds secrets.toml: as Streamlit does by default, the user's own file,
+# then the project's in the working folder, whose names win over the user's.
+SECRETS_FOLDER = ".streamlit"
+SECRETS_FILE_NAME = "secrets.toml"
+
+
+class SecretsSource(Protocol):
+    """What the readers below read secrets from: `st.secrets`, or the files when no page set one."""
+
+    def get(self, name: str) -> object:
+        """Return the value under `name`, or None; FileNotFoundError when there is no file."""
+        ...
+
+
+class _FileSecrets:
+    """Read secrets.toml as Streamlit does: no file is a FileNotFoundError, a broken one too."""
+
+    def get(self, name: str) -> object:
+        """Return the value under `name` in the files, read again at each call (a change counts)."""
+        merged: dict[str, object] = {}
+        found = False
+        for path in secrets_files():
+            try:
+                if not path.is_file():
+                    continue
+                parsed = tomllib.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+                # As st.secrets does, a file that exists but cannot be read chains its error as the
+                # cause (secrets_file_broken() reads that); the message names no path or content.
+                raise FileNotFoundError("secrets.toml could not be parsed.") from exc
+            found = True
+            merged.update(parsed)
+        if not found:
+            raise FileNotFoundError("No secrets.toml.")
+        return merged.get(name)
+
+
+_FILE_SECRETS = _FileSecrets()
+_SOURCE: dict[str, SecretsSource | None] = {"current": None}
+_SOURCE_LOCK = threading.Lock()
+
+
+def secrets_files() -> list[Path]:
+    """Return the secrets.toml files the default source reads, in order (the later wins)."""
+    user = Path.home() / SECRETS_FOLDER / SECRETS_FILE_NAME
+    project = Path.cwd() / SECRETS_FOLDER / SECRETS_FILE_NAME
+    return [user] if user == project else [user, project]
+
+
+def use_secrets_source(source: SecretsSource | None) -> None:
+    """Read every secret from `source` from now on; None goes back to the secrets.toml files."""
+    with _SOURCE_LOCK:
+        _SOURCE["current"] = source
+
+
+def _secrets() -> SecretsSource:
+    """Return the source the readers read now: the one a page set, else the files."""
+    return _SOURCE["current"] or _FILE_SECRETS
 
 
 class MissingAPIKeyError(RuntimeError):
@@ -83,10 +152,10 @@ class SecretsFileError(MissingAPIKeyError):
 
 
 def get_api_key() -> str:
-    """Return the OpenRouter key from `st.secrets`, falling back to the environment."""
+    """Return the OpenRouter key from the secrets, falling back to the environment."""
     file_broken = False
     try:
-        value = st.secrets.get(API_KEY_NAME)
+        value = _secrets().get(API_KEY_NAME)
     except FileNotFoundError as exc:
         value = None
         file_broken = _parse_failed(exc)
@@ -101,7 +170,7 @@ def get_api_key() -> str:
 
 
 def get_food_api_key() -> str | None:
-    """Return the USDA FoodData Central API key from st.secrets or the environment, or None."""
+    """Return the USDA FoodData Central API key from the secrets or the environment, or None."""
     # Optional (T9.9): without it the food tool uses the local table only. Same rules as the
     # OpenRouter key: never logged, shown, stored in the session or put in an error.
     value = _secret(FOOD_API_KEY_NAME)
@@ -116,16 +185,16 @@ def get_food_api_key() -> str | None:
 
 
 def _secret(name: str) -> object:
-    """Return a value of st.secrets, or None when it or the secrets file is missing or broken."""
+    """Return a value of the secrets, or None when it or the secrets file is missing or broken."""
     try:
-        return st.secrets.get(name)
+        return _secrets().get(name)
     except FileNotFoundError:  # no secrets.toml, or one that cannot be parsed
         return None
 
 
 def _parse_failed(exc: FileNotFoundError) -> bool:
-    """Return True if st.secrets' error means the file exists but cannot be parsed."""
-    # Streamlit raises FileNotFoundError for a missing secrets.toml, and chains the TOML error as
+    """Return True if the source's error means the file exists but cannot be parsed."""
+    # Both sources raise FileNotFoundError for a missing secrets.toml, and chain the TOML error as
     # the cause when the file exists but cannot be parsed.
     return exc.__cause__ is not None
 
@@ -133,7 +202,7 @@ def _parse_failed(exc: FileNotFoundError) -> bool:
 def secrets_file_broken() -> bool:
     """Return True if secrets.toml exists but cannot be parsed (every secret then reads missing)."""
     try:
-        st.secrets.get(API_KEY_NAME)
+        _secrets().get(API_KEY_NAME)
     except FileNotFoundError as exc:
         return _parse_failed(exc)
     return False
@@ -224,8 +293,13 @@ def _flag(name: str) -> bool:
     return str(value).strip().lower() in DEMO_MODE_ON_VALUES
 
 
+def api_docs_on() -> bool:
+    """Return True if the API's development flag is on (secrets or environment), T12.3."""
+    return _flag(API_DOCS_FLAG_NAME)
+
+
 def get_langsmith_api_key() -> str | None:
-    """Return the LangSmith key from `st.secrets` or the environment; None when it is not set."""
+    """Return the LangSmith key from the secrets or the environment; None when it is not set."""
     # Missing is not an error: tracing is simply off (T9.8). A broken secrets.toml reads as missing.
     value = _secret(LANGSMITH_API_KEY_NAME)
     secret = value.strip() if isinstance(value, str) else ""

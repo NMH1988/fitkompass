@@ -7,6 +7,7 @@ import httpx2
 import openai
 import pydantic
 import pytest
+import streamlit as st
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
 
@@ -303,14 +304,14 @@ def test_embedding_usage_errors_are_mapped(no_sleep):
 
 def test_clients_read_the_key_from_config(monkeypatch, no_env_key):
     """Without an explicit key, both clients take it from get_api_key()."""
-    monkeypatch.setattr(config.st, "secrets", {config.API_KEY_NAME: FAKE_KEY})
+    monkeypatch.setattr(st, "secrets", {config.API_KEY_NAME: FAKE_KEY})
     assert llm.build_chat_model().openai_api_key.get_secret_value() == FAKE_KEY
     assert llm.build_embeddings().openai_api_key.get_secret_value() == FAKE_KEY
 
 
 def test_clients_without_a_key_raise_missing_key(monkeypatch, no_env_key):
     """With no key configured, building a client raises MissingAPIKeyError."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     with pytest.raises(config.MissingAPIKeyError):
         llm.build_chat_model()
     with pytest.raises(config.MissingAPIKeyError):

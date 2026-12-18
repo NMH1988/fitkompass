@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 
 import pytest
+import streamlit as st
 
 from src import config, i18n
 from src.tools import food_api
@@ -534,9 +535,9 @@ def test_an_api_food_name_cannot_pass_as_markup_in_the_tool_message():
 
 def test_the_key_is_read_from_secrets_then_the_environment(monkeypatch):
     """st.secrets first, then the environment; spaces around it are dropped."""
-    monkeypatch.setattr(config.st, "secrets", {config.FOOD_API_KEY_NAME: f" {TEST_KEY} "})
+    monkeypatch.setattr(st, "secrets", {config.FOOD_API_KEY_NAME: f" {TEST_KEY} "})
     assert config.get_food_api_key() == TEST_KEY
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setenv(config.FOOD_API_KEY_NAME, TEST_KEY)
     assert config.get_food_api_key() == TEST_KEY
 
@@ -555,14 +556,14 @@ def test_the_key_is_read_from_secrets_then_the_environment(monkeypatch):
 )
 def test_no_key_or_the_placeholder_means_no_api(monkeypatch, value):
     """A missing, empty, placeholder, non-text, multi-line or non-ASCII key gives no client."""
-    monkeypatch.setattr(config.st, "secrets", {config.FOOD_API_KEY_NAME: value})
+    monkeypatch.setattr(st, "secrets", {config.FOOD_API_KEY_NAME: value})
     assert config.get_food_api_key() is None
     assert food_api.build_food_api() is None
 
 
 def test_a_set_key_builds_a_client(monkeypatch):
     """With a key, build_food_api() returns a client holding it."""
-    monkeypatch.setattr(config.st, "secrets", {config.FOOD_API_KEY_NAME: TEST_KEY})
+    monkeypatch.setattr(st, "secrets", {config.FOOD_API_KEY_NAME: TEST_KEY})
     api = food_api.build_food_api()
     assert api is not None and api.key == TEST_KEY
 

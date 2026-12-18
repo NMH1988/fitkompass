@@ -11,10 +11,12 @@ from streamlit import config as st_config
 from streamlit.runtime.secrets import Secrets
 
 from src import chat, config, i18n, metrics, observability, page_errors, tracing, usage
+from src.config import environment
 from src.realtime import approvals, server
 from src.store import db
 from src.tools import food_api
 from tests.fakes import TEST_COACH_PART, TEST_LANGUAGE_PARTS, patch_config
+from views import serving
 
 
 @pytest.fixture(autouse=True)
@@ -47,10 +49,14 @@ def no_local_secrets(monkeypatch, tmp_path_factory):
     # st.secrets: on a machine whose .streamlit/secrets.toml turns DEMO_MODE on, a page then
     # opened the demo store instead of the test's (code review round 8 of T11.4b). A test that
     # needs a file uses secrets_from_file, which sets its own path over this one.
+    # The tests read secrets through st.secrets, as the pages do (views/serving.py); a test of the
+    # API's or a script's own reader of the files uses file_secrets (T12.3).
     original = st_config.get_option("secrets.files")
     missing = tmp_path_factory.mktemp("no_secrets") / "secrets.toml"
     st_config.set_option("secrets.files", [str(missing)])
     monkeypatch.setattr(st, "secrets", Secrets())
+    monkeypatch.setattr(environment, "secrets_files", lambda: [missing])
+    serving.use_streamlit_secrets()
     for name in (
         config.DEMO_MODE_NAME,
         config.PUBLIC_DEMO_NAME,
@@ -59,7 +65,25 @@ def no_local_secrets(monkeypatch, tmp_path_factory):
     ):
         monkeypatch.delenv(name, raising=False)
     yield
+    environment.use_secrets_source(None)
     st_config.set_option("secrets.files", original)
+
+
+@pytest.fixture
+def file_secrets(monkeypatch, tmp_path):
+    """Return a helper that makes the secrets.toml files' own reader read the given text."""
+    # The reader the API and the scripts use (src/config/environment.py, T12.3), with no page to
+    # set st.secrets; the files are the test's own, never the developer's.
+    path = tmp_path / "file_secrets" / "secrets.toml"
+    monkeypatch.setattr(environment, "secrets_files", lambda: [path])
+    environment.use_secrets_source(None)
+
+    def use(text):
+        """Write `text` as the only secrets.toml the reader finds."""
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    return use
 
 
 @pytest.fixture
@@ -74,7 +98,7 @@ def secrets_from_file(monkeypatch, tmp_path):
         path = tmp_path / "secrets.toml"
         path.write_text(text, encoding="utf-8")
         st_config.set_option("secrets.files", [str(path)])
-        monkeypatch.setattr(config.st, "secrets", Secrets())
+        monkeypatch.setattr(st, "secrets", Secrets())
 
     yield use
     st_config.set_option("secrets.files", original)
@@ -175,10 +199,10 @@ def app_logger_is_reset():
             list(library.filters),
         )
     yield
-    disconnect = server._RECAPTURE["disconnect"]
+    disconnect = serving._RECAPTURE["disconnect"]
     if disconnect is not None:
         disconnect()
-        server._RECAPTURE["disconnect"] = None
+        serving._RECAPTURE["disconnect"] = None
     for child in observability._with_children(server.LIBRARY_LOGGERS):
         for added in list(child.filters):
             if getattr(added, "is_app_filter", False):
