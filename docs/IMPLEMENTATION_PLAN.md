@@ -372,7 +372,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.80](tickets/T11.80.md) | NMH1988/fitkompass#244 | (P0) The app moves off OpenAI's retired GPT-5 models onto `openai/gpt-6-luna` | M | - | 12-16 | done |
 | [T11.81](tickets/T11.81.md) | not opened yet | (P2) Voice notes move off `openai/gpt-audio-mini` before its listed expiry, or are hidden | S | T11.80 | before 2027-01-20 | todo |
 | [T11.82](tickets/T11.82.md) | NMH1988/fitkompass#262 | (P2) T11.70's live check and draft evaluation run on the owner's own key | S | T11.70, O11 | after the course ends | todo |
-| [T11.83](tickets/T11.83.md) | none yet | (P3) Sign-in is offered only when the store's key is set | S | T11.77 | after the course ends | todo |
+| [T11.83](tickets/T11.83.md) | NMH1988/fitkompass#263 | (P3) Sign-in is offered only when the store's key is set | S | T11.77 | after the course ends | todo |
 | **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
 | [T12.1](tickets/T12.1.md) | NMH1988/fitkompass#223 | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | done |
 | [T12.2](tickets/T12.2.md) | NMH1988/fitkompass#228 | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | done |
