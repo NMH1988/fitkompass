@@ -112,9 +112,9 @@ class _SealedSerializer(EncryptedSerializer):
 
     def loads_typed(self, data: tuple[str, bytes]) -> object:
         """Return the value of a sealed blob; StoreError for a plain one (never loaded)."""
-        # LangGraph's own loads a plain blob as it is, so whoever could write the file without the
-        # key could make up a run's state; only a blob sealed with the key is read (a sealed blob
-        # can still be moved between runs, as the module's docstring says).
+        # LangGraph's own loads a plain blob as it is; only a blob sealed with the key is read. A
+        # writer of the file can still reset its mark, so a plain blob is sealed at the next open,
+        # or move a sealed blob between runs, as the module's docstring says.
         if "+" not in data[0]:
             raise db.StoreError(_PLAIN_BLOB)
         return super().loads_typed(data)
