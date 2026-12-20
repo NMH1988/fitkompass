@@ -64,8 +64,11 @@ class DishFood(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     food: str = Field(description="The food's name exactly as listed in <foods>.")
+    # An outer bound for the provider's schema; the code checks the grams against the plan's.
     grams: float = Field(
-        description="The grams of it the dish uses: at most the grams <foods> lists for it."
+        ge=config.SCHEMA_GRAMS_RANGE[0],
+        le=config.SCHEMA_GRAMS_RANGE[1],
+        description="The grams of it the dish uses: at most the grams <foods> lists for it.",
     )
 
 

@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pydantic
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
@@ -279,6 +280,26 @@ class ScriptedTranslator(BaseChatModel):
             return parsed
 
         return RunnableLambda(reply)
+
+
+def fake_server_model(*contents: str, model: str = config.DEFAULT_ANSWER_MODEL) -> BaseChatModel:
+    """Return the real chat client, its SDK included, talking to a fake server with the replies."""
+    # The SDK validates a structured reply with the schema itself, inside the call, so a value
+    # outside a field's bounds takes the path a real reply takes (T11.70).
+    replies = list(contents)
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        """Reply with the next content as a finished completion."""
+        choice = {"index": 0, "message": {"role": "assistant", "content": replies.pop(0)}}
+        body = {"id": "gen-test", "object": "chat.completion", "created": 0, "model": model}
+        return httpx2.Response(200, json={**body, "choices": [{**choice, "finish_reason": "stop"}]})
+
+    return llm.build_chat_model(
+        model,
+        config.DEFAULT_MAX_TOKENS,
+        api_key="sk-test-not-a-real-key",
+        http_client=httpx2.Client(transport=httpx2.MockTransport(answer)),
+    )
 
 
 class ScriptedMediaModel(BaseChatModel):

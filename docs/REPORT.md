@@ -157,6 +157,7 @@ A session may ask 10 questions a minute and 50 in all. Tool arguments are valida
 **Untrusted text is data.** A question, a retrieved chunk, a gymer's message, a thread and a tool result are escaped (`escape_prompt_data()`) and wrapped in delimited blocks. None of them ever goes into the system prompt.
 
 **Outputs are checked in code, not only in the prompt.**
+- **Every number a model fills is bounded in its schema** (T11.70): the strict JSON schemas give each one a minimum and a maximum from config, so the provider keeps to them and the client's SDK refuses a reply outside them. For the drafts, dishes and suggested foods these are outer bounds no real entry reaches, so the code's own ranges below still drop or empty a single entry and keep the rest of the reply; the weekly review's two kcal fields use their own ranges.
 - **The weekly review** is checked for its schema, every citation against the chunks it was given, the 1,200 kcal/day calorie floor in the common wordings, diagnosis and program wording, numbers it does not hold, and copied field names. It gets one retry before it ends `invalid`.
 - **A reply draft** passes the domain guardrails and checks for diagnosis, program and calorie floor wording, another client's name or reference, and any link.
 - **A dish** is checked for its foods and grams within the plan, values from the USDA table, the day's floor, and a name free of health claims.
