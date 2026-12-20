@@ -23,6 +23,7 @@ from src.client_names import ClientName
 from src.preferences import PREFERENCE_TOOL, CoachMemory
 from src.profile import UserProfile
 from src.rag.store import IndexNotReadyError
+from src.store import crypto
 from src.tools import coach_clients, food_api, registry
 from src.tools.energy import calculate_tdee
 from src.tools.food_api import FoodApi
@@ -1933,7 +1934,7 @@ def test_a_review_with_the_clients_messages_writes_no_message_or_statement(store
         store_conn.execute(
             "INSERT INTO messages (relationship_id, sender_id, text, created_at) "
             "VALUES (?, ?, ?, ?)",
-            (relationship, world.SHARED, text, when),
+            (relationship, world.SHARED, crypto.seal(store_conn, text, crypto.MESSAGE_TEXT), when),
         )
     draft = {
         "observations": [{"text": "The client logged 1 of 7 days.", "evidence": []}],

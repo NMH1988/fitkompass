@@ -1127,6 +1127,61 @@ BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
 PRAGMA user_version = 22;
 """
 
+# T11.77: a note's text is sealed in code (src/store/crypto.py), and a sealed text is longer
+# than the note, so its length limit (config.MAX_NOTE_CHARS) is checked in code only
+# (notes.add_client_note()); the table is built again without it, everything else as it was.
+# Nothing refers to client_notes but its own `replaces`, so dropping the old table after the copy
+# breaks no reference. The rows of the free-text columns are sealed right after this script, in
+# the same transaction (src/store/sealing.py, db.migrate()), which also writes the key's check
+# value into store_key_check (one row, no personal data): every later connection opens it first.
+_V23 = """
+CREATE TABLE client_notes_v23 (
+    id INTEGER PRIMARY KEY,
+    relationship_id INTEGER NOT NULL REFERENCES coach_clients (id),
+    coach_id TEXT NOT NULL REFERENCES users (id),
+    client_id TEXT NOT NULL REFERENCES users (id),
+    kind TEXT NOT NULL
+        CHECK (kind IN ('food_preference', 'food_dislike', 'eating_schedule',
+            'training_schedule_equipment', 'goal_context')),
+    text TEXT NOT NULL CHECK (length(trim(text)) > 0),
+    replaces INTEGER REFERENCES client_notes_v23 (id),
+    created_at TEXT NOT NULL
+        CHECK (created_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T*+00:00'
+            AND date(created_at) IS substr(created_at, 1, 10)),
+    prompt_version TEXT NOT NULL DEFAULT 'unknown'
+        CHECK (prompt_version = 'unknown'
+            OR (length(prompt_version) = 12 AND prompt_version NOT GLOB '*[^0-9a-f]*')),
+    CHECK (client_id <> coach_id)
+) STRICT;
+INSERT INTO client_notes_v23 (
+    id, relationship_id, coach_id, client_id, kind, text, replaces, created_at, prompt_version
+)
+SELECT id, relationship_id, coach_id, client_id, kind, text, replaces, created_at, prompt_version
+FROM client_notes ORDER BY id;
+DROP TABLE client_notes;
+ALTER TABLE client_notes_v23 RENAME TO client_notes;
+CREATE INDEX client_notes_relationship ON client_notes (relationship_id);
+CREATE INDEX client_notes_client ON client_notes (client_id);
+CREATE INDEX client_notes_coach ON client_notes (coach_id);
+CREATE TRIGGER client_notes_never_changed BEFORE UPDATE ON client_notes
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+CREATE TRIGGER client_notes_prompt_version_known BEFORE INSERT ON client_notes
+WHEN NEW.prompt_version = 'unknown'
+BEGIN SELECT RAISE(ABORT, 'a new note names its prompt version'); END;
+
+CREATE TABLE store_key_check (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    value TEXT NOT NULL
+) STRICT;
+CREATE TRIGGER store_key_check_never_changed BEFORE UPDATE ON store_key_check
+BEGIN SELECT RAISE(ABORT, 'stored records are never changed in place'); END;
+
+PRAGMA user_version = 23;
+"""
+
+# The schema version whose migration seals the free-text columns' existing rows (T11.77).
+SEALED_SINCE = 23
+
 # In order: MIGRATIONS[0] creates version 1, MIGRATIONS[1] takes it to version 2, and so on.
 MIGRATIONS: tuple[str, ...] = (
     _V1,
@@ -1151,4 +1206,5 @@ MIGRATIONS: tuple[str, ...] = (
     _V20,
     _V21,
     _V22,
+    _V23,
 )

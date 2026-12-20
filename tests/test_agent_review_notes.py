@@ -20,6 +20,7 @@ from tests import store_world as world
 from tests import test_agent_review as base
 from tests.test_agent_review import relationships  # noqa: F401 - the fixture
 
+_ALL_REVIEWS = "SELECT * FROM ai_reviews"
 NOTE_TEXT = "CANARY-NOTE likes oats for breakfast"
 
 
@@ -45,11 +46,22 @@ def _sent_text(model) -> str:
 
 
 def _checkpoint_bytes() -> bytes:
-    """Return the checkpointer file's bytes, its write-ahead log included."""
+    """Return the checkpointer file's bytes (its write-ahead log included) and its opened states."""
     path = review_threads.threads_path(config.STORE_PATH)
     found = path.read_bytes()
     wal = path.with_name(path.name + "-wal")
-    return found + (wal.read_bytes() if wal.exists() else b"")
+    found += wal.read_bytes() if wal.exists() else b""
+    # The states are sealed (T11.77), so a canary is looked for in them opened as well.
+    with review_threads.open_saver(config.STORE_PATH) as saver:
+        states = [item.checkpoint["channel_values"] for item in saver.list(None)]
+    return found + json.dumps(states, default=str).encode()
+
+
+def _saved_states() -> str:
+    """Return every saved run state of the checkpointer file, opened, as one text."""
+    with review_threads.open_saver(config.STORE_PATH) as saver:
+        states = [item.checkpoint["channel_values"] for item in saver.list(None)]
+    return json.dumps(states, default=str)
 
 
 def _pending_noted(conn, relationships):  # noqa: F811
@@ -391,11 +403,13 @@ def test_a_draft_quoting_one_note_leaves_the_others_out_and_withdrawal_clears_bo
     model = base._model(base._draft(observations=[quoted]))
     assert base._start(base._context(model)).outcome == "pending"
     assert "CANARY-OTHER-NOTE" in _sent_text(model)
-    stored = _checkpoint_bytes()
-    assert b"CANARY-NOTE" in stored and b"CANARY-OTHER-NOTE" not in stored
+    stored = _saved_states()
+    assert "CANARY-NOTE" in stored and "CANARY-OTHER-NOTE" not in stored
+    path = review_threads.threads_path(config.STORE_PATH)
+    assert b"CANARY" not in path.read_bytes()  # sealed with the store's key (T11.77)
     threads = ai_consents.withdraw_notes(store_conn, world.SHARED, rel)
     review_threads.delete_ids(config.STORE_PATH, threads)
-    assert b"CANARY-NOTE" not in _checkpoint_bytes()
+    assert "CANARY-NOTE" not in _saved_states()
     assert "CANARY" not in json.dumps(
-        [dict(r) for r in store_conn.execute("SELECT * FROM ai_reviews")]
+        [world.opened(store_conn, "ai_reviews", r) for r in store_conn.execute(_ALL_REVIEWS)]
     )

@@ -366,12 +366,13 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.74](tickets/T11.74.md) | NMH1988/fitkompass#235 | (P3) An uncaught error on a page logs only its diagnostic | S | T8.2, T11.4b | after 12-16 | done |
 | [T11.75](tickets/T11.75.md) | not opened yet | (P3) The turn's log line carries the cached tokens, and the system prompts stay a stable prefix | S | T10.4, T10.6 | after 12-16 | todo |
 | [T11.76](tickets/T11.76.md) | not opened yet | (P3) Retention periods per table, enforced by a purge | M | O35, T9.6 | after 12-16 | todo |
-| [T11.77](tickets/T11.77.md) | not opened yet | (P3) The store is encrypted at rest | M | T9.6, T11.4b | after 12-16 | todo |
+| [T11.77](tickets/T11.77.md) | NMH1988/fitkompass#256 | (P3) The store is encrypted at rest | M | T9.6, T11.4b | after 12-16 | done |
 | [T11.78](tickets/T11.78.md) | NMH1988/fitkompass#242 | (P3) `serve.py` captures the library loggers again after each of Streamlit's config parses | S | T11.4b, T11.62 | after 12-16 | done |
 | [T11.79](tickets/T11.79.md) | NMH1988/fitkompass#246 | (P3) The library loggers drop records below WARNING even while Streamlit parses its config | S | T11.62, T11.78 | after 12-16 | done |
 | [T11.80](tickets/T11.80.md) | NMH1988/fitkompass#244 | (P0) The app moves off OpenAI's retired GPT-5 models onto `openai/gpt-6-luna` | M | - | 12-16 | done |
 | [T11.81](tickets/T11.81.md) | not opened yet | (P2) Voice notes move off `openai/gpt-audio-mini` before its listed expiry, or are hidden | S | T11.80 | before 2027-01-20 | todo |
 | [T11.82](tickets/T11.82.md) | NMH1988/fitkompass#262 | (P2) T11.70's live check and draft evaluation run on the owner's own key | S | T11.70, O11 | after the course ends | todo |
+| [T11.83](tickets/T11.83.md) | NMH1988/fitkompass#263 | (P3) Sign-in is offered only when the store's key is set | S | T11.77 | after the course ends | todo |
 | **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
 | [T12.1](tickets/T12.1.md) | NMH1988/fitkompass#223 | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | done |
 | [T12.2](tickets/T12.2.md) | NMH1988/fitkompass#228 | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | done |
@@ -654,6 +655,7 @@ Added on 2026-11-19 by T11.1 for the Capstone (`docs/BRIEF_CAPSTONE.md`; what we
 - [T11.80 (P0) The app moves off OpenAI's retired GPT-5 models onto `openai/gpt-6-luna` (M)](tickets/T11.80.md)
 - [T11.81 (P2) Voice notes move off `openai/gpt-audio-mini` before its listed expiry, or are hidden (S)](tickets/T11.81.md)
 - [T11.82 (P2) T11.70's live check and draft evaluation run on the owner's own key (S)](tickets/T11.82.md)
+- [T11.83 (P3) Sign-in is offered only when the store's key is set (S)](tickets/T11.83.md)
 
 ## Epic 12: A TypeScript frontend on a Python API
 

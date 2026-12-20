@@ -38,9 +38,9 @@ are not left in its `-wal` file.
 
 import json
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
-from src.store import values
+from src.store import crypto, values
 from src.store.access import NotFound, audit, role_of
 from src.store.db import checkpoint, transaction
 
@@ -394,11 +394,19 @@ _DELETE_REQUEST_MINUTES = "DELETE FROM request_minutes WHERE user_id = ?"
 _DELETE_READ_MARKS = "DELETE FROM notification_reads WHERE user_id = ?"
 _DELETE_USER = "DELETE FROM users WHERE id = ?"
 _REVIEW_JSON = ("metrics", "data_quality", "draft", "final")
+_REQUEST_COLUMNS = (crypto.FOOD_REQUEST_NAME, crypto.FOOD_REQUEST_NOTE)
 
 
-def _review(row: sqlite3.Row) -> dict:
-    """Return a review row with its JSON fields decoded, so the export is one JSON document."""
-    review = dict(row)
+def _opened(
+    conn: sqlite3.Connection, rows: Iterable[sqlite3.Row], *columns: crypto.Column
+) -> list[dict]:
+    """Return the rows as dicts with their sealed columns opened (T11.77)."""
+    return [crypto.opened(conn, row, *columns) for row in rows]
+
+
+def _review(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    """Return a review row with its texts opened and JSON fields decoded, as one JSON document."""
+    review = crypto.opened(conn, row, crypto.REVIEW_DRAFT, crypto.REVIEW_FINAL)
     for field in _REVIEW_JSON:
         if review[field] is not None:
             review[field] = json.loads(review[field])
@@ -419,12 +427,12 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             audit(conn, user_id, "read", "ai_reviews", subject_id=client_id)
         # The threads under those reviews are read too (T9.25): audited per client, as
         # questions.list_questions() is.
-        coach_questions = [dict(r) for r in conn.execute(_COACH_QUESTIONS, one)]
+        coach_questions = _opened(conn, conn.execute(_COACH_QUESTIONS, one), crypto.QUESTION_TEXT)
         for client_id in dict.fromkeys(row.pop("asked_by") for row in coach_questions):
             audit(conn, user_id, "read", "review_questions", subject_id=client_id)
         # The food requests of clients who still share nutrition (T11.21): audited per client, as
         # food_requests.list_food_requests() is.
-        coach_requests = [dict(r) for r in conn.execute(_COACH_FOOD_REQUESTS, one)]
+        coach_requests = _opened(conn, conn.execute(_COACH_FOOD_REQUESTS, one), *_REQUEST_COLUMNS)
         for client_id in dict.fromkeys(row["client_id"] for row in coach_requests):
             audit(conn, user_id, "read", "food_requests", subject_id=client_id)
         document = {
@@ -435,26 +443,26 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             "meal_items": [dict(r) for r in conn.execute(_MEALS, one)],
             "workout_sessions": [dict(r) for r in conn.execute(_SESSIONS, one)],
             "exercise_sets": [dict(r) for r in conn.execute(_SETS, one)],
-            "preferences": [dict(r) for r in conn.execute(_PREFERENCES, one)],
+            "preferences": _opened(conn, conn.execute(_PREFERENCES, one), crypto.PREFERENCE_TEXT),
             "invitations": [dict(r) for r in conn.execute(_INVITATIONS, one)],
             "invite_attempts": [dict(r) for r in conn.execute(_ATTEMPTS, one)],
             "coach_clients": [dict(r) for r in conn.execute(_RELATIONSHIPS, both)],
             "consents": [dict(r) for r in conn.execute(_CONSENTS, both)],
             "ai_reviews": [
-                *(_review(r) for r in conn.execute(_APPROVED_ABOUT, one)),
-                *(_review(r) for r in written),
+                *(_review(conn, r) for r in conn.execute(_APPROVED_ABOUT, one)),
+                *(_review(conn, r) for r in written),
             ],
             "ai_evidence_refs": [dict(r) for r in conn.execute(_EVIDENCE, both)],
             "ai_review_scopes": [dict(r) for r in conn.execute(_REVIEW_SCOPES, both)],
             "review_questions": [
-                *(dict(r) for r in conn.execute(_GYMER_QUESTIONS, one)),
+                *_opened(conn, conn.execute(_GYMER_QUESTIONS, one), crypto.QUESTION_TEXT),
                 *coach_questions,
             ],
             "audit_log": [dict(r) for r in conn.execute(_AUDIT, both)],
             "notification_reads": [dict(r) for r in conn.execute(_READ_MARKS, one)],
             "food_suggestion_lists": [dict(r) for r in conn.execute(_SUGGESTION_LISTS, one)],
             "food_suggestion_items": [dict(r) for r in conn.execute(_SUGGESTION_ITEMS, one)],
-            "messages": [dict(r) for r in conn.execute(_MESSAGES, both)],
+            "messages": _opened(conn, conn.execute(_MESSAGES, both), crypto.MESSAGE_TEXT),
             "meal_plans": [dict(r) for r in conn.execute(_MEAL_PLANS, one)],
             "meal_plan_items": [dict(r) for r in conn.execute(_MEAL_PLAN_ITEMS, one)],
             "recipes": [dict(r) for r in conn.execute(_RECIPES, one)],
@@ -462,15 +470,15 @@ def export_user_data(conn: sqlite3.Connection, user_id: str) -> str:
             "recipe_ingredients": [dict(r) for r in conn.execute(_RECIPE_INGREDIENTS, one)],
             "recipe_video_clicks": [dict(r) for r in conn.execute(_VIDEO_CLICKS, one)],
             "recipe_ratings": [dict(r) for r in conn.execute(_RATINGS, one)],
-            "recipe_comments": [dict(r) for r in conn.execute(_COMMENTS, one)],
-            "client_notes": [dict(r) for r in conn.execute(_CLIENT_NOTES, one)],
+            "recipe_comments": _opened(conn, conn.execute(_COMMENTS, one), crypto.COMMENT_TEXT),
+            "client_notes": _opened(conn, conn.execute(_CLIENT_NOTES, one), crypto.NOTE_TEXT),
             "ai_consents": [dict(r) for r in conn.execute(_AI_CONSENTS, one)],
             "message_drafts": [dict(r) for r in conn.execute(_MESSAGE_DRAFTS, one)],
             "dish_suggestion_counts": [dict(r) for r in conn.execute(_DISH_COUNTS, one)],
             "request_days": [dict(r) for r in conn.execute(_REQUEST_DAYS, one)],
             "request_minutes": [dict(r) for r in conn.execute(_REQUEST_MINUTES, one)],
             "food_requests": [
-                *(dict(r) for r in conn.execute(_GYMER_FOOD_REQUESTS, one)),
+                *_opened(conn, conn.execute(_GYMER_FOOD_REQUESTS, one), *_REQUEST_COLUMNS),
                 *coach_requests,
             ],
             "food_request_answers": [

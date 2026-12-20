@@ -424,9 +424,13 @@ def _give_review_use(conn, relationships, version=USE_VERSION):
     )
 
 
+_ALL = "SELECT * FROM ai_reviews"
+
+
 def _rows_text(conn) -> str:
     """Return every column of every review row as one text."""
-    return json.dumps([dict(row) for row in conn.execute("SELECT * FROM ai_reviews")])
+    rows = conn.execute("SELECT * FROM ai_reviews")
+    return json.dumps([world.opened(conn, "ai_reviews", row) for row in rows])
 
 
 def test_a_decision_with_the_use_on_keeps_the_report_in_the_same_row(store_conn, relationships):
@@ -460,14 +464,14 @@ def test_a_decision_without_the_use_saves_the_row_again_without_the_report(
         )
     version = {"an older version": "ba9876543210", "no version given": None}.get(case, USE_VERSION)
     review_id = _save(store_conn, draft=REPORTED)
-    [before] = [dict(row) for row in store_conn.execute("SELECT * FROM ai_reviews")]
+    [before] = [world.opened(store_conn, "ai_reviews", r) for r in store_conn.execute(_ALL)]
     final = dict(REPORTED) if decision == "edit" else None
     decided = reviews.decide_review(
         store_conn, world.COACH_A, review_id, decision, final, review_use_version=version
     )
     text = _rows_text(store_conn)
     assert "CANARY-REPORT" not in text and '"M1"' not in text
-    [after] = [dict(row) for row in store_conn.execute("SELECT * FROM ai_reviews")]
+    [after] = [world.opened(store_conn, "ai_reviews", r) for r in store_conn.execute(_ALL)]
     assert after["id"] == decided
     for column in ("period_start", "created_at", "metrics", "model_version", "prompt_version"):
         assert after[column] == before[column]
@@ -564,7 +568,7 @@ def test_an_edit_with_the_use_on_keeps_only_what_the_coach_left_in_the_final(
     decided = reviews.decide_review(
         store_conn, world.COACH_A, review_id, "edit", final, review_use_version=USE_VERSION
     )
-    [row] = [dict(r) for r in store_conn.execute("SELECT * FROM ai_reviews")]
+    [row] = [world.opened(store_conn, "ai_reviews", r) for r in store_conn.execute(_ALL)]
     assert row["id"] == decided
     assert "CANARY-REPORT" not in row["draft"]
     assert ("CANARY-REPORT" in row["final"]) is kept

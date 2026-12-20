@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from src.store import records, users
+from src.store import crypto, records, users
 
 COACH_A = "coach-a"
 COACH_B = "coach-b"
@@ -17,6 +17,11 @@ DAY = date(2026, 10, 26)
 WEIGHT = 87.3
 HEIGHT = 181.7
 PREFERENCE = "keep answers short"
+
+
+def opened(conn, table, row) -> dict:
+    """Return a row as a dict with its table's sealed columns opened (T11.77)."""
+    return crypto.opened(conn, row, *(column for column in crypto.SEALED if column.table == table))
 
 
 def no_threads(thread_ids: list[str]) -> None:

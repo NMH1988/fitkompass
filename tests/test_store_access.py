@@ -20,6 +20,7 @@ from src import config
 from src.store import (
     access,
     ai_consents,
+    crypto,
     food_requests,
     invitations,
     meal_plans,
@@ -226,6 +227,11 @@ INTERNALS = {
     "reviews.holds_reports",
     # T11.16: whether a review text was drafted with notes; a text in, a bool out.
     "reviews.holds_notes",
+    # T11.77: the store's key and the sealing of its free-text columns; no query, no user.
+    "db.cipher_for",
+    # The migration's own step: seals the rows an older store holds plain, for no one user.
+    "sealing.seal_plain_rows",
+    *(f"crypto.{name}" for name in ("cipher_of", "new_key", "open_value", "opened", "seal")),
     # T11.68: a time in, its UTC minute out; and the app's spend per day, which holds no user.
     "request_counts.minute_text",
     "spend.add",
@@ -920,8 +926,14 @@ def _food_request_of(conn, client):
         consent_id = consent["id"]
     return conn.execute(
         "INSERT INTO food_requests (client_id, coach_id, consent_id, name, note, created_at)"
-        " VALUES (?, ?, ?, 'Pho', NULL, ?)",
-        (client, relationship["coach_id"], consent_id, now),
+        " VALUES (?, ?, ?, ?, NULL, ?)",
+        (
+            client,
+            relationship["coach_id"],
+            consent_id,
+            crypto.seal(conn, "Pho", crypto.FOOD_REQUEST_NAME),
+            now,
+        ),
     ).lastrowid
 
 
@@ -1065,7 +1077,12 @@ def test_after_the_end_both_sides_still_read_the_thread_but_nobody_writes(
     # A message from before the end, written as the store held it then.
     store_conn.execute(
         "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
-        (thread, world.ENDED, TEXT, "2026-10-26T09:00:00+00:00"),
+        (
+            thread,
+            world.ENDED,
+            crypto.seal(store_conn, TEXT, crypto.MESSAGE_TEXT),
+            "2026-10-26T09:00:00+00:00",
+        ),
     )
     assert [m["text"] for m in messages.list_messages(store_conn, actor, thread)] == [TEXT]
     with pytest.raises(access.NotFound, match="^not found$"):
@@ -1485,7 +1502,7 @@ def _sent(conn, thread, sender, text, when):
     """Store a message as sent at a given time (UTC text)."""
     conn.execute(
         "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
-        (thread, sender, text, when),
+        (thread, sender, crypto.seal(conn, text, crypto.MESSAGE_TEXT), when),
     )
 
 

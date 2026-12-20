@@ -3,6 +3,7 @@
 These functions are the only code that reads `.streamlit/secrets.toml` or the environment.
 """
 
+import base64
 import os
 from collections.abc import Mapping
 
@@ -63,6 +64,16 @@ CHAT_TOKEN_SECRET_NAME = "token_secret"
 CHAT_TOKEN_SECRET_ENV_NAME = "FITKOMPASS_CHAT_TOKEN_SECRET"
 CHAT_TOKEN_SECRET_MIN_CHARS = 32
 CHAT_TOKEN_SECRET_PLACEHOLDER = "replace-with-a-long-random-secret-for-chat-tokens"
+# The store's key (T11.77, D39): 32 random bytes, in URL-safe base64, that seal the free-text
+# columns of the signed-in users' store (src/store/crypto.py) and the weekly review's checkpoints.
+# In its own [store] section (so Streamlit does not copy it into os.environ), or the environment
+# variable; read only by store_key(), never logged, shown or put in an error. Losing it loses the
+# sealed values, so the owner keeps a copy apart from the store's backups (docs/DEPLOYMENT.md).
+STORE_SECTION = "store"
+STORE_KEY_NAME = "key"
+STORE_KEY_ENV_NAME = "FITKOMPASS_STORE_KEY"
+STORE_KEY_BYTES = 32
+STORE_KEY_PLACEHOLDER = "replace-with-32-random-bytes-in-url-safe-base64"
 # The OpenRouter key (.claude/rules/security-privacy.md): read only by get_api_key().
 API_KEY_NAME = "OPENROUTER_API_KEY"
 # The USDA FoodData Central API key (T9.9): optional, read only by get_food_api_key().
@@ -165,6 +176,22 @@ def chat_token_secret() -> str | None:
     if len(secret) < CHAT_TOKEN_SECRET_MIN_CHARS or secret == CHAT_TOKEN_SECRET_PLACEHOLDER:
         return None
     return secret
+
+
+def store_key() -> bytes | None:
+    """Return the store's 32-byte key; None if missing, not 32 bytes or the placeholder."""
+    # secrets.toml first, then the environment (e.g. a host's secret settings).
+    section = _secret(STORE_SECTION)
+    value = section.get(STORE_KEY_NAME) if isinstance(section, Mapping) else None
+    text = value.strip() if isinstance(value, str) else ""
+    text = text or os.environ.get(STORE_KEY_ENV_NAME, "").strip()
+    if not text or text == STORE_KEY_PLACEHOLDER or not text.isascii():
+        return None
+    try:
+        key = base64.b64decode(text, altchars=b"-_", validate=True)
+    except ValueError:  # binascii.Error; its message never quotes the value, but none is kept
+        return None
+    return key if len(key) == STORE_KEY_BYTES else None
 
 
 def sign_in_ready() -> bool:

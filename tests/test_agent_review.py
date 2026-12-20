@@ -106,8 +106,9 @@ def _start(context, coach=world.COACH_A, client=world.SHARED, monday=MONDAY, lan
 
 
 def _stored(conn):
-    """Return every review row as a dict, oldest first."""
-    return [dict(row) for row in conn.execute("SELECT * FROM ai_reviews ORDER BY id")]
+    """Return every review row as a dict, oldest first, its sealed draft and final opened."""
+    rows = conn.execute("SELECT * FROM ai_reviews ORDER BY id")
+    return [world.opened(conn, "ai_reviews", row) for row in rows]
 
 
 # A run's thread ID is a random UUID, which can hold a numeric canary's digits by chance, so the
