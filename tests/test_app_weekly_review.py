@@ -13,8 +13,9 @@ from streamlit.testing.v1 import AppTest
 
 from src import config, i18n, llm, metrics
 from src.agent import review, review_threads
-from src.store import db, reviews, users
+from src.store import crypto, db, reviews, users
 from tests.fakes import ScriptedTranslator
+from tests.store_world import opened
 from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_account
 from tests.test_app_dashboards import ALEX, BO, MONDAY, _gymer_with_week, _pair
 from tests.test_app_sharing import open_page, page_text
@@ -100,7 +101,8 @@ def _labels(at: AppTest) -> list[str]:
 def _stored() -> list[dict]:
     """Return every stored review, oldest first."""
     with db.connect() as conn:
-        return [dict(row) for row in conn.execute("SELECT * FROM ai_reviews ORDER BY id")]
+        rows = conn.execute("SELECT * FROM ai_reviews ORDER BY id")
+        return [opened(conn, "ai_reviews", row) for row in rows]
 
 
 def _drafted(monkeypatch, *replies, language="en") -> AppTest:
@@ -662,7 +664,7 @@ def _alex_says(conn, text: str, when: str = "2026-10-27T08:00:00+00:00") -> None
     """Store a message from Alex in the review's week."""
     conn.execute(
         "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
-        (_alex_thread(conn), ALEX, text, when),
+        (_alex_thread(conn), ALEX, crypto.seal(conn, text, crypto.MESSAGE_TEXT), when),
     )
 
 

@@ -16,7 +16,7 @@ import pytest
 
 from src import config, profile
 from src.store import access, db, my_data, schema, users, values
-from tests.store_world import no_threads
+from tests.store_world import no_threads, opened
 
 ROOT = config.PROJECT_ROOT
 TABLES = {
@@ -61,6 +61,7 @@ TABLES = {
     "request_days",
     "request_minutes",
     "app_spend",
+    "store_key_check",
 }
 # SQLite's own table behind recipes' AUTOINCREMENT (T11.8): the highest recipe ID, no user data.
 SQLITE_SEQUENCE = "sqlite_sequence"
@@ -404,7 +405,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 22
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 23
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -606,7 +607,8 @@ def test_deleted_rows_are_overwritten_in_the_file(tmp_path):
     assert b"CANARY-DELETED" not in path.read_bytes()
 
 
-@pytest.mark.parametrize("table", sorted(TABLES))
+# The key's check table holds the one row the migration wrote (tests/test_store_sealing.py).
+@pytest.mark.parametrize("table", sorted(TABLES - {"store_key_check"}))
 def test_every_valid_row_is_accepted(store_conn, table):
     """The test's valid rows really are valid, so the refusals below test one thing each."""
     _seed(store_conn)
@@ -1211,7 +1213,9 @@ def test_an_upgraded_message_is_not_from_an_ai_draft(tmp_path):
 _CHILD_WRITE = """
 import sys
 from pathlib import Path
+from src import config
 from src.store import db, users
+config.STORE_PATH = Path(sys.argv[1])  # the real store's path, so both processes use one key
 with db.connect(Path(sys.argv[1])) as conn:
     users.create_user(conn, "gym-child", "gymer", "Child Process")
 """
@@ -1233,7 +1237,9 @@ def test_the_store_is_in_write_ahead_log_mode(tmp_path):
 def test_an_existing_store_is_moved_to_wal_with_its_data_kept(tmp_path):
     """A file written in the old rollback-journal mode is switched on connect; nothing is lost."""
     path = tmp_path / "s.sqlite3"
-    audit_rows = _old_file(path, len(schema.MIGRATIONS))
+    # One version back: a file built by the scripts alone at the newest version lacks the key's
+    # check value, which only the migration writes, and would not open.
+    audit_rows = _old_file(path, len(schema.MIGRATIONS) - 1)
     plain = sqlite3.connect(path)
     assert plain.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
     plain.close()
@@ -1289,9 +1295,11 @@ def test_a_second_writer_waits_for_the_first_instead_of_failing(tmp_path):
         assert _user_ids(first) == ["gym-first", "gym-second"]
 
 
-def test_a_second_process_writes_while_the_app_holds_the_store_open(tmp_path):
+def test_a_second_process_writes_while_the_app_holds_the_store_open():
     """Another process writes while this one is inside a read (WAL: a commit never waits)."""
-    path = tmp_path / "s.sqlite3"
+    # The real store's path (the test's own, tests/conftest.py) and the key from the environment
+    # the child inherits: a temporary store's key lives only in the process that made it.
+    path = config.STORE_PATH
     with db.connect(path) as conn:
         conn.execute("BEGIN")
         assert _user_ids(conn) == []
@@ -1859,7 +1867,8 @@ def test_upgrading_keeps_every_review_and_marks_its_prompt_version_unknown(tmp_p
     raw.close()
     assert len(before) == 1
     with db.connect(path) as conn:
-        after = [dict(row) for row in conn.execute("SELECT * FROM ai_reviews ORDER BY id")]
+        rows = conn.execute("SELECT * FROM ai_reviews ORDER BY id")
+        after = [opened(conn, "ai_reviews", row) for row in rows]
         assert [row["prompt_version"] for row in after] == [config.PROMPT_VERSION_UNKNOWN]
         # Columns an earlier migration added (thread_id, migration 2) are left to their own tests.
         assert [{name: row[name] for name in before[0]} for row in after] == before
@@ -2134,7 +2143,6 @@ def test_upgrading_a_version_18_file_adds_an_empty_notes_table_and_the_note_set_
     [
         ("kind", "injury"),
         ("text", "   "),
-        ("text", "x" * 201),
         ("created_at", "2026-10-26"),
         ("client_id", "c1"),
         ("replaces", 999),
@@ -2143,20 +2151,21 @@ def test_upgrading_a_version_18_file_adds_an_empty_notes_table_and_the_note_set_
     ],
 )
 def test_a_note_with_a_bad_value_or_a_missing_reference_is_refused(store_conn, column, value):
-    """The kind list, the text length, the time, the two sides and every reference are checked."""
+    """The kind list, a blank text, the time, the two sides and every reference are checked."""
     _seed(store_conn)
     with pytest.raises(sqlite3.IntegrityError):
         _insert(store_conn, "client_notes", {**VALID_ROWS["client_notes"], column: value})
 
 
 def test_the_notes_kind_list_is_the_configured_one(store_conn):
-    """The kind CHECK lists config.NOTE_KINDS in order; the text CHECK is MAX_NOTE_CHARS."""
+    """The kind CHECK lists config.NOTE_KINDS in order; the text's length is checked in code."""
     sql = store_conn.execute(
         "SELECT sql FROM sqlite_master WHERE name = 'client_notes'"
     ).fetchone()[0]
     listed = re.search(r"kind IN \(([^)]*)\)", sql).group(1)
     assert tuple(re.findall(r"'([a-z_]+)'", listed)) == config.NOTE_KINDS
-    assert f"length(text) <= {config.MAX_NOTE_CHARS})" in sql
+    # A sealed note is longer than its text (T11.77): notes.add_client_note() checks the length.
+    assert "length(text) <=" not in sql
 
 
 # --- A list saved from an AI draft (T11.15, migration 20) -----------------------------------------
@@ -2212,9 +2221,10 @@ def test_upgrading_marks_older_ai_rows_unknown_and_leaves_the_others_without_a_v
     }
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 22
+        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 23
         for table, rows in before.items():
-            after = [dict(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY id")]  # noqa: S608
+            found = conn.execute(f"SELECT * FROM {table} ORDER BY id")  # noqa: S608
+            after = [opened(conn, table, row) for row in found]
             assert [{name: row[name] for name in rows[0]} for row in after] == rows
             # A note is always AI-drafted; a message or a list only when it says so.
             assert [row["prompt_version"] for row in after] == [

@@ -47,7 +47,8 @@ def _review(conn, coach, client, week, scopes=("nutrition",), decision="approve"
 
 def _rows(conn):
     """Return every thread row as a dict."""
-    return [dict(row) for row in conn.execute("SELECT * FROM review_questions ORDER BY id")]
+    rows = conn.execute("SELECT * FROM review_questions ORDER BY id")
+    return [world.opened(conn, "review_questions", row) for row in rows]
 
 
 def _audit(conn):

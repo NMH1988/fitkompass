@@ -14,7 +14,7 @@ from src import chat, config, i18n, metrics, observability, page_errors, tracing
 from src.realtime import approvals, server
 from src.store import db
 from src.tools import food_api
-from tests.fakes import TEST_COACH_PART, TEST_LANGUAGE_PARTS, patch_config
+from tests.fakes import TEST_COACH_PART, TEST_LANGUAGE_PARTS, TEST_STORE_KEY, patch_config
 
 
 @pytest.fixture(autouse=True)
@@ -297,6 +297,8 @@ def store_file_is_temporary(store_root, monkeypatch):
     folder = store_root / uuid.uuid4().hex
     monkeypatch.setattr(config, "STORE_DIR", folder)
     monkeypatch.setattr(config, "STORE_PATH", folder / "test.sqlite3")
+    # The real store opens only with its key (T11.77): an obvious fake one, from the environment.
+    monkeypatch.setenv(config.STORE_KEY_ENV_NAME, TEST_STORE_KEY)
     return config.STORE_PATH
 
 

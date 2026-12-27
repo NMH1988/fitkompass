@@ -328,7 +328,12 @@ def test_each_ending_leaves_no_canary_note_in_the_file_or_its_log(tmp_path, endi
             VERSION,
             prompt_version="0123456789ab",
         )
-        assert b"CANARY-WAL-NOTE" in _store_bytes(path)
+        # The text is sealed (T11.77), so the file holds its sealed form: that must go too.
+        sealed = conn.execute("SELECT text FROM client_notes WHERE id = ?", (note_id,)).fetchone()[
+            0
+        ]
+        sealed = sealed.encode("ascii")
+        assert b"CANARY-WAL-NOTE" not in _store_bytes(path) and sealed in _store_bytes(path)
         if ending == "withdraw":
             ai_consents.withdraw_notes(conn, world.SHARED, rel)
         elif ending == "end":
@@ -336,7 +341,7 @@ def test_each_ending_leaves_no_canary_note_in_the_file_or_its_log(tmp_path, endi
         else:
             notes.delete_own_note(conn, world.SHARED, note_id)
         # While the store is still open: the delete checkpointed the log after its commit.
-        assert b"CANARY-WAL-NOTE" not in _store_bytes(path)
+        assert sealed not in _store_bytes(path)
 
 
 # --- The prompt version of a note (T11.63) -------------------------------------------------------

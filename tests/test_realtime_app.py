@@ -143,6 +143,22 @@ def test_a_message_reaches_the_other_side_s_open_socket_and_is_stored(
     assert [(m["sender_id"], m["text"]) for m in stored] == [(world.SHARED, item["text"])]
 
 
+def test_the_socket_uses_the_store_it_is_given_never_the_real_one(secret, log_stream, tmp_path):
+    """Given another store (a demo's, say), a message is stored there; the real one stays empty."""
+    other = tmp_path / "other.sqlite3"
+    with db.connect(other) as conn:
+        thread = world.build(conn)[world.SHARED]
+    app = chat_app.create_app(lambda: other, lambda: frozenset({ORIGIN}))
+    with TestClient(app) as other_client, _open(other_client, world.SHARED, thread) as (gymer, _):
+        gymer.send_json({"type": "send", "text": "Stored in the given store"})
+        gymer.receive_json()
+    with db.connect(other) as conn:
+        [stored] = messages.list_messages(conn, world.COACH_A, thread)
+        assert stored["text"] == "Stored in the given store"
+    with db.connect(config.STORE_PATH) as real:
+        assert real.execute("SELECT count(*) FROM messages").fetchone()[0] == 0
+
+
 def test_the_sender_is_always_the_token_s_user(client, relationships, store_conn):
     """A frame cannot name another sender: the extra field is refused, nothing is stored."""
     thread = relationships[world.SHARED]
@@ -795,7 +811,9 @@ def _versions(store_conn, thread) -> list[tuple[str, str | None]]:
     rows = store_conn.execute(
         "SELECT text, prompt_version FROM messages WHERE relationship_id = ? ORDER BY id", (thread,)
     )
-    return [(row["text"], row["prompt_version"]) for row in rows]
+    return [
+        (world.opened(store_conn, "messages", row)["text"], row["prompt_version"]) for row in rows
+    ]
 
 
 def test_the_approved_text_stores_its_prompt_s_version_and_a_typed_one_none(

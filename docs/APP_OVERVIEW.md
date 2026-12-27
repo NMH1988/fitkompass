@@ -17,7 +17,7 @@ A coach follows each client's nutrition and training. The conversation usually h
 - Not medical advice: no diagnosis, no medication, no performance-enhancing drug advice, no advice for minors, pregnancy or disordered eating. Pain, injury and rehabilitation questions are redirected to a professional.
 - No workout programs and no exercise technique coaching.
 - It does not check a coach's qualifications or recipe allergens.
-- Not a public service: it runs locally, and only synthetic data should be used (the store is not encrypted).
+- Not a public service: it runs locally, and only synthetic data should be used (the store seals its free-text columns with a key, but its numbers and dates are readable unless the disk is encrypted).
 
 ## Roles
 

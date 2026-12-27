@@ -20,7 +20,7 @@ from datetime import date
 from typing import Literal
 
 from src import config
-from src.store import messages, notes, values
+from src.store import crypto, messages, notes, values
 from src.store.access import SCOPES, NotFound, audit, authorise_read, authorised_read, role_of
 from src.store.db import StoreError, checkpoint, transaction
 
@@ -192,9 +192,19 @@ def _ordered_scopes(scopes: object) -> tuple[str, ...]:
     return tuple(scope for scope in SCOPES if scope in scopes)
 
 
-def _decoded(row: sqlite3.Row) -> dict:
+def _sealed_draft(conn: sqlite3.Connection, draft: Mapping) -> str:
+    """Return a draft as JSON text within the size limit, sealed for the store (T11.77)."""
+    return crypto.seal(conn, _json_text(draft, "draft"), crypto.REVIEW_DRAFT)
+
+
+def _loaded(conn: sqlite3.Connection, stored: object, column: crypto.Column) -> dict:
+    """Return a stored review text (draft or final) opened and decoded."""
+    return json.loads(crypto.open_value(conn, stored, column))
+
+
+def _decoded(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     """Return a review row as a dict with its JSON fields decoded, its scopes in SCOPES order."""
-    review = dict(row)
+    review = crypto.opened(conn, row, crypto.REVIEW_DRAFT, crypto.REVIEW_FINAL)
     for field in _JSON_FIELDS:
         if review[field] is not None:
             review[field] = json.loads(review[field])
@@ -256,7 +266,7 @@ def save_review(
         week,
         _json_text(metrics, "metrics"),
         _json_text(data_quality, "data_quality"),
-        _json_text(draft, "draft"),
+        _sealed_draft(conn, draft),
         values.text(model_version, "model_version"),
         values.prompt_version(prompt_version),
         values.utc_text(),
@@ -322,7 +332,7 @@ def _save_again(conn: sqlite3.Connection, review_id: int, draft: Mapping) -> int
             row["period_start"],
             row["metrics"],
             row["data_quality"],
-            _json_text(draft, "draft"),
+            _sealed_draft(conn, draft),
             row["model_version"],
             row["prompt_version"],
             row["created_at"],
@@ -344,7 +354,7 @@ def _discard_if_notes_closed(
         review = conn.execute(_REVIEW, (review_id,)).fetchone()
         if review is None or review["coach_id"] != coach_id or review["status"] != "PENDING_REVIEW":
             return False
-        if not holds_notes(json.loads(review["draft"])):
+        if not holds_notes(_loaded(conn, review["draft"], crypto.REVIEW_DRAFT)):
             return False
         if notes.is_open_in(conn, coach_id, review["client_id"], notes_version):
             return False
@@ -403,7 +413,7 @@ def decide_review(
         authorise_read(conn, coach_id, review["client_id"], "nutrition")
         for used in conn.execute(_USED_SCOPES, (review_id,)).fetchall():
             authorise_read(conn, coach_id, review["client_id"], used["scope"])
-        draft_text = review["draft"]
+        draft_text = crypto.open_value(conn, review["draft"], crypto.REVIEW_DRAFT)
         draft = json.loads(draft_text)
         dropped = False
         if holds_notes(draft):
@@ -434,7 +444,7 @@ def decide_review(
                 _DECIDE,
                 (
                     status,
-                    final_text,
+                    crypto.seal(conn, final_text, crypto.REVIEW_FINAL),
                     int(decision == "edit"),
                     coach_id,
                     values.utc_text(),
@@ -476,7 +486,7 @@ def discard_reported_pending(conn: sqlite3.Connection, coach_id: str, client_id:
         raise StoreError("discard_reported_pending() runs inside the caller's transaction.")
     threads: list[str] = []
     for row in conn.execute(_PENDING_OF_PAIR, (coach_id, client_id)).fetchall():
-        draft = json.loads(row["draft"])
+        draft = _loaded(conn, row["draft"], crypto.REVIEW_DRAFT)
         if not (holds_reports(draft) or holds_notes(draft)):
             continue
         conn.execute(_DISCARD_REFS, (row["id"],))
@@ -497,7 +507,7 @@ def discard_noted_pending(conn: sqlite3.Connection, coach_id: str, client_id: st
         raise StoreError("discard_noted_pending() runs inside the caller's transaction.")
     threads: list[str] = []
     for row in conn.execute(_PENDING_OF_PAIR, (coach_id, client_id)).fetchall():
-        if not holds_notes(json.loads(row["draft"])):
+        if not holds_notes(_loaded(conn, row["draft"], crypto.REVIEW_DRAFT)):
             continue
         conn.execute(_DISCARD_REFS, (row["id"],))
         conn.execute(_DISCARD_SCOPES, (row["id"],))
@@ -519,13 +529,10 @@ def delete_own_review(conn: sqlite3.Connection, gymer_id: str, review_id: object
         raise NotFound
     with transaction(conn):
         row = conn.execute(_OWN_APPROVED, (review_id,)).fetchone()
-        if (
-            row is None
-            or row["client_id"] != gymer_id
-            or not (
-                holds_reports(json.loads(row["final"])) or holds_notes(json.loads(row["final"]))
-            )
-        ):
+        if row is None or row["client_id"] != gymer_id:
+            raise NotFound
+        final = _loaded(conn, row["final"], crypto.REVIEW_FINAL)
+        if not (holds_reports(final) or holds_notes(final)):
             raise NotFound
         conn.execute(_DELETE_QUESTIONS_OF, (review_id,))
         conn.execute(_DISCARD_REFS, (review_id,))
@@ -563,4 +570,4 @@ def list_reviews(conn: sqlite3.Connection, actor_id: str, subject_id: str) -> li
                 audit(conn, actor_id, "read", "ai_reviews", subject_id=client_id)
         else:
             rows = conn.execute(_APPROVED_ABOUT, (subject_id,)).fetchall()
-    return [_decoded(row) for row in rows]
+    return [_decoded(conn, row) for row in rows]

@@ -9,7 +9,7 @@ from langchain_core.runnables import RunnableLambda
 from src import account, chat, config, drafting, llm
 from src.agent import drafts as workflow
 from src.prompt_data import escape_prompt_data
-from src.store import ai_consents, drafts, messages, users
+from src.store import ai_consents, crypto, drafts, messages, users
 from tests import store_world as world
 from tests.fakes import FOODS, ScriptedTranslator, fake_server_model
 
@@ -615,8 +615,13 @@ def test_a_message_deleted_and_its_id_reused_is_not_sent(store_conn, relationshi
     store_conn.execute("DELETE FROM messages WHERE id = ?", (second,))
     store_conn.execute(
         "INSERT INTO messages (id, relationship_id, sender_id, text, created_at)"
-        " VALUES (?, ?, ?, 'CANARY-NEW', '2000-01-01T00:00:00+00:00')",
-        (second, relationships[world.SHARED], world.SHARED),
+        " VALUES (?, ?, ?, ?, '2000-01-01T00:00:00+00:00')",
+        (
+            second,
+            relationships[world.SHARED],
+            world.SHARED,
+            crypto.seal(store_conn, "CANARY-NEW", crypto.MESSAGE_TEXT),
+        ),
     )
     drafter.decide(_context(model), _approve_all(result))
     assert len(model.calls) == 1
@@ -631,8 +636,13 @@ def test_a_step_for_a_message_replaced_under_its_id_logs_nothing(store_conn, rel
     store_conn.execute("DELETE FROM messages WHERE id = ?", (message_id,))
     store_conn.execute(
         "INSERT INTO messages (id, relationship_id, sender_id, text, created_at)"
-        " VALUES (?, ?, ?, 'Later.', '2000-01-01T00:00:00+00:00')",
-        (message_id, relationships[world.SHARED], world.SHARED),
+        " VALUES (?, ?, ?, ?, '2000-01-01T00:00:00+00:00')",
+        (
+            message_id,
+            relationships[world.SHARED],
+            world.SHARED,
+            crypto.seal(store_conn, "Later.", crypto.MESSAGE_TEXT),
+        ),
     )
     result = drafter.decide(_context(_model()), _approve_all(result))
     assert result.outcome == "not_found"
@@ -651,8 +661,13 @@ def test_a_refused_message_replaced_under_its_id_leaves_the_new_one_unmarked(
     store_conn.execute("DELETE FROM messages WHERE id = ?", (second,))
     store_conn.execute(
         "INSERT INTO messages (id, relationship_id, sender_id, text, created_at)"
-        " VALUES (?, ?, ?, 'Later.', '2000-01-01T00:00:00+00:00')",
-        (second, relationships[world.SHARED], world.SHARED),
+        " VALUES (?, ?, ?, ?, '2000-01-01T00:00:00+00:00')",
+        (
+            second,
+            relationships[world.SHARED],
+            world.SHARED,
+            crypto.seal(store_conn, "Later.", crypto.MESSAGE_TEXT),
+        ),
     )
     drafter.decide(_context(_model()), _approve_all(result))
     marked = store_conn.execute(

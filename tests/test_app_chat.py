@@ -947,6 +947,7 @@ def test_source_cards_carry_the_key_the_hover_lift_selects(monkeypatch):
 
 def test_a_guest_s_question_writes_only_the_app_s_spend(monkeypatch):
     """A guest's call is metered (T11.68): the store gets a spend row and nothing of the guest."""
+    # The key's check row (T11.77) is the store's own, written when it is made, no one's data.
     from src.store import db
 
     _use_model(monkeypatch, _answers(ANSWER))
@@ -955,11 +956,12 @@ def test_a_guest_s_question_writes_only_the_app_s_spend(monkeypatch):
     with db.connect(config.STORE_PATH) as conn:
         spent = conn.execute("SELECT count(*), sum(cost_micro_usd) FROM app_spend").fetchone()
         assert spent[0] >= 1 and spent[1] > 0
+        assert conn.execute("SELECT count(*) FROM store_key_check").fetchone()[0] == 1
         tables = [
             row[0]
             for row in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table' AND name != 'app_spend' "
-                "AND name NOT LIKE 'sqlite_%'"
+                "SELECT name FROM sqlite_master WHERE type = 'table' "
+                "AND name NOT IN ('app_spend', 'store_key_check') AND name NOT LIKE 'sqlite_%'"
             )
         ]
         for table in tables:

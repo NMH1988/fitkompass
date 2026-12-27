@@ -23,7 +23,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from src.store import records, values
+from src.store import crypto, records, values
 from src.store.access import NotFound, role_of
 from src.store.db import transaction
 
@@ -126,7 +126,7 @@ def undrafted_messages(
         if relationship["ended_at"] is not None:
             raise NotFound
         rows = conn.execute(_UNDRAFTED, (relationship_id, user_id, start, bound)).fetchall()
-    return [dict(row) for row in rows]
+    return [crypto.opened(conn, row, crypto.MESSAGE_TEXT) for row in rows]
 
 
 def is_open_thread(conn: sqlite3.Connection, user_id: object, relationship_id: object) -> bool:

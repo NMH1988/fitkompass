@@ -12,6 +12,7 @@ from src.store import (
     access,
     ai_consents,
     bookings,
+    crypto,
     db,
     food_requests,
     meal_plans,
@@ -109,7 +110,12 @@ def full_world(store_conn):
     messages.send_message(store_conn, world.OTHERS, threads[world.OTHERS], "Coach B, hi.")
     store_conn.execute(
         "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
-        (threads[world.ENDED], world.ENDED, "Thanks for everything.", NOW),
+        (
+            threads[world.ENDED],
+            world.ENDED,
+            crypto.seal(store_conn, "Thanks for everything.", crypto.MESSAGE_TEXT),
+            NOW,
+        ),
     )
     # T11.5: the gymers' Art. 9 consents, (b) given to their coach, and a drafted message's mark.
     ai_consents.give(store_conn, world.SHARED, "message_drafts", VERSION)
@@ -249,8 +255,10 @@ def test_a_gymers_export_holds_all_their_rows_as_json(full_world):
         r[0] for r in full_world.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     # sqlite_sequence is SQLite's own counter behind recipes' AUTOINCREMENT (T11.8), no user data;
-    # app_spend is the app's spend per day (T11.68), with no user either.
-    assert set(document) == (tables - {"users", "sqlite_sequence", "app_spend"}) | {"user"}
+    # app_spend is the app's spend per day (T11.68), and store_key_check the key's check value
+    # (T11.77), with no user either.
+    left_out = {"users", "sqlite_sequence", "app_spend", "store_key_check"}
+    assert set(document) == (tables - left_out) | {"user"}
     assert document["user"]["id"] == world.SHARED
     for table in ("profile_entries", "body_measurements", "nutrition_targets"):
         assert len(document[table]) == 1 and document[table][0]["user_id"] == world.SHARED
@@ -515,11 +523,17 @@ def test_exporting_the_threads_writes_no_audit_row(full_world):
 def test_deleting_either_side_removes_their_threads_and_keeps_the_others(full_world, user):
     """A thread goes with either side's data, both sides' messages; other threads stay whole."""
     my_data.delete_user_data(full_world, user, no_threads)
-    left = [row[0] for row in full_world.execute("SELECT text FROM messages ORDER BY id")]
+    rows = full_world.execute("SELECT text FROM messages ORDER BY id")
+    left = [crypto.open_value(full_world, row[0], crypto.MESSAGE_TEXT) for row in rows]
     if user == world.SHARED:
         assert left == ["Welcome!", "Coach B, hi.", "Thanks for everything."]
     else:
         assert left == ["Coach B, hi."]
+
+
+def _stored(conn, query: str, parameter) -> bytes:
+    """Return the first value a query reads, as it is in the file (a sealed one's text)."""
+    return conn.execute(query, (parameter,)).fetchone()[0].encode("ascii")
 
 
 def test_deleting_one_entry_leaves_its_value_in_neither_file(tmp_path):
@@ -533,11 +547,14 @@ def test_deleting_one_entry_leaves_its_value_in_neither_file(tmp_path):
             for p in records.list_preferences(conn, world.COACH_A, world.COACH_A)
             if p["text"] == "CANARY-ONE-ENTRY-DELETED"
         ]
-        assert b"CANARY-ONE-ENTRY-DELETED" in _store_bytes(path)
+        # The text is sealed (T11.77), so the file holds its sealed form: that must go too.
+        sealed = _stored(conn, "SELECT text FROM preferences WHERE id = ?", entry["id"])
+        assert b"CANARY-ONE-ENTRY-DELETED" not in _store_bytes(path)
+        assert sealed in _store_bytes(path)
         records.delete_record(conn, world.COACH_A, "preferences", entry["id"])
         # While the store is still open: the delete checkpointed the log after its commit.
         assert Path(f"{path}-wal").stat().st_size == 0
-        assert b"CANARY-ONE-ENTRY-DELETED" not in _store_bytes(path)
+        assert sealed not in _store_bytes(path)
 
 
 def test_deleted_values_are_gone_from_the_files_bytes(tmp_path):
@@ -549,7 +566,7 @@ def test_deleted_values_are_gone_from_the_files_bytes(tmp_path):
         thread = conn.execute(
             "SELECT id FROM coach_clients WHERE client_id = ?", (world.SHARED,)
         ).fetchone()[0]
-        messages.send_message(conn, world.SHARED, thread, "CANARY-MESSAGE-DELETED")
+        message = messages.send_message(conn, world.SHARED, thread, "CANARY-MESSAGE-DELETED")
         records.add_meal_item(
             conn,
             world.SHARED,
@@ -564,9 +581,13 @@ def test_deleted_values_are_gone_from_the_files_bytes(tmp_path):
             fat_g=1.0,
             fiber_g=None,
         )
+        # The preference and the message are sealed (T11.77): their sealed forms must go too.
+        newest = "SELECT text FROM preferences WHERE user_id = ? ORDER BY id DESC"
+        pref = _stored(conn, newest, world.COACH_A)
+        sealed_message = _stored(conn, "SELECT text FROM messages WHERE id = ?", message)
         before = _store_bytes(path)  # the checks below can fail
-        assert b"CANARY-FOOD-DELETED" in before and b"CANARY-PREF-DELETED" in before
-        assert b"CANARY-MESSAGE-DELETED" in before
+        assert b"CANARY-FOOD-DELETED" in before and pref in before and sealed_message in before
+        assert b"CANARY-PREF-DELETED" not in before and b"CANARY-MESSAGE-DELETED" not in before
         my_data.delete_user_data(conn, world.SHARED, no_threads)
         my_data.delete_user_data(conn, world.COACH_A, no_threads)
         # Other users' rows are still there, so the pages were reused, not dropped.
@@ -575,11 +596,11 @@ def test_deleted_values_are_gone_from_the_files_bytes(tmp_path):
         # checkpointed the log, so no earlier copy of a deleted row is left in the -wal file.
         assert Path(f"{path}-wal").stat().st_size == 0
         data = _store_bytes(path)
-        assert b"CANARY-PREF-DELETED" not in data and b"CANARY-FOOD-DELETED" not in data
-        assert b"CANARY-MESSAGE-DELETED" not in data
+        assert pref not in data and b"CANARY-FOOD-DELETED" not in data
+        assert sealed_message not in data
     data = _store_bytes(path)
-    assert b"CANARY-PREF-DELETED" not in data and b"CANARY-FOOD-DELETED" not in data
-    assert b"CANARY-MESSAGE-DELETED" not in data
+    assert pref not in data and b"CANARY-FOOD-DELETED" not in data
+    assert sealed_message not in data
     assert not (tmp_path / "s.sqlite3-journal").exists()
 
 

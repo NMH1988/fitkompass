@@ -8,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 from src import client_notes, config, i18n, quota
 from src.store import ai_consents, db, messages, notes
 from tests.fakes import ScriptedTranslator
+from tests.store_world import opened
 from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_account
 from tests.test_app_dashboards import ALEX, _gymer_with_week, _pair
 from tests.test_app_sharing import open_page, page_text
@@ -63,7 +64,8 @@ def _button(at: AppTest, label: str):
 def _stored() -> list[tuple[str, str]]:
     """Return the kind and text of every stored note."""
     with db.connect() as conn:
-        return [(r["kind"], r["text"]) for r in conn.execute("SELECT kind, text FROM client_notes")]
+        rows = conn.execute("SELECT kind, text FROM client_notes")
+        return [(r["kind"], opened(conn, "client_notes", r)["text"]) for r in rows]
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
