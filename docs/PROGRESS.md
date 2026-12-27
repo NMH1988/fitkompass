@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2026-12-27 · T11.84 CI accepts the pillow ImageMath advisory until a fixed pillow is released](progress/2026-12-27-T11.84.md)
 - [2026-12-17 · T11.77 The store's free text and review threads are sealed with a key · NMH1988/fitkompass#257 (closes NMH1988/fitkompass#256)](progress/2026-12-17-T11.77.md)
 - [2026-12-14 · T11.70 The structured output schemas bound every number the model fills · NMH1988/fitkompass#238 (closes NMH1988/fitkompass#236)](progress/2026-12-14-T11.70.md)
 - [2026-12-17 · T11.68 The rate limit and a daily spend ceiling live in the store, per signed-in user · NMH1988/fitkompass#259 (closes NMH1988/fitkompass#258)](progress/2026-12-17-T11.68.md)
