@@ -46,8 +46,14 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from src import config
 from src.realtime import server
 from src.store import messages, video_clicks
+
+# The test's store is the parent's real store (its config.STORE_PATH), sealed with the key in the
+# environment: only the real store's key is shared by two processes (T11.77), a temporary store's
+# lives in the process that made it, so the child takes the same path as its real store.
+config.STORE_PATH = Path(os.environ["FITKOMPASS_TEST_STORE"])
 
 if os.environ.get("FITKOMPASS_TEST_BROKEN"):
     def broken(*args, **kwargs):

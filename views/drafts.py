@@ -15,7 +15,7 @@ from datetime import date
 import streamlit as st
 
 from src import account as accounts
-from src import chat, config, diary, drafting, exercises, guard, i18n, metrics, units
+from src import chat, config, diary, drafting, exercises, i18n, metrics, units
 from src.agent import drafts as workflow
 from src.agent import graph
 from src.store import ai_consents, messages
@@ -163,8 +163,8 @@ def _press(user_id: str, thread_id: int) -> None:
         brand_motion.play(PAGE, "error")
         return
     # A press spends up to DRAFT_MAX_MESSAGES_PER_RUN model calls, so it counts against the
-    # session's limit, as a chat question and a weekly review do; a refusal makes no call.
-    refused = guard.session_limiter(st.session_state).try_acquire()
+    # rate limit, as a chat question and a weekly review do; a refusal makes no call.
+    refused = account.limiter().try_acquire()
     if refused is not None:
         st.session_state[FLASH_KEY] = ("warning", f"drafts.{refused.reason.value}", refused.params)
         return

@@ -115,6 +115,13 @@ def test_prices_are_read_once_per_turn_not_on_reruns(monkeypatch, prices):
     assert len(prices) == 1
 
 
+def _no_background_price_read(monkeypatch) -> None:
+    """Keep the spend meter's background price read (T11.68) from taking the scripted reads."""
+    from src import spend
+
+    monkeypatch.setattr(spend.SpendMeter, "_read_prices_later", lambda self: None)
+
+
 def test_a_failed_price_read_is_tried_again_on_the_next_turn(monkeypatch):
     """ "price unknown" for one turn does not stick: the next turn reads the prices again."""
     results = [PriceError("offline"), PRICES]
@@ -127,6 +134,7 @@ def test_a_failed_price_read_is_tried_again_on_the_next_turn(monkeypatch):
         return result
 
     monkeypatch.setattr(usage, "PRICES", PriceCache(fetch))
+    _no_background_price_read(monkeypatch)
     _use(monkeypatch, ANSWER, ANSWER)
     at = _ask(_ask(_start(), QUESTION), "And protein per day?")
     assert _usage_captions(_assistant(at, 0))[0].endswith("price unknown")
@@ -188,6 +196,7 @@ def test_the_session_total_says_when_some_prices_were_unknown(monkeypatch):
         return result
 
     monkeypatch.setattr(usage, "PRICES", PriceCache(fetch))
+    _no_background_price_read(monkeypatch)
     _use(monkeypatch, ANSWER, ANSWER)
     at = _ask(_ask(_start(), QUESTION), "And protein per day?")
     assert _usage_captions(_card(at))[-1] == (
@@ -201,7 +210,7 @@ def test_details_lists_each_call_with_its_tokens_and_cost(monkeypatch, prices, i
     embeddings = CountingKeywordEmbeddings(
         model=config.EMBEDDING_MODEL, api_key=FAKE_KEY, check_embedding_ctx_length=False
     )
-    monkeypatch.setattr(store, "open_index", lambda: _open_index(embeddings, index_path))
+    monkeypatch.setattr(store, "open_index", lambda **_: _open_index(embeddings, index_path))
     _use(monkeypatch, ANSWER)
     tab = _details_tab(_ask(_start(), QUESTION))
     [table] = tab.dataframe

@@ -23,6 +23,7 @@ from src.client_names import ClientName
 from src.preferences import PREFERENCE_TOOL, CoachMemory
 from src.profile import UserProfile
 from src.rag.store import IndexNotReadyError
+from src.store import crypto
 from src.tools import coach_clients, food_api, registry
 from src.tools.energy import calculate_tdee
 from src.tools.food_api import FoodApi
@@ -1303,6 +1304,13 @@ def _store_scenario(conn, codes: list[str]) -> list[Exception]:
         notifications.list_notifications(conn, user_id, audited=True)  # the page's read (T9.30)
         notifications.mark_all_read(conn, user_id)
         notifications.list_notifications(conn, user_id)
+    # T11.68: the gymer's request rows (one accepted, one refused for the day) and the app's spend.
+    from src.store import request_counts, spend
+
+    now = datetime(2026, 12, 17, 10, 15, tzinfo=UTC)
+    request_counts.try_acquire(conn, "CANARY-GYM", now, date(2026, 12, 17), 5, 1)
+    request_counts.try_acquire(conn, "CANARY-GYM", now, date(2026, 12, 17), 5, 1)
+    spend.add(conn, date(2026, 12, 17), 87, 871)
     my_data.export_user_data(conn, "CANARY-GYM")
     my_data.export_user_data(conn, "CANARY-COACH")
     my_data.delete_user_data(conn, "CANARY-COACH", no_threads)
@@ -1333,6 +1341,31 @@ def test_no_record_or_error_holds_a_stored_value(store_conn, caplog):
     for canary in (*STORE_CANARY_TEXTS, "CANA-RYCA-NARY", "CANARYCANARY", *codes):
         for text in texts:
             assert canary not in text, canary
+
+
+def test_a_limit_s_refusal_logs_its_kind_and_code_only(store_conn):
+    """The rate limit's and the spend ceiling's refusals name no user, figure or limit (T11.68)."""
+    from src import quota, spend
+    from src.store import users
+
+    users.create_user(store_conn, "CANARY-GYM", "gymer", "CANARY-NAME gymer")
+    stream = io.StringIO()
+    observability.configure_logging(level=logging.DEBUG, stream=stream)
+    limiter = quota.StoreRateLimiter(config.STORE_PATH, "CANARY-GYM", per_minute=1, per_day=87631)
+    assert limiter.try_acquire() is None
+    assert limiter.try_acquire() is not None
+    meter = spend.SpendMeter(lambda: config.STORE_PATH)
+    meter.charge("CANARY-MODEL", 2_000_003, 0)  # at the fallback price, past the ceiling
+    with pytest.raises(spend.SpendCeilingError):
+        meter.check()
+    lines = [json.loads(line) for line in stream.getvalue().splitlines()]
+    refusals = [line for line in lines if line["event"] == "limit_refused"]
+    assert [(line["kind"], line["code"]) for line in refusals] == [
+        ("rate", "rate_window"),
+        ("spend", "spend_ceiling"),
+    ]
+    for canary in ("CANARY-GYM", "CANARY-NAME", "CANARY-MODEL", "87631", "2000003"):
+        assert canary not in stream.getvalue(), canary
 
 
 def _approved_review(conn, coach: str, client: str) -> int:
@@ -1941,7 +1974,7 @@ def test_a_review_with_the_clients_messages_writes_no_message_or_statement(store
         store_conn.execute(
             "INSERT INTO messages (relationship_id, sender_id, text, created_at) "
             "VALUES (?, ?, ?, ?)",
-            (relationship, world.SHARED, text, when),
+            (relationship, world.SHARED, crypto.seal(store_conn, text, crypto.MESSAGE_TEXT), when),
         )
     draft = {
         "observations": [{"text": "The client logged 1 of 7 days.", "evidence": []}],

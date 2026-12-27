@@ -5,9 +5,10 @@ import json
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from src import client_notes, config, i18n
+from src import client_notes, config, i18n, quota
 from src.store import ai_consents, db, messages, notes
 from tests.fakes import ScriptedTranslator
+from tests.store_world import opened
 from tests.test_app_account import PROFILE, USER_ID, signed_in, start, store_account
 from tests.test_app_dashboards import ALEX, _gymer_with_week, _pair
 from tests.test_app_sharing import open_page, page_text
@@ -63,7 +64,8 @@ def _button(at: AppTest, label: str):
 def _stored() -> list[tuple[str, str]]:
     """Return the kind and text of every stored note."""
     with db.connect() as conn:
-        return [(r["kind"], r["text"]) for r in conn.execute("SELECT kind, text FROM client_notes")]
+        rows = conn.execute("SELECT kind, text FROM client_notes")
+        return [(r["kind"], opened(conn, "client_notes", r)["text"]) for r in rows]
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
@@ -278,3 +280,20 @@ def test_a_coach_has_no_notes_list_on_my_data(monkeypatch, world):
     """The coach's My data page shows no list of notes about a client."""
     at = open_page(start(monkeypatch, user=signed_in()), navigation.MY_DATA)
     assert "Notes your coach's AI drafted about you" not in page_text(at)
+
+
+def _day_used_up(monkeypatch) -> None:
+    """Allow one request a day and use it up for the signed-in coach in the store (T11.68)."""
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_DAY", 1)
+    assert quota.StoreRateLimiter(config.STORE_PATH, USER_ID).try_acquire() is None
+
+
+def test_the_coach_s_day_used_up_in_the_store_makes_no_model_call(monkeypatch, world):
+    """The store's limit counts the coach's requests of the day, so a press calls no model."""
+    model = _model(monkeypatch, GOOD)
+    _day_used_up(monkeypatch)
+    at = _open(monkeypatch)
+    _button(at, "Draft notes from the client's messages").click()
+    at.run(timeout=30)
+    assert i18n.t("drafts.rate_day", "en", limit=1) in page_text(at)
+    assert model.calls == [] and _stored() == []

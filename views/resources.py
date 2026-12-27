@@ -1,6 +1,8 @@
 """Cached resources: built once per app process and shared by every view (not built twice).
 
 In the public demo a visitor's own key gives that session clients of its own instead (T11.56).
+Every client of the owner's key is metered against the app's daily spend ceiling (T11.68,
+`src/spend.py`); the public demo's replays and a visitor's own clients are not.
 """
 
 import tempfile
@@ -25,6 +27,7 @@ from src import (
     media,
     note_drafting,
     replay,
+    spend,
 )
 from src.rag import fetch, hybrid, store
 
@@ -57,9 +60,10 @@ def _shared_index():
         fetch.ensure_index()
         return store.open_index(embeddings=replay.ReplayEmbeddings(replay_book()))
     if config.demo_recording():
-        recording = replay.RecordingEmbeddings(llm.build_embeddings(), replay_book())
+        metered = llm.build_embeddings(meter=spend_meter())
+        recording = replay.RecordingEmbeddings(metered, replay_book())
         return store.open_index(embeddings=recording)
-    return store.open_index()
+    return store.open_index(meter=spend_meter())
 
 
 @st.cache_resource(show_spinner=False)
@@ -204,10 +208,25 @@ def _client(role: str, build: Callable[..., Any]) -> Any:
 def _shared_client(role: str, _build: Callable[..., Any]) -> Any:
     """Build a role's client once per app process (the builder is not part of the cache key)."""
     # While recording, the real client (built and checked by src/llm.py) is wrapped and its
-    # replies written down.
+    # replies written down. Either way its calls count against the daily spend ceiling (T11.68).
     if config.demo_recording():
-        return replay.RecordingChatModel(_build(), replay_book(), role)
-    return _build()
+        return spend.MeteredChatModel(
+            replay.RecordingChatModel(_build(), replay_book(), role), spend_meter()
+        )
+    return spend.MeteredChatModel(_build(), spend_meter())
+
+
+@st.cache_resource(show_spinner=False)
+def spend_meter() -> spend.SpendMeter:
+    """Return the meter of the owner's key's daily spend, kept in the store (T11.68)."""
+    # The demo's own store in demo mode, else STORE_PATH; the public demo meters nothing, as it
+    # never builds a client of the owner's key.
+    return spend.SpendMeter(_spend_store)
+
+
+def _spend_store() -> Path:
+    """Return the file the day's spend is kept in: the demo store in demo mode, else STORE_PATH."""
+    return demo_store() if config.demo_mode() else config.STORE_PATH
 
 
 def visitor_key() -> str | None:

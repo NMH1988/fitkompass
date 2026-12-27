@@ -13,7 +13,7 @@ from src.store import ai_consents, dish_counts
 from src.store.access import NotFound
 from src.tools.food import FoodTableError
 from tests import store_world as world
-from tests.fakes import FOODS, ScriptedTranslator
+from tests.fakes import FOODS, ScriptedTranslator, fake_server_model
 
 PROMPT = "Name well-known dishes from the meal's foods. Test prompt."
 OATS, CHICKEN, OTHER = FOODS[0].description, FOODS[1].description, FOODS[2].description
@@ -251,6 +251,41 @@ def test_a_short_burst_waits_for_the_window_and_is_not_the_session_s_end(
     assert result.note == "rate_window"
 
 
+class _StoreLimiter:
+    """The store's limiter (T11.68) refusing with the given reason."""
+
+    def __init__(self, reason: guard.Rejection):
+        """Keep the reason to refuse with."""
+        self.reason = reason
+
+    def try_acquire(self) -> guard.GuardResult:
+        """Refuse, as the store's limiter does."""
+        params = {"limit": 1} if self.reason is guard.Rejection.RATE_DAY else {}
+        return guard.reject_rate(self.reason, **params)
+
+
+@pytest.mark.parametrize("reason", [guard.Rejection.RATE_DAY, guard.Rejection.LIMIT_UNAVAILABLE])
+def test_the_store_s_limiter_stops_the_call_and_nothing_counts(store_conn, world_with_plan, reason):
+    """The day used up, or the limit unreadable: its own note, no call and no count (T11.68)."""
+    model = _model(GOOD)
+    _, result = _start(model, limiter=_StoreLimiter(reason))
+    assert model.calls == [] and _used(store_conn) == 0
+    assert result.note == reason.value
+
+
+def test_the_spend_ceiling_stops_the_call_before_the_day_s_count(store_conn, world_with_plan):
+    """At the ceiling the metered client refuses before the dish count: none of it is used."""
+    from src import spend
+    from src.store import spend as spend_store
+
+    spend_store.add(store_conn, metrics.berlin_day(), 0, spend.ceiling_micro_usd())
+    model = _model(GOOD)
+    metered = spend.MeteredChatModel(model, spend.SpendMeter(lambda: config.STORE_PATH))
+    _, result = _start(model, chat_model=lambda: metered)
+    assert model.calls == [] and _used(store_conn) == 0
+    assert result.note == "model_setup" and result.error_code == "llm.spend_ceiling"
+
+
 @pytest.mark.parametrize(
     ("error", "code"),
     [(config.MissingAPIKeyError(), "key.missing"), (config.SecretsFileError(), "key.secrets_file")],
@@ -288,6 +323,15 @@ def test_a_failed_call_still_counts_and_the_recipes_are_still_offered(
     assert len(model.calls) == 1 and _used(store_conn) == 1
     assert _names(result) == ["Oat bowl"] and result.note == "model_error"
     assert result.error_code == code
+
+
+def test_grams_outside_the_schema_s_bounds_are_an_invalid_reply(store_conn, world_with_plan):
+    """The real client's SDK refuses the whole reply: counted, recipes offered, invalid reply."""
+    _recipe(store_conn)
+    reply = _reply(_idea(foods=((OATS, config.SCHEMA_GRAMS_RANGE[1] + 1),)), _idea(name="Other"))
+    _, result = _start(fake_server_model(reply, model=config.DISH_MODEL))
+    assert _used(store_conn) == 1 and _names(result) == ["Oat bowl"]
+    assert (result.note, result.error_code) == ("model_error", "llm.invalid_reply")
 
 
 def test_a_call_whose_dishes_all_fail_the_checks_counts_and_shows_none(store_conn, world_with_plan):

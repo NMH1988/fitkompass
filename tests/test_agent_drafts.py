@@ -9,9 +9,9 @@ from langchain_core.runnables import RunnableLambda
 from src import account, chat, config, drafting, llm
 from src.agent import drafts as workflow
 from src.prompt_data import escape_prompt_data
-from src.store import ai_consents, drafts, messages, users
+from src.store import ai_consents, crypto, drafts, messages, users
 from tests import store_world as world
-from tests.fakes import FOODS, ScriptedTranslator
+from tests.fakes import FOODS, ScriptedTranslator, fake_server_model
 
 PROMPT = "Draft log entries from the client's message. Test prompt."
 OATS = FOODS[0].description
@@ -328,6 +328,82 @@ def test_entries_off_the_list_or_ranges_are_dropped_in_code(store_conn, relation
     assert result.counts["cards"] == 0 and result.counts["dropped"] == 3
 
 
+def test_an_amount_between_the_code_s_limit_and_the_schema_s_bound_touches_that_entry_only(
+    store_conn, relationships
+):
+    """'2.5 kg oats, 150 g chicken, bench 3x8 at 60 kg': only the oats lose their grams."""
+    _send(store_conn, relationships, "2.5 kg oats, 150 g chicken, bench 3x8 at 60 kg.")
+    assert config.FOOD_MAX_GRAMS < 2500 < config.SCHEMA_GRAMS_RANGE[1]
+    reply = _reply(
+        foods=[_food(grams=2500.0), _food(CHICKEN, 150.0, "lunch")],
+        workout=[
+            {"exercise_id": "bench_press", "sets": 3, "reps": 8, "weight": 60.0, "unit": "kg"}
+        ],
+    )
+    _, result = _start(_model(reply), relationships)
+    assert result.outcome == "pending" and result.counts["dropped"] == 0
+    assert [card["kind"] for card in result.cards] == ["food", "food", "workout"]
+    # The code leaves an amount outside the food log's range empty for the gymer to fill.
+    assert [card["grams"] for card in result.cards[:2]] == [None, 150.0]
+    assert len(result.cards[2]["sets"]) == 3
+
+
+def test_a_body_weight_and_a_load_in_lb_above_the_kg_limits_keep_every_card(
+    store_conn, relationships
+):
+    """'Weighed in at 320 lb, leg press 2x10 at 600 lb': both are in range once in kg."""
+    _send(store_conn, relationships, "Weighed in at 320 lb, leg press 2x10 at 600 lb.")
+    assert 320 > config.PROFILE_WEIGHT_KG_RANGE[1] and 600 > config.WORKOUT_WEIGHT_KG_RANGE[1]
+    reply = _reply(
+        foods=[_food()],
+        weight={"value": 320.0, "unit": "lb"},
+        workout=[
+            {"exercise_id": "leg_press", "sets": 2, "reps": 10, "weight": 600.0, "unit": "lb"}
+        ],
+    )
+    _, result = _start(_model(reply), relationships)
+    assert result.outcome == "pending" and result.counts["dropped"] == 0
+    assert [card["kind"] for card in result.cards] == ["food", "weight", "workout"]
+    assert result.cards[1]["weight_kg"] == pytest.approx(145.1, abs=0.1)
+    assert result.cards[2]["sets"][0]["weight_kg"] == pytest.approx(272.2, abs=0.1)
+
+
+def test_a_count_far_above_the_code_s_range_passes_the_schema_and_keeps_every_card(
+    store_conn, relationships
+):
+    """A count of 120 passes the schema, so the message keeps every card (test_portions: grams)."""
+    _send(store_conn, relationships, "80 g oats and about 120 pieces of chicken.")
+    assert config.DRAFT_COUNT_RANGE[1] < 120 < config.DRAFT_SCHEMA_COUNT_RANGE[1]
+    counted = {**_food(CHICKEN, None, "lunch"), "count": 120.0}
+    _, result = _start(_model(_reply(foods=[_food(), counted])), relationships)
+    assert result.outcome == "pending" and result.counts["dropped"] == 0
+    assert [card["grams"] for card in result.cards] == [80.0, None]
+
+
+@pytest.mark.parametrize(
+    ("food", "weight", "group"),
+    [
+        ({"grams": config.SCHEMA_GRAMS_RANGE[1] + 1}, None, {}),
+        ({"grams": None, "count": config.DRAFT_SCHEMA_COUNT_RANGE[1] + 1}, None, {}),
+        ({}, {"value": config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE[1] + 1, "unit": "lb"}, {}),
+        ({}, None, {"sets": config.DRAFT_SCHEMA_SETS_RANGE[1] + 1}),
+        ({}, None, {"reps": -1}),
+        ({}, None, {"weight": config.DRAFT_SCHEMA_LOAD_RANGE[1] + 1, "unit": "lb"}),
+    ],
+    ids=["grams", "count", "body-weight", "sets", "reps", "load"],
+)
+def test_a_value_outside_the_schema_s_bounds_is_an_invalid_reply(
+    store_conn, relationships, food, weight, group
+):
+    """The real client's SDK refuses the whole reply: an invalid reply's error, nothing marked."""
+    _send(store_conn, relationships, "Oats and squats.")
+    one_set = {"exercise_id": "squat", "sets": 3, "reps": 5, "weight": 100.0, "unit": "kg"}
+    reply = _reply(foods=[{**_food(), **food}], weight=weight, workout=[{**one_set, **group}])
+    _, result = _start(fake_server_model(reply, model=config.DRAFT_MODEL), relationships)
+    assert result.outcome == "error" and result.error_code == "llm.invalid_reply"
+    assert store_conn.execute("SELECT count(*) FROM message_drafts").fetchone()[0] == 0
+
+
 def test_a_model_error_ends_the_run_with_nothing_marked(store_conn, relationships):
     """A model error logs nothing and leaves the message to draft again."""
     _send(store_conn, relationships, "Oats.")
@@ -539,8 +615,13 @@ def test_a_message_deleted_and_its_id_reused_is_not_sent(store_conn, relationshi
     store_conn.execute("DELETE FROM messages WHERE id = ?", (second,))
     store_conn.execute(
         "INSERT INTO messages (id, relationship_id, sender_id, text, created_at)"
-        " VALUES (?, ?, ?, 'CANARY-NEW', '2000-01-01T00:00:00+00:00')",
-        (second, relationships[world.SHARED], world.SHARED),
+        " VALUES (?, ?, ?, ?, '2000-01-01T00:00:00+00:00')",
+        (
+            second,
+            relationships[world.SHARED],
+            world.SHARED,
+            crypto.seal(store_conn, "CANARY-NEW", crypto.MESSAGE_TEXT),
+        ),
     )
     drafter.decide(_context(model), _approve_all(result))
     assert len(model.calls) == 1
@@ -555,8 +636,13 @@ def test_a_step_for_a_message_replaced_under_its_id_logs_nothing(store_conn, rel
     store_conn.execute("DELETE FROM messages WHERE id = ?", (message_id,))
     store_conn.execute(
         "INSERT INTO messages (id, relationship_id, sender_id, text, created_at)"
-        " VALUES (?, ?, ?, 'Later.', '2000-01-01T00:00:00+00:00')",
-        (message_id, relationships[world.SHARED], world.SHARED),
+        " VALUES (?, ?, ?, ?, '2000-01-01T00:00:00+00:00')",
+        (
+            message_id,
+            relationships[world.SHARED],
+            world.SHARED,
+            crypto.seal(store_conn, "Later.", crypto.MESSAGE_TEXT),
+        ),
     )
     result = drafter.decide(_context(_model()), _approve_all(result))
     assert result.outcome == "not_found"
@@ -575,8 +661,13 @@ def test_a_refused_message_replaced_under_its_id_leaves_the_new_one_unmarked(
     store_conn.execute("DELETE FROM messages WHERE id = ?", (second,))
     store_conn.execute(
         "INSERT INTO messages (id, relationship_id, sender_id, text, created_at)"
-        " VALUES (?, ?, ?, 'Later.', '2000-01-01T00:00:00+00:00')",
-        (second, relationships[world.SHARED], world.SHARED),
+        " VALUES (?, ?, ?, ?, '2000-01-01T00:00:00+00:00')",
+        (
+            second,
+            relationships[world.SHARED],
+            world.SHARED,
+            crypto.seal(store_conn, "Later.", crypto.MESSAGE_TEXT),
+        ),
     )
     drafter.decide(_context(_model()), _approve_all(result))
     marked = store_conn.execute(

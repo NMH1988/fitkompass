@@ -38,3 +38,18 @@ def test_no_advisory_is_ignored_twice():
     """Each advisory is ignored once."""
     ids = _ignored_ids()
     assert len(ids) == len(set(ids))
+
+
+def test_the_app_never_uses_imagemath():
+    """No code we run uses Pillow's ImageMath, the reason CVE-2026-137940 is ignored (T11.84)."""
+    files = [ROOT / "app.py", ROOT / "serve.py"]
+    for folder in ("src", "views", "scripts"):
+        found = sorted((ROOT / folder).rglob("*.py"))
+        assert found, f"{folder}/ holds no Python file"
+        files += found
+    users = [
+        path.relative_to(ROOT).as_posix()
+        for path in files
+        if re.search(r"\bImageMath\b", path.read_text(encoding="utf-8"))
+    ]
+    assert users == []

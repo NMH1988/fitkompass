@@ -286,6 +286,12 @@ FOOD_MAX_NAME_CHARS = 200
 # Grams per lookup; below 0.1 g every value rounds to zero.
 FOOD_MIN_GRAMS = 0.1
 FOOD_MAX_GRAMS = 2000
+# The grams bound the structured output schemas give the provider (the drafts, the dishes and the
+# suggested foods, T11.70): an outer bound no real portion reaches, so the provider stops nonsense
+# while the code's checks against the limits above still act on a single entry (a draft card's
+# grams left empty, a dish or a suggested food dropped) and keep the rest of the reply (a value
+# outside it fails the whole reply).
+SCHEMA_GRAMS_RANGE = (0.0, 10000.0)
 # A food scoring at least this is taken as the match if it also passes the word check below;
 # tried on the real table in T4.3.
 FOOD_MATCH_MIN_SCORE = 80

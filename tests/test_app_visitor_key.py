@@ -209,6 +209,8 @@ def test_every_model_gets_the_session_s_key_and_no_session_shares_one(
     second = get()
     assert second is not first
     assert [key for key, _ in two_sessions] == ["sk-test-key-of-a", "sk-test-key-of-b"]
+    # The visitor's own clients as built, never metered against the owner's ceiling (T11.68).
+    assert [first, second] == [client for _, client in two_sessions]
     resources.forget_visitor_key()
     assert isinstance(get(), replay.ReplayChatModel)
 

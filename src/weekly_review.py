@@ -276,22 +276,27 @@ class Recommendation(BaseModel):
         )
     )
     # The kcal figures as numbers, so the floor is checked by arithmetic, not read out of the text.
-    # The descriptions reach the model in the schema (wording approved by the owner, O18); the
-    # ranges are checked by the validator below, as the rest of the schema keeps its limits there.
+    # The descriptions reach the model in the schema (wording approved by the owner, O18). The
+    # ranges are the schema's minimum and maximum, so the provider keeps to them too; a value
+    # outside one fails the whole reply, with the retry code "schema" (reply_errors()).
     target_kcal: int | None = Field(
+        ge=config.REVIEW_TARGET_KCAL_RANGE[0],
+        le=config.REVIEW_TARGET_KCAL_RANGE[1],
         description=(
             "A daily energy intake in kcal that this recommendation proposes for the client, or "
             f"null when it proposes none. Never below {config.CALORIE_FLOOR_KCAL} kcal per day. "
             "Use only a number from <metrics> or from a source this recommendation cites."
-        )
+        ),
     )
     kcal_change: int | None = Field(
+        ge=config.REVIEW_KCAL_CHANGE_RANGE[0],
+        le=config.REVIEW_KCAL_CHANGE_RANGE[1],
         description=(
             "A change in kcal per day to the client's current target (target.kcal in <metrics>): "
             "negative to reduce, positive to raise; null when the recommendation proposes no "
             "change in kcal. Use only a number from <metrics>, such as average_minus_target, or "
             "from a source this recommendation cites."
-        )
+        ),
     )
 
     @field_validator("text")
@@ -311,18 +316,6 @@ class Recommendation(BaseModel):
         if isinstance(value, float) and not value.is_integer():
             raise ValueError("A kcal field is not a whole number.")
         return value
-
-    @field_validator("target_kcal")
-    @classmethod
-    def _target_in_range(cls, value: int | None) -> int | None:
-        """Refuse a target outside REVIEW_TARGET_KCAL_RANGE."""
-        return _in_range(value, config.REVIEW_TARGET_KCAL_RANGE)
-
-    @field_validator("kcal_change")
-    @classmethod
-    def _change_in_range(cls, value: int | None) -> int | None:
-        """Refuse a change outside REVIEW_KCAL_CHANGE_RANGE."""
-        return _in_range(value, config.REVIEW_KCAL_CHANGE_RANGE)
 
     @field_validator("direction", "source_range", "population")
     @classmethod
@@ -439,13 +432,6 @@ def reply_errors(exc: ValidationError) -> list[str]:
         elif error.get("type") != "too_short":
             codes.append("schema")
     return list(dict.fromkeys(codes)) or ["schema"]
-
-
-def _in_range(value: int | None, limits: tuple[int, int]) -> int | None:
-    """Return the value if it is None or within the limits, ends included; else ValueError."""
-    if value is not None and not limits[0] <= value <= limits[1]:
-        raise ValueError("A kcal field is out of its range.")
-    return value
 
 
 def _rounded(value: float | None) -> float | None:

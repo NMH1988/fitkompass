@@ -27,6 +27,11 @@ EN: dict[str, str] = {
         "You are sending questions too fast. Please wait {seconds} s and try again."
     ),
     "guard.rate_session": "This session has reached its limit of {limit} questions.",
+    "guard.rate_day": (
+        "You have reached today's limit of {limit} requests. It starts again at midnight (Berlin "
+        "time)."
+    ),
+    "guard.limit_unavailable": "Your request limit could not be checked. Please try again later.",
     "guardrail.ped_dosing": (
         "This assistant does not give dosing or use advice for steroids, SARMs or other "
         "performance-enhancing drugs. For questions about them, please talk to a doctor. I can "
@@ -67,6 +72,10 @@ EN: dict[str, str] = {
         "OpenRouter rejected the key. Check it, press Forget my key and enter it again."
     ),
     "llm.out_of_credit": "The OpenRouter account is out of credit. Add credit, then try again.",
+    "llm.spend_ceiling": (
+        "The app has reached today's spending limit for AI requests. Please try again tomorrow."
+    ),
+    "llm.spend_unavailable": "The app's spending could not be checked, so no AI request was made.",
     "llm.rate_limited": (
         "The model service is getting too many requests. Wait a minute and try again."
     ),
@@ -106,6 +115,13 @@ DE: dict[str, str] = {
         "Sie senden Fragen zu schnell. Warten Sie bitte {seconds} s und versuchen Sie es erneut."
     ),
     "guard.rate_session": "Diese Sitzung hat ihr Limit von {limit} Fragen erreicht.",
+    "guard.rate_day": (
+        "Sie haben das heutige Limit von {limit} Anfragen erreicht. Es beginnt um Mitternacht "
+        "(Berliner Zeit) neu."
+    ),
+    "guard.limit_unavailable": (
+        "Ihr Anfragelimit konnte nicht geprüft werden. Bitte versuchen Sie es später erneut."
+    ),
     "guardrail.ped_dosing": (
         "Dieser Assistent gibt keine Ratschläge zur Dosierung oder Anwendung von Steroiden, "
         "SARMs oder anderen leistungssteigernden Mitteln. Sprechen Sie bei Fragen dazu bitte "
@@ -155,6 +171,13 @@ DE: dict[str, str] = {
     "llm.out_of_credit": (
         "Das OpenRouter-Konto hat kein Guthaben mehr. Laden Sie Guthaben auf und versuchen Sie es "
         "dann erneut."
+    ),
+    "llm.spend_ceiling": (
+        "Die App hat ihr heutiges Ausgabenlimit für KI-Anfragen erreicht. Bitte versuchen Sie es "
+        "morgen erneut."
+    ),
+    "llm.spend_unavailable": (
+        "Die Ausgaben der App konnten nicht geprüft werden, daher wurde keine KI-Anfrage gestellt."
     ),
     "llm.rate_limited": (
         "Der Modelldienst bekommt zu viele Anfragen. Warten Sie eine Minute und versuchen Sie es "

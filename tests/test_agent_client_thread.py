@@ -13,7 +13,7 @@ from langchain_core.messages import AIMessage
 
 from src import coach_thread, config, guard, preferences
 from src.agent.memory import Conversation
-from src.store import ai_consents, db, users
+from src.store import ai_consents, crypto, db, users
 from src.tools import client_thread, coach_clients, registry
 from src.tools.client_thread import THREAD_TOOL
 from src.tools.coach_clients import LIST_TOOL, ClientRefs, CoachClients
@@ -73,7 +73,7 @@ def _sent(conn, rel, sender, text, when):
     """Store a message as sent at a given UTC time."""
     conn.execute(
         "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
-        (rel, sender, text, when),
+        (rel, sender, crypto.seal(conn, text, crypto.MESSAGE_TEXT), when),
     )
 
 
@@ -488,7 +488,8 @@ def test_no_preference_is_proposed_in_a_turn_that_holds_a_thread(
     refused = [run.result.message for run in result.tool_runs if run.name is None]
     assert refused == [config.THREAD_NO_PREFERENCE_MESSAGE]
     saved = store_conn.execute("SELECT text FROM preferences").fetchall()
-    assert "Keep answers short." not in [row[0] for row in saved]
+    texts = [crypto.open_value(store_conn, row[0], crypto.PREFERENCE_TEXT) for row in saved]
+    assert "Keep answers short." not in texts
 
 
 def test_a_later_turn_with_a_marked_answer_offers_no_preference(store_conn, thread, index_path):

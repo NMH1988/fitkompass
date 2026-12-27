@@ -26,7 +26,7 @@ write-ahead log so the deleted rows' copies leave the `-wal` file.
 import sqlite3
 
 from src import config
-from src.store import ai_consents, values
+from src.store import ai_consents, crypto, values
 from src.store.access import NotFound, audit, role_of
 from src.store.db import StoreError, checkpoint, transaction
 
@@ -190,7 +190,7 @@ def add_client_note(
                 coach_id,
                 client_id,
                 checked_kind,
-                checked_text,
+                crypto.seal(conn, checked_text, crypto.NOTE_TEXT),
                 replaces,
                 values.utc_text(),
                 prompt_version,
@@ -209,7 +209,7 @@ def list_client_notes(
         relationship_id = _relationship(conn, coach_id, client_id, version)
         rows = conn.execute(_HEADS, (relationship_id,)).fetchall()
         audit(conn, coach_id, "read", RESOURCE, subject_id=client_id)
-    return [dict(row) for row in rows]
+    return [crypto.opened(conn, row, crypto.NOTE_TEXT) for row in rows]
 
 
 def list_own_notes(conn: sqlite3.Connection, client_id: str) -> list[dict]:
@@ -222,7 +222,7 @@ def list_own_notes(conn: sqlite3.Connection, client_id: str) -> list[dict]:
         if role_of(conn, client_id) != "gymer":
             raise NotFound
         rows = conn.execute(_OWN_HEADS, (client_id,)).fetchall()
-    return [dict(row) for row in rows]
+    return [crypto.opened(conn, row, crypto.NOTE_TEXT) for row in rows]
 
 
 def delete_own_note(conn: sqlite3.Connection, client_id: str, note_id: int) -> list[str]:

@@ -122,6 +122,13 @@ EN: dict[str, str] = {
         "This session has reached its limit of {limit} requests to the AI model (questions, "
         "reviews and drafts)."
     ),
+    "drafts.rate_day": (
+        "You have reached today's limit of {limit} requests to the AI model (questions, reviews "
+        "and drafts). It starts again at midnight (Berlin time)."
+    ),
+    "drafts.limit_unavailable": (
+        "Your limit of requests to the AI model could not be checked. Please try again later."
+    ),
     "prompt.drafts_missing": config.DRAFT_PROMPT_MISSING_MESSAGE,
 }
 
@@ -254,6 +261,14 @@ DE: dict[str, str] = {
     "drafts.rate_session": (
         "Diese Sitzung hat ihr Limit von {limit} Anfragen an das KI-Modell erreicht (Fragen, "
         "Berichte und Entwürfe)."
+    ),
+    "drafts.rate_day": (
+        "Sie haben das heutige Limit von {limit} Anfragen an das KI-Modell erreicht (Fragen, "
+        "Berichte und Entwürfe). Es beginnt um Mitternacht (Berliner Zeit) neu."
+    ),
+    "drafts.limit_unavailable": (
+        "Ihr Limit an Anfragen an das KI-Modell konnte nicht geprüft werden. Bitte versuchen Sie "
+        "es später erneut."
     ),
     "prompt.drafts_missing": (
         "Die Anweisung für Entwürfe von Tagebucheinträgen (`src/prompts/draft_entries_system.md`) "
