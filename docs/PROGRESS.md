@@ -21,7 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
-- [2026-12-28 · T11.61 A further check for a fixed orjson: none yet · (closes NMH1988/fitkompass#267)](progress/2026-12-28-T11.61.md)
+- [2026-12-28 · T11.61 A further check for a fixed orjson: none yet · NMH1988/fitkompass#268 (closes NMH1988/fitkompass#267)](progress/2026-12-28-T11.61.md)
 - [2026-12-14 · T11.75 The turn's log line carries the cached tokens, and the system prompts stay a stable prefix · NMH1988/fitkompass#260 (closes NMH1988/fitkompass#250)](progress/2026-12-14-T11.75.md)
 - [2026-12-27 · T11.84 CI accepts the pillow ImageMath advisory until a fixed pillow is released · NMH1988/fitkompass#266 (closes NMH1988/fitkompass#265)](progress/2026-12-27-T11.84.md)
 - [2026-12-17 · T11.77 The store's free text and review threads are sealed with a key · NMH1988/fitkompass#257 (closes NMH1988/fitkompass#256)](progress/2026-12-17-T11.77.md)
