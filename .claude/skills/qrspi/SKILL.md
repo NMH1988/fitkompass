@@ -38,7 +38,7 @@ Produce a detailed implementation plan from the slices.
 - Present the plan to the user and **wait for approval** before implementing, unless the user already said to proceed.
 
 ## 5. Implement
-Execute the plan step by step.
+Execute the plan step by step. Code is written on Sonnet: in an Opus session, hand the plan to an agent started with `model: "sonnet"`, which writes the code (`.claude/rules/workflow.md`).
 - Work one slice at a time; after each slice run `ruff check .`, `ruff format --check .` and `python -m pytest -q` and fix failures before continuing.
 - Mock all LLM, embedding and network calls in tests; never put API keys in code or the repo.
 - Use only approved sources from `docs/SOURCES.md`; follow the copyright policy in `.claude/rules/copyright.md`.
