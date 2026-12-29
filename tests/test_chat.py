@@ -1930,6 +1930,8 @@ TURN_FIELDS = {
     "tools",
     "tool_statuses",
     "tokens",
+    "input_tokens",
+    "cached_tokens",
     "cost_usd",
     "duration_ms",
     "searches",

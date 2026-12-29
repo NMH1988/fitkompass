@@ -153,6 +153,15 @@ def violations(source: str, *, builds_clients: bool = False) -> list[str]:
                 for part in ast.walk(target):
                     if isinstance(part, ast.Attribute) and part.attr in CLIENT_SETTINGS:
                         found.append(f"{node.lineno}: assigns .{part.attr} of a built client")
+                    elif (
+                        isinstance(part, ast.Attribute)
+                        and part.attr == "_meter"
+                        and not (isinstance(part.value, ast.Name) and part.value.id == "self")
+                        and not builds_clients
+                    ):
+                        # The spend meter is set while build_embeddings() builds the client
+                        # (T11.68); set on a client anywhere else, it could stop its metering.
+                        found.append(f"{node.lineno}: assigns ._meter outside src/llm.py")
     return found
 
 
@@ -232,6 +241,7 @@ CAUGHT = [
     "model.batch_as_completed([messages], **settings)",
     "model.copy(update={'max_tokens': 100000})",
     "chat.max_tokens, other = 100000, 1",
+    "resources.index()._embedding_function._meter = None",
 ]
 
 

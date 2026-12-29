@@ -67,7 +67,12 @@ def final_state(result: turns.TurnResult) -> str:
 
 # The rate limits' refusals: a pause, not a failure, so the logo plays nothing for them (T11.27).
 _PAUSES = frozenset(
-    f"guard.{reason}" for reason in (guard.Rejection.RATE_WINDOW, guard.Rejection.RATE_SESSION)
+    f"guard.{reason}"
+    for reason in (
+        guard.Rejection.RATE_WINDOW,
+        guard.Rejection.RATE_SESSION,
+        guard.Rejection.RATE_DAY,
+    )
 )
 # The key of the logo beside a turn's status box.
 LOGO_KEY = "chat_logo"
@@ -446,7 +451,7 @@ def run_turn(question: str, turn: int, asked: dict | None = None) -> None:
     )
     result = turns.run_turn(
         question,
-        guard.session_limiter(st.session_state),
+        account.limiter(),
         deps=deps,
         # The answer is written in the language chosen in the sidebar when the question is asked
         # (T7.2); the question's own language does not change it.

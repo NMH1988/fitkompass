@@ -16,7 +16,7 @@ import pytest
 
 from src import config, profile
 from src.store import access, db, my_data, schema, users, values
-from tests.store_world import no_threads
+from tests.store_world import no_threads, opened
 
 ROOT = config.PROJECT_ROOT
 TABLES = {
@@ -58,6 +58,10 @@ TABLES = {
     "booking_slots",
     "bookings",
     "booking_events",
+    "request_days",
+    "request_minutes",
+    "app_spend",
+    "store_key_check",
 }
 # SQLite's own table behind recipes' AUTOINCREMENT (T11.8): the highest recipe ID, no user data.
 SQLITE_SEQUENCE = "sqlite_sequence"
@@ -269,6 +273,9 @@ VALID_ROWS = {
         "reason": None,
         "created_at": NOW,
     },
+    "request_days": {"user_id": "g1", "day": DAY, "n": 1},
+    "request_minutes": {"user_id": "g1", "minute": "2026-10-27T10:00", "n": 1},
+    "app_spend": {"day": DAY, "tokens": 1200, "cost_micro_usd": 345},
 }
 NON_NEGATIVE = [
     ("profile_entries", "age"),
@@ -294,6 +301,8 @@ NON_NEGATIVE = [
     ("exercise_sets", "weight_kg"),
     ("exercise_sets", "rpe"),
     ("invite_attempts", "count"),
+    ("app_spend", "tokens"),
+    ("app_spend", "cost_micro_usd"),
 ]
 ABOVE_ZERO = [
     ("profile_entries", "height_cm"),
@@ -306,6 +315,8 @@ ABOVE_ZERO = [
     ("meal_plan_items", "fdc_id"),
     ("recipe_ingredients", "grams"),
     ("recipe_ingredients", "fdc_id"),
+    ("request_days", "n"),
+    ("request_minutes", "n"),
 ]
 IMMUTABLE = [
     "profile_entries",
@@ -336,6 +347,9 @@ IMMUTABLE = [
     "food_request_answers",
     "bookings",
     "booking_events",
+    "request_days",
+    "request_minutes",
+    "app_spend",
 ]
 
 
@@ -391,7 +405,7 @@ def test_connect_creates_the_file_in_the_configured_folder_with_every_table(stor
         for row in store_conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     }
     assert names == TABLES | {SQLITE_SEQUENCE}
-    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 21
+    assert db.schema_version(store_conn) == len(schema.MIGRATIONS) == 23
 
 
 def test_the_store_folder_is_gitignored_and_inside_the_project():
@@ -593,7 +607,8 @@ def test_deleted_rows_are_overwritten_in_the_file(tmp_path):
     assert b"CANARY-DELETED" not in path.read_bytes()
 
 
-@pytest.mark.parametrize("table", sorted(TABLES))
+# The key's check table holds the one row the migration wrote (tests/test_store_sealing.py).
+@pytest.mark.parametrize("table", sorted(TABLES - {"store_key_check"}))
 def test_every_valid_row_is_accepted(store_conn, table):
     """The test's valid rows really are valid, so the refusals below test one thing each."""
     _seed(store_conn)
@@ -1198,7 +1213,9 @@ def test_an_upgraded_message_is_not_from_an_ai_draft(tmp_path):
 _CHILD_WRITE = """
 import sys
 from pathlib import Path
+from src import config
 from src.store import db, users
+config.STORE_PATH = Path(sys.argv[1])  # the real store's path, so both processes use one key
 with db.connect(Path(sys.argv[1])) as conn:
     users.create_user(conn, "gym-child", "gymer", "Child Process")
 """
@@ -1220,7 +1237,9 @@ def test_the_store_is_in_write_ahead_log_mode(tmp_path):
 def test_an_existing_store_is_moved_to_wal_with_its_data_kept(tmp_path):
     """A file written in the old rollback-journal mode is switched on connect; nothing is lost."""
     path = tmp_path / "s.sqlite3"
-    audit_rows = _old_file(path, len(schema.MIGRATIONS))
+    # One version back: a file built by the scripts alone at the newest version lacks the key's
+    # check value, which only the migration writes, and would not open.
+    audit_rows = _old_file(path, len(schema.MIGRATIONS) - 1)
     plain = sqlite3.connect(path)
     assert plain.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
     plain.close()
@@ -1276,9 +1295,11 @@ def test_a_second_writer_waits_for_the_first_instead_of_failing(tmp_path):
         assert _user_ids(first) == ["gym-first", "gym-second"]
 
 
-def test_a_second_process_writes_while_the_app_holds_the_store_open(tmp_path):
+def test_a_second_process_writes_while_the_app_holds_the_store_open():
     """Another process writes while this one is inside a read (WAL: a commit never waits)."""
-    path = tmp_path / "s.sqlite3"
+    # The real store's path (the test's own, tests/conftest.py) and the key from the environment
+    # the child inherits: a temporary store's key lives only in the process that made it.
+    path = config.STORE_PATH
     with db.connect(path) as conn:
         conn.execute("BEGIN")
         assert _user_ids(conn) == []
@@ -1846,7 +1867,8 @@ def test_upgrading_keeps_every_review_and_marks_its_prompt_version_unknown(tmp_p
     raw.close()
     assert len(before) == 1
     with db.connect(path) as conn:
-        after = [dict(row) for row in conn.execute("SELECT * FROM ai_reviews ORDER BY id")]
+        rows = conn.execute("SELECT * FROM ai_reviews ORDER BY id")
+        after = [opened(conn, "ai_reviews", row) for row in rows]
         assert [row["prompt_version"] for row in after] == [config.PROMPT_VERSION_UNKNOWN]
         # Columns an earlier migration added (thread_id, migration 2) are left to their own tests.
         assert [{name: row[name] for name in before[0]} for row in after] == before
@@ -2121,7 +2143,6 @@ def test_upgrading_a_version_18_file_adds_an_empty_notes_table_and_the_note_set_
     [
         ("kind", "injury"),
         ("text", "   "),
-        ("text", "x" * 201),
         ("created_at", "2026-10-26"),
         ("client_id", "c1"),
         ("replaces", 999),
@@ -2130,20 +2151,21 @@ def test_upgrading_a_version_18_file_adds_an_empty_notes_table_and_the_note_set_
     ],
 )
 def test_a_note_with_a_bad_value_or_a_missing_reference_is_refused(store_conn, column, value):
-    """The kind list, the text length, the time, the two sides and every reference are checked."""
+    """The kind list, a blank text, the time, the two sides and every reference are checked."""
     _seed(store_conn)
     with pytest.raises(sqlite3.IntegrityError):
         _insert(store_conn, "client_notes", {**VALID_ROWS["client_notes"], column: value})
 
 
 def test_the_notes_kind_list_is_the_configured_one(store_conn):
-    """The kind CHECK lists config.NOTE_KINDS in order; the text CHECK is MAX_NOTE_CHARS."""
+    """The kind CHECK lists config.NOTE_KINDS in order; the text's length is checked in code."""
     sql = store_conn.execute(
         "SELECT sql FROM sqlite_master WHERE name = 'client_notes'"
     ).fetchone()[0]
     listed = re.search(r"kind IN \(([^)]*)\)", sql).group(1)
     assert tuple(re.findall(r"'([a-z_]+)'", listed)) == config.NOTE_KINDS
-    assert f"length(text) <= {config.MAX_NOTE_CHARS})" in sql
+    # A sealed note is longer than its text (T11.77): notes.add_client_note() checks the length.
+    assert "length(text) <=" not in sql
 
 
 # --- A list saved from an AI draft (T11.15, migration 20) -----------------------------------------
@@ -2199,9 +2221,10 @@ def test_upgrading_marks_older_ai_rows_unknown_and_leaves_the_others_without_a_v
     }
     raw.close()
     with db.connect(path) as conn:
-        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 21
+        assert db.schema_version(conn) == len(schema.MIGRATIONS) == 23
         for table, rows in before.items():
-            after = [dict(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY id")]  # noqa: S608
+            found = conn.execute(f"SELECT * FROM {table} ORDER BY id")  # noqa: S608
+            after = [opened(conn, table, row) for row in found]
             assert [{name: row[name] for name in rows[0]} for row in after] == rows
             # A note is always AI-drafted; a message or a list only when it says so.
             assert [row["prompt_version"] for row in after] == [
@@ -2252,3 +2275,64 @@ def test_a_stored_prompt_version_is_twelve_lowercase_hex_characters(store_conn, 
         row = {**row, "from_ai_draft": 1, **({"sender_id": "c1"} if table == "messages" else {})}
     with pytest.raises(sqlite3.IntegrityError):
         _insert(store_conn, table, row)
+
+
+# --- The rate limit's rows and the app's spend (T11.68, migration 22) -----------------------------
+
+
+def test_upgrading_a_version_21_file_adds_the_three_empty_tables_and_keeps_the_rows(tmp_path):
+    """A version 21 file gets migration 22: the request and spend tables, empty; rows kept."""
+    path = tmp_path / "old.sqlite3"
+    audit_rows = _old_file(path, 21)
+    with db.connect(path) as conn:
+        assert db.schema_version(conn) == len(schema.MIGRATIONS)
+        for table in ("request_days", "request_minutes", "app_spend"):
+            assert conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0] == 0
+        assert [tuple(row) for row in conn.execute("SELECT * FROM audit_log ORDER BY id")] == (
+            audit_rows
+        )
+
+
+@pytest.mark.parametrize("table", ["request_days", "request_minutes"])
+def test_the_request_tables_keep_no_rowid(store_conn, table):
+    """Both are WITHOUT ROWID, so the file orders their rows by key, never by when they came."""
+    sql = store_conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()
+    assert sql[0].rstrip().endswith("WITHOUT ROWID")
+    with pytest.raises(sqlite3.OperationalError, match="rowid"):
+        store_conn.execute(f"SELECT rowid FROM {table}")
+
+
+@pytest.mark.parametrize(
+    "minute", ["2026-10-27T10:00:00", "2026-10-27 10:00", "2026-10-27T24:00", "2026-13-01T10:00"]
+)
+def test_a_request_minute_is_a_real_minute_without_seconds(store_conn, minute):
+    """The minute is YYYY-MM-DDTHH:MM and a real one; seconds, a space or a bad hour are refused."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+        _insert(store_conn, "request_minutes", {**VALID_ROWS["request_minutes"], "minute": minute})
+
+
+@pytest.mark.parametrize("day", ["2026-13-01", "2026-10-27T10:00", "", None])
+@pytest.mark.parametrize("table", ["request_days", "app_spend"])
+def test_a_request_day_and_a_spend_day_are_calendar_days(store_conn, table, day):
+    """The day is a real date as YYYY-MM-DD, never a time."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError):
+        _insert(store_conn, table, {**VALID_ROWS[table], "day": day})
+
+
+@pytest.mark.parametrize("table", ["request_days", "request_minutes"])
+def test_a_request_row_refers_to_a_user_and_is_counted_once(store_conn, table):
+    """A row of no user is refused by the foreign key, a second row with the same n by the key."""
+    _seed(store_conn)
+    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+        _insert(store_conn, table, {**VALID_ROWS[table], "user_id": "nobody"})
+    _insert(store_conn, table, VALID_ROWS[table])
+    with pytest.raises(sqlite3.IntegrityError, match="UNIQUE|PRIMARY KEY"):
+        _insert(store_conn, table, VALID_ROWS[table])
+
+
+def test_the_spend_table_holds_no_user(store_conn):
+    """app_spend's columns are the day, the tokens and the cost: nothing names a user or a model."""
+    columns = {row[1] for row in store_conn.execute("PRAGMA table_info(app_spend)")}
+    assert columns == {"id", "day", "tokens", "cost_micro_usd"}

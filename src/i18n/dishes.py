@@ -60,6 +60,14 @@ EN: dict[str, str] = {
     "dishes.note.session_limit": (
         "This session's limit of AI requests is reached, so no AI dish is suggested."
     ),
+    "dishes.note.rate_day": (
+        "Today's limit of AI requests is reached, so no AI dish is suggested. It starts again at "
+        "midnight (Berlin time)."
+    ),
+    "dishes.note.limit_unavailable": (
+        "Your limit of AI requests could not be checked, so no AI dish is suggested. Please try "
+        "again later."
+    ),
     "dishes.note.model_setup": (
         "The AI model could not be asked, so no AI dish is suggested (this did not count as one "
         "of today's AI suggestions)."
@@ -183,6 +191,14 @@ DE: dict[str, str] = {
     "dishes.note.session_limit": (
         "Das Limit an KI-Anfragen dieser Sitzung ist erreicht, daher wird kein KI-Gericht "
         "vorgeschlagen."
+    ),
+    "dishes.note.rate_day": (
+        "Das heutige Limit an KI-Anfragen ist erreicht, daher wird kein KI-Gericht vorgeschlagen. "
+        "Es beginnt um Mitternacht (Berliner Zeit) neu."
+    ),
+    "dishes.note.limit_unavailable": (
+        "Ihr Limit an KI-Anfragen konnte nicht geprüft werden, daher wird kein KI-Gericht "
+        "vorgeschlagen. Bitte versuchen Sie es später erneut."
     ),
     "dishes.note.model_setup": (
         "Das KI-Modell konnte nicht angefragt werden, daher wird kein KI-Gericht vorgeschlagen "

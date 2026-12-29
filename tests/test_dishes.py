@@ -3,6 +3,7 @@
 import math
 from urllib.parse import parse_qs, urlsplit
 
+import pydantic
 import pytest
 
 from src import config, dishes
@@ -142,9 +143,7 @@ def test_a_dish_s_nutrients_come_from_the_usda_table_not_the_model():
         (((OATS.lower(), 100.0),), ()),  # not named exactly as listed
         (((OATS, 250.0),), ()),  # a made-up amount above the plan's 200 g
         (((OATS, 0.0),), ()),  # no amount
-        (((OATS, -50.0),), ()),  # a negative amount
-        (((OATS, math.nan),), ()),  # not a number
-        (((OATS, math.inf),), ()),  # not a number
+        (((OATS, config.SCHEMA_GRAMS_RANGE[1]),), ()),  # far above the plan, within the schema
         (((OATS, 100.0), (OATS, 50.0)), ()),  # the same food twice
         ((), ("salt",)),  # basics alone
         (((OATS, 150.0),), ("sugar",)),  # a basic not on the list
@@ -156,6 +155,15 @@ def test_a_dish_that_fails_a_food_check_is_dropped(foods, basics):
     found, dropped = _check(_idea(foods=foods, basics=basics), _idea(name="Oats with chicken"))
     assert [dish["dish_name"] for dish in found] == ["Oats with chicken"]
     assert dropped == 1
+
+
+@pytest.mark.parametrize(
+    "grams", [-50.0, config.SCHEMA_GRAMS_RANGE[1] + 1, math.nan, math.inf, -math.inf]
+)
+def test_grams_outside_the_schema_s_bounds_fail_the_whole_reply(grams):
+    """A negative, huge or non-finite amount is refused by the schema, before any dish check."""
+    with pytest.raises(pydantic.ValidationError):
+        _ideas(_idea(foods=((OATS, grams),)), _idea(name="Oats with chicken"))
 
 
 def test_a_dish_that_drops_the_day_below_the_floor_is_dropped():

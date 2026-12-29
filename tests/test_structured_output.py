@@ -1,6 +1,7 @@
 """Tests for the structured output models and the prompts beside them (T10.3)."""
 
 import json
+import math
 import re
 from collections.abc import Iterator
 from typing import Any
@@ -10,11 +11,13 @@ import pydantic
 import pytest
 from pydantic import BaseModel
 
-from src import config, llm, weekly_review
+from src import config, llm, units, weekly_review
 from src.dishes import DishFood, DishIdea, DishIdeas
 from src.drafting import DraftEntries, FoodEntry, SetGroup, WeightEntry
 from src.foods_draft import FoodIdea, FoodsDraft
+from src.note_drafting import NoteDrafts, ProposedNote
 from src.rag.query_translation import QueryPlan
+from src.reply_drafting import ReplyDraft
 from src.weekly_review import (
     ClientReport,
     NutritionOnlyReview,
@@ -226,3 +229,136 @@ def test_the_nutrition_only_review_sends_its_one_kind_as_an_enum():
         "nutrition",
         "training",
     ]
+
+
+# --- Every number the model fills is bounded (T11.70) ---------------------------------------------
+
+# A valid instance of each model with a number field the model fills, to change one field at a time.
+BOUNDED = (
+    (FoodEntry, {"food": "rice", "grams": 100.0, "meal": None, "count": 2.0, "portion": None}),
+    (WeightEntry, {"value": 80.0, "unit": "kg"}),
+    (SetGroup, {"exercise_id": "squat", "sets": 3, "reps": 8, "weight": 60.0, "unit": "kg"}),
+    (DishFood, {"food": "rice", "grams": 100.0}),
+    (FoodIdea, {"food": "rice", "meal": "lunch", "grams": 100.0}),
+    *(
+        (
+            model,
+            {
+                "kind": "nutrition",
+                "text": "Log every day next week.",
+                "evidence": [],
+                "model_suggestion": True,
+                "direction": None,
+                "source_range": None,
+                "population": None,
+                "target_kcal": 1800,
+                "kcal_change": -200,
+            },
+        )
+        for model in (Recommendation, NutritionRecommendation)
+    ),
+)
+
+
+def _numbers(schema: Any, where: str) -> Iterator[tuple[str, dict[str, Any]]]:
+    """Yield every number or integer type of a JSON schema with its place, nested ones too."""
+    # A number with an enum (the evidence tier) is bounded by its choices: it is not yielded.
+    if isinstance(schema, dict):
+        if schema.get("type") in ("number", "integer") and "enum" not in schema:
+            yield where, schema
+        for key, value in schema.items():
+            yield from _numbers(value, f"{where}.{key}")
+    elif isinstance(schema, list):
+        for index, value in enumerate(schema):
+            yield from _numbers(value, f"{where}[{index}]")
+
+
+def _bounds(model: type[BaseModel], field: str) -> dict[str, Any]:
+    """Return the number type of one field of the model's schema, nullable or not."""
+    found = [schema for _, schema in _numbers(model.model_json_schema()["properties"][field], "")]
+    assert len(found) == 1, f"{model.__name__}.{field} has no single number type."
+    return found[0]
+
+
+def _outside(schema: dict[str, Any]) -> tuple[float, float]:
+    """Return the values just below the minimum and just above the maximum."""
+    low, high = schema["minimum"], schema["maximum"]
+    if schema["type"] == "integer":
+        return low - 1, high + 1
+    return math.nextafter(low, -math.inf), math.nextafter(high, math.inf)
+
+
+def _bounded_fields() -> Iterator[tuple[type[BaseModel], dict[str, Any], str]]:
+    """Yield each model of BOUNDED with its valid payload and each of its number fields."""
+    for model, payload in BOUNDED:
+        for field in model.model_json_schema()["properties"]:
+            if list(_numbers(model.model_json_schema()["properties"][field], "")):
+                yield model, payload, field
+
+
+@pytest.mark.parametrize(
+    "model",
+    (*MODELS, NoteDrafts, ProposedNote, ReplyDraft),
+    ids=lambda model: model.__name__,
+)
+def test_every_number_the_model_fills_has_a_minimum_and_a_maximum(model):
+    """Each number or integer in the model's schema, nested ones included, is bounded."""
+    found = list(_numbers(model.model_json_schema(), model.__name__))
+    for where, schema in found:
+        assert "minimum" in schema and "maximum" in schema, f"{where} is not bounded."
+
+
+@pytest.mark.parametrize(
+    "model",
+    [QueryPlan, WeeklyReview, NutritionOnlyReview, DraftEntries, DishIdeas, FoodsDraft],
+    ids=lambda model: model.__name__,
+)
+def test_the_strict_schema_sent_keeps_every_bound(model):
+    """The real client sends each number's minimum and maximum as the model's schema has them."""
+
+    def bounds(schema: dict[str, Any]) -> list[tuple[Any, Any]]:
+        """Return each number's bounds, in the schema's order."""
+        return [(found["minimum"], found["maximum"]) for _, found in _numbers(schema, "")]
+
+    sent = bounds(_schema_sent(model)["schema"])
+    assert sent and sent == bounds(model.model_json_schema())
+
+
+@pytest.mark.parametrize(
+    ("model", "payload", "field"),
+    list(_bounded_fields()),
+    ids=[f"{model.__name__}.{field}" for model, _, field in _bounded_fields()],
+)
+def test_a_value_just_outside_a_bound_is_refused_and_the_bound_is_kept(model, payload, field):
+    """Each bound is part of the model: the end itself parses, one step past it does not."""
+    schema = _bounds(model, field)
+    model.model_validate(payload)
+    for kept in (schema["minimum"], schema["maximum"]):
+        assert getattr(model.model_validate({**payload, field: kept}), field) == kept
+    for refused in _outside(schema):
+        with pytest.raises(pydantic.ValidationError):
+            model.model_validate({**payload, field: refused})
+
+
+def test_the_outer_bounds_reach_past_every_limit_the_code_checks():
+    """A real entry the code would keep, in kg or lb, never fails the schema's outer bounds."""
+
+    def lb(kg: float) -> float:
+        """Return a kg limit in lb, rounded up to a tenth, never down."""
+        return math.ceil(units.kg_to_lb(kg) * 10) / 10
+
+    grams_low, grams_high = config.SCHEMA_GRAMS_RANGE
+    assert grams_low <= config.FOOD_MIN_GRAMS and grams_high > config.FOOD_MAX_GRAMS
+    count_low, count_high = config.DRAFT_SCHEMA_COUNT_RANGE
+    assert count_low <= config.DRAFT_COUNT_RANGE[0] and count_high > config.DRAFT_COUNT_RANGE[1]
+    sets_low, sets_high = config.DRAFT_SCHEMA_SETS_RANGE
+    assert sets_low <= 1 and sets_high > config.DRAFT_MAX_SETS_PER_GROUP
+    reps_low, reps_high = config.DRAFT_SCHEMA_REPS_RANGE
+    assert reps_low <= config.WORKOUT_REPS_RANGE[0] and reps_high > config.WORKOUT_REPS_RANGE[1]
+    load_low, load_high = config.DRAFT_SCHEMA_LOAD_RANGE
+    assert load_low <= config.WORKOUT_WEIGHT_KG_RANGE[0]
+    assert load_high > lb(config.WORKOUT_WEIGHT_KG_RANGE[1])
+    body_low, body_high = config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE
+    assert body_low <= config.PROFILE_WEIGHT_KG_RANGE[0]
+    assert body_high > lb(config.PROFILE_WEIGHT_KG_RANGE[1])
+    assert lb(config.PROFILE_WEIGHT_KG_RANGE[1]) == pytest.approx(661.4)

@@ -852,6 +852,98 @@ def test_a_coachs_turn_keeps_its_system_prompt_and_tools_the_same_too(index):
     assert "<memories>" in first[3].text
 
 
+# A second user's profile, unlike PROFILE in its weight, age and goal (T11.75).
+OTHER_PROFILE = PROFILE.model_copy(update={"weight_kg": 63.5, "age": 52, "goal": "lose_fat"})
+
+
+def _no_store():
+    """Fail to open the store: the cross-user tests build the client tools but never run them."""
+    raise AssertionError("the store is not opened")
+
+
+def _coach_clients(coach_id: str, *names: str) -> coach_clients.CoachClients:
+    """Return a coach's client tools' session with a reference given out for each client named."""
+    refs = coach_clients.ClientRefs()
+    for number, name in enumerate(names):
+        refs.reference_for(f"{coach_id}-client-{number}", name)
+    assert len(refs.names()) == len(names)
+    return coach_clients.CoachClients(coach_id=coach_id, open_store=_no_store, refs=refs)
+
+
+def _user_turn(index, profile, language, clients=None, **extra) -> ScriptedChatModel:
+    """Run one user's turn (a tool round, then the answer) and return its model."""
+    _, model = _graph_turn(
+        index,
+        tool_reply((TDEE_TOOL, {})),
+        AIMessage(ANSWER),
+        search_first=False,
+        tools=lambda: registry.build_tools(profile, clients=clients),
+        language=language,
+        **extra,
+    )
+    return model
+
+
+def _assert_one_prefix_across(models: list[ScriptedChatModel], expected: str) -> None:
+    """Assert every call of every turn starts with the expected system message, then no other."""
+    calls = [call for model in models for call in model.calls]
+    assert calls and all(isinstance(call[0], SystemMessage) for call in calls)
+    assert {call[0].content for call in calls} == {expected}
+    # The system message is the request's only one: nothing per user is added in a second one.
+    assert all(not isinstance(m, SystemMessage) for call in calls for m in call[1:])
+    tools = {json.dumps(kwargs["tools"]) for model in models for kwargs in model.call_kwargs}
+    assert len(tools) == 1
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_two_guests_turns_send_the_same_system_message_and_tools(index, language):
+    """Across turns and profiles the start of the request stays byte-identical (T11.75)."""
+    models = [
+        _user_turn(index, PROFILE, language),
+        _user_turn(
+            index,
+            OTHER_PROFILE,
+            language,
+            history=[HumanMessage("Earlier question"), AIMessage("Earlier answer.")],
+        ),
+    ]
+    # Only the owner's prompt files, joined: no profile value, turn ID or date is written into it.
+    expected = graph.load_turn_prompts(language, coach=False).answer.text
+    _assert_one_prefix_across(models, expected)
+    for model in models:
+        assert all("63.5" not in call[0].content for call in model.calls)
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_two_coaches_turns_send_the_same_system_message_and_tools(index, language):
+    """Clients, memories and histories of two coaches stay out of the system message (T11.75)."""
+    first = preferences.CoachMemory("coach-1", ("Alex Example",), ("Prefers short answers.",))
+    second = preferences.CoachMemory("coach-2", ("Sam Sample",), ("Answers in tables please.",))
+    models = [
+        _user_turn(
+            index, PROFILE, language, clients=_coach_clients("coach-1", "Alex Example"), coach=first
+        ),
+        _user_turn(
+            index,
+            OTHER_PROFILE,
+            language,
+            clients=_coach_clients("coach-2", "Sam Sample", "Kim Sample"),
+            coach=second,
+            history=[HumanMessage("Earlier question"), AIMessage("Earlier answer.")],
+        ),
+    ]
+    expected = graph.load_turn_prompts(language, coach=True).answer.text
+    _assert_one_prefix_across(models, expected)
+    # The compared list is a real coach's: the client tools are in it (T9.17, T11.6a, T11.16).
+    offered = json.dumps(models[0].call_kwargs[0]["tools"])
+    for name in (coach_clients.LIST_TOOL, client_thread.THREAD_TOOL, client_notes.NOTES_TOOL):
+        assert name in offered
+    # The memories travel in the user message, after the system message.
+    assert all("<memories>" in model.calls[0][-1].text for model in models)
+    for name in ("Alex Example", "Sam Sample", "Prefers short", "Answers in tables"):
+        assert all(name not in call[0].content for model in models for call in model.calls)
+
+
 def test_tool_runs_are_reported_in_the_order_of_their_messages(index):
     """Valid calls in order, then the broken ones; two calls with one id both run."""
     runs = []

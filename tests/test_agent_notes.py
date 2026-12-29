@@ -75,7 +75,8 @@ def _start(model, drafter=None, **changes):
 
 def _stored(conn) -> list[tuple[str, str]]:
     """Return the kind and text of every stored note."""
-    return [(r["kind"], r["text"]) for r in conn.execute("SELECT kind, text FROM client_notes")]
+    rows = conn.execute("SELECT kind, text FROM client_notes")
+    return [(r["kind"], world.opened(conn, "client_notes", r)["text"]) for r in rows]
 
 
 def _sent_texts(model) -> str:

@@ -9,7 +9,7 @@ from src.agent import food_drafts as workflow
 from src.store import ai_consents, messages, suggestions, users
 from src.tools.food import load_food_table
 from tests import store_world as world
-from tests.fakes import ScriptedTranslator
+from tests.fakes import ScriptedTranslator, fake_server_model
 
 PROMPT = "Propose foods for the client's list. Test prompt."
 CLIENT_TEXT = "CANARY-CLIENT I love oats and bananas and eggs"
@@ -239,14 +239,25 @@ def test_a_food_with_no_usda_match_is_dropped_and_counted(store_conn, relationsh
 
 
 @pytest.mark.parametrize(
-    "grams", [0, -5, config.FOOD_MIN_GRAMS / 2, config.FOOD_MAX_GRAMS + 1, 1e9]
+    "grams",
+    [0, config.FOOD_MIN_GRAMS / 2, config.FOOD_MAX_GRAMS + 1, config.SCHEMA_GRAMS_RANGE[1]],
 )
 def test_grams_outside_the_food_log_s_range_drop_the_food(store_conn, relationships, grams):
-    """Grams outside FOOD_MIN_GRAMS to FOOD_MAX_GRAMS drop the food; the others stay."""
+    """Grams outside FOOD_MIN_GRAMS to FOOD_MAX_GRAMS, within the schema's bounds, drop one food."""
     _, result = _pending(
         store_conn, relationships, _idea(OATS, grams=grams), _idea(EGG, "lunch", 100.0)
     )
     assert [r["food_name"] for r in result.rows] == [EGG] and result.dropped == 1
+
+
+@pytest.mark.parametrize("grams", [-5, config.SCHEMA_GRAMS_RANGE[1] + 1, 1e9])
+def test_grams_outside_the_schema_s_bounds_fail_the_whole_draft(store_conn, relationships, grams):
+    """The real client's SDK refuses the reply: an invalid reply's error, no draft kept."""
+    _send(store_conn, relationships, CLIENT_TEXT)
+    reply = _draft(_idea(OATS, grams=grams), _idea(EGG, "lunch", 100.0))
+    drafter, result = _start(fake_server_model(reply))
+    assert (result.outcome, result.error_code) == ("error", "llm.invalid_reply")
+    assert drafter.pending() is None and _lists(store_conn) == 0
 
 
 def test_a_meal_outside_the_food_log_s_slots_drops_the_food(store_conn, relationships):

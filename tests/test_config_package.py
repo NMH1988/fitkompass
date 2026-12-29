@@ -112,6 +112,13 @@ NEW_NAMES = frozenset(
     {
         "MESSAGE_MAX_CHARS",  # T11.3
         "STORE_CHECKPOINT_WAIT_SECONDS",  # T11.3
+        # T11.77: the store's key, its reader and its example's placeholder.
+        "STORE_SECTION",
+        "STORE_KEY_NAME",
+        "STORE_KEY_ENV_NAME",
+        "STORE_KEY_BYTES",
+        "STORE_KEY_PLACEHOLDER",
+        "store_key",
         # T11.4a: the chat server's settings and its token secret; T11.4b mounts it on Streamlit's
         # server (the mount path, the local hosts and public origins, the renewal, the reconnect).
         "CHAT_MOUNT_PATH",
@@ -342,7 +349,19 @@ NEW_NAMES = frozenset(
         "API_OPENAPI_PATH",
         "API_PERMISSIONS_POLICY",
         "API_SECURITY_HEADERS",
+        # T11.70: the outer bounds the structured output schemas give the provider.
+        "SCHEMA_GRAMS_RANGE",
+        "DRAFT_SCHEMA_COUNT_RANGE",
+        "DRAFT_SCHEMA_SETS_RANGE",
+        "DRAFT_SCHEMA_REPS_RANGE",
+        "DRAFT_SCHEMA_LOAD_RANGE",
+        "DRAFT_SCHEMA_BODY_WEIGHT_RANGE",
         "CHAT_PROVIDERS",  # T11.80: the pin of every chat client whose flow names no provider
+        # T11.68: the store's daily rate limit and the daily spend ceiling.
+        "RATE_LIMIT_PER_DAY",
+        "DAILY_SPEND_CEILING_USD",
+        "SPEND_FALLBACK_PRICE_PER_TOKEN",
+        "SPEND_UNREPORTED_TOKENS",
     }
 )
 

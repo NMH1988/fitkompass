@@ -60,6 +60,11 @@ dependencies = [
     "streamlit[auth]==1.66.1",
     # Pinned on its own too, so its version moves only through a reviewed bump (T9.5).
     "authlib==1.9.2",
+    # Seals the store's free-text columns and the review threads with AES-256-GCM (T11.77, D39;
+    # src/store/crypto.py). Already pulled in by Authlib; pinned on its own as the store uses it
+    # directly. Apache-2.0 OR BSD-3-Clause (the wheel's License-Expression and pypi.org, checked
+    # 2026-12-17); tests/test_dependency_licences.py checks it.
+    "cryptography==51.0.1",
 ]
 
 [project.optional-dependencies]

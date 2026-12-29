@@ -1,7 +1,8 @@
 """Input guard: cleans and checks each user message before any model or embedding call.
 
 Checks run in this order: too long (raw), empty, too long (cleaned), prompt-injection
-patterns, the domain guardrails (`src/guardrails.py`, T5.3), then the per-session rate limit.
+patterns, the domain guardrails (`src/guardrails.py`, T5.3), then the rate limit (the session's,
+or a signed-in or demo user's in the store, `src/quota.py`, T11.68).
 Only a message that passes every check counts against the rate limit (T1.3), and a rejected message
 never reaches a model: callers go through `run_guarded()`, and a chat turn through the guard node
 that starts its graph (`src/agent/graph.py`, T9.2). The patterns cover English and German (T7.4).
@@ -15,7 +16,7 @@ from collections import deque
 from collections.abc import Callable, Mapping, MutableMapping
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import Any, Protocol
 
 from src import config, guardrails
 from src.german import german
@@ -38,6 +39,11 @@ INJECTION_MESSAGE = (
 )
 RATE_WINDOW_MESSAGE = "You are sending questions too fast. Please wait {seconds} s and try again."
 RATE_SESSION_MESSAGE = "This session has reached its limit of {limit} questions."
+# A signed-in or demo user's limits, kept in the store (T11.68).
+RATE_DAY_MESSAGE = (
+    "You have reached today's limit of {limit} requests. It starts again at midnight (Berlin time)."
+)
+LIMIT_UNAVAILABLE_MESSAGE = "Your request limit could not be checked. Please try again later."
 
 # Key under which the session's rate limiter lives in st.session_state.
 SESSION_LIMITER_KEY = "rate_limiter"
@@ -405,6 +411,9 @@ class Rejection(StrEnum):
     INJECTION = "injection"
     RATE_WINDOW = "rate_window"
     RATE_SESSION = "rate_session"
+    # A signed-in or demo user's day limit, and a store that could not check it (T11.68).
+    RATE_DAY = "rate_day"
+    LIMIT_UNAVAILABLE = "limit_unavailable"
     # A domain guardrail refuses or redirects the question (`GuardResult.concern` says which).
     GUARDRAIL = "guardrail"
 
@@ -435,6 +444,25 @@ class GuardResult:
 def _reject(reason: Rejection, message: str, **params: int) -> GuardResult:
     """Build a rejected result with its fixed message, the numbers in it and no text."""
     return GuardResult(allowed=False, reason=reason, message=message, params=params)
+
+
+class Limiter(Protocol):
+    """Counts accepted requests: the session's RateLimiter, or the store's (src/quota.py)."""
+
+    def try_acquire(self) -> GuardResult | None:
+        """Count one request and return None, or return the rejection if a limit is reached."""
+        ...
+
+
+def reject_rate(reason: Rejection, **params: int) -> GuardResult:
+    """Build the rejection of a rate limit with its fixed English message and its numbers."""
+    messages = {
+        Rejection.RATE_WINDOW: RATE_WINDOW_MESSAGE,
+        Rejection.RATE_SESSION: RATE_SESSION_MESSAGE,
+        Rejection.RATE_DAY: RATE_DAY_MESSAGE,
+        Rejection.LIMIT_UNAVAILABLE: LIMIT_UNAVAILABLE_MESSAGE,
+    }
+    return _reject(reason, messages[reason].format(**params), **params)
 
 
 class RateLimiter:
@@ -581,7 +609,7 @@ def check_for_a_person(text: str, max_chars: int) -> GuardResult:
     return GuardResult(allowed=True, text=cleaned)
 
 
-def check_message(text: str, limiter: RateLimiter) -> GuardResult:
+def check_message(text: str, limiter: Limiter) -> GuardResult:
     """Clean `text` and run every check; only an accepted message counts against `limiter`."""
     decision = check_text(text)
     if not decision.allowed:
@@ -593,7 +621,7 @@ def check_message(text: str, limiter: RateLimiter) -> GuardResult:
 
 
 def run_guarded[T](
-    text: str, limiter: RateLimiter, call: Callable[[str], T]
+    text: str, limiter: Limiter, call: Callable[[str], T]
 ) -> tuple[GuardResult, T | None]:
     """Call `call` on the cleaned text only if the guard accepts it; return decision and result."""
     decision = check_message(text, limiter)

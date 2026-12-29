@@ -34,7 +34,7 @@ from typing import Literal, get_args
 
 from src import config, exercises, metrics
 from src.profile import ActivityLevel, Goal, Sex
-from src.store import recipes, suggestions, values
+from src.store import crypto, recipes, suggestions, values
 from src.store.access import NotFound, audit, authorise_read, authorised_read, role_of
 from src.store.db import checkpoint, transaction
 
@@ -741,9 +741,10 @@ def add_preference(conn: sqlite3.Connection, user_id: str, text: str) -> int:
     """Add a working preference a coach approved (T9.7); return its ID; NotFound if no coach."""
     # Only coaches keep preferences since T9.24 (a gymer has no chat); the text was checked before
     # it was shown to the coach and again at the save (src/preferences.py).
+    checked = values.text(text, "text", config.PREFERENCE_MAX_CHARS)
     row = (
         values.user_id(user_id),
-        values.text(text, "text", config.PREFERENCE_MAX_CHARS),
+        crypto.seal(conn, checked, crypto.PREFERENCE_TEXT),
         values.utc_text(),
     )
     with transaction(conn):
@@ -756,7 +757,7 @@ def list_preferences(conn: sqlite3.Connection, actor_id: str, subject_id: str) -
     """Return a user's preferences, oldest first; only the user reads them, never a coach."""
     with authorised_read(conn, actor_id, subject_id, None, "preferences"):
         rows = conn.execute(_PREFERENCES, (subject_id,)).fetchall()
-    return [dict(row) for row in rows]
+    return [crypto.opened(conn, row, crypto.PREFERENCE_TEXT) for row in rows]
 
 
 def delete_record(conn: sqlite3.Connection, user_id: str, kind: RecordKind, record_id: int) -> None:

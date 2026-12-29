@@ -15,6 +15,7 @@ from src.store import ai_consents, db, messages
 from tests.fakes import ScriptedTranslator
 from tests.test_app_account import PROFILE, USER_ID, store_account
 from tests.test_app_messages import _data, _pair, _run, _user
+from views import account as account_view
 from views import reply_drafts, resources
 
 pytestmark = pytest.mark.usefixtures("no_env_key", "mounted")
@@ -371,7 +372,7 @@ def test_a_press_counts_against_the_session_limit(monkeypatch, thread, fake_mode
     _reply_on(thread)
     limiter = guard.RateLimiter(per_session=1)
     assert limiter.try_acquire() is None
-    monkeypatch.setattr(guard, "session_limiter", lambda state: limiter)
+    monkeypatch.setattr(account_view, "limiter", lambda: limiter)
     at = _draft(_run(monkeypatch))
     assert "limit of 1 requests" in "\n".join(str(item.value) for item in at.warning)
     assert fake_model.calls == []

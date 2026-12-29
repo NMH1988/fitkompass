@@ -23,7 +23,7 @@ every page, do not, so the audit is not filled with page loads (T9.30).
 import sqlite3
 
 from src import config
-from src.store import values
+from src.store import crypto, values
 from src.store.access import NotFound, audit, authorise_read, authorised_read, role_of
 from src.store.db import transaction
 
@@ -186,6 +186,11 @@ def _thread(conn: sqlite3.Connection, review_id: int) -> list[sqlite3.Row]:
     return conn.execute(_KINDS, (review_id,)).fetchall()
 
 
+def _sealed(conn: sqlite3.Connection, body: str) -> str:
+    """Return a question's or answer's text sealed for the store (T11.77)."""
+    return crypto.seal(conn, body, crypto.QUESTION_TEXT)
+
+
 def ask_question(conn: sqlite3.Connection, gymer_id: str, review_id: int, text: str) -> int:
     """Write the gymer's question under an approved review about them; return its ID."""
     body = values.text(text, "text", config.REVIEW_THREAD_MAX_CHARS)
@@ -201,7 +206,8 @@ def ask_question(conn: sqlite3.Connection, gymer_id: str, review_id: int, text: 
         if waiting or kinds.count("question") >= config.REVIEW_THREAD_MAX_QUESTIONS:
             raise NotYourTurn
         # Asking about one's own review reads nothing of another user, so it is not audited.
-        cursor = conn.execute(_INSERT, (review_id, gymer_id, "question", body, values.utc_text()))
+        row = (review_id, gymer_id, "question", _sealed(conn, body), values.utc_text())
+        cursor = conn.execute(_INSERT, row)
     return cursor.lastrowid
 
 
@@ -229,7 +235,8 @@ def answer_question(
             raise NotYourTurn
         if question_id is not None and rows[-1]["id"] != question_id:
             raise NotYourTurn
-        cursor = conn.execute(_INSERT, (review_id, coach_id, "answer", body, values.utc_text()))
+        row = (review_id, coach_id, "answer", _sealed(conn, body), values.utc_text())
+        cursor = conn.execute(_INSERT, row)
         # IDs, the action, the kind of data and the time; never the text (AC-29, AC-42).
         audit(
             conn,
@@ -257,7 +264,7 @@ def list_questions(conn: sqlite3.Connection, actor_id: str, subject_id: str) -> 
                 audit(conn, actor_id, "read", "review_questions", subject_id=client_id)
         else:
             rows = conn.execute(_ABOUT_GYMER, (subject_id,)).fetchall()
-    return [dict(row) for row in rows]
+    return [crypto.opened(conn, row, crypto.QUESTION_TEXT) for row in rows]
 
 
 def list_question_events(

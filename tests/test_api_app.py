@@ -17,6 +17,7 @@ from src import config, observability
 from src.api import deps
 from src.api.app import create_app
 from src.api.schemas import ApiModel
+from tests.fakes import TEST_STORE_KEY
 
 BASE = f"http://127.0.0.1:{config.API_PORT}"
 V1 = config.API_PREFIX
@@ -94,6 +95,18 @@ def test_health_answers_503_when_the_store_cannot_open(tmp_path, log):
     assert answer.status_code == 503
     assert answer.json() == {"error": {"code": "store_unavailable"}}
     assert str(tmp_path) not in log.getvalue() and "store_unavailable" in log.getvalue()
+
+
+def test_health_needs_the_real_stores_key(log, monkeypatch, file_secrets):
+    """The pages' store opens only with its key (T11.77): 503 without it, ok from secrets.toml."""
+    monkeypatch.delenv(config.STORE_KEY_ENV_NAME, raising=False)
+    monkeypatch.delenv(config.DEMO_MODE_NAME, raising=False)
+    file_secrets("")
+    with TestClient(create_app(), base_url=BASE) as test_client:
+        assert test_client.get(V1 + "/health").status_code == 503
+        file_secrets(f'[{config.STORE_SECTION}]\n{config.STORE_KEY_NAME} = "{TEST_STORE_KEY}"\n')
+        assert test_client.get(V1 + "/health").json() == {"status": "ok"}
+    assert TEST_STORE_KEY not in log.getvalue()
 
 
 def test_an_unknown_path_and_a_wrong_method_get_fixed_bodies(client):

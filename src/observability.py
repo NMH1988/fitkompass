@@ -108,6 +108,10 @@ EVENTS = frozenset(
         # An error the API's routes did not catch (T12.3, src/api/errors.py): its diagnostic only;
         # never its message, its traceback, the request's path or the client's address.
         "api_error",
+        # A request or a model call refused by a limit kept in the store (T11.68): the kind (rate,
+        # a signed-in or demo user's request limit; spend, the app's daily spend ceiling) and the
+        # refusal's code only; never the user, the day's count or the amount spent.
+        "limit_refused",
         LOG_FAILED_EVENT,
     }
 )
@@ -137,6 +141,9 @@ ALLOWED_FIELDS = frozenset(
         "tools",
         "tool_statuses",
         "tokens",
+        # Of the tokens, the turn's input and the part of it the prompt cache served (T11.75).
+        "input_tokens",
+        "cached_tokens",
         "cost_usd",
         "duration_ms",
         "searches",

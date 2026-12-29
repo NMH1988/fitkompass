@@ -17,7 +17,7 @@ from datetime import date
 import streamlit as st
 
 from src import account as accounts
-from src import chat, config, guard, i18n, media
+from src import chat, config, i18n, media
 from src.agent import graph
 from src.agent import media_drafts as workflow
 from src.store import ai_consents
@@ -198,9 +198,9 @@ def _press(user_id: str, kind: media.Kind, data: bytes, day: date) -> None:
         st.session_state[FLASH_KEY] = [("error", exc.code, {})]
         brand_motion.play(PAGE, "error")
         return
-    # A press spends up to two model calls, so it counts against the session's limit, as a chat
+    # A press spends up to two model calls, so it counts against the rate limit, as a chat
     # question and a draft from messages do; a refusal makes no call.
-    refused = guard.session_limiter(st.session_state).try_acquire()
+    refused = account.limiter().try_acquire()
     if refused is not None:
         st.session_state[FLASH_KEY] = [
             ("warning", f"drafts.{refused.reason.value}", refused.params)

@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage
 from streamlit.testing.v1 import AppTest
 
 from src import account as accounts
-from src import preferences
+from src import config, i18n, preferences
 from src.store import db, users
 from src.tools.coach_clients import LIST_TOOL
 from tests.fakes import ScriptedChatModel, tool_reply
@@ -109,3 +109,17 @@ def test_no_client_tools_when_the_coach_part_cannot_be_read(monkeypatch):
     offered = {tool["function"]["name"] for tool in model.call_kwargs[0]["tools"]}
     assert LIST_TOOL not in offered
     assert "get_client_week" not in offered
+
+
+def test_a_reload_keeps_the_signed_in_coach_s_day_limit(monkeypatch):
+    """The store counts the coach's questions (T11.68): a new session is no new quota."""
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_DAY", 1)
+    at, model = _asked(monkeypatch)
+    calls = len(model.calls)
+    assert calls > 0
+    # A reload is a new browser session: a new AppTest with no session state of its own.
+    again = start(monkeypatch, user=signed_in())
+    again = again.chat_input(key="chat_input").set_value("And this week?").run(timeout=30)
+    shown = "\n".join(str(item.value) for item in again.warning)
+    assert i18n.t("guard.rate_day", "en", limit=1) in shown
+    assert len(model.calls) == calls

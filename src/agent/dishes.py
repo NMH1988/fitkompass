@@ -42,7 +42,20 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Command, interrupt
 
-from src import account, chat, config, diary, dishes, guard, i18n, llm, metrics, tracing, usage
+from src import (
+    account,
+    chat,
+    config,
+    diary,
+    dishes,
+    guard,
+    i18n,
+    llm,
+    metrics,
+    spend,
+    tracing,
+    usage,
+)
 from src import recipes as recipe_service
 from src.store import ai_consents, dish_counts, recipes, records
 from src.store import meal_plans as store_plans
@@ -64,6 +77,8 @@ Note = Literal[
     "daily_limit",
     "rate_window",
     "session_limit",
+    "rate_day",
+    "limit_unavailable",
     "model_setup",
     "model_error",
     "food_table",
@@ -111,8 +126,9 @@ class DishContext:
     consent_version: str = field(default_factory=dishes.consent_version)
     # Called only right before a model call, after every check passed.
     chat_model: Callable[[], BaseChatModel] = field(default=lambda: dishes.build_model())
-    # The session's limiter; None in tests that do not test it.
-    limiter: guard.RateLimiter | None = None
+    # The rate limit: the session's, or the user's in the store (T11.68); None in tests that do
+    # not test it.
+    limiter: guard.Limiter | None = None
     # The run's token use, priced by the page.
     recorder: usage.UsageRecorder | None = None
     # The USDA table; None reads the committed one. Tests pass their own.
@@ -205,15 +221,18 @@ def _refusal(state: DishState, runtime: Runtime[DishContext]) -> Note:
 
 
 def _limited(runtime: Runtime[DishContext]) -> dict[str, Any] | None:
-    """Return the note of the session's limiter if it refuses a request now, else None."""
+    """Return the note of the run's limiter if it refuses a request now, else None."""
     limiter = runtime.context.limiter
     refused = None if limiter is None else limiter.try_acquire()
     if refused is None:
         return None
     if refused.reason == guard.Rejection.RATE_WINDOW:
-        # A short wait, not the end of the session's requests. The page states the window, not
-        # the seconds left, which would be stale while the dishes stay on the page.
+        # A short wait, not the end of the session's or the day's requests. The page states the
+        # window, not the seconds left, which would be stale while the dishes stay on the page.
         return {"note": "rate_window"}
+    if refused.reason in (guard.Rejection.RATE_DAY, guard.Rejection.LIMIT_UNAVAILABLE):
+        # The store's limit (T11.68): the day's requests used up, or a store that could not count.
+        return {"note": refused.reason.value}
     return {"note": "session_limit"}
 
 
@@ -257,13 +276,18 @@ def suggest(state: DishState, runtime: Runtime[DishContext]) -> dict[str, Any]:
         model = runtime.context.chat_model()
     except _RUN_ERRORS as exc:
         return {"note": "model_setup", "error_code": _failed(exc, runtime)}
-    # The session's limiter goes before the day's count on purpose: counting first would use up a
+    # The rate limit goes before the day's count on purpose: counting first would use up a
     # day's suggestion on a request the limiter then refuses. The other order's one cost: when two
-    # tabs reach the day's limit together, the tab the store refuses below has spent one of the
-    # session's requests with no call made.
+    # tabs reach the day's limit together, the tab the store refuses below has spent one request of
+    # the rate limit with no call made.
     limited = _limited(runtime)
     if limited is not None:
         return limited
+    try:
+        # The daily spend ceiling (T11.68) before the day's count, so a refused call uses none.
+        spend.check_before_counting(model)
+    except _RUN_ERRORS as exc:
+        return {"note": "model_setup", "error_code": _failed(exc, runtime)}
     with account.open_store(runtime.context.store_path) as conn:
         # Counted right before the call, in the store's own check: a call that fails was paid
         # for too, and a second tab cannot pass the limit.

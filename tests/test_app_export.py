@@ -41,7 +41,7 @@ def fakes(tmp_path, monkeypatch, index_path):
         prompt.write_text("Test prompt.", encoding="utf-8")
         monkeypatch.setattr(config, name, prompt)
     monkeypatch.setattr(config, "ANSWER_WORDS_PER_SECOND", 0)
-    monkeypatch.setattr(store, "open_index", lambda: open_fixture_index(index_path))
+    monkeypatch.setattr(store, "open_index", lambda **_: open_fixture_index(index_path))
     monkeypatch.setattr(chat, "manifest_by_id", lambda: {})
     model, translator = (
         ScriptedChatModel(replies=[AIMessage("Four meals [S1].")]),

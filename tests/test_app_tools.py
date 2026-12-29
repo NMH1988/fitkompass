@@ -49,7 +49,7 @@ def fakes(tmp_path, monkeypatch, index_path):
     monkeypatch.setattr(config, "QUERY_TRANSLATION_PROMPT_PATH", translation)
     monkeypatch.setattr(config, "ANSWER_WORDS_PER_SECOND", 0)
     monkeypatch.setattr(config, "USDA_FOODS_PATH", write_food_table(tmp_path / "foods.csv"))
-    monkeypatch.setattr(store, "open_index", lambda: open_fixture_index(index_path))
+    monkeypatch.setattr(store, "open_index", lambda **_: open_fixture_index(index_path))
     monkeypatch.setattr(chat, "manifest_by_id", lambda: {})
     st.cache_resource.clear()
     yield

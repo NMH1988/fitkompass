@@ -16,6 +16,7 @@ import pytest
 
 from src import config
 from src.store import (
+    crypto,
     invitations,
     meal_plans,
     my_data,
@@ -532,7 +533,7 @@ def _message(conn, relationship: int, sender: str, text: str, at: int) -> int:
     """Insert a message with a seeded time (seconds after T0); return its ID."""
     cursor = conn.execute(
         "INSERT INTO messages (relationship_id, sender_id, text, created_at) VALUES (?, ?, ?, ?)",
-        (relationship, sender, text, _at(at)),
+        (relationship, sender, crypto.seal(conn, text, crypto.MESSAGE_TEXT), _at(at)),
     )
     return cursor.lastrowid
 

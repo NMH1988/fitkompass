@@ -72,7 +72,7 @@ The workspace around the agent has no AI. It covers sign-in and roles, invitatio
 
 Anything else uncaught shows no details. An error in a page's run shows a fixed text of the app's own in the chosen language; an error in a fragment or a widget's callback shows Streamlit's generic error. The log gets one `page_error` line with the error's type and the function that raised it, never its message or traceback (T11.74).
 
-**Limits.** No uptime, scaling or backup work has been done: the public demo is a free tier with made-up data, at most `config.PUBLIC_DEMO_MAX_SESSIONS` sessions at once, and nothing in it needs keeping. The store file is SQLite on one machine, not encrypted ([`SECURITY.md`](SECURITY.md)). The live evaluation workflow cannot run until the owner sets a key of their own: its secret was deleted on 2026-11-09 because the only key was the school's.
+**Limits.** No uptime, scaling or backup work has been done: the public demo is a free tier with made-up data, at most `config.PUBLIC_DEMO_MAX_SESSIONS` sessions at once, and nothing in it needs keeping. The store file is SQLite on one machine; since T11.77 its free-text columns (messages, notes, review texts and the like) and the saved review runs are sealed with AES-256-GCM under a key kept like the other secrets, while its numbers, IDs and dates rely on the host's encrypted disk, which the app does not check ([`SECURITY.md`](SECURITY.md), [`DEPLOYMENT.md`](DEPLOYMENT.md)). The live evaluation workflow cannot run until the owner sets a key of their own: its secret was deleted on 2026-11-09 because the only key was the school's.
 
 ## 4. K2 AI evaluations (required)
 
@@ -121,8 +121,8 @@ The baselines are runs on `openai/gpt-6-luna` since T11.80 (2026-12-16), except 
 ## 5. K3 LLM observability
 
 **Logs.**
-- `src/observability.py` writes one JSON line per event to stderr. Each event name is one of a fixed list of 29, and the fields come from an allowlist (IDs, counts, codes, statuses and durations). Anything else is dropped, so no line can hold a question, an answer, a message, a profile value or an error's text. Canary tests in `tests/test_observability.py` run every ending of a turn and the store with marker values and fail on any line that holds one.
-- A chat turn writes one `turn` line however it ends: its `turn_id` (a UUID), how it ended, the language, the chunks and source IDs found, the tools and their statuses, the tokens, the cost in US dollars, the time in milliseconds, the searches, and the prompt versions.
+- `src/observability.py` writes one JSON line per event to stderr. Each event name is one of a fixed list of 33 (`observability.EVENTS`), and the fields come from an allowlist (IDs, counts, codes, statuses and durations). Anything else is dropped, so no line can hold a question, an answer, a message, a profile value or an error's text. Canary tests in `tests/test_observability.py` run every ending of a turn and the store with marker values and fail on any line that holds one.
+- A chat turn writes one `turn` line however it ends: its `turn_id` (a UUID), how it ended, the language, the chunks and source IDs found, the tools and their statuses, the tokens (and, of them, the input tokens and the part the provider's prompt cache served, so each turn's cached share can be read from the logs), the cost in US dollars, the time in milliseconds, the searches, and the prompt versions.
 - The turn's warnings (`llm_error`, `guard_rejected`, `tool_failed`) carry the same `turn_id`. The chat socket's library loggers go through the same formatter at WARNING, so no handshake or request line with an address is written, also after Streamlit parses its config again (T11.78) and during the parse, when a level filter that the parse leaves in place drops the records below WARNING (T11.79; what remains in [`SECURITY.md`](SECURITY.md)'s known limits).
 
 **Tokens and cost.**
@@ -157,6 +157,7 @@ A session may ask 10 questions a minute and 50 in all. Tool arguments are valida
 **Untrusted text is data.** A question, a retrieved chunk, a gymer's message, a thread and a tool result are escaped (`escape_prompt_data()`) and wrapped in delimited blocks. None of them ever goes into the system prompt.
 
 **Outputs are checked in code, not only in the prompt.**
+- **Every number a model fills is bounded in its schema** (T11.70): the strict JSON schemas give each one a minimum and a maximum from config, so the provider keeps to them and the client's SDK refuses a reply outside them. For the drafts, dishes and suggested foods these are outer bounds no real entry reaches, so the code's own ranges below still drop or empty a single entry and keep the rest of the reply; the weekly review's two kcal fields use their own ranges.
 - **The weekly review** is checked for its schema, every citation against the chunks it was given, the 1,200 kcal/day calorie floor in the common wordings, diagnosis and program wording, numbers it does not hold, and copied field names. It gets one retry before it ends `invalid`.
 - **A reply draft** passes the domain guardrails and checks for diagnosis, program and calorie floor wording, another client's name or reference, and any link.
 - **A dish** is checked for its foods and grams within the plan, values from the USDA table, the day's floor, and a name free of health claims.
@@ -208,7 +209,7 @@ A session may ask 10 questions a minute and 50 in all. Tool arguments are valida
 
   A model classifier for injected instructions was weighed and not built (T10.1).
 - **Some output checks are still text patterns.** The weekly review's kcal figures are numeric fields, checked against the 1,200 kcal floor by arithmetic (T10.2), beside the patterns kept for its prose. A reply draft is free prose with no target to compare with, so it has no such field. Its checks read the text in English and German instead: a kcal figure below the floor, and a cut by a kcal amount. A cut is refused whatever its size, rather than judged, so the coach writes such advice themselves (T11.32). A client note is checked by the domain guardrails' patterns too, the suggested foods list drops supplements by name patterns (`config.FOODS_EXCLUDED_PATTERNS`), and a dish name or a suggested food's name is checked against health claim and diagnosis patterns (`config.DISH_CLAIM_PATTERNS`). A wording the patterns do not list gets through. For a draft a person approves, that person is then the last check; a dish name reaches the gymer with no one's approval.
-- **The rate limit** lives in the browser session, so a reload starts a new quota.
+- **The rate limit** of a guest (who runs only locally) lives in the browser session, so a reload starts a new quota. Since T11.68 a signed-in or demo user's limit (10 requests a minute, 100 a day) is counted in the store and survives a reload, and the whole app stops calling the owner's key for the day once it has spent `config.DAILY_SPEND_CEILING_USD` ($2), a call possibly ending above it by its own cost. A public demo visitor keeps the session's limit, as their calls use the replay or their own key.
 - **A photo or a voice note is the one exception to "guard first".** The guard reads text, so the whole file reaches OpenRouter and OpenAI before any check. The consent text and the page say so and ask the gymer to keep people, documents and labels out of it.
 - **The socket's origin check** stops another web page in the browser, not a local program. Such a program still needs a valid token.
 - **With one or two clients,** a coach may work out a client's recipe rating or video click.
@@ -233,7 +234,7 @@ Each workflow has a step limit (`*_MAX_STEPS` in `src/config/`, the chat's `MAX_
 
 **Evidence.** Section 4's runs exercise the real workflows end to end on temporary stores. The tests cover each workflow's endings, such as a refused message, no consent, a consent withdrawn before the save, a model error and the daily limit. There is a test file per workflow: `tests/test_agent_drafts.py`, `tests/test_agent_media_drafts.py`, `tests/test_agent_dishes.py`, `tests/test_agent_replies.py`, `tests/test_agent_review.py`, `tests/test_agent_food_drafts.py` and `tests/test_agent_notes.py`.
 
-**Limits.** A draft that waits in session memory is lost when the session ends (accepted: a draft is not data until approved). The chat loop's limits bound one turn, not a session's cost; the rate limit does that. Long-running or background runs were not needed, so there is no job queue.
+**Limits.** A draft that waits in session memory is lost when the session ends (accepted: a draft is not data until approved). The chat loop's limits bound one turn, not a session's cost; the rate limit and the daily spend ceiling do that (T11.68). Long-running or background runs were not needed, so there is no job queue.
 
 ## 8. K6 Agentic coding techniques
 

@@ -17,7 +17,7 @@ A coach follows each client's nutrition and training. The conversation usually h
 - Not medical advice: no diagnosis, no medication, no performance-enhancing drug advice, no advice for minors, pregnancy or disordered eating. Pain, injury and rehabilitation questions are redirected to a professional.
 - No workout programs and no exercise technique coaching.
 - It does not check a coach's qualifications or recipe allergens.
-- Not a public service: it runs locally, and only synthetic data should be used (the store is not encrypted).
+- Not a public service: it runs locally, and only synthetic data should be used (the store seals its free-text columns with a key, but its numbers and dates are readable unless the disk is encrypted).
 
 ## Roles
 
@@ -25,7 +25,7 @@ A coach follows each client's nutrition and training. The conversation usually h
 |---|---|---|
 | **Coach** | A nutrition coach or personal trainer | One role per account, chosen at first sign-in. Qualifications are not verified. |
 | **Gymer** | The client: a healthy adult (18+) doing recreational strength training | Has **no free AI chat**; meets the agent only in fixed flows that end in a card they approve. |
-| **Guest** | No account | Only in a copy with no Google sign-in set up; a chat with nothing stored. |
+| **Guest** | No account | Only in a copy with no Google sign-in set up; a chat with nothing about the guest stored (only the app's AI spend per day, with no user). |
 | **Demo users** | Synthetic coach and gymers | `DEMO_MODE`, for reviewers and user testers. Seeds made-up messages, a meal plan and recipes. |
 
 A gymer has one coach at a time. Sign-in is Google (`st.login`); the Google name, email and picture are never stored. The UI is in English and German, with light and dark mode.

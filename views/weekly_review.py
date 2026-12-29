@@ -79,7 +79,7 @@ def _show_flash() -> None:
     if result is None:
         return
     if isinstance(result, guard.GuardResult):
-        # The session's rate limit refused the run; its numbers fill the text in this language.
+        # The rate limit refused the run; its numbers fill the text in this language.
         st.warning(t(f"review.{result.reason.value}", **result.params), icon=":material/timer:")
         return
     if result.outcome == "error":
@@ -103,9 +103,9 @@ def _start(user: dict, client_id: str, monday: date) -> None:
         _flash(review.RunResult(outcome="error", error_code=exc.code))
         brand_motion.play(PAGE, "error")
         return
-    # A run spends model and embedding calls, so it counts against the session's limit, as a chat
+    # A run spends model and embedding calls, so it counts against the rate limit, as a chat
     # question does; a refusal makes no call.
-    refused = guard.session_limiter(st.session_state).try_acquire()
+    refused = account.limiter().try_acquire()
     if refused is not None:
         st.session_state[FLASH_KEY] = refused
         return

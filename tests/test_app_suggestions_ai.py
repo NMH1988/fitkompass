@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from src import account, coach_thread, config, suggested_foods
+from src import account, coach_thread, config, quota, suggested_foods
 from src.store import ai_consents, db, messages, suggestions, users
 from tests.fakes import ScriptedTranslator
 from tests.test_app_account import PROFILE, USER_ID, button, signed_in, start, store_account
@@ -302,3 +302,15 @@ def test_the_gymer_sees_the_label_on_a_list_saved_from_an_ai_draft(monkeypatch, 
     assert "AI draft approved by the coach" in _page_text(at)
     at = open_today(start(monkeypatch, user=signed_in(), language="de"))
     assert "KI-Entwurf, vom Coach freigegeben" in _page_text(at)
+
+
+@coach
+def test_the_coach_s_day_used_up_in_the_store_makes_no_model_call(monkeypatch, model):
+    """The store's limit (T11.68) counts the coach's requests of the day: no model is called."""
+    _foods_on()
+    monkeypatch.setattr(config, "RATE_LIMIT_PER_DAY", 1)
+    assert quota.StoreRateLimiter(config.STORE_PATH, USER_ID).try_acquire() is None
+    at = _drafted(monkeypatch)
+    warnings = "\n".join(str(item.value) for item in at.warning)
+    assert "You have reached today's limit of 1 requests to the AI model" in warnings
+    assert model.calls == [] and _list_count() == 0

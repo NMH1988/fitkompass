@@ -72,6 +72,11 @@ jobs:
       #   PYSEC-2026-4404 = compact dumps() of a list or tuple can overrun the space for numbers
       #   PYSEC-2026-4405 = loads() reads a memoryview without checking it was released
       #   PYSEC-2026-4406 = compact dumps() of nested arrays can overrun the space for brackets
+      # Accepted risk, documented in docs/SECURITY.md (T11.84): this pillow advisory (no fixed
+      # version yet) crashes ImageMath's integer divide or modulo on a crafted TIFF. No code of the
+      # app uses ImageMath (tests/test_ci_audit.py), and its one image input is read as JPEG or PNG
+      # only. Remove the line once a fixed pillow is pinned.
+      #   CVE-2026-137940 = GHSA-rr9w-vmjp-9cg9
       - run: >-
           pip-audit .
           --ignore-vuln PYSEC-2026-311
@@ -82,3 +87,4 @@ jobs:
           --ignore-vuln PYSEC-2026-4404
           --ignore-vuln PYSEC-2026-4405
           --ignore-vuln PYSEC-2026-4406
+          --ignore-vuln CVE-2026-137940
