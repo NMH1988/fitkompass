@@ -384,7 +384,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.84](tickets/T11.84.md) | NMH1988/fitkompass#264 | (P2) CI accepts the pillow ImageMath advisory until a fixed pillow is released | S | - | after the course ends | in progress, the removal waits for a fixed pillow release |
 | [T11.85](tickets/T11.85.md) | NMH1988/fitkompass#272 | UI design and reviews run on Opus, code is written on Sonnet | S | - | after the course ends | done |
 | [T11.86](tickets/T11.86.md) | NMH1988/fitkompass#275 | (P2) Live check and media baseline for the new voice model | S | T11.81 | - | todo |
-| [T11.87](tickets/T11.87.md) | NMH1988/fitkompass#277 | (P2) An amount past a limit in a draft is no longer turned into another number | S | T11.70 | after the course ends | in progress, the owner's decision on weight recall open |
+| [T11.87](tickets/T11.87.md) | NMH1988/fitkompass#277 | (P2) An amount past a limit in a draft is no longer turned into another number | S | T11.70 | after the course ends | done |
 | **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
 | [T12.1](tickets/T12.1.md) | NMH1988/fitkompass#223 | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | done |
 | [T12.2](tickets/T12.2.md) | NMH1988/fitkompass#228 | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | done |
