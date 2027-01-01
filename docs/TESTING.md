@@ -810,11 +810,12 @@ The owner's runs of criterion 5 (2026-12-16, the course's key, from T11.80's wor
 
 ### The drafts' schema without bounds (T11.87)
 
-Under `SCHEMA_GRAMS_RANGE`'s maximum of 10,000, "Lunch today: 12 kg potatoes and 150 g chicken" came back from `openai/gpt-6-luna` as 1200 g in 5 of 5 calls, against 12000 g in 5 of 5 with every bound taken out (T11.82). The drafts' schema now bounds no number. On the owner's own key (2027-01-01, made-up data, T11.87's uncommitted change on 0afbae92). The runs came before the change that stops a count replacing refused grams, which acts after the model's reply and is covered by offline tests only:
+Under `SCHEMA_GRAMS_RANGE`'s maximum of 10,000, "Lunch today: 12 kg potatoes and 150 g chicken" came back from `openai/gpt-6-luna` as 1200 g in 5 of 5 calls, against 12000 g in 5 of 5 with every bound taken out (T11.82). The drafts' schema now bounds no number. The runs below came before the change that stops a count replacing refused grams, which acts after the model's reply and is covered by offline tests only. On the owner's own key (2027-01-01, made-up data, T11.87's uncommitted change on 0afbae92):
 
 - **The over-limit message:** the model answered 12000 g and `cards_from()` left the card's grams empty, the chicken's 150 g kept, in 5 of 5 calls.
 - **Drafts** (`--repeat 3`, paused 3 s after each item from a wrapper outside the repo, as a new account may send 20 requests a minute; 81 drafts and 12 dish calls, 0 errors; `check_drafts_baseline` exit 1): food 60 of 60 and workout 33 of 33 with the right values, the guard as expected, 12 of 12 dishes passed. **Weight recall 0.75** (9 of 12; baseline 1.0, lowest allowed 0.95): m10, "Scale said 176 lb today.", got no card in any asking; every other rate 1.0. Time to the first draft: median 0.99 s, max 1.98 s; to the dishes: median 1.12 s, max 5.56 s.
 - **m10 was already missed with the bounds on:** T11.82's run, on the same commit and key with the bounds, got weight recall 0.83 (10 of 12), m10 missed in 2 of 3 askings. 3 of 3 against 2 of 3 misses is too few to show a difference. Nothing was dropped after parsing: the same workflow on that message alone, five times, parsed `weight: None` twice and 176 lb three times, with nothing dropped in code; five direct calls all gave 176 lb. The baseline's run (before the bounds existed) found it 3 of 3.
+- **The owner's decision (2027-01-01):** 0.75 is accepted for T11.87 and the baseline stays; the missed sentence goes to T11.88 (the draft prompt).
 
 ### User tests of the coach and gymer flows (T11.12b)
 
