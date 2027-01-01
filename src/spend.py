@@ -10,7 +10,8 @@ the call, and a call may take the day past the ceiling by its own cost (and, whe
 once, by theirs). A store that cannot be read refuses the call too (`SpendUnavailableError`).
 
 A call is priced with OpenRouter's prices (`usage.PRICES`); a model with no known price (the list
-not read, or a model it lacks) at `config.SPEND_FALLBACK_PRICE_PER_TOKEN` for each input and
+not read, or a model it lacks) at `config.SPEND_FALLBACK_PRICE_PER_TOKEN` (a dearer model's own in
+`config.SPEND_FALLBACK_PRICES_PER_TOKEN`) for each input and
 output token, and a call that reports no tokens as `config.SPEND_UNREPORTED_TOKENS` of them at
 that price, so neither can lift the ceiling; a reply the service sent but the SDK then refused
 (cut off, filtered, refused or not matching its schema) counts as such an unreported call. A call
@@ -88,7 +89,9 @@ def call_cost_micro_usd(
     cache_write_tokens: int = 0,
 ) -> tuple[int, int]:
     """Return a call's tokens and cost in millionths of a dollar, rounded up, never priced at 0."""
-    fallback = Decimal(config.SPEND_FALLBACK_PRICE_PER_TOKEN)
+    fallback = Decimal(
+        config.SPEND_FALLBACK_PRICES_PER_TOKEN.get(model, config.SPEND_FALLBACK_PRICE_PER_TOKEN)
+    )
     # Either count unknown makes the whole call unknown (an embedding passes 0 output tokens).
     if input_tokens is None or output_tokens is None:
         tokens = config.SPEND_UNREPORTED_TOKENS

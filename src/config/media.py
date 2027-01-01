@@ -6,11 +6,10 @@ from src.config.paths import PROJECT_ROOT
 # The model that describes a photo: the draft model, which takes image input (on the allowlist,
 # built by build_chat_model()), so consent (c) names no provider that consent (a) does not.
 PHOTO_MODEL = DEFAULT_ANSWER_MODEL
-# The model that transcribes a voice note: OpenAI's audio model, as the draft model takes no audio.
-# OpenRouter serves it from OpenAI only (checked on 2026-11-25 and 2026-12-15), and the course's key
-# allowed it on 2026-11-25, though it is not on the course's list; OpenRouter lists 2027-01-20 as
-# its expiry date, so it is replaced before then (T11.81).
-VOICE_MODEL = "openai/gpt-audio-mini"
+# The model that transcribes a voice note: the draft model takes no audio, so an OpenAI model that
+# does. OpenRouter serves it from other providers too, so the pin below keeps it on OpenAI. It
+# replaces openai/gpt-audio-mini, which OpenRouter lists as expiring on 2027-01-20 (T11.81).
+VOICE_MODEL = "openai/gpt-6.3-astra"
 # The token cap of the first call (a description or a transcript of at most a minute of speech).
 MEDIA_MAX_TOKENS = DEFAULT_MAX_TOKENS
 # The only providers OpenRouter may route either model to, with no fallback: consent (c)'s text

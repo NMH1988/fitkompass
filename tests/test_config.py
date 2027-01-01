@@ -8,11 +8,11 @@ from src import config
 
 
 def test_allowed_models():
-    """Allowed: the course's two OpenAI chat models (T11.80) and the audio model (T11.10)."""
+    """Allowed: the two chat models (T11.80) and the one that takes audio (T11.10, T11.81)."""
     assert config.ALLOWED_MODELS == (
         "openai/gpt-6-luna",
         "openai/gpt-6.1-sol",
-        "openai/gpt-audio-mini",
+        "openai/gpt-6.3-astra",
     )
 
 
@@ -60,7 +60,7 @@ def test_no_retired_gpt5_model_is_named_in_the_code(folder):
 def test_media_models_are_allowed():
     """The photo and voice models (T11.10) are on the allowed list; the photo one is the draft's."""
     assert config.PHOTO_MODEL == config.DRAFT_MODEL
-    assert config.VOICE_MODEL == "openai/gpt-audio-mini"
+    assert config.VOICE_MODEL == "openai/gpt-6.3-astra"
     assert {config.PHOTO_MODEL, config.VOICE_MODEL} <= set(config.ALLOWED_MODELS)
 
 

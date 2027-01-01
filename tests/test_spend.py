@@ -485,16 +485,29 @@ def test_a_refusal_logs_its_code_and_no_amount(store_file):
     assert str(spend.ceiling_micro_usd()) not in stream.getvalue()
 
 
+def test_a_dearer_model_s_unknown_price_is_charged_at_its_own_fallback():
+    """Without a price the voice model costs its own fallback, every other model the general one."""
+    voice = spend.call_cost_micro_usd(config.VOICE_MODEL, None, None, 0, None)
+    other = spend.call_cost_micro_usd(config.DEFAULT_ANSWER_MODEL, None, None, 0, None)
+    assert voice == (config.SPEND_UNREPORTED_TOKENS, 800_000)
+    assert other == (config.SPEND_UNREPORTED_TOKENS, 200_000)
+    # Reported counts with no price list read yet take the same rate.
+    counted = spend.call_cost_micro_usd(config.VOICE_MODEL, 100, 20, 0, None)
+    assert counted == (120, 4_800)
+
+
 def test_the_ceiling_and_prices_in_config_are_sane():
     """The ceiling is $2 and the fallback price is no lower than any allowed model's output."""
     assert spend.ceiling_micro_usd() == 2_000_000
     fallback = Decimal(config.SPEND_FALLBACK_PRICE_PER_TOKEN)
-    # openai/gpt-6.1-sol's output on OpenRouter, the dearest of ALLOWED_MODELS ($10 per million;
-    # gpt-6-luna $0.50, gpt-audio-mini $2.40; checked 2026-12-18); a model added to the list
-    # fails the second assert until its price is checked against the fallback.
+    # openai/gpt-6.1-sol's output on OpenRouter, the dearest of the models with no fallback of
+    # their own ($10 per million; gpt-6-luna $0.50; checked 2026-12-18), and the voice model's
+    # $40 (checked 2027-01-01); a model added to the list fails the last assert until its price
+    # is checked against the fallbacks.
     assert fallback >= Decimal("0.00001")
+    assert Decimal(config.SPEND_FALLBACK_PRICES_PER_TOKEN[config.VOICE_MODEL]) >= Decimal("0.00004")
     assert set(config.ALLOWED_MODELS) == {
         "openai/gpt-6-luna",
         "openai/gpt-6.1-sol",
-        "openai/gpt-audio-mini",
+        "openai/gpt-6.3-astra",
     }

@@ -376,11 +376,12 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.78](tickets/T11.78.md) | NMH1988/fitkompass#242 | (P3) `serve.py` captures the library loggers again after each of Streamlit's config parses | S | T11.4b, T11.62 | after 12-16 | done |
 | [T11.79](tickets/T11.79.md) | NMH1988/fitkompass#246 | (P3) The library loggers drop records below WARNING even while Streamlit parses its config | S | T11.62, T11.78 | after 12-16 | done |
 | [T11.80](tickets/T11.80.md) | NMH1988/fitkompass#244 | (P0) The app moves off OpenAI's retired GPT-5 models onto `openai/gpt-6-luna` | M | - | 12-16 | done |
-| [T11.81](tickets/T11.81.md) | not opened yet | (P2) Voice notes move off `openai/gpt-audio-mini` before its listed expiry, or are hidden | S | T11.80 | before 2027-01-20 | todo |
+| [T11.81](tickets/T11.81.md) | NMH1988/fitkompass#274 | (P2) Voice notes move off `openai/gpt-audio-mini` before its listed expiry, or are hidden | S | T11.80 | before 2027-01-20 | done |
 | [T11.82](tickets/T11.82.md) | NMH1988/fitkompass#262 | (P2) T11.70's live check and draft evaluation run on the owner's own key | S | T11.70, O11 | after the course ends | todo |
 | [T11.83](tickets/T11.83.md) | NMH1988/fitkompass#263 | (P3) Sign-in is offered only when the store's key is set | S | T11.77 | after the course ends | todo |
 | [T11.84](tickets/T11.84.md) | NMH1988/fitkompass#264 | (P2) CI accepts the pillow ImageMath advisory until a fixed pillow is released | S | - | after the course ends | in progress, the removal waits for a fixed pillow release |
 | [T11.85](tickets/T11.85.md) | NMH1988/fitkompass#272 | UI design and reviews run on Opus, code is written on Sonnet | S | - | after the course ends | done |
+| [T11.86](tickets/T11.86.md) | NMH1988/fitkompass#275 | (P2) Live check and media baseline for the new voice model | S | T11.81 | - | todo |
 | **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
 | [T12.1](tickets/T12.1.md) | NMH1988/fitkompass#223 | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | done |
 | [T12.2](tickets/T12.2.md) | NMH1988/fitkompass#228 | The new stack's licences checked and recorded, and a licence check for JavaScript packages in CI | M | T12.1 | - | done |
@@ -667,6 +668,7 @@ Added on 2026-11-19 by T11.1 for the Capstone (`docs/BRIEF_CAPSTONE.md`; what we
 - [T11.83 (P3) Sign-in is offered only when the store's key is set (S)](tickets/T11.83.md)
 - [T11.84 (P2) CI accepts the pillow ImageMath advisory until a fixed pillow is released (S)](tickets/T11.84.md)
 - [T11.85 UI design and reviews run on Opus, code is written on Sonnet (S)](tickets/T11.85.md)
+- [T11.86 (P2) Live check and media baseline for the new voice model (S)](tickets/T11.86.md)
 
 ## Epic 12: A TypeScript frontend on a Python API
 
