@@ -79,11 +79,10 @@ class FoodEntry(BaseModel):
             "cooked'; translate a food named in another language into English."
         )
     )
-    # Every number field carries outer bounds for the provider's schema (config); the code's own
-    # ranges in cards_from() still drop or empty a single entry and keep the rest of the reply.
+    # No number of the draft schema carries a bound: the model copies them from a person's words,
+    # and under a maximum the provider's strict mode writes another number that fits (12,000 g
+    # came back as 1,200 g). cards_from() checks each and empties or drops that one (T11.87).
     grams: float | None = Field(
-        ge=config.SCHEMA_GRAMS_RANGE[0],
-        le=config.SCHEMA_GRAMS_RANGE[1],
         description=(
             "The grams eaten, from an amount stated in g or kg (kg converted to g); null for any "
             "other amount or none. When the message states g or kg, count and portion are null. "
@@ -98,8 +97,6 @@ class FoodEntry(BaseModel):
     # portions (src/portions.py). Optional, so a reply without them reads as before.
     count: float | None = Field(
         default=None,
-        ge=config.DRAFT_SCHEMA_COUNT_RANGE[0],
-        le=config.DRAFT_SCHEMA_COUNT_RANGE[1],
         description=(
             "How many pieces or servings of the food the message states: 'two eggs' is 2, 'a "
             "banana' 1, 'half an avocado' 0.5. Null when the message states g or kg, gives no "
@@ -122,10 +119,7 @@ class WeightEntry(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    # In the unit the model chose: the bound sits above the lb form of the profile's kg limit.
     value: float = Field(
-        ge=config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE[0],
-        le=config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE[1],
         description="The body weight as written in the message.",
     )
     unit: Literal["kg", "lb"] = Field(
@@ -142,19 +136,12 @@ class SetGroup(BaseModel):
         description="The ID of the exercise in <exercises>, exactly as listed there."
     )
     sets: int = Field(
-        ge=config.DRAFT_SCHEMA_SETS_RANGE[0],
-        le=config.DRAFT_SCHEMA_SETS_RANGE[1],
         description="How many identical sets the message names; 1 when it names no count.",
     )
     reps: int = Field(
-        ge=config.DRAFT_SCHEMA_REPS_RANGE[0],
-        le=config.DRAFT_SCHEMA_REPS_RANGE[1],
         description="The repetitions of each set.",
     )
-    # In the unit the model chose: the bound sits above the lb form of the workout log's kg limit.
     weight: float = Field(
-        ge=config.DRAFT_SCHEMA_LOAD_RANGE[0],
-        le=config.DRAFT_SCHEMA_LOAD_RANGE[1],
         description="The load of each set; 0 for body weight.",
     )
     unit: Literal["kg", "lb"] = Field(
@@ -251,8 +238,9 @@ def _food_card(entry: FoodEntry, day: date, table: Sequence[Food]) -> dict | Non
     if found.status == "found":
         food = next((food for food in table if food.fdc_id == found.fdc_id), None)
         name = None if food is None else food.description
-        if food is not None and grams is None:
-            # Grams stated in the message win; a count is turned into grams in code only.
+        if food is not None and entry.grams is None:
+            # Grams stated in the message win, also ones the food log refuses (that card's grams
+            # stay empty); a count is turned into grams in code only.
             counted = portions.counted_grams(food, entry.count, entry.portion)
             grams = None if counted is None else counted.grams
     return {

@@ -222,6 +222,19 @@ def test_a_voice_note_whose_entries_are_all_dropped_ends_with_nothing(gymer):
     assert result.outcome == "nothing" and result.counts["dropped"] == 2
 
 
+def test_an_amount_past_the_limit_leaves_only_that_media_card_s_grams_empty(gymer):
+    """A media draft uses the same checks: 12,000 g empties that card's grams and keeps the rest."""
+    reply = _reply(
+        foods=[
+            {"food": OATS, "grams": 12000.0, "meal": "breakfast"},
+            {"food": OATS, "grams": 80.0, "meal": "lunch"},
+        ]
+    )
+    _, result = _start(_media_model(DESCRIPTION), _draft_model(reply))
+    assert result.outcome == "pending" and result.counts["dropped"] == 0
+    assert [card["grams"] for card in result.cards] == [None, 80.0]
+
+
 def test_a_reading_that_only_mentions_none_is_drafted(gymer):
     """NONE inside a longer text is not the fixed answer: the text goes on to the draft call."""
     first, draft = _media_model("None of the oats were eaten, about 80 g of rice."), _draft_model()

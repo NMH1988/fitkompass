@@ -1,6 +1,7 @@
 """Drafts of log entries from a gymer's own messages (T11.5, D26), with a scripted fake model."""
 
 import json
+import math
 from datetime import date
 
 import pytest
@@ -328,19 +329,17 @@ def test_entries_off_the_list_or_ranges_are_dropped_in_code(store_conn, relation
     assert result.counts["cards"] == 0 and result.counts["dropped"] == 3
 
 
-def test_an_amount_between_the_code_s_limit_and_the_schema_s_bound_touches_that_entry_only(
-    store_conn, relationships
-):
-    """'2.5 kg oats, 150 g chicken, bench 3x8 at 60 kg': only the oats lose their grams."""
-    _send(store_conn, relationships, "2.5 kg oats, 150 g chicken, bench 3x8 at 60 kg.")
-    assert config.FOOD_MAX_GRAMS < 2500 < config.SCHEMA_GRAMS_RANGE[1]
+def test_an_amount_past_the_code_s_limit_touches_that_entry_only(store_conn, relationships):
+    """'12 kg oats, 150 g chicken, bench 3x8 at 60 kg': only the oats lose their grams."""
+    _send(store_conn, relationships, "12 kg oats, 150 g chicken, bench 3x8 at 60 kg.")
+    assert config.FOOD_MAX_GRAMS < 12000
     reply = _reply(
-        foods=[_food(grams=2500.0), _food(CHICKEN, 150.0, "lunch")],
+        foods=[_food(grams=12000.0), _food(CHICKEN, 150.0, "lunch")],
         workout=[
             {"exercise_id": "bench_press", "sets": 3, "reps": 8, "weight": 60.0, "unit": "kg"}
         ],
     )
-    _, result = _start(_model(reply), relationships)
+    _, result = _start(fake_server_model(reply, model=config.DRAFT_MODEL), relationships)
     assert result.outcome == "pending" and result.counts["dropped"] == 0
     assert [card["kind"] for card in result.cards] == ["food", "food", "workout"]
     # The code leaves an amount outside the food log's range empty for the gymer to fill.
@@ -368,40 +367,54 @@ def test_a_body_weight_and_a_load_in_lb_above_the_kg_limits_keep_every_card(
     assert result.cards[2]["sets"][0]["weight_kg"] == pytest.approx(272.2, abs=0.1)
 
 
-def test_a_count_far_above_the_code_s_range_passes_the_schema_and_keeps_every_card(
-    store_conn, relationships
-):
-    """A count of 120 passes the schema, so the message keeps every card (test_portions: grams)."""
-    _send(store_conn, relationships, "80 g oats and about 120 pieces of chicken.")
-    assert config.DRAFT_COUNT_RANGE[1] < 120 < config.DRAFT_SCHEMA_COUNT_RANGE[1]
-    counted = {**_food(CHICKEN, None, "lunch"), "count": 120.0}
-    _, result = _start(_model(_reply(foods=[_food(), counted])), relationships)
+def test_a_count_far_above_the_code_s_range_keeps_every_card(store_conn, relationships):
+    """A count of 5,000 leaves only that card's grams empty (test_portions: counts in range)."""
+    _send(store_conn, relationships, "80 g oats and about 5000 pieces of chicken.")
+    assert config.DRAFT_COUNT_RANGE[1] < 5000
+    counted = {**_food(CHICKEN, None, "lunch"), "count": 5000.0}
+    reply = _reply(foods=[_food(), counted])
+    _, result = _start(fake_server_model(reply, model=config.DRAFT_MODEL), relationships)
     assert result.outcome == "pending" and result.counts["dropped"] == 0
     assert [card["grams"] for card in result.cards] == [80.0, None]
 
 
 @pytest.mark.parametrize(
-    ("food", "weight", "group"),
+    ("weight", "group"),
     [
-        ({"grams": config.SCHEMA_GRAMS_RANGE[1] + 1}, None, {}),
-        ({"grams": None, "count": config.DRAFT_SCHEMA_COUNT_RANGE[1] + 1}, None, {}),
-        ({}, {"value": config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE[1] + 1, "unit": "lb"}, {}),
-        ({}, None, {"sets": config.DRAFT_SCHEMA_SETS_RANGE[1] + 1}),
-        ({}, None, {"reps": -1}),
-        ({}, None, {"weight": config.DRAFT_SCHEMA_LOAD_RANGE[1] + 1, "unit": "lb"}),
+        ({"value": 4000.0, "unit": "kg"}, {}),
+        (None, {"sets": 500}),
+        (None, {"reps": 5000}),
+        (None, {"reps": -1}),
+        (None, {"weight": 5000.0, "unit": "lb"}),
+        ({"value": -80.0, "unit": "kg"}, {}),
+        (None, {"weight": -10.0}),
     ],
-    ids=["grams", "count", "body-weight", "sets", "reps", "load"],
+    ids=["body-weight", "sets", "many-reps", "negative-reps", "load", "minus-weight", "minus-load"],
 )
-def test_a_value_outside_the_schema_s_bounds_is_an_invalid_reply(
-    store_conn, relationships, food, weight, group
+def test_a_value_past_the_code_s_limit_drops_that_entry_and_keeps_the_rest(
+    store_conn, relationships, weight, group
 ):
-    """The real client's SDK refuses the whole reply: an invalid reply's error, nothing marked."""
+    """The reply parses: only the entry out of range is dropped and counted, the food stays."""
     _send(store_conn, relationships, "Oats and squats.")
     one_set = {"exercise_id": "squat", "sets": 3, "reps": 5, "weight": 100.0, "unit": "kg"}
-    reply = _reply(foods=[{**_food(), **food}], weight=weight, workout=[{**one_set, **group}])
+    reply = _reply(foods=[_food()], weight=weight, workout=[{**one_set, **group}] if group else [])
     _, result = _start(fake_server_model(reply, model=config.DRAFT_MODEL), relationships)
-    assert result.outcome == "error" and result.error_code == "llm.invalid_reply"
-    assert store_conn.execute("SELECT count(*) FROM message_drafts").fetchone()[0] == 0
+    assert result.outcome == "pending" and result.counts["dropped"] == 1
+    assert [card["kind"] for card in result.cards] == ["food"]
+    assert result.cards[0]["grams"] == 80.0
+
+
+@pytest.mark.parametrize("number", [-5.0, math.inf, -math.inf, math.nan])
+def test_a_negative_or_non_finite_number_never_reaches_a_card(number):
+    """With no bound in the schema, cards_from() alone empties or drops each such number."""
+    entries = drafting.DraftEntries(
+        foods=[drafting.FoodEntry(food=OATS, grams=number, meal="breakfast")],
+        weight=drafting.WeightEntry(value=number, unit="kg"),
+        workout=[drafting.SetGroup(exercise_id="squat", sets=3, reps=5, weight=number, unit="kg")],
+    )
+    cards, dropped = drafting.cards_from(entries, date(2026, 11, 26))
+    assert dropped == 2
+    assert [(card["kind"], card["grams"]) for card in cards] == [("food", None)]
 
 
 def test_a_model_error_ends_the_run_with_nothing_marked(store_conn, relationships):
