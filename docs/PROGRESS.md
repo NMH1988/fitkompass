@@ -21,6 +21,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 
 ---
 
+- [2027-01-01 · T11.89 A rule for using the OpenRouter key · NMH1988/fitkompass#280 (closes NMH1988/fitkompass#279)](progress/2027-01-01-T11.89.md)
 - [2027-01-01 · T11.87 An amount past a limit in a draft is no longer turned into another number · NMH1988/fitkompass#278 (closes NMH1988/fitkompass#277)](progress/2027-01-01-T11.87.md)
 - [2026-12-15 · T12.3 API foundation: `src/api/` with versioned routes, a service layer, error handling and security headers · NMH1988/fitkompass#261 (closes NMH1988/fitkompass#229)](progress/2026-12-15-T12.3.md)
 - [2027-01-01 · T11.81 Voice notes move to gpt-6.3-astra · NMH1988/fitkompass#276 (closes NMH1988/fitkompass#274)](progress/2027-01-01-T11.81.md)
