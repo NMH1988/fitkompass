@@ -518,7 +518,7 @@ def test_a_diagram_out_of_step_is_caught(old, new, expected):
         ("MAX_SEARCHES_PER_TURN", 3),
         ("DRAFT_MODEL", "openai/gpt-6"),
         ("PHOTO_MODEL", "openai/gpt-6"),
-        ("VOICE_MODEL", "openai/gpt-audio"),
+        ("VOICE_MODEL", "openai/gpt-6.3"),
         ("DISH_MODEL", "openai/gpt-6"),
         ("NOTE_MODEL", "openai/gpt-6"),
         ("FOODS_MODEL", "openai/gpt-6"),

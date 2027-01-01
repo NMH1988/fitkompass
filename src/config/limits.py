@@ -23,12 +23,16 @@ RATE_LIMIT_PER_DAY = 100
 # a call is refused before it starts once the day's spend has reached it, so a day may end above
 # it by the calls already under way. A call whose model has no known price is charged at
 # SPEND_FALLBACK_PRICE_PER_TOKEN for each input and output token ($10 per million, no lower than
-# any allowed model's output price on OpenRouter, openai/gpt-6.1-sol's the dearest, checked
-# 2026-12-18),
+# any allowed model's output price on OpenRouter but those in SPEND_FALLBACK_PRICES_PER_TOKEN,
+# openai/gpt-6.1-sol's the dearest of the rest, checked 2026-12-18),
 # and a call that reports no tokens as SPEND_UNREPORTED_TOKENS of them, so neither a failed price
-# read nor a missing count can lift the ceiling. Decimal strings, read with Decimal.
+# read nor a missing count can lift the ceiling. A dearer model has a fallback of its own: raised
+# for every model, it would let a few calls of the others use up the day whenever the price list
+# cannot be read. Decimal strings, read with Decimal.
 DAILY_SPEND_CEILING_USD = "2.00"
 SPEND_FALLBACK_PRICE_PER_TOKEN = "0.00001"
+# The voice model's output price on OpenRouter, $40 per million (checked 2027-01-01, T11.81).
+SPEND_FALLBACK_PRICES_PER_TOKEN: dict[str, str] = {"openai/gpt-6.3-astra": "0.00004"}
 SPEND_UNREPORTED_TOKENS = 20_000
 
 # The store of signed-in users' data (T9.6, D13; the file is STORE_PATH). How long a write waits
