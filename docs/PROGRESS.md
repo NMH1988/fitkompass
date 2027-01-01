@@ -22,6 +22,7 @@ Keep the entry short and record what the code does not say. `tests/test_docs_lay
 ---
 
 - [2027-01-01 · T11.87 An amount past a limit in a draft is no longer turned into another number · NMH1988/fitkompass#277](progress/2027-01-01-T11.87.md)
+- [2027-01-01 · T11.81 Voice notes move to gpt-6.3-astra · NMH1988/fitkompass#276 (closes NMH1988/fitkompass#274)](progress/2027-01-01-T11.81.md)
 - [2026-12-28 · T11.61 A further check for a fixed orjson: none yet · NMH1988/fitkompass#268 (closes NMH1988/fitkompass#267)](progress/2026-12-28-T11.61.md)
 - [2026-12-29 · T11.85 UI design and reviews run on Opus, code is written on Sonnet · NMH1988/fitkompass#273 (closes NMH1988/fitkompass#272)](progress/2026-12-29-T11.85.md)
 - [2026-12-29 · T12.27 Plan: the review agents check React and TypeScript, the API's sign-in and accessibility · NMH1988/fitkompass#271 (closes NMH1988/fitkompass#270)](progress/2026-12-29-T12.27.md)

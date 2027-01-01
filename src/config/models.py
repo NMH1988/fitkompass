@@ -3,15 +3,14 @@
 # All model calls go through OpenRouter's OpenAI-compatible API (docs/ARCHITECTURE.md, D3).
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
-# The chat models the app may use, all on the course's OpenRouter list (T11.80, after OpenAI shut
-# down the GPT-5 models on 2026-12-11): the model of every flow, a stronger one that judges the
+# The chat models the app may use: the model of every flow, a stronger one that judges the
 # evaluation's answers (config.EVAL_JUDGE_MODEL) and is the fallback if the first one's quality
-# does not hold, and OpenAI's audio model, which only transcribes a voice note (T11.10,
-# config.VOICE_MODEL).
+# does not hold (both from T11.80), and one that takes audio input, which only transcribes a voice
+# note (T11.10, config.VOICE_MODEL; T11.81).
 ALLOWED_MODELS: tuple[str, ...] = (
     "openai/gpt-6-luna",
     "openai/gpt-6.1-sol",
-    "openai/gpt-audio-mini",
+    "openai/gpt-6.3-astra",
 )
 # Writes the answers and calls the tools.
 DEFAULT_ANSWER_MODEL = "openai/gpt-6-luna"
