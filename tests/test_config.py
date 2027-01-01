@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import streamlit as st
 
 from src import config
 
@@ -107,48 +108,48 @@ class _NoSecretsFile:
 
 def test_api_key_from_secrets(monkeypatch, no_env_key):
     """The key is read from st.secrets."""
-    monkeypatch.setattr(config.st, "secrets", {config.API_KEY_NAME: "sk-test-from-secrets"})
+    monkeypatch.setattr(st, "secrets", {config.API_KEY_NAME: "sk-test-from-secrets"})
     assert config.get_api_key() == "sk-test-from-secrets"
 
 
 def test_secrets_take_precedence_over_env(monkeypatch):
     """If both are set, st.secrets wins over the env var."""
-    monkeypatch.setattr(config.st, "secrets", {config.API_KEY_NAME: "sk-test-from-secrets"})
+    monkeypatch.setattr(st, "secrets", {config.API_KEY_NAME: "sk-test-from-secrets"})
     monkeypatch.setenv(config.API_KEY_NAME, "sk-test-from-env")
     assert config.get_api_key() == "sk-test-from-secrets"
 
 
 def test_api_key_falls_back_to_env(monkeypatch):
     """If st.secrets has no key, the env var is used."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.setenv(config.API_KEY_NAME, "sk-test-from-env")
     assert config.get_api_key() == "sk-test-from-env"
 
 
 def test_api_key_from_env_when_no_secrets_file(monkeypatch):
     """With no secrets file at all, the env var is still used."""
-    monkeypatch.setattr(config.st, "secrets", _NoSecretsFile())
+    monkeypatch.setattr(st, "secrets", _NoSecretsFile())
     monkeypatch.setenv(config.API_KEY_NAME, "sk-test-from-env")
     assert config.get_api_key() == "sk-test-from-env"
 
 
 def test_api_key_is_stripped(monkeypatch, no_env_key):
     """Spaces and newlines around the key are removed."""
-    monkeypatch.setattr(config.st, "secrets", {config.API_KEY_NAME: "  sk-test-padded \n"})
+    monkeypatch.setattr(st, "secrets", {config.API_KEY_NAME: "  sk-test-padded \n"})
     assert config.get_api_key() == "sk-test-padded"
 
 
 @pytest.mark.parametrize("secrets", [{}, {config.API_KEY_NAME: ""}, {config.API_KEY_NAME: "  "}])
 def test_missing_api_key_raises(monkeypatch, no_env_key, secrets):
     """An absent, empty or blank key raises MissingAPIKeyError."""
-    monkeypatch.setattr(config.st, "secrets", secrets)
+    monkeypatch.setattr(st, "secrets", secrets)
     with pytest.raises(config.MissingAPIKeyError):
         config.get_api_key()
 
 
 def test_missing_api_key_raises_when_no_secrets_file(monkeypatch, no_env_key):
     """No secrets file and no env var raises MissingAPIKeyError, not SecretsFileError."""
-    monkeypatch.setattr(config.st, "secrets", _NoSecretsFile())
+    monkeypatch.setattr(st, "secrets", _NoSecretsFile())
     with pytest.raises(config.MissingAPIKeyError) as excinfo:
         config.get_api_key()
     assert not isinstance(excinfo.value, config.SecretsFileError)
@@ -157,7 +158,7 @@ def test_missing_api_key_raises_when_no_secrets_file(monkeypatch, no_env_key):
 @pytest.mark.parametrize("value", [123, {"nested": "table"}, ["a"], True])
 def test_non_string_secret_is_treated_as_missing(monkeypatch, no_env_key, value):
     """A number, table or list under the key is not turned into a fake key string."""
-    monkeypatch.setattr(config.st, "secrets", {config.API_KEY_NAME: value})
+    monkeypatch.setattr(st, "secrets", {config.API_KEY_NAME: value})
     with pytest.raises(config.MissingAPIKeyError):
         config.get_api_key()
 
@@ -191,7 +192,7 @@ def test_valid_secrets_file_is_read(secrets_from_file, no_env_key):
 
 def test_missing_key_error_does_not_contain_a_key(monkeypatch):
     """The missing-key message names the setting, never a key value."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     monkeypatch.delenv(config.API_KEY_NAME, raising=False)
     with pytest.raises(config.MissingAPIKeyError) as excinfo:
         config.get_api_key()

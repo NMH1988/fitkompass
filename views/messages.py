@@ -35,6 +35,7 @@ from views import (
     header,
     links,
     reply_drafts,
+    serving,
     tables,
 )
 from views.text import t
@@ -133,7 +134,7 @@ def _socket(user_id: str, thread_id: int) -> tuple[dict | None, str | None]:
     """Return the socket's data with a new token, or None and the note saying why there is none."""
     if not realtime_server.mounted():
         return None, t("messages.realtime_off")
-    port = realtime_server.serving_port()
+    port = serving.serving_port()
     if not realtime_page.page_may_connect(st.context.url, port):
         address = f"http://localhost:{port}"
         return None, t("messages.wrong_address", address=address)
@@ -148,7 +149,7 @@ def _can_send() -> bool:
     # The reply drafts are offered only then (T11.6b): an approved draft is sent on the socket.
     if not realtime_server.mounted() or not realtime_page.has_secret():
         return False
-    return realtime_page.page_may_connect(st.context.url, realtime_server.serving_port())
+    return realtime_page.page_may_connect(st.context.url, serving.serving_port())
 
 
 @st.fragment

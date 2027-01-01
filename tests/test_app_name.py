@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
+import streamlit as st
 
 from src import config, i18n
 from src.config import paths
@@ -214,7 +215,7 @@ def test_the_old_tracing_flag_alone_leaves_tracing_off(monkeypatch, secrets_from
 
 def test_the_old_demo_flag_alone_leaves_traces_masked(monkeypatch):
     """The old demo flag no longer opens the demo gate, even with tracing and demo mode on."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     patch_config(monkeypatch, "tracing_requested", lambda: True)
     patch_config(monkeypatch, "demo_mode", lambda: True)
     monkeypatch.delenv(config.TRACING_DEMO_UNMASKED_FLAG_NAME, raising=False)

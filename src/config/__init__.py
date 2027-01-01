@@ -8,7 +8,8 @@ secrets.toml or the environment), `knowledge` (the knowledge base and its search
 (the weekly review), `realtime` (the chat socket), `drafting` (drafts from a gymer's messages,
 T11.5), `coach_thread` (the coach's AI reading a client's thread, T11.6a), `media` (a photo or
 a voice note to drafts, T11.10), `dishes` (dish suggestions for a meal of the coach's plan,
-T11.9) and `ui`. A name is defined in one module only (tests/test_config_package.py).
+T11.9), `api` (the API's address, limits and headers, T12.3)
+and `ui`. A name is defined in one module only (tests/test_config_package.py).
 
 Code reads a setting through the package (`config.CHUNK_SIZE`), so a test patches it there. The
 functions in `environment` call each other directly (e.g. `tracing_demo_unmasked()` calls
@@ -16,6 +17,7 @@ functions in `environment` call each other directly (e.g. `tracing_demo_unmasked
 `tests.fakes.patch_config()`.
 """
 
+from src.config.api import *  # noqa: F403
 from src.config.coach_thread import *  # noqa: F403
 from src.config.dishes import *  # noqa: F403
 from src.config.drafting import *  # noqa: F403
