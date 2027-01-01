@@ -31,7 +31,7 @@ dependencies = [
     "langchain==1.4.6",
     "langchain-chroma==1.1.0",
     "langchain-openai==1.7.2",
-    "langchain-text-splitters==1.1.3",
+    "langchain-text-splitters==1.2.0",
     # The chat turn's StateGraph (T9.2); langgraph-prebuilt holds the ToolNode we import.
     "langgraph==1.2.17",
     # The InMemorySaver of the chat's short-term memory (T9.4).
