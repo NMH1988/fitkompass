@@ -46,7 +46,7 @@ flowchart LR
         HL --> ST
         WS <--> ST
         UI <-- "pages read and write:<br/>logs, sharing, recipes, bookings" --> ST
-        OR["<b>OpenRouter</b><br/>chat, reply drafts and review: openai/gpt-6-luna<br/>message drafts: openai/gpt-6-luna<br/>photo: openai/gpt-6-luna<br/>voice: openai/gpt-audio-mini<br/>dishes: openai/gpt-6-luna<br/>client notes: openai/gpt-6-luna<br/>suggested foods: openai/gpt-6-luna<br/>query translation: openai/gpt-6-luna<br/>embeddings: qwen/qwen3-embedding-8b"]:::ext
+        OR["<b>OpenRouter</b><br/>chat, reply drafts and review: openai/gpt-6-luna<br/>message drafts: openai/gpt-6-luna<br/>photo: openai/gpt-6-luna<br/>voice: openai/gpt-6.3-astra<br/>dishes: openai/gpt-6-luna<br/>client notes: openai/gpt-6-luna<br/>suggested foods: openai/gpt-6-luna<br/>query translation: openai/gpt-6-luna<br/>embeddings: qwen/qwen3-embedding-8b"]:::ext
         AG -.-> OR
         TL -.-> OR
         CG -.-> OR
@@ -253,7 +253,7 @@ flowchart TB
         M["the gymer's own new messages<br/>to their coach, at most 10 a press"]:::user --> CA{"consent (a)<br/>to the current text?"}:::guard
         F["a photo, JPEG or PNG, at most 5 MB,<br/>or a voice note recorded in the app,<br/>at most 60 seconds"]:::user --> CL["cleaned in memory: re-encoded from<br/>its pixels or samples alone,<br/>so no metadata or tag leaves the app"]:::guard
         CL --> CC{"consent (c)<br/>to the current text?"}:::guard
-        CC -- yes --> DT["describe or transcribe: the owner's fixed<br/>instruction and the file only<br/>photo: openai/gpt-6-luna<br/>voice: openai/gpt-audio-mini"]:::agent
+        CC -- yes --> DT["describe or transcribe: the owner's fixed<br/>instruction and the file only<br/>photo: openai/gpt-6-luna<br/>voice: openai/gpt-6.3-astra"]:::agent
         CA -- yes --> GU{"input guard +<br/>domain guardrails"}:::guard
         DT -- "its text" --> GU
         CA -- no --> NO["nothing sent to a model"]:::deny
