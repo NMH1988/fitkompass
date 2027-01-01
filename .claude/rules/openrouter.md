@@ -30,7 +30,7 @@ Today this does not hold: the app does not ask for zero data retention on its ca
 - Inputs are made up, hold no attack text, and show no identifiable person: food photos with no people, documents or labels; voice notes only as synthetic recordings made with Piper (`docs/SOURCES.md`), never a real person's voice.
 - The key has a credit limit; auto top-up is off; prompt logging and the input/output discount stay off; providers that train on data stay disallowed.
 - A loop or an evaluation has a fixed number of calls, said to the owner with the expected cost.
-- A 403 naming a policy violation: stop every run and tell the owner; do not retry on another key or account to get around it. A later run on the owner's own account (T11.82) needs the cause to be known and the owner's decision recorded first.
+- A 403 naming a policy violation: stop every run and tell the owner; do not retry on another key or account to get around it. A later run on the owner's own account (T11.82, T11.86) needs the cause to be known and the owner's decision recorded first.
 
 ## Account duties
 
