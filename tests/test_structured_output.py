@@ -330,7 +330,7 @@ def test_the_drafts_strict_schema_sent_bounds_no_number():
     """The schema the real client sends for the drafts names no minimum or maximum anywhere."""
     sent = _schema_sent(DraftEntries)
     assert sent["strict"] is True and list(_numbers(sent["schema"], ""))
-    assert '"minimum"' not in json.dumps(sent) and '"maximum"' not in json.dumps(sent)
+    assert not any(word in json.dumps(sent).lower() for word in ("minimum", "maximum"))
 
 
 @pytest.mark.parametrize(
