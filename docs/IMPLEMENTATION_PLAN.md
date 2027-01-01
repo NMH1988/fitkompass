@@ -166,6 +166,8 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 
 **Added on 2026-12-29** (the owner found a public collection of agent prompts and, after Claude's review of it, asked for a ticket that extends our own two review agents instead; criteria proposed by Claude and approved by the owner the same day): T12.27 (M; issue NMH1988/fitkompass#269; serves K6, E3) gives `code-reviewer` and `security-reviewer` checks for React and TypeScript, the API's sign-in and accessibility, before T12.4's PR is reviewed.
 
+**Added on 2026-12-29 by T11.82's finding** (under the draft schema's bounds, an amount past one came back as another number; criteria proposed by Claude and approved by the owner the same day): T11.87 (P2, S; issue NMH1988/fitkompass#277; serves E1a, E3, K4, E2c and K2) takes the bounds off the draft schema and leaves the code's per-entry checks.
+
 **Also added on 2026-12-29** (the owner's rule on which model does what; criteria proposed by Claude and approved by the owner the same day): T11.85 (S; issue NMH1988/fitkompass#272; serves K6) has UI design and every review run on Opus and code written on Sonnet.
 
 **Added on 2027-01-01** (the owner's rule on using the OpenRouter key; criteria proposed by Claude, awaiting the owner's approval): T11.89 (S; issue NMH1988/fitkompass#279; serves K4, K6) adds `.claude/rules/openrouter.md`.
@@ -384,6 +386,7 @@ Deadline: **2026-11-02** (Sprint 2, already submitted by the owner, 2026-10-28).
 | [T11.84](tickets/T11.84.md) | NMH1988/fitkompass#264 | (P2) CI accepts the pillow ImageMath advisory until a fixed pillow is released | S | - | after the course ends | in progress, the removal waits for a fixed pillow release |
 | [T11.85](tickets/T11.85.md) | NMH1988/fitkompass#272 | UI design and reviews run on Opus, code is written on Sonnet | S | - | after the course ends | done |
 | [T11.86](tickets/T11.86.md) | NMH1988/fitkompass#275 | (P2) Live check and media baseline for the new voice model | S | T11.81 | - | todo |
+| [T11.87](tickets/T11.87.md) | NMH1988/fitkompass#277 | (P2) An amount past a limit in a draft is no longer turned into another number | S | T11.70 | after the course ends | done |
 | [T11.89](tickets/T11.89.md) | NMH1988/fitkompass#279 | A rule for using the OpenRouter key | S | - | after the course ends | in progress |
 | **Epic 12: A TypeScript frontend on a Python API** | | | | | | |
 | [T12.1](tickets/T12.1.md) | NMH1988/fitkompass#223 | Plan: the target architecture, decisions D33-D38 and Epic 12 | S | none | - | done |
@@ -672,6 +675,7 @@ Added on 2026-11-19 by T11.1 for the Capstone (`docs/BRIEF_CAPSTONE.md`; what we
 - [T11.84 (P2) CI accepts the pillow ImageMath advisory until a fixed pillow is released (S)](tickets/T11.84.md)
 - [T11.85 UI design and reviews run on Opus, code is written on Sonnet (S)](tickets/T11.85.md)
 - [T11.86 (P2) Live check and media baseline for the new voice model (S)](tickets/T11.86.md)
+- [T11.87 (P2) An amount past a limit in a draft is no longer turned into another number (S)](tickets/T11.87.md)
 - [T11.89 A rule for using the OpenRouter key (S)](tickets/T11.89.md)
 
 ## Epic 12: A TypeScript frontend on a Python API

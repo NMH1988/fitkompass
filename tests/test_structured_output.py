@@ -11,7 +11,7 @@ import pydantic
 import pytest
 from pydantic import BaseModel
 
-from src import config, llm, units, weekly_review
+from src import config, llm, weekly_review
 from src.dishes import DishFood, DishIdea, DishIdeas
 from src.drafting import DraftEntries, FoodEntry, SetGroup, WeightEntry
 from src.foods_draft import FoodIdea, FoodsDraft
@@ -231,13 +231,15 @@ def test_the_nutrition_only_review_sends_its_one_kind_as_an_enum():
     ]
 
 
-# --- Every number the model fills is bounded (T11.70) ---------------------------------------------
+# --- The numbers a model fills are bounded, except the drafts' (T11.70, T11.87) -------------------
+
+# The drafts copy amounts from a person's words: under a bound, the provider's strict mode writes
+# another number that fits (12,000 g became 1,200 g), so their schema has none and the code checks
+# each entry instead.
+COPIED = (DraftEntries, FoodEntry, WeightEntry, SetGroup)
 
 # A valid instance of each model with a number field the model fills, to change one field at a time.
 BOUNDED = (
-    (FoodEntry, {"food": "rice", "grams": 100.0, "meal": None, "count": 2.0, "portion": None}),
-    (WeightEntry, {"value": 80.0, "unit": "kg"}),
-    (SetGroup, {"exercise_id": "squat", "sets": 3, "reps": 8, "weight": 60.0, "unit": "kg"}),
     (DishFood, {"food": "rice", "grams": 100.0}),
     (FoodIdea, {"food": "rice", "meal": "lunch", "grams": 100.0}),
     *(
@@ -298,7 +300,7 @@ def _bounded_fields() -> Iterator[tuple[type[BaseModel], dict[str, Any], str]]:
 
 @pytest.mark.parametrize(
     "model",
-    (*MODELS, NoteDrafts, ProposedNote, ReplyDraft),
+    [m for m in (*MODELS, NoteDrafts, ProposedNote, ReplyDraft) if m not in COPIED],
     ids=lambda model: model.__name__,
 )
 def test_every_number_the_model_fills_has_a_minimum_and_a_maximum(model):
@@ -310,7 +312,7 @@ def test_every_number_the_model_fills_has_a_minimum_and_a_maximum(model):
 
 @pytest.mark.parametrize(
     "model",
-    [QueryPlan, WeeklyReview, NutritionOnlyReview, DraftEntries, DishIdeas, FoodsDraft],
+    [QueryPlan, WeeklyReview, NutritionOnlyReview, DishIdeas, FoodsDraft],
     ids=lambda model: model.__name__,
 )
 def test_the_strict_schema_sent_keeps_every_bound(model):
@@ -322,6 +324,13 @@ def test_the_strict_schema_sent_keeps_every_bound(model):
 
     sent = bounds(_schema_sent(model)["schema"])
     assert sent and sent == bounds(model.model_json_schema())
+
+
+def test_the_drafts_strict_schema_sent_bounds_no_number():
+    """The schema the real client sends for the drafts names no minimum or maximum anywhere."""
+    sent = _schema_sent(DraftEntries)
+    assert sent["strict"] is True and list(_numbers(sent["schema"], ""))
+    assert not any(word in json.dumps(sent).lower() for word in ("minimum", "maximum"))
 
 
 @pytest.mark.parametrize(
@@ -340,25 +349,7 @@ def test_a_value_just_outside_a_bound_is_refused_and_the_bound_is_kept(model, pa
             model.model_validate({**payload, field: refused})
 
 
-def test_the_outer_bounds_reach_past_every_limit_the_code_checks():
-    """A real entry the code would keep, in kg or lb, never fails the schema's outer bounds."""
-
-    def lb(kg: float) -> float:
-        """Return a kg limit in lb, rounded up to a tenth, never down."""
-        return math.ceil(units.kg_to_lb(kg) * 10) / 10
-
+def test_the_outer_grams_bounds_reach_past_the_food_log_s_limits():
+    """A dish's or suggested food's grams the code would keep never fail the outer bounds."""
     grams_low, grams_high = config.SCHEMA_GRAMS_RANGE
     assert grams_low <= config.FOOD_MIN_GRAMS and grams_high > config.FOOD_MAX_GRAMS
-    count_low, count_high = config.DRAFT_SCHEMA_COUNT_RANGE
-    assert count_low <= config.DRAFT_COUNT_RANGE[0] and count_high > config.DRAFT_COUNT_RANGE[1]
-    sets_low, sets_high = config.DRAFT_SCHEMA_SETS_RANGE
-    assert sets_low <= 1 and sets_high > config.DRAFT_MAX_SETS_PER_GROUP
-    reps_low, reps_high = config.DRAFT_SCHEMA_REPS_RANGE
-    assert reps_low <= config.WORKOUT_REPS_RANGE[0] and reps_high > config.WORKOUT_REPS_RANGE[1]
-    load_low, load_high = config.DRAFT_SCHEMA_LOAD_RANGE
-    assert load_low <= config.WORKOUT_WEIGHT_KG_RANGE[0]
-    assert load_high > lb(config.WORKOUT_WEIGHT_KG_RANGE[1])
-    body_low, body_high = config.DRAFT_SCHEMA_BODY_WEIGHT_RANGE
-    assert body_low <= config.PROFILE_WEIGHT_KG_RANGE[0]
-    assert body_high > lb(config.PROFILE_WEIGHT_KG_RANGE[1])
-    assert lb(config.PROFILE_WEIGHT_KG_RANGE[1]) == pytest.approx(661.4)

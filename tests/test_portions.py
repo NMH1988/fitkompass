@@ -306,6 +306,12 @@ def test_grams_in_the_message_win_over_a_count():
     assert (result["grams"], result["from_portion"]) == (120.0, None)
 
 
+def test_grams_past_the_limit_are_not_replaced_by_the_count():
+    """Grams the message gives and the food log refuses stay empty: no portion takes their place."""
+    result = card(grams=12000.0, count=3)
+    assert (result["grams"], result["from_portion"]) == (None, None)
+
+
 def test_a_named_portion_on_the_built_table():
     """Two slices of white bread: FNDDS's medium slice (28 g), not one without the crust."""
     result = card(food="white bread", count=2, portion="slices")
