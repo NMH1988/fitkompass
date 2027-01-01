@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import langsmith
 import pytest
 import requests
+import streamlit as st
 from langsmith import utils as ls_utils
 
 from src import config, experiments, guard, tracing
@@ -351,7 +352,7 @@ def test_finish_flushes_and_ends_the_experiment():
 @pytest.mark.parametrize(("flag", "key"), [(False, tracing_tests.FAKE_LANGSMITH_KEY), (True, None)])
 def test_no_client_is_built_without_the_flag_and_the_key(monkeypatch, flag, key):
     """open_client() refuses, building no client, unless T9.8's flag and key are both set."""
-    monkeypatch.setattr(config.st, "secrets", {})
+    monkeypatch.setattr(st, "secrets", {})
     patch_config(monkeypatch, "tracing_requested", lambda: flag)
     monkeypatch.delenv(config.LANGSMITH_API_KEY_NAME, raising=False)
     if key is not None:

@@ -60,12 +60,12 @@ try:
     runpy.run_path(os.environ["FITKOMPASS_TEST_APP"], run_name="__main__")
 finally:
     if os.environ.get("FITKOMPASS_TEST_NO_RECAPTURE"):
-        from src.realtime import server
+        from views import serving
 
-        disconnect = server._RECAPTURE["disconnect"]
+        disconnect = serving._RECAPTURE["disconnect"]
         if disconnect is not None:
             disconnect()
-        server._RECAPTURE["disconnect"] = lambda: None  # so app.py never registers it again
+        serving._RECAPTURE["disconnect"] = lambda: None  # so app.py never registers it again
 """
 # The test's own config file in the script folder: Streamlit parses it again when it changes.
 CONFIG = "[browser]\ngatherUsageStats = false\n"
